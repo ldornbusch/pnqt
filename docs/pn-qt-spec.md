@@ -1,6 +1,6 @@
-# PN-Qt — Design Spec (draft 4)
+# PN-Qt — Design Spec (draft 5)
 
-A cross-platform rewrite of Programmer's Notepad (simonsteele/pn) that keeps PN's exact UI and feature set, built on Qt 6 + current Scintilla/Lexilla. Full parity checklist: `design/pn-ui-inventory.md`.
+A cross-platform rewrite of Programmer's Notepad (simonsteele/pn) that keeps PN's exact UI and feature set, built on Qt 6 + current Scintilla/Lexilla. Full parity checklist: `docs/pn-ui-inventory.md`.
 
 ## Goals
 - **Same UI as PN 2.4**: MDI child windows (tile/cascade/Window menu), docking panes (Projects, Output, Find Results, Tags, Text Clips, Scripts, File Browser, Open Files), same menus, context menus, toolbars, shortcuts and options-dialog tree.
@@ -93,8 +93,8 @@ Lazy-create docks, the Find dialog, the Diff window and the preferences dialog; 
 6. Guidance overlay ("show me how").
 7. Packaging: AppImage/.deb for Linux, installer/zip for Windows.
 
-## Open questions
-- Wayland and X11 both, or X11 first?
-- Keep PN's PyPN scripting, or replace it with the MCP + a simpler script hook?
-- License: PN is BSD — keep BSD for the rewrite.
-- Windows-only options (file associations, semi-transparent find dialog): keep as Windows-only, or add Linux equivalents (.desktop MIME associations)?
+## Platform decisions
+- **Wayland + X11**: both supported from the start, main testing on X11. No X11-only code; the guidance overlay draws only inside the app's own windows (Wayland forbids drawing over other windows); floating-dock geometry restore is best effort on Wayland (no client-side window positioning). Wayland is checked before each release.
+- **Scripting**: PyPN (embedded Python) is not carried over. A script hook replaces it: a user script receives the selection or document on stdin and its stdout replaces it; scripts are listed in the Scripts pane and the Tools menu. Record Script / Stop Recording record command IDs as a replayable macro. Larger automation goes through the MCP server. Embedded Lua or QJSEngine may be added later.
+- **Platform-specific options**: the options tree is identical on all platforms, with a native backend per platform. File associations use the registry on Windows and a `.desktop` file + MIME entries in `~/.local/share` + `xdg-mime default` on Linux. The semi-transparent Find dialog uses `setWindowOpacity` and works everywhere. Options that only exist on one platform stay visible but disabled elsewhere, with a tooltip explaining why.
+- **License**: BSD-3-Clause, like PN.
