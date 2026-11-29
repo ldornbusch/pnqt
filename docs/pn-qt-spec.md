@@ -1,0 +1,100 @@
+# PN-Qt — Design Spec (draft 4)
+
+A cross-platform rewrite of Programmer's Notepad (simonsteele/pn) that keeps PN's exact UI and feature set, built on Qt 6 + current Scintilla/Lexilla. Full parity checklist: `design/pn-ui-inventory.md`.
+
+## Goals
+- **Same UI as PN 2.4**: MDI child windows (tile/cascade/Window menu), docking panes (Projects, Output, Find Results, Tags, Text Clips, Scripts, File Browser, Open Files), same menus, context menus, toolbars, shortcuts and options-dialog tree.
+- **One codebase**: native builds for Linux and Windows (CMake; MSVC or MinGW on Windows, GCC/Clang on Linux; cross-compile Windows from Linux via MinGW + Qt).
+- **Modern highlighting**: Lexilla lexers; many more languages out of the box.
+- **New scheme format**: TOML; importer for old PN `.scheme` XML.
+- **Night mode**: dark editor themes + dark Qt palette/chrome; follows OS setting or manual toggle.
+- **Preferences dialog with quick search** (see below).
+- **Replace in Files** across directories (see below).
+- **File diff** in a Diff Result window (see below).
+- **Built-in MCP server** (see below).
+- **Startup < 1 s** (target cold start < 400 ms on a typical machine).
+
+## Architecture
+```
+app/        main window (QMainWindow + QMdiArea), menus, toolbars, docks
+editor/     EditorChild (QMdiSubWindow wrapping Scintilla), commands
+schemes/    TOML loader, theme engine, PN .scheme importer, Lexilla binding
+features/   find/replace, find/replace-in-files, projects (.pnproj compatible),
+            text clips, tools + output pane, tags (ctags), autocomplete
+diff/       diff engine, Diff Result window
+prefs/      settings registry, preferences dialog, quick search
+mcp/        MCP server + "show me" guidance overlay
+settings/   INI/TOML settings (no registry), keyboard map
+```
+
+## Preferences dialog with quick search
+- Same tree as PN (General, Editor, Styles, Files, Tools, Text Clips, Extensions) and the same pages, so PN users find things where they expect.
+- **Search box at the top of the tree** (focused on open, Ctrl+F inside the dialog).
+  - Filters the tree as you type: pages without matches are hidden, matching pages show a hit count.
+  - On the open page, matching controls are highlighted and the first one is scrolled into view and focused.
+  - Matches labels, tooltips, group names and extra keywords/synonyms (e.g. "dark" → night mode, "indent" → tabs/spaces, "eol" → line endings, "font" → all style pages).
+  - Also searches **keyboard shortcuts** (by command name or key, e.g. "Ctrl+D") and **scheme names**, jumping straight to the right entry.
+  - Up/Down moves between results, Enter jumps, Esc clears.
+- Implemented through one **settings registry**: every option is declared once (key, type, default, label, page, keywords). Pages are built from it, the search index comes from it, and the MCP server uses the same IDs to read, change or point at a setting.
+- Changes apply live where possible (themes, fonts, visual help), with Reset per page and Reset all.
+
+## Replace in Files (new; PN only has Find in Files)
+Lives in the same Find dialog as a fourth tab: Find · Replace · Find in Files · **Replace in Files** (Search → Replace in Files, Ctrl+Shift+H).
+- **Where**: folder (with subfolders on/off), current project, all open files, or current file's folder; file masks (`*.c;*.h`) and exclude masks (`.git;build;*.min.js`); optionally respect `.gitignore`.
+- **What**: plain text, whole word, match case, regex (with `\1`/`$1` groups and `\n`, `\t` in the replacement), and optional case-preserving replace (foo→bar, Foo→Bar, FOO→BAR).
+- **Preview first**: "Find All" fills the Find Results pane as a tree (file → matching lines) with a before/after view of each change. Tick or untick individual matches or whole files, then "Replace Selected". "Replace All" without preview is possible but asks for confirmation.
+- **Open files**: files already open in an MDI window are changed in the editor buffer (one undo step per file, not saved automatically); other files are written to disk.
+- **Safety**: keeps each file's encoding and line endings; skips binary and read-only files (listed in the results); optional backup (`.bak`, or one zip of all originals); **Undo Replace in Files** restores the last batch on disk.
+- **Speed**: searches in a background thread with progress and Stop, so the UI stays responsive.
+- **MCP**: `find_in_files` and `replace_in_files` (preview, then apply), so an AI can make project-wide edits that the user reviews in the Find Results pane before anything is written.
+
+## File diff (new)
+Files only (no folder compare). Main purpose: letting the AI show the user what it changed.
+**Tools → Compare Files…** (Ctrl+Alt+D) opens a **Diff Result** window, an MDI child like any document, so it can be tiled, cascaded or maximised next to the files being compared.
+- **What can be compared**: two files on disk · two open windows · current window vs its saved version on disk ("what did I change?") · current window vs clipboard · two files selected in Projects, File Browser or Find Results (context menu "Compare"). Drag-and-drop a second file onto the Diff window to swap it in.
+- **Layout**: side by side (default) or inline/unified, toggled from the window's toolbar. Both sides use the normal Scintilla editor with the file's scheme, so syntax highlighting stays on.
+- **Highlighting**: added, removed and changed lines get coloured backgrounds; changed characters within a line are highlighted more strongly; filler lines keep both sides aligned. Colours come from the theme, so night mode works here too.
+- **Navigation**: synced scrolling; Next/Previous change (F8 / Shift+F8); an overview bar beside the scrollbar shows where all changes are; status bar shows counts (e.g. "12 changes: +30 −8").
+- **Merging**: copy a change left→right or right→left, or copy all; both sides editable; Save writes back to the original files (with the normal undo).
+- **Options**: ignore whitespace (all / leading-trailing / changes in amount), ignore case, ignore line endings; recompare automatically when either side changes.
+- **Export**: save or copy as unified diff (`.patch`).
+- **Engine**: Myers diff with line hashing, run in a background thread for large files; a small vendored, permissively licensed library or our own implementation (BSD-compatible).
+- **MCP**: `diff_files(a, b)` returns a unified diff or structured hunks, and can open the Diff Result window to show the user the changes.
+
+## Scheme format (TOML)
+- One file per language (`schemes/rust.toml`): lexer name, file extensions, keyword sets, style mapping, folding, comment tokens.
+- Theme files (`themes/light.toml`, `themes/night.toml`) map semantic roles (keyword, string, comment, number, type, function, diff added/removed/changed…) to colours/fonts, so every language gets night mode for free.
+- User overrides in the config dir; hot-reload on save.
+- `pnqt --import-scheme old.scheme` converts legacy XML.
+
+## MCP server
+Transport: stdio (when launched by an AI client) and local streamable HTTP on 127.0.0.1 (when the editor is already running). Off by default; enabled in Options.
+
+Tools:
+- **Documents**: list windows, read text/selection/cursor, file path, language.
+- **Editing**: insert, replace range, apply unified diff, open, save, close.
+- **Search**: find in files, replace in files (preview + apply).
+- **Diff**: diff two files/windows; open the Diff Result window.
+- **Tools/commands**: run a PN tool, read output pane, run any menu command by ID.
+- **Projects**: list/browse/add/remove project files.
+- **Settings**: get/set any option by registry ID; open Preferences at a given setting.
+- **Guidance ("show me how")**: `highlight_ui(element)`, `show_steps([...])`: draws an overlay that highlights the real menu item, toolbar button, dialog field or pane, with a numbered callout ("1. Click Window → Tile"). Every UI element and setting has a stable ID so the AI can point at it. The AI can either perform each step while the user watches, or only point and let the user click.
+- Safety: edits shown as undoable steps; optional confirm-before-write.
+
+## Startup budget
+Lazy-create docks, the Find dialog, the Diff window and the preferences dialog; build the search index on first open; compile schemes to a binary cache; load only the schemes for open files; no plugins loaded at start; MCP server starts after the first paint.
+
+## Milestones
+1. CMake skeleton, main window, MDI, open/save, Scintilla + Lexilla, TOML schemes, night mode.
+2. PN menus/toolbars/shortcuts, find/replace, recent files, Window menu.
+3. Docks: output + tools, find in files, replace in files, text clips, projects; Diff Result window.
+4. Settings registry, preferences dialog (PN layout) with quick search, keyboard mapping, PN .scheme importer.
+5. MCP server: documents, editing, search/replace, diff, commands, projects, settings.
+6. Guidance overlay ("show me how").
+7. Packaging: AppImage/.deb for Linux, installer/zip for Windows.
+
+## Open questions
+- Wayland and X11 both, or X11 first?
+- Keep PN's PyPN scripting, or replace it with the MCP + a simpler script hook?
+- License: PN is BSD — keep BSD for the rewrite.
+- Windows-only options (file associations, semi-transparent find dialog): keep as Windows-only, or add Linux equivalents (.desktop MIME associations)?
