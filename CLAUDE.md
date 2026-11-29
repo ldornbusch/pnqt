@@ -18,7 +18,10 @@ The original source can be cloned for reference: `git clone --depth 1 https://gi
 - **MCP server built in**: documents, editing, find/replace in files, commands/tools, projects, settings, plus a "show me how" overlay that highlights real UI elements with numbered steps. Off by default. stdio + localhost HTTP.
 - **Startup < 1 s** (target < 400 ms): lazy docks/dialogs, scheme cache, MCP after first paint.
 - **Settings**: files in the config dir (no registry).
-- **License**: BSD, like PN.
+- **License**: BSD-3-Clause, like PN (`LICENSE`).
+- **Wayland + X11**: both from day one, main testing on X11. No X11-only code (no xcb calls, no global window positioning); the guidance overlay draws only inside our own windows; floating-dock geometry restore is best effort on Wayland. Check Wayland before each release.
+- **Scripting**: no embedded Python (PyPN dropped). Script hook instead: a user script gets the selection/document on stdin and its stdout replaces it; scripts appear in the Scripts pane and Tools menu. Record Script records command IDs as a replayable macro. Anything bigger goes through MCP. Embedded Lua/QJSEngine possibly later.
+- **Platform-specific options**: same option pages everywhere, native backend per platform. File associations: registry on Windows; `.desktop` file + MIME entries in `~/.local/share` + `xdg-mime default` on Linux. Semi-transparent Find dialog via `setWindowOpacity` on all platforms. Options that truly exist on one platform only stay visible but disabled elsewhere, with a tooltip saying why.
 
 ## Environment
 - Developer runs Linux Mint 22; all dev tools live in a distrobox `pnqt` (ubuntu:24.04). Do not suggest installing dev tools on the host.
@@ -30,14 +33,9 @@ The original source can be cloned for reference: `git clone --depth 1 https://gi
 2. PN menus/toolbars/shortcuts, find/replace, recent files, Window menu.
 3. Docks: output + tools, find in files, replace in files, text clips, projects; Diff Result window.
 4. Settings registry, preferences dialog with quick search, keyboard mapping, PN .scheme importer.
-5. MCP server: documents, editing, search/replace, commands, projects, settings.
+5. MCP server: documents, editing, search/replace, diff, commands, projects, settings.
 6. Guidance overlay ("show me how").
 7. Packaging: AppImage/.deb, Windows installer/zip (MinGW cross-compile).
-
-## Open questions (ask the user when relevant)
-- Wayland and X11 both, or X11 first?
-- Keep PN's Python scripting (PyPN), or rely on MCP + a simple script hook?
-- Windows-only options (file associations, translucent find dialog): Linux equivalents via .desktop MIME?
 
 ## Working style
 - Small, buildable steps; build and run after each change.
