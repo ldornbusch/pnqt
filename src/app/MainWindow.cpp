@@ -1,6 +1,8 @@
 #include "app/MainWindow.h"
 
 #include "clips/ClipsPane.h"
+#include "projects/Project.h"
+#include "projects/ProjectsPane.h"
 #include "clips/ClipSession.h"
 
 #include "app/DocumentTabBar.h"
@@ -90,6 +92,8 @@ MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), m_mdi(new QMdiArea(this)), m_quickFind(new QuickFindBar(this)),
       m_tabs(new DocumentTabBar(this))
 {
+    m_workspace = new Projects::Workspace;   // first: command states look at it
+    m_workspace->setParent(this);
     setWindowTitle(tr("Programmer's Notepad"));
     setAcceptDrops(true);
     m_mdi->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
@@ -135,6 +139,8 @@ MainWindow::MainWindow(QWidget *parent)
     QSettings &ini = Settings::ini();
     m_recent.setMaxSize(ini.value(QStringLiteral("files/mru_size"), 4).toInt());
     m_recent.load(ini, QStringLiteral("files/recent"));
+    m_recentProjects.setMaxSize(m_recent.maxSize());
+    m_recentProjects.load(ini, QStringLiteral("files/recent_projects"));
 
     createCommands();
     createMenus();
@@ -169,17 +175,37 @@ MainWindow::MainWindow(QWidget *parent)
                                  errors.isEmpty() ? 3000 : 15000);
     });
 
+    connect(m_workspace, &Projects::Workspace::changed, this, [this] { updateCommandStates(); });
+    connect(m_workspace, &Projects::Workspace::activeProjectChanged, this, [this] {
+        updateToolActions(true);
+        updateCommandStates();
+    });
+    // Clip variables ${PN_ProjectName} etc.
+    EditorChild::setClipContextHook([ws = QPointer<Projects::Workspace>(m_workspace)](ClipContext *ctx) {
+        if (!ws)
+            return;
+        if (Projects::Project *p = ws->activeProject()) {
+            ctx->projectFile = p->fileName;
+            ctx->projectName = p->name;
+        }
+        ctx->groupFile = ws->fileName;
+        ctx->groupName = ws->name;
+    });
+
     m_lastDir = ini.value(QStringLiteral("files/last_dir")).toString();
     if (!restoreGeometry(ini.value(QStringLiteral("window/geometry")).toByteArray()))
         resize(1000, 700);
     restoreState(ini.value(QStringLiteral("window/state")).toByteArray());
     updateStatus();
+    QTimer::singleShot(0, this, &MainWindow::restoreProjectSession);
     // Panes that were open last time come back after the first paint.
     const QStringList docks = ini.value(QStringLiteral("window/docks")).toStringList();
     if (!docks.isEmpty())
         QTimer::singleShot(0, this, [this, docks] {
             if (docks.contains(QStringLiteral("dock.textClips")))
                 clipsPane();
+            if (docks.contains(QStringLiteral("dock.projects")))
+                projectsPane();
             if (docks.contains(QStringLiteral("dock.output")))
                 outputPane();
             if (docks.contains(QStringLiteral("dock.findResults")))
@@ -194,6 +220,12 @@ MainWindow::~MainWindow()
     m_mdi->disconnect(this);
     for (QMdiSubWindow *w : m_mdi->subWindowList())   // documents and Diff windows
         w->disconnect(this);
+    // The projects go first: later teardown (docks hiding, tool runs ending)
+    // may still update command states, which look at the workspace.
+    delete m_projects;
+    m_projects = nullptr;
+    delete m_workspace;
+    m_workspace = nullptr;
 }
 
 // ------------------------------------------------------------ Command table
@@ -261,12 +293,16 @@ void MainWindow::createCommands()
     // ---- File
     cmd(QStringLiteral("file.new"), tr("&Default"), K{keys(C | Qt::Key_N)}, [this] { newDocument(); })
         ->setIcon(themedIcon("document-new", QStyle::SP_FileIcon));
-    later(QStringLiteral("file.new.project"), tr("&Project"), m3);
-    later(QStringLiteral("file.new.projectGroup"), tr("&Project Group"), m3);
+    cmd(QStringLiteral("file.new.project"), tr("&Project"), {}, [this] { newProjectDialog(); })
+        ->setProperty("pnqtDescription", tr("Create a new project"));
+    cmd(QStringLiteral("file.new.projectGroup"), tr("&Project Group"), {}, [this] { newProjectGroup(); })
+        ->setProperty("pnqtDescription", tr("Start a new, empty project group"));
     cmd(QStringLiteral("file.open"), tr("&Open..."), K{keys(C | Qt::Key_O)}, [this] { openDialog(); })
         ->setIcon(themedIcon("document-open", QStyle::SP_DialogOpenButton));
-    later(QStringLiteral("file.openProject"), tr("Open Pro&ject(s)..."), m3);
-    later(QStringLiteral("file.openWorkspace"), tr("Open Wor&kspace..."), m3);
+    cmd(QStringLiteral("file.openProject"), tr("Open Pro&ject(s)..."), {}, [this] { openProjectDialog(false); })
+        ->setProperty("pnqtDescription", tr("Open projects or a project group"));
+    cmd(QStringLiteral("file.openWorkspace"), tr("Open Wor&kspace..."), {}, [this] { openProjectDialog(true); })
+        ->setProperty("pnqtDescription", tr("Open a project group (.ppg), replacing the current one"));
     docCmd(QStringLiteral("file.revert"), tr("Re&vert"), {}, [this](EditorChild *e) { revert(e); })
         ->setIcon(themedIcon("document-revert"));
     // In a Diff window, Save saves its changed side (diff.save).
@@ -282,7 +318,8 @@ void MainWindow::createCommands()
         ->setIcon(themedIcon("document-save-as"));
     docCmd(QStringLiteral("file.saveAll"), tr("Save A&ll"), K{keys(C | S | Qt::Key_S)}, [this](EditorChild *) { saveAll(); })
         ->setIcon(themedIcon("document-save-all", QStyle::SP_DialogSaveAllButton));
-    later(QStringLiteral("file.saveWorkspaceAs"), tr("Save &Workspace As..."), m3);
+    cmd(QStringLiteral("file.saveWorkspaceAs"), tr("Save &Workspace As..."), {}, [this] { saveWorkspaceAs(); })
+        ->setProperty("pnqtDescription", tr("Save the open projects as a project group (.ppg)"));
 
     m_encodingGroup = new QActionGroup(this);
     const struct {
@@ -312,7 +349,8 @@ void MainWindow::createCommands()
     docCmd(QStringLiteral("file.close"), tr("&Close"), K{keys(C | Qt::Key_W), keys(C | Qt::Key_F4)},
            [](EditorChild *e) { e->close(); })
         ->setIcon(themedIcon("document-close", QStyle::SP_DialogCloseButton));
-    later(QStringLiteral("file.closeProject"), tr("Close P&roject(s)"), m3);
+    cmd(QStringLiteral("file.closeProject"), tr("Close P&roject(s)"), {}, [this] { closeProjects(); })
+        ->setProperty("pnqtDescription", tr("Close all open projects"));
     docCmd(QStringLiteral("file.closeAll"), tr("Close All"), {}, [this](EditorChild *) { m_mdi->closeAllSubWindows(); });
     later(QStringLiteral("file.print"), tr("&Print..."), laterStr, K{keys(C | Qt::Key_P)});
     later(QStringLiteral("file.printSetup"), tr("Print Set&up..."), laterStr);
@@ -428,13 +466,19 @@ void MainWindow::createCommands()
     });
 
     // ---- View
-    for (const auto &[id, text] : {std::pair{"view.windows.project", tr("&Project")},
-                                   std::pair{"view.windows.tags", tr("T&ags")},
+    for (const auto &[id, text] : {std::pair{"view.windows.tags", tr("T&ags")},
                                    std::pair{"view.windows.scripts", tr("&Scripts")},
                                    std::pair{"view.windows.fileBrowser", tr("File &Browser")},
                                    std::pair{"view.windows.openFiles", tr("Open Fi&les")}})
         later(QString::fromLatin1(id), text, m3);
-    command(QStringLiteral("view.windows.project"))->setShortcut(keys(A | Qt::Key_F6));
+    QAction *projectsToggle = checkable(cmd(QStringLiteral("view.windows.project"), tr("&Project"),
+                                            K{keys(A | Qt::Key_F6)}, {}));
+    projectsToggle->setProperty("pnqtDescription", tr("Show or hide the Projects pane"));
+    connect(projectsToggle, &QAction::triggered, this, [this](bool on) {
+        projectsPane()->setVisible(on);
+        if (on)
+            projectsPane()->raise();
+    });
     QAction *clipsToggle = checkable(cmd(QStringLiteral("view.windows.textClips"), tr("&Text Clips"),
                                          K{keys(A | Qt::Key_F7)}, {}));
     clipsToggle->setProperty("pnqtDescription", tr("Show or hide the Text Clips pane"));
@@ -715,6 +759,8 @@ void MainWindow::createMenus()
                   "file.closeAll", "", "file.print", "file.printSetup", ""});
     m_recentMenu = menu(file, tr("&Recent Files"));
     updateRecentMenu();
+    m_recentProjectsMenu = menu(file, tr("Recent Pro&jects"));
+    updateRecentProjectsMenu();
     file->addSeparator();
     add(file, "file.exit");
 
@@ -1224,6 +1270,12 @@ EditorChild *MainWindow::findEditor(const QString &path) const
 void MainWindow::openFiles(const QStringList &paths)
 {
     for (const QString &path : paths) {
+        // Projects and project groups open as such (as PN).
+        const QString suffix = QFileInfo(path).suffix().toLower();
+        if (suffix == QLatin1String("pnproj") || suffix == QLatin1String("ppg")) {
+            openProjectFile(path);
+            continue;
+        }
         if (EditorChild *existing = findEditor(path)) {
             m_mdi->setActiveSubWindow(existing);
             continue;
@@ -1476,9 +1528,19 @@ bool MainWindow::fileSearchRequest(FileSearch::Request &r)
         r.folders << dir;
         break;
     }
-    case FindDialog::Where::CurrentProject:
-        d->setStatus(tr("Projects come later in milestone 3"), true);
-        return false;
+    case FindDialog::Where::CurrentProject: {
+        Projects::Project *p = m_workspace->activeProject();
+        if (!p) {
+            d->setStatus(tr("There is no active project: open one with File > Open Project(s)"), true);
+            return false;
+        }
+        r.files = Projects::allFiles(p);
+        if (r.files.isEmpty()) {
+            d->setStatus(tr("The project %1 has no files").arg(p->name), true);
+            return false;
+        }
+        break;
+    }
     case FindDialog::Where::OpenFiles:
         for (EditorChild *ed : editors())
             r.files << (ed->isUntitled() ? ed->displayName() : ed->filePath());
@@ -1656,7 +1718,20 @@ void MainWindow::showFind(FindDialog::Mode mode)
         if (!multiLine)
             text = Search::wordAtCaret(sci);
     }
+    findDialog()->setProjectAvailable(m_workspace->activeProject() != nullptr,
+                                      tr("No active project: open one with File > Open Project(s)"));
     findDialog()->showMode(mode, text, multiLine);
+}
+
+QList<EditorChild *> MainWindow::scopeEditors(FindDialog::Scope scope) const
+{
+    if (scope == FindDialog::Scope::AllDocuments)
+        return editors();
+    if (scope == FindDialog::Scope::CurrentProject)
+        return projectEditors();
+    if (EditorChild *e = activeEditor())
+        return {e};
+    return {};
 }
 
 Search::Result MainWindow::find(const Search::Options &opt, bool allDocuments)
@@ -1666,6 +1741,21 @@ Search::Result MainWindow::find(const Search::Options &opt, bool allDocuments)
         return Search::Result::NotFound;
     if (!allDocuments)
         return Search::findNext(start->editor(), opt);
+    if (m_lastSearchProject && !projectEditors().contains(start)) {
+        // Not in the project: the project's documents from their start.
+        for (EditorChild *e : projectEditors()) {
+            ScintillaEditBase *sci = e->editor();
+            const sptr_t from = opt.searchUp ? sci->send(SCI_GETLENGTH) : 0;
+            sci->send(SCI_SETSEL, from, from);
+            Search::Options noWrap = opt;
+            noWrap.wrap = false;
+            if (Search::findNext(sci, noWrap) == Search::Result::Found) {
+                m_mdi->setActiveSubWindow(e);
+                return Search::Result::Found;
+            }
+        }
+        return Search::Result::NotFound;
+    }
 
     // All open documents: the rest of this one, then the others in window
     // order, then wrap around to the start of this one.
@@ -1674,7 +1764,7 @@ Search::Result MainWindow::find(const Search::Options &opt, bool allDocuments)
     Search::Result r = Search::findNext(start->editor(), noWrap);
     if (r != Search::Result::NotFound)
         return r;
-    QList<EditorChild *> list = editors();
+    QList<EditorChild *> list = m_lastSearchProject ? projectEditors() : editors();
     int i = int(list.indexOf(start));
     const int n = int(list.size());
     for (int step = 1; step < n; ++step) {
@@ -1722,18 +1812,15 @@ void MainWindow::reportFind(Search::Result r, const QString &text)
 void MainWindow::dialogFindNext()
 {
     m_lastSearch = m_findDialog->options();
-    m_lastSearchAllDocs = m_findDialog->scope() == FindDialog::Scope::AllDocuments;
+    m_lastSearchProject = m_findDialog->scope() == FindDialog::Scope::CurrentProject;
+    m_lastSearchAllDocs = m_findDialog->scope() == FindDialog::Scope::AllDocuments || m_lastSearchProject;
     reportFind(find(m_lastSearch, m_lastSearchAllDocs), m_lastSearch.findText);
 }
 
 void MainWindow::dialogMarkAll()
 {
     const Search::Options opt = m_findDialog->options();
-    QList<EditorChild *> targets;
-    if (m_findDialog->scope() == FindDialog::Scope::AllDocuments)
-        targets = editors();
-    else if (EditorChild *e = activeEditor())
-        targets << e;
+    const QList<EditorChild *> targets = scopeEditors(m_findDialog->scope());
     int total = 0;
     for (EditorChild *e : targets) {
         const int n = Search::markAll(e->editor(), opt);
@@ -1761,11 +1848,7 @@ void MainWindow::dialogReplace()
 void MainWindow::dialogReplaceAll()
 {
     const Search::Options opt = m_findDialog->options();
-    QList<EditorChild *> targets;
-    if (m_findDialog->scope() == FindDialog::Scope::AllDocuments)
-        targets = editors();
-    else if (EditorChild *e = activeEditor())
-        targets << e;
+    const QList<EditorChild *> targets = scopeEditors(m_findDialog->scope());
     int total = 0, docs = 0;
     for (EditorChild *e : targets) {
         if (e->isReadOnly())
@@ -2034,6 +2117,9 @@ void MainWindow::updateCommandStates()
     }
     updateDiffCommandStates();
     setCommandEnabled(QStringLiteral("tools.stopTools"), runningTools() > 0, tr("No tool is running"));
+    const bool projects = m_workspace && !m_workspace->isEmpty();   // null while closing
+    setCommandEnabled(QStringLiteral("file.closeProject"), projects, tr("No project is open"));
+    setCommandEnabled(QStringLiteral("file.saveWorkspaceAs"), projects, tr("No project is open"));
     if (e)
         command(QStringLiteral("view.individualOutput"))->setChecked(e->individualOutputVisible());
     updateToolActions();
@@ -2160,7 +2246,7 @@ void MainWindow::updateToolActions(bool force)
 {
     EditorChild *e = activeEditor();
     const QString scheme = e ? e->schemeName() : QString();
-    const bool projectOpen = false;   // projects come later
+    const bool projectOpen = m_workspace && m_workspace->activeProject() != nullptr;
     const QString key = scheme + QLatin1Char('|') + QString::number(projectOpen);
     if (!force && key == m_toolActionsKey)
         return;
@@ -2219,6 +2305,14 @@ Tools::Context MainWindow::toolContext() const
         ctx.line = e->caretLine();
         ctx.column = e->caretColumn();
         ctx.word = Search::wordAtCaret(e->editor());
+    }
+    if (Projects::Project *p = m_workspace ? m_workspace->activeProject() : nullptr) {
+        ctx.projectFile = p->fileName;
+        ctx.projectName = p->name;
+    }
+    if (m_workspace && !m_workspace->fileName.isEmpty()) {
+        ctx.groupFile = m_workspace->fileName;
+        ctx.groupName = m_workspace->name;
     }
     ctx.askParameters = [this](QString *out) {
         bool ok = false;
@@ -2463,6 +2557,29 @@ bool MainWindow::eventFilter(QObject *watched, QEvent *event)
     return QMainWindow::eventFilter(watched, event);
 }
 
+// ------------------------------------------------------------ projects
+
+ProjectsPane *MainWindow::projectsPane()
+{
+    if (!m_projects) {
+        m_projects = new ProjectsPane(m_workspace, this);
+        addDockWidget(Qt::LeftDockWidgetArea, m_projects);
+        if (!restoreDockWidget(m_projects))
+            resizeDocks({m_projects}, {260}, Qt::Horizontal);
+        if (m_clips && dockWidgetArea(m_clips) == Qt::LeftDockWidgetArea && !m_clips->isFloating())
+            tabifyDockWidget(m_clips, m_projects);
+        QAction *toggle = command(QStringLiteral("view.windows.project"));
+        connect(m_projects, &QDockWidget::visibilityChanged, toggle,
+                [this, toggle] { toggle->setChecked(m_projects->isVisible()); });
+        connect(m_projects, &ProjectsPane::openFiles, this, &MainWindow::openFiles);
+        connect(m_projects, &ProjectsPane::compareFiles, this, &MainWindow::compareFiles);
+        connect(m_projects, &ProjectsPane::fileRenamed, this, &MainWindow::filesRenamed);
+        connect(m_projects, &ProjectsPane::newProjectRequested, this, &MainWindow::newProjectDialog);
+        connect(m_projects, &ProjectsPane::addExistingProjectRequested, this, [this] { openProjectDialog(false); });
+    }
+    return m_projects;
+}
+
 void MainWindow::compareFiles(const QString &a, const QString &b)
 {
     // Open documents are compared as they are in the editor (unsaved edits too).
@@ -2481,6 +2598,267 @@ void MainWindow::compareFiles(const QString &a, const QString &b)
     openDiff(left, right);
 }
 
+void MainWindow::filesRenamed(const QString &from, const QString &to)
+{
+    // Open documents follow (also files inside a renamed folder).
+    for (EditorChild *e : editors()) {
+        const QString path = e->filePath();
+        if (path == from)
+            e->setFilePath(to);
+        else if (path.startsWith(from + QLatin1Char('/')))
+            e->setFilePath(to + path.mid(from.size()));
+    }
+}
+
+QList<EditorChild *> MainWindow::projectEditors() const
+{
+    QList<EditorChild *> out;
+    if (Projects::Project *p = m_workspace ? m_workspace->activeProject() : nullptr)
+        for (EditorChild *e : editors())
+            if (!e->isUntitled() && Projects::findFile(p, e->filePath()))
+                out << e;
+    return out;
+}
+
+bool MainWindow::openProjectFile(const QString &path)
+{
+    const QString abs = QFileInfo(path).absoluteFilePath();
+    QString error;
+    if (QFileInfo(abs).suffix().compare(QLatin1String("ppg"), Qt::CaseInsensitive) == 0) {
+        if (!askSaveProjects())
+            return false;
+        if (!m_workspace->load(abs, &error)) {
+            QMessageBox::warning(this, tr("Open Project Group"),
+                                 tr("Could not open %1:\n%2").arg(QDir::toNativeSeparators(abs), error));
+            return false;
+        }
+    } else {
+        Projects::Project *p = m_workspace->openProject(abs, &error);
+        if (p->missing) {
+            QMessageBox::warning(this, tr("Open Project"),
+                                 tr("Could not open %1:\n%2").arg(QDir::toNativeSeparators(abs), error));
+            m_workspace->removeProject(p);
+            return false;
+        }
+        if (m_workspace->name.isEmpty())
+            m_workspace->name = tr("New Project Group");
+    }
+    addRecentProject(abs);
+    projectsPane()->show();
+    projectsPane()->raise();
+    return true;
+}
+
+Projects::Project *MainWindow::createProject(const QString &name, const QString &folder, bool magicFolder)
+{
+    QDir().mkpath(folder);
+    auto p = std::make_unique<Projects::Project>();
+    p->name = name;
+    p->fileName = QDir(folder).absoluteFilePath(name + QStringLiteral(".pnproj"));
+    if (magicFolder) {
+        auto m = std::make_unique<Projects::Node>();
+        m->kind = Projects::Node::MagicFolderNode;
+        m->path = QDir::cleanPath(QDir(folder).absolutePath());
+        m->name = QFileInfo(m->path).fileName();
+        m->excludeFolders = QStringLiteral("CVS;.svn;.hg;.git");
+        p->add(std::move(m));
+    }
+    QString error;
+    if (!p->save(&error)) {
+        QMessageBox::warning(this, tr("New Project"), tr("The project could not be created: %1").arg(error));
+        return nullptr;
+    }
+    const QString file = p->fileName;
+    if (m_workspace->name.isEmpty())
+        m_workspace->name = tr("New Project Group");
+    Projects::Project *raw = m_workspace->addProject(std::move(p));
+    addRecentProject(file);
+    return raw;
+}
+
+void MainWindow::newProjectDialog()
+{
+    EditorChild *e = activeEditor();
+    const QString folder = e && !e->isUntitled() ? QFileInfo(e->filePath()).absolutePath()
+                                                 : (m_lastDir.isEmpty() ? QDir::homePath() : m_lastDir);
+    NewProjectDialog dlg(folder, this);
+    if (dlg.exec() != QDialog::Accepted)
+        return;
+    if (createProject(dlg.name(), dlg.folder(), dlg.magicFolder())) {
+        projectsPane()->show();
+        projectsPane()->raise();
+    }
+}
+
+void MainWindow::newProjectGroup()
+{
+    if (!closeProjects())
+        return;
+    m_workspace->name = tr("New Project Group");
+    projectsPane()->show();
+    projectsPane()->raise();
+    statusBar()->showMessage(tr("New project group: add projects with File > New > Project or File > Open Project(s)"), 6000);
+}
+
+void MainWindow::openProjectDialog(bool workspaceOnly)
+{
+    const QString filter = workspaceOnly
+                               ? tr("Project Group Files (*.ppg);;All Files (*)")
+                               : tr("Projects and Project Groups (*.pnproj *.ppg);;Project Files (*.pnproj);;"
+                                    "Project Group Files (*.ppg);;All Files (*)");
+    const QString title = workspaceOnly ? tr("Open Project Group") : tr("Open Project/Project Group");
+    const QStringList files = workspaceOnly
+                                  ? QStringList{QFileDialog::getOpenFileName(this, title, m_lastDir, filter)}
+                                  : QFileDialog::getOpenFileNames(this, title, m_lastDir, filter);
+    for (const QString &f : files)
+        if (!f.isEmpty()) {
+            m_lastDir = QFileInfo(f).absolutePath();
+            openProjectFile(f);
+        }
+}
+
+bool MainWindow::saveWorkspaceAs(const QString &fileArg)
+{
+    if (m_workspace->isEmpty())
+        return false;
+    QString file = fileArg;
+    if (file.isEmpty()) {
+        QString start = m_workspace->fileName;
+        if (start.isEmpty() && m_workspace->activeProject())
+            start = QFileInfo(m_workspace->activeProject()->fileName).absolutePath() + QLatin1Char('/')
+                    + (m_workspace->name.isEmpty() ? tr("New Project Group") : m_workspace->name) + QStringLiteral(".ppg");
+        file = QFileDialog::getSaveFileName(this, tr("Save Workspace As"), start, tr("Project Group Files (*.ppg)"));
+        if (file.isEmpty())
+            return false;
+        if (QFileInfo(file).suffix().isEmpty())
+            file += QStringLiteral(".ppg");
+    }
+    if (m_workspace->name.isEmpty() || m_workspace->name == tr("New Project Group"))
+        m_workspace->name = QFileInfo(file).completeBaseName();
+    QString error;
+    if (!m_workspace->save(file, &error)) {
+        QMessageBox::warning(this, tr("Save Workspace"), tr("Could not save %1:\n%2").arg(QDir::toNativeSeparators(file), error));
+        return false;
+    }
+    addRecentProject(m_workspace->fileName);
+    m_workspace->notifyChanged();
+    return true;
+}
+
+bool MainWindow::askSaveProjects()
+{
+    for (Projects::Project *p : m_workspace->modifiedProjects()) {
+        const auto answer = QMessageBox::question(
+            this, tr("Projects"), tr("The project \"%1\" has unsaved changes. Save them?").arg(p->name),
+            QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel, QMessageBox::Yes);
+        if (answer == QMessageBox::Cancel)
+            return false;
+        if (answer == QMessageBox::Yes) {
+            QString error;
+            if (!p->save(&error)) {
+                QMessageBox::warning(this, tr("Projects"), tr("The project could not be saved: %1").arg(error));
+                return false;
+            }
+        }
+    }
+    // A saved group whose project list changed: save it too.
+    if (m_workspace->modified && !m_workspace->fileName.isEmpty() && !m_workspace->isEmpty()) {
+        const auto answer = QMessageBox::question(
+            this, tr("Projects"), tr("The project group \"%1\" has changed. Save it?").arg(m_workspace->name),
+            QMessageBox::Yes | QMessageBox::No | QMessageBox::Cancel, QMessageBox::Yes);
+        if (answer == QMessageBox::Cancel)
+            return false;
+        if (answer == QMessageBox::Yes && !saveWorkspaceAs(m_workspace->fileName))
+            return false;
+    }
+    return true;
+}
+
+bool MainWindow::closeProjects()
+{
+    if (!askSaveProjects())
+        return false;
+    m_workspace->clear();
+    return true;
+}
+
+void MainWindow::saveProjectSession()
+{
+    // Reopened at the next start (PN: "Remember open files and projects").
+    QSettings &ini = Settings::ini();
+    ini.remove(QStringLiteral("projects"));
+    if (m_workspace->isEmpty())
+        return;
+    if (!m_workspace->fileName.isEmpty() && !m_workspace->modified) {
+        ini.setValue(QStringLiteral("projects/group"), m_workspace->fileName);
+    } else {
+        QStringList files;
+        for (const auto &p : m_workspace->projects())
+            files << p->fileName;
+        ini.setValue(QStringLiteral("projects/open"), files);
+        ini.setValue(QStringLiteral("projects/name"), m_workspace->name);
+    }
+    if (Projects::Project *p = m_workspace->activeProject())
+        ini.setValue(QStringLiteral("projects/active"), p->fileName);
+}
+
+void MainWindow::restoreProjectSession()
+{
+    QSettings &ini = Settings::ini();
+    if (!m_workspace->isEmpty())
+        return;
+    const QString group = ini.value(QStringLiteral("projects/group")).toString();
+    if (!group.isEmpty()) {
+        m_workspace->load(group);
+    } else {
+        const QStringList files = ini.value(QStringLiteral("projects/open")).toStringList();
+        for (const QString &f : files)
+            m_workspace->openProject(f);
+        m_workspace->name = ini.value(QStringLiteral("projects/name")).toString();
+        m_workspace->modified = false;
+    }
+    const QString active = ini.value(QStringLiteral("projects/active")).toString();
+    for (const auto &p : m_workspace->projects())
+        if (p->fileName == active)
+            m_workspace->setActiveProject(p.get());
+    if (!m_workspace->isEmpty())
+        m_workspace->notifyChanged();
+}
+
+void MainWindow::updateRecentProjectsMenu()
+{
+    m_recentProjectsMenu->clear();
+    const QStringList files = m_recentProjects.files();
+    m_recentProjectsMenu->setEnabled(!files.isEmpty());
+    m_recentProjectsMenu->menuAction()->setToolTip(files.isEmpty() ? tr("No projects opened yet") : QString());
+    for (int i = 0; i < files.size(); ++i) {
+        const QString path = files[i];
+        QString label = QDir::toNativeSeparators(path);
+        label.replace(QLatin1Char('&'), QStringLiteral("&&"));
+        QAction *a = m_recentProjectsMenu->addAction(i < 9 ? QStringLiteral("&%1 %2").arg(i + 1).arg(label) : label);
+        connect(a, &QAction::triggered, this, [this, path] {
+            if (!QFileInfo::exists(path)) {
+                QMessageBox::warning(this, tr("Recent Projects"),
+                                     tr("%1 no longer exists and was removed from the list.")
+                                         .arg(QDir::toNativeSeparators(path)));
+                m_recentProjects.remove(path);
+                m_recentProjects.save(Settings::ini(), QStringLiteral("files/recent_projects"));
+                updateRecentProjectsMenu();
+                return;
+            }
+            openProjectFile(path);
+        });
+    }
+}
+
+void MainWindow::addRecentProject(const QString &path)
+{
+    m_recentProjects.add(path);
+    m_recentProjects.save(Settings::ini(), QStringLiteral("files/recent_projects"));
+    if (m_recentProjectsMenu)
+        updateRecentProjectsMenu();
+}
+
 void MainWindow::closeEvent(QCloseEvent *event)
 {
     m_mdi->closeAllSubWindows();
@@ -2488,6 +2866,11 @@ void MainWindow::closeEvent(QCloseEvent *event)
         event->ignore();
         return;
     }
+    if (!askSaveProjects()) {
+        event->ignore();
+        return;
+    }
+    saveProjectSession();
     QSettings &ini = Settings::ini();
     ini.setValue(QStringLiteral("window/geometry"), saveGeometry());
     ini.setValue(QStringLiteral("window/state"), saveState());

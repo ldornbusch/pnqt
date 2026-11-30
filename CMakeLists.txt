@@ -26,6 +26,8 @@ add_library(pnqt_core STATIC
     src/editor/EditorView.cpp       src/editor/EditorView.h
     src/editor/Minimap.cpp          src/editor/Minimap.h
     src/features/FindDialog.cpp     src/features/FindDialog.h
+    src/projects/Project.cpp        src/projects/Project.h
+    src/projects/ProjectsPane.cpp   src/projects/ProjectsPane.h
     src/clips/ClipSession.cpp       src/clips/ClipSession.h
     src/clips/ClipsPane.cpp         src/clips/ClipsPane.h
     src/clips/TextClips.cpp         src/clips/TextClips.h

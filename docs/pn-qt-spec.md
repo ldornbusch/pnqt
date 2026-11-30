@@ -87,6 +87,14 @@ A narrow overview of the whole file on the right edge of each editor window (lik
 - Snippets: `$1`, `${1:default}`, mirrors, `$0`, `${PN_*}`/`${TM_*}` variables, `\` escapes; fields are boxed, Tab/Shift+Tab move, Esc ends. PN's script evaluation is not supported (no embedded Python).
 - **Text Clips pane** (Alt+F7): follows the active scheme; Add/Edit/Remove Clip, Add/Remove Clip Set; double-click inserts.
 
+## Projects (PN, done in M3)
+- PN's `.pnproj` and `.ppg` (project group) files, read and written losslessly (unknown elements such as PN's user data are kept).
+- **Projects pane** (Alt+F6) with PN's context menus for group, project, folder, magic folder and file; drag files/folders in from the file manager, drag nodes between folders; Compare two selected files.
+- **Magic folders** mirror a folder on disk (include/exclude filters, excluded folders default `CVS;.svn;.hg;.git`), read lazily per sub folder; files and folders inside can be created, renamed and deleted (to the trash); open documents follow renames.
+- File menu: New Project/Project Group, Open Project(s), Open Workspace, Save Workspace As, Close Project(s), Recent Projects. Open projects come back at the next start.
+- The active project feeds tool variables, project tools, clip variables, Find in Files "Current Project Files" and the Find dialog's "Current project" scope (its open documents).
+- Not carried over: PN's project templates and template-defined project properties (Properties shows name, path, file count and magic-folder filters).
+
 ## Scheme format (TOML)
 - One file per language (`schemes/rust.toml`): lexer name, file extensions, keyword sets, style mapping, folding, comment tokens.
 - Theme files (`themes/light.toml`, `themes/night.toml`) map semantic roles (keyword, string, comment, number, type, function, diff added/removed/changed…) to colours/fonts, so every language gets night mode for free.

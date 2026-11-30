@@ -26,6 +26,8 @@ class QVBoxLayout;
 class DocumentTabBar;
 class FindResultsPane;
 class ClipsPane;
+class ProjectsPane;
+namespace Projects { class Workspace; class Project; }
 class ToolRun;
 class OverlaySession;
 class QuickFindBar;
@@ -146,6 +148,17 @@ private:
 public:
     OutputPane *outputPane();             // created on first use
     ClipsPane *clipsPane();               // created on first use
+    ProjectsPane *projectsPane();         // created on first use
+
+    // Projects (PN's project groups / workspaces).
+    Projects::Workspace *workspace() const { return m_workspace; }
+    // Opens a .pnproj (added to the group) or a .ppg (replaces the group).
+    bool openProjectFile(const QString &path);
+    // New project file in `folder`; with a magic folder of that folder.
+    Projects::Project *createProject(const QString &name, const QString &folder, bool magicFolder);
+    // Asks to save modified projects (and the group); false if cancelled.
+    bool closeProjects();
+    bool saveWorkspaceAs(const QString &file = QString());
     // Diff of two files (open documents as edited).
     void compareFiles(const QString &left, const QString &right);
     const Tools::Store &toolStore() const { return m_tools; }
@@ -175,6 +188,19 @@ private:
     FindResultsPane *m_findResults = nullptr;
     OutputPane *m_output = nullptr;
     ClipsPane *m_clips = nullptr;
+    ProjectsPane *m_projects = nullptr;
+    Projects::Workspace *m_workspace = nullptr;
+    QMenu *m_recentProjectsMenu = nullptr;
+    void updateRecentProjectsMenu();
+    void addRecentProject(const QString &path);
+    void newProjectDialog();
+    void newProjectGroup();
+    void openProjectDialog(bool workspaceOnly);
+    bool askSaveProjects();
+    void saveProjectSession();
+    void restoreProjectSession();
+    void filesRenamed(const QString &from, const QString &to);
+    QList<EditorChild *> projectEditors() const;   // open documents of the active project
     Tools::Store m_tools;
     QList<QAction *> m_toolActions;       // the current Tools menu entries
     QString m_toolActionsKey;             // scheme/project they were built for
@@ -211,6 +237,9 @@ private:
     QLabel *m_eolLabel;
     QString m_lastDir;
     RecentFiles m_recent;
+    RecentFiles m_recentProjects;
     Search::Options m_lastSearch;
     bool m_lastSearchAllDocs = false;
+    bool m_lastSearchProject = false;   // with m_lastSearchAllDocs: only the project's documents
+    QList<EditorChild *> scopeEditors(FindDialog::Scope scope) const;
 };

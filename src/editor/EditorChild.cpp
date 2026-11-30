@@ -756,6 +756,13 @@ bool EditorChild::saveTo(const QString &path, QString *error)
     return true;
 }
 
+void EditorChild::setFilePath(const QString &path)
+{
+    m_path = QFileInfo(path).absoluteFilePath();
+    updateTitle();
+    emit stateChanged();
+}
+
 bool EditorChild::save()
 {
     if (isUntitled())

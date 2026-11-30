@@ -54,6 +54,8 @@ public:
     bool saveAs();
 
     QString filePath() const { return m_path; }
+    // The file was renamed or moved on disk (Projects pane): follow it.
+    void setFilePath(const QString &path);
     bool isUntitled() const { return m_path.isEmpty(); }
     QString displayName() const;   // file name or "<new N>"
     bool isModified() const;

@@ -41,6 +41,8 @@ public:
 
     // Message line at the bottom ("Passed the end of the document", ...).
     void setStatus(const QString &text, bool error = false);
+    // "Current Project Files" / "Current project": only with an active project.
+    void setProjectAvailable(bool available, const QString &reason);
     // Remembers the current find/replace text in the history.
     void rememberHistory();
 

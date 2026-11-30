@@ -23,6 +23,8 @@
 #include "diff/DiffWindow.h"
 #include "tools/Output.h"
 #include "clips/ClipsPane.h"
+#include "projects/Project.h"
+#include "projects/ProjectsPane.h"
 #include "features/FindDialog.h"
 #include <QStandardItemModel>
 #include <QMenu>
@@ -840,6 +842,157 @@ private slots:
         e->close();
         QDir(TextClips::Library::userDir()).removeRecursively();
         TextClips::Library::instance().reload();
+    }
+
+    void projects()
+    {
+        QTemporaryDir dir;
+        auto write = [&](const QString &rel, const QByteArray &data) {
+            QDir().mkpath(QFileInfo(dir.filePath(rel)).absolutePath());
+            QFile f(dir.filePath(rel));
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(data);
+        };
+        write("app/main.cpp", "int main() { return 0; }\n");
+        write("app/util.cpp", "int util() { return 1; }\n");
+        write("app/sub/deep.h", "#pragma once\n");
+        write("app/.git/HEAD", "ref\n");
+        write("other.txt", "hello\n");
+        Projects::Workspace *ws = w->workspace();
+        QVERIFY(ws->isEmpty());
+        QVERIFY(!w->command("file.closeProject")->isEnabled());
+        QVERIFY(w->command("file.closeProject")->toolTip().contains("No project is open"));
+
+        // New project with a magic folder of its folder.
+        Projects::Project *p = w->createProject("App", dir.filePath("app"), true);
+        QVERIFY(p);
+        QVERIFY(QFile::exists(dir.filePath("app/App.pnproj")));
+        QCOMPARE(ws->activeProject(), p);
+        QVERIFY(w->command("file.closeProject")->isEnabled());
+        ProjectsPane *pane = w->projectsPane();
+        pane->show();
+        QTreeWidgetItem *projectItem = pane->itemOf(p);
+        QVERIFY(projectItem);
+        QVERIFY(projectItem->font(0).bold());   // active
+        QVERIFY(projectItem->isExpanded());
+        Projects::Node *magic = p->children[0].get();
+        QTreeWidgetItem *magicItem = pane->itemOf(magic);
+        QVERIFY(magicItem);
+        magicItem->setExpanded(true);
+        QStringList names;
+        for (int i = 0; i < magicItem->childCount(); ++i)
+            names << magicItem->child(i)->text(0);
+        QCOMPARE(names, (QStringList{"sub", "App.pnproj", "main.cpp", "util.cpp"}));   // .git excluded
+        QTreeWidgetItem *sub = magicItem->child(0);
+        QCOMPARE(sub->childCount(), 0);            // read on first expand
+        sub->setExpanded(true);
+        QCOMPARE(sub->childCount(), 1);
+        QCOMPARE(sub->child(0)->text(0), QString("deep.h"));
+
+        // Double-click opens; tools see the project.
+        emit pane->tree()->itemActivated(magicItem->child(2), 0);
+        EditorChild *e = w->activeEditor();
+        QVERIFY(e);
+        QCOMPARE(e->filePath(), dir.filePath("app/main.cpp"));
+        Tools::Store store;
+        Tools::Tool build;
+        build.name = "Build Project";
+        build.command = "sh";
+        build.params = "-c 'echo built $(ProjectName) in $(ProjectPath)'";
+        store.groups[Tools::kAllProjects] = {build};
+        w->setToolStore(store);
+        QCOMPARE(w->toolActions().first()->text(), QString("Build Project"));   // project tools: project open
+        w->runTool(build);
+        QTRY_VERIFY(w->outputPane()->view()->text().contains("built App in " + dir.filePath("app") + "/"));
+        w->setToolStore({});
+
+        // Plain folders, added files, moving, saving.
+        Projects::Node *docs = pane->addFolder(p, "Docs");
+        QVERIFY(docs);
+        QVERIFY(p->modified);
+        QVERIFY(pane->itemOf(p)->text(0).endsWith(" *"));
+        pane->addFiles(p, {dir.filePath("other.txt")});
+        Projects::Node *other = Projects::findFile(p, dir.filePath("other.txt"));
+        QVERIFY(other);
+        QVERIFY(pane->moveNode(other, docs));
+        QCOMPARE(other->parent, docs);
+        QVERIFY(!pane->moveNode(docs, docs));
+        QString error;
+        QVERIFY(p->save(&error));
+        {
+            QFile f(dir.filePath("app/App.pnproj"));
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            const QByteArray xml = f.readAll();
+            QVERIFY(xml.contains("<Folder name=\"Docs\">"));
+            QVERIFY(xml.contains("<File path=\"../other.txt\"/>"));
+            QVERIFY(xml.contains("<MagicFolder name=\"app\" path=\".\""));
+        }
+
+        // Context menus (PN's), Compare of two selected files.
+        QMenu *menu = pane->contextMenu(pane->itemOf(p), w);
+        QStringList items;
+        for (QAction *a : menu->actions())
+            if (!a->isSeparator())
+                items << a->text();
+        QCOMPARE(items, (QStringList{"&Add Files...", "Add New &Folder", "Add &Magic Folder...", "&Open All Files",
+                                     "&Set Active Project", "Sa&ve Project", "&Remove Project", "&Delete Project",
+                                     "Re&name", "&Properties"}));
+        for (QAction *a : menu->actions())
+            if (!a->isSeparator() && !a->isEnabled())
+                QVERIFY2(!a->toolTip().isEmpty() && a->toolTip() != a->text().remove('&'), qPrintable(a->text()));
+        delete menu;
+        pane->tree()->clearSelection();
+        pane->itemOf(other)->setSelected(true);
+        magicItem = pane->itemOf(magic);
+        magicItem->setExpanded(true);
+        QTreeWidgetItem *mainItem = nullptr;
+        for (int i = 0; i < magicItem->childCount(); ++i)
+            if (magicItem->child(i)->text(0) == "main.cpp")
+                mainItem = magicItem->child(i);
+        mainItem->setSelected(true);
+        menu = pane->contextMenu(mainItem, w);
+        QAction *compare = menu->findChild<QAction *>("projects.compare");
+        QVERIFY(compare && compare->isEnabled());
+        compare->trigger();
+        delete menu;
+        QVERIFY(w->activeDiff());
+        w->activeDiff()->close();
+
+        // Rename on disk: the open document follows.
+        QVERIFY(pane->renameNode(pane->nodeOf(mainItem), "app.cpp", &error));
+        QVERIFY(QFile::exists(dir.filePath("app/app.cpp")));
+        QCOMPARE(e->filePath(), dir.filePath("app/app.cpp"));
+
+        // Find dialog: project options only with an active project.
+        w->command("search.findInFiles")->trigger();
+        auto *where = w->findChild<QComboBox *>("find.where");
+        QVERIFY(where);
+        auto *model = qobject_cast<QStandardItemModel *>(where->model());
+        QVERIFY(model->item(2)->isEnabled());
+
+        // Session: projects come back at the next start.
+        QVERIFY(w->closeProjects());   // nothing modified: no prompt
+        QVERIFY(ws->isEmpty());
+        QVERIFY(!pane->tree()->topLevelItemCount());
+        QVERIFY(w->openProjectFile(dir.filePath("app/App.pnproj")));
+        QCOMPARE(int(ws->projects().size()), 1);
+        QVERIFY(w->saveWorkspaceAs(dir.filePath("group.ppg")));
+        QCOMPARE(ws->name, QString("group"));
+        QVERIFY(QFile::exists(dir.filePath("group.ppg")));
+        w->closeProjects();
+        w->openFiles({dir.filePath("group.ppg")});   // project files open as projects
+        QCOMPARE(ws->fileName, dir.filePath("group.ppg"));
+        QCOMPARE(ws->projects()[0]->name, QString("App"));
+
+        auto *fd = w->findChild<FindDialog *>();
+        fd->hide();
+        w->closeProjects();
+        w->command("search.findInFiles")->trigger();
+        QVERIFY(!model->item(2)->isEnabled());
+        QVERIFY(model->item(2)->toolTip().contains("No active project"));
+        fd->hide();
+        e->close();
+        pane->hide();
     }
 
     void findAcrossDocuments()

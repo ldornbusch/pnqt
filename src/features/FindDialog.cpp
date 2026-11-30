@@ -94,11 +94,6 @@ FindDialog::FindDialog(QWidget *parent) : QDialog(parent)
     m_where->addItem(tr("Current Folder"), int(Where::CurrentFolder));
     m_where->addItem(tr("Current Project Files"), int(Where::CurrentProject));
     m_where->addItem(tr("All Open Files"), int(Where::OpenFiles));
-    if (auto *model = qobject_cast<QStandardItemModel *>(m_where->model())) {
-        QStandardItem *project = model->item(2);
-        project->setEnabled(false);
-        project->setToolTip(tr("Not available yet: projects come in milestone 3"));
-    }
     m_where->setToolTip(tr("Where to search: the current file, its folder, all open files, or a folder you type or browse to"));
     m_whereLabel = new QLabel(tr("Find w&here:"), this);
     m_whereLabel->setBuddy(m_where);
@@ -166,8 +161,6 @@ FindDialog::FindDialog(QWidget *parent) : QDialog(parent)
     m_scopeAll = new QRadioButton(tr("&All open documents"), scopeBox);
     m_scopeProject = new QRadioButton(tr("Current pro&ject"), scopeBox);
     m_scopeSelection = new QRadioButton(tr("In &selection"), scopeBox);
-    m_scopeProject->setEnabled(false);
-    m_scopeProject->setToolTip(tr("Not available yet: projects come in milestone 3"));
     m_scopeDoc->setChecked(true);
     auto *scopeLayout = new QVBoxLayout(scopeBox);
     for (QRadioButton *r : {m_scopeDoc, m_scopeAll, m_scopeProject, m_scopeSelection})
@@ -321,6 +314,21 @@ Search::Options FindDialog::options() const
     o.searchUp = m_searchUp->isChecked();
     o.inSelection = scope() == Scope::Selection;
     return o;
+}
+
+void FindDialog::setProjectAvailable(bool available, const QString &reason)
+{
+    if (auto *model = qobject_cast<QStandardItemModel *>(m_where->model())) {
+        QStandardItem *project = model->item(2);
+        project->setEnabled(available);
+        project->setToolTip(available ? tr("All files of the active project (magic folders included)") : reason);
+        if (!available && where() == Where::CurrentProject)
+            m_where->setCurrentIndex(1);
+    }
+    m_scopeProject->setEnabled(available);
+    m_scopeProject->setToolTip(available ? tr("The open documents that belong to the active project") : reason);
+    if (!available && m_scopeProject->isChecked())
+        m_scopeDoc->setChecked(true);
 }
 
 FindDialog::Where FindDialog::where() const
