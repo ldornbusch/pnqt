@@ -4,6 +4,9 @@ title = "Markdown"
 lexer = "markdown"
 extensions = ["md", "markdown", "mdown", "mkd", "mkdn"]
 
+[properties]
+"lexer.markdown.header.eolfill" = "1"   # style the whole heading line, not just the #
+
 [styles]
 2 = "strong"
 3 = "strong"

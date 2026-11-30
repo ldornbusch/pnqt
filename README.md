@@ -6,6 +6,12 @@ Programmer's Notepad 2.4 is a fast Windows-only editor built on Win32/WTL. It ha
 
 > **Status:** early development. Milestone 1 is done: an MDI editor with Scintilla/Lexilla, 24 TOML language schemes, light/night themes and encoding-preserving open/save. The spec is in [`docs/pn-qt-spec.md`](docs/pn-qt-spec.md); see the [Roadmap](#roadmap).
 
+| Light mode | Night mode |
+|---|---|
+| ![PN-Qt in light mode: MainWindow.cpp and CMakeLists.txt tiled, with an ancient legend floating above them](docs/images/screenshot-light.png) | ![PN-Qt in night mode: the same windows with dark editor and window chrome](docs/images/screenshot-night.png) |
+
+*PN-Qt editing its own source: C++ and CMake tiled in the back, an ancient legend floating above them, because real MDI windows can overlap. Night mode switches the editor colours and the window chrome.*
+
 ---
 
 ## Why
