@@ -1,5 +1,7 @@
 #include "editor/EditorChild.h"
 
+#include "editor/EditorCommands.h"
+
 #include "schemes/SchemeRegistry.h"
 #include "schemes/StyleApplier.h"
 #include "schemes/ThemeManager.h"
@@ -8,12 +10,14 @@
 #include <Scintilla.h>
 
 #include <QCloseEvent>
+#include <QContextMenuEvent>
 #include <QDir>
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QMessageBox>
 #include <QSaveFile>
+#include <QSplitter>
 
 namespace {
 
@@ -37,103 +41,204 @@ bool isBrace(int ch)
 } // namespace
 
 EditorChild::EditorChild(QWidget *parent)
-    : QMdiSubWindow(parent), m_sci(new ScintillaEditBase(this))
+    : QMdiSubWindow(parent), m_splitter(new QSplitter(this))
 {
     setAttribute(Qt::WA_DeleteOnClose);
-    setWidget(m_sci);
+    m_splitter->setChildrenCollapsible(false);
+    setWidget(m_splitter);
     m_untitledNumber = ++s_untitledCounter;
-    setupEditor();
+    m_active = createView();
     setScheme(SchemeRegistry::instance().plainText()->name);
     updateTitle();
-
-    connect(m_sci, &ScintillaEditBase::savePointChanged, this, [this](bool) {
-        updateTitle();
-        emit stateChanged();
-    });
-    connect(m_sci, &ScintillaEditBase::updateUi, this, [this](Scintilla::Update) {
-        // Brace matching around the caret
-        const sptr_t pos = m_sci->send(SCI_GETCURRENTPOS);
-        sptr_t at = -1;
-        if (isBrace(int(m_sci->send(SCI_GETCHARAT, pos))))
-            at = pos;
-        else if (pos > 0 && isBrace(int(m_sci->send(SCI_GETCHARAT, pos - 1))))
-            at = pos - 1;
-        if (at < 0) {
-            m_sci->send(SCI_BRACEHIGHLIGHT, INVALID_POSITION, INVALID_POSITION);
-        } else {
-            const sptr_t match = m_sci->send(SCI_BRACEMATCH, at, 0);
-            if (match < 0)
-                m_sci->send(SCI_BRACEBADLIGHT, at);
-            else
-                m_sci->send(SCI_BRACEHIGHLIGHT, at, match);
-        }
-        emit stateChanged();
-    });
-    connect(m_sci, &ScintillaEditBase::linesAdded, this, [this](Scintilla::Position) {
-        updateLineNumberWidth();
-    });
-    connect(m_sci, &ScintillaEditBase::zoom, this, [this](int) {
-        m_lineNumberDigits = 0;
-        updateLineNumberWidth();
-    });
     connect(&ThemeManager::instance(), &ThemeManager::themeChanged, this, &EditorChild::applyStyles);
 }
 
 EditorChild::~EditorChild() = default;
 
-void EditorChild::setupEditor()
+ScintillaEditBase *EditorChild::createView()
 {
-    m_sci->send(SCI_SETCODEPAGE, SC_CP_UTF8);
-    m_sci->send(SCI_SETEOLMODE, toSciEol(m_eol));
-    m_sci->send(SCI_SETTABWIDTH, 4);
-    m_sci->send(SCI_SETUSETABS, 1);
-    m_sci->send(SCI_SETINDENT, 0);
-    m_sci->send(SCI_SETSCROLLWIDTHTRACKING, 1);
-    m_sci->send(SCI_SETSCROLLWIDTH, 1);
-    m_sci->send(SCI_SETMULTIPLESELECTION, 1);
-    m_sci->send(SCI_SETADDITIONALSELECTIONTYPING, 1);
-    m_sci->send(SCI_SETMULTIPASTE, SC_MULTIPASTE_EACH);
-    m_sci->send(SCI_SETRECTANGULARSELECTIONMODIFIER, SCMOD_ALT);
+    auto *sci = new ScintillaEditBase(m_splitter);
+    if (!m_views.isEmpty()) {
+        // Same document, own view (caret, scroll position, selection).
+        sci->send(SCI_SETDOCPOINTER, 0, m_views.first()->send(SCI_GETDOCPOINTER));
+    }
+    m_views.append(sci);
+    m_splitter->addWidget(sci);
+    setupView(sci);
 
-    // Margins: 0 = line numbers, 1 = bookmarks/markers, 2 = folding.
-    m_sci->send(SCI_SETMARGINS, 3);
-    m_sci->send(SCI_SETMARGINTYPEN, 0, SC_MARGIN_NUMBER);
-    m_sci->send(SCI_SETMARGINTYPEN, 1, SC_MARGIN_SYMBOL);
-    m_sci->send(SCI_SETMARGINWIDTHN, 1, 0);   // shown once bookmarks exist (milestone 2)
-    m_sci->send(SCI_SETMARGINMASKN, 1, ~SC_MASK_FOLDERS);
-    m_sci->send(SCI_SETMARGINTYPEN, 2, SC_MARGIN_SYMBOL);
-    m_sci->send(SCI_SETMARGINMASKN, 2, SC_MASK_FOLDERS);
-    m_sci->send(SCI_SETMARGINWIDTHN, 2, 14);
-    m_sci->send(SCI_SETMARGINSENSITIVEN, 2, 1);
-
-    // PN's box-tree fold markers.
-    m_sci->send(SCI_MARKERDEFINE, SC_MARKNUM_FOLDEROPEN, SC_MARK_BOXMINUS);
-    m_sci->send(SCI_MARKERDEFINE, SC_MARKNUM_FOLDER, SC_MARK_BOXPLUS);
-    m_sci->send(SCI_MARKERDEFINE, SC_MARKNUM_FOLDERSUB, SC_MARK_VLINE);
-    m_sci->send(SCI_MARKERDEFINE, SC_MARKNUM_FOLDERTAIL, SC_MARK_LCORNER);
-    m_sci->send(SCI_MARKERDEFINE, SC_MARKNUM_FOLDEREND, SC_MARK_BOXPLUSCONNECTED);
-    m_sci->send(SCI_MARKERDEFINE, SC_MARKNUM_FOLDEROPENMID, SC_MARK_BOXMINUSCONNECTED);
-    m_sci->send(SCI_MARKERDEFINE, SC_MARKNUM_FOLDERMIDTAIL, SC_MARK_TCORNER);
-    m_sci->send(SCI_MARKERENABLEHIGHLIGHT, 1);
-    m_sci->send(SCI_SETAUTOMATICFOLD,
-                SC_AUTOMATICFOLD_SHOW | SC_AUTOMATICFOLD_CLICK | SC_AUTOMATICFOLD_CHANGE);
-    m_sci->send(SCI_SETFOLDFLAGS, SC_FOLDFLAG_LINEAFTER_CONTRACTED);
-
-    updateLineNumberWidth();
+    connect(sci, &ScintillaEditBase::savePointChanged, this, [this](bool) {
+        updateTitle();
+        emit stateChanged();
+    });
+    connect(sci, &ScintillaEditBase::updateUi, this, [this, sci](Scintilla::Update u) {
+        braceMatch(sci);
+        Q_UNUSED(u);
+        if (sci == m_active)
+            emit stateChanged();
+    });
+    connect(sci, &ScintillaEditBase::modified, this,
+            [this](Scintilla::ModificationFlags type, Scintilla::Position, Scintilla::Position,
+                   Scintilla::Position linesAdded, const QByteArray &, Scintilla::Position,
+                   Scintilla::FoldLevel, Scintilla::FoldLevel) {
+                if (linesAdded != 0 || (int(type) & SC_MOD_CHANGEMARKER))
+                    updateAllMargins();
+            });
+    connect(sci, &ScintillaEditBase::zoom, this, [this, sci](int) { updateMargins(sci, true); });
+    connect(sci, &ScintillaEditBase::focusChanged, this, [this, sci](bool focused) {
+        if (focused)
+            setActiveView(sci);
+    });
+    sci->installEventFilter(this);
+    sci->viewport()->installEventFilter(this);
+    return sci;
 }
 
-void EditorChild::updateLineNumberWidth()
+void EditorChild::setupView(ScintillaEditBase *sci)
 {
-    const sptr_t lines = m_sci->send(SCI_GETLINECOUNT);
-    const int digits = int(QString::number(qlonglong(lines)).size());
-    if (digits == m_lineNumberDigits)
+    sci->send(SCI_SETCODEPAGE, SC_CP_UTF8);
+    sci->send(SCI_SETEOLMODE, toSciEol(m_eol));
+    sci->send(SCI_SETTABWIDTH, 4);
+    sci->send(SCI_SETUSETABS, 1);
+    sci->send(SCI_SETINDENT, 0);
+    sci->send(SCI_SETSCROLLWIDTHTRACKING, 1);
+    sci->send(SCI_SETSCROLLWIDTH, 1);
+    sci->send(SCI_SETMULTIPLESELECTION, 1);
+    sci->send(SCI_SETADDITIONALSELECTIONTYPING, 1);
+    sci->send(SCI_SETMULTIPASTE, SC_MULTIPASTE_EACH);
+    sci->send(SCI_SETRECTANGULARSELECTIONMODIFIER, SCMOD_ALT);
+    sci->send(SCI_USEPOPUP, SC_POPUP_NEVER);   // PN's editor context menu instead
+    if (m_views.size() > 1) {
+        sci->send(SCI_SETUSETABS, m_views.first()->send(SCI_GETUSETABS));
+        sci->send(SCI_SETREADONLY, m_views.first()->send(SCI_GETREADONLY));
+    }
+
+    // Margins: 0 = line numbers, 1 = bookmarks/markers, 2 = folding.
+    sci->send(SCI_SETMARGINS, 3);
+    sci->send(SCI_SETMARGINTYPEN, 0, SC_MARGIN_NUMBER);
+    sci->send(SCI_SETMARGINTYPEN, 1, SC_MARGIN_SYMBOL);
+    sci->send(SCI_SETMARGINWIDTHN, 1, 0);   // shown while there are bookmarks
+    sci->send(SCI_SETMARGINMASKN, 1, ~SC_MASK_FOLDERS);
+    sci->send(SCI_SETMARGINSENSITIVEN, 1, 1);
+    sci->send(SCI_SETMARGINTYPEN, 2, SC_MARGIN_SYMBOL);
+    sci->send(SCI_SETMARGINMASKN, 2, SC_MASK_FOLDERS);
+    sci->send(SCI_SETMARGINWIDTHN, 2, 14);
+    sci->send(SCI_SETMARGINSENSITIVEN, 2, 1);
+
+    // PN's box-tree fold markers.
+    sci->send(SCI_MARKERDEFINE, SC_MARKNUM_FOLDEROPEN, SC_MARK_BOXMINUS);
+    sci->send(SCI_MARKERDEFINE, SC_MARKNUM_FOLDER, SC_MARK_BOXPLUS);
+    sci->send(SCI_MARKERDEFINE, SC_MARKNUM_FOLDERSUB, SC_MARK_VLINE);
+    sci->send(SCI_MARKERDEFINE, SC_MARKNUM_FOLDERTAIL, SC_MARK_LCORNER);
+    sci->send(SCI_MARKERDEFINE, SC_MARKNUM_FOLDEREND, SC_MARK_BOXPLUSCONNECTED);
+    sci->send(SCI_MARKERDEFINE, SC_MARKNUM_FOLDEROPENMID, SC_MARK_BOXMINUSCONNECTED);
+    sci->send(SCI_MARKERDEFINE, SC_MARKNUM_FOLDERMIDTAIL, SC_MARK_TCORNER);
+    sci->send(SCI_MARKERENABLEHIGHLIGHT, 1);
+    sci->send(SCI_SETAUTOMATICFOLD,
+              SC_AUTOMATICFOLD_SHOW | SC_AUTOMATICFOLD_CLICK | SC_AUTOMATICFOLD_CHANGE);
+    sci->send(SCI_SETFOLDFLAGS, SC_FOLDFLAG_LINEAFTER_CONTRACTED);
+    EditorCommands::defineBookmarkMarkers(sci);
+
+    // Clicking the bookmark margin toggles a bookmark (PN behaviour).
+    connect(sci, &ScintillaEditBase::marginClicked, this,
+            [sci](Scintilla::Position position, Scintilla::KeyMod, int margin) {
+                if (margin != 1)
+                    return;
+                const sptr_t line = sci->send(SCI_LINEFROMPOSITION, position);
+                if (sci->send(SCI_MARKERGET, line) & (1 << EditorCommands::kBookmarkMarker))
+                    sci->send(SCI_MARKERDELETE, line, EditorCommands::kBookmarkMarker);
+                else
+                    sci->send(SCI_MARKERADD, line, EditorCommands::kBookmarkMarker);
+            });
+
+    applyViewOptions(sci);
+}
+
+bool EditorChild::eventFilter(QObject *watched, QEvent *event)
+{
+    if (event->type() == QEvent::ContextMenu) {
+        auto *sci = qobject_cast<ScintillaEditBase *>(watched);
+        if (!sci)
+            sci = qobject_cast<ScintillaEditBase *>(watched->parent());
+        if (sci) {
+            auto *ce = static_cast<QContextMenuEvent *>(event);
+            setActiveView(sci);
+            if (ce->reason() == QContextMenuEvent::Mouse) {
+                // Right-click outside the selection moves the caret there.
+                const QPoint p = sci->viewport()->mapFromGlobal(ce->globalPos());
+                const sptr_t pos = sci->send(SCI_POSITIONFROMPOINT, p.x(), p.y());
+                const sptr_t s = sci->send(SCI_GETSELECTIONSTART);
+                const sptr_t e = sci->send(SCI_GETSELECTIONEND);
+                if (pos < s || pos > e || s == e)
+                    sci->send(SCI_SETEMPTYSELECTION, pos);
+            }
+            emit contextMenuRequested(ce->globalPos());
+            return true;
+        }
+    }
+    return QMdiSubWindow::eventFilter(watched, event);
+}
+
+void EditorChild::setActiveView(ScintillaEditBase *sci)
+{
+    if (m_active == sci)
         return;
-    m_lineNumberDigits = digits;
-    // Exactly the digits needed, plus a little room on both sides.
-    const QByteArray sample(digits, '9');
-    const sptr_t digitWidth = m_sci->sends(SCI_TEXTWIDTH, STYLE_LINENUMBER, "9");
-    const sptr_t width = m_sci->sends(SCI_TEXTWIDTH, STYLE_LINENUMBER, sample.constData());
-    m_sci->send(SCI_SETMARGINWIDTHN, 0, width + std::max<sptr_t>(4, digitWidth / 2) + 2);
+    m_active = sci;
+    emit stateChanged();
+}
+
+void EditorChild::braceMatch(ScintillaEditBase *sci)
+{
+    const sptr_t pos = sci->send(SCI_GETCURRENTPOS);
+    sptr_t at = -1;
+    if (isBrace(int(sci->send(SCI_GETCHARAT, pos))))
+        at = pos;
+    else if (pos > 0 && isBrace(int(sci->send(SCI_GETCHARAT, pos - 1))))
+        at = pos - 1;
+    if (at < 0) {
+        sci->send(SCI_BRACEHIGHLIGHT, INVALID_POSITION, INVALID_POSITION);
+    } else {
+        const sptr_t match = sci->send(SCI_BRACEMATCH, at, 0);
+        if (match < 0)
+            sci->send(SCI_BRACEBADLIGHT, at);
+        else
+            sci->send(SCI_BRACEHIGHLIGHT, at, match);
+    }
+}
+
+void EditorChild::updateAllMargins(bool force)
+{
+    for (ScintillaEditBase *sci : m_views)
+        updateMargins(sci, force);
+}
+
+QPair<int, int> EditorChild::neededMarginWidths(ScintillaEditBase *sci) const
+{
+    // Line numbers: exactly the digits needed, plus a little room.
+    int lineNumbers = 0;
+    if (m_viewOptions.lineNumbers) {
+        const int digits = int(QString::number(qlonglong(sci->send(SCI_GETLINECOUNT))).size());
+        const QByteArray sample(digits, '9');
+        const sptr_t digitWidth = sci->sends(SCI_TEXTWIDTH, STYLE_LINENUMBER, "9");
+        lineNumbers = int(sci->sends(SCI_TEXTWIDTH, STYLE_LINENUMBER, sample.constData())
+                          + std::max<sptr_t>(4, digitWidth / 2) + 2);
+    }
+    // Bookmark margin only while there are bookmarks.
+    const int bookmarks = EditorCommands::hasBookmarks(sci) ? 16 : 0;
+    return {lineNumbers, bookmarks};
+}
+
+void EditorChild::updateMargins(ScintillaEditBase *sci, bool force)
+{
+    const int digits = int(QString::number(qlonglong(sci->send(SCI_GETLINECOUNT))).size());
+    const QVariant cached = sci->property("pnqtDigits");
+    sci->setProperty("pnqtDigits", digits);
+    if (!force && cached.isValid() && cached.toInt() == digits
+        && (sci->send(SCI_GETMARGINWIDTHN, 1) > 0) == EditorCommands::hasBookmarks(sci))
+        return;
+
+    const QPair<int, int> w = neededMarginWidths(sci);
+    sci->send(SCI_SETMARGINWIDTHN, 0, w.first);
+    sci->send(SCI_SETMARGINWIDTHN, 1, w.second);
 }
 
 const Scheme *EditorChild::scheme() const
@@ -152,9 +257,94 @@ void EditorChild::setScheme(const QString &name)
 
 void EditorChild::applyStyles()
 {
-    StyleApplier::apply(m_sci, *scheme(), *ThemeManager::instance().currentTheme());
-    m_lineNumberDigits = 0;   // font may have changed
-    updateLineNumberWidth();
+    const SchemeRegistry &reg = SchemeRegistry::instance();
+    const Scheme &s = m_viewOptions.highlighting ? *scheme() : *reg.plainText();
+    for (ScintillaEditBase *sci : m_views)
+        StyleApplier::apply(sci, s, *ThemeManager::instance().currentTheme());
+    updateAllMargins(true);   // font may have changed
+}
+
+void EditorChild::applyViewOptions(ScintillaEditBase *sci)
+{
+    sci->send(SCI_SETVIEWWS, m_viewOptions.whitespace ? SCWS_VISIBLEALWAYS : SCWS_INVISIBLE);
+    sci->send(SCI_SETVIEWEOL, m_viewOptions.eolMarkers);
+    sci->send(SCI_SETWRAPMODE, m_viewOptions.wordWrap ? SC_WRAP_WORD : SC_WRAP_NONE);
+    updateMargins(sci, true);
+}
+
+void EditorChild::setViewOptions(const ViewOptions &opt)
+{
+    const bool restyle = opt.highlighting != m_viewOptions.highlighting;
+    m_viewOptions = opt;
+    for (ScintillaEditBase *sci : m_views)
+        applyViewOptions(sci);
+    if (restyle)
+        applyStyles();
+    emit stateChanged();
+}
+
+void EditorChild::setEol(TextFile::Eol eol, bool convertExisting)
+{
+    m_eol = eol;
+    for (ScintillaEditBase *sci : m_views)
+        EditorCommands::setEolMode(sci, eol, convertExisting && sci == m_views.first());
+    emit stateChanged();
+}
+
+bool EditorChild::isReadOnly() const
+{
+    return m_active->send(SCI_GETREADONLY) != 0;
+}
+
+void EditorChild::setReadOnly(bool on)
+{
+    for (ScintillaEditBase *sci : m_views)
+        sci->send(SCI_SETREADONLY, on);
+    updateTitle();
+    emit stateChanged();
+}
+
+bool EditorChild::useTabs() const
+{
+    return m_active->send(SCI_GETUSETABS) != 0;
+}
+
+void EditorChild::setUseTabs(bool on)
+{
+    for (ScintillaEditBase *sci : m_views)
+        sci->send(SCI_SETUSETABS, on);
+    emit stateChanged();
+}
+
+void EditorChild::split(Qt::Orientation dividerOrientation)
+{
+    // "Split Horizontal" = horizontal divider = views above each other.
+    m_splitter->setOrientation(dividerOrientation == Qt::Horizontal ? Qt::Vertical : Qt::Horizontal);
+    if (m_views.size() == 1) {
+        ScintillaEditBase *first = m_views.first();
+        ScintillaEditBase *second = createView();
+        const Scheme &s = m_viewOptions.highlighting ? *scheme() : *SchemeRegistry::instance().plainText();
+        StyleApplier::apply(second, s, *ThemeManager::instance().currentTheme());
+        updateMargins(second, true);
+        second->send(SCI_SETFIRSTVISIBLELINE, first->send(SCI_GETFIRSTVISIBLELINE));
+        second->send(SCI_GOTOPOS, first->send(SCI_GETCURRENTPOS));
+        const int total = m_splitter->orientation() == Qt::Vertical ? m_splitter->height() : m_splitter->width();
+        m_splitter->setSizes({total / 2, total - total / 2});
+        second->setFocus();
+    }
+    emit stateChanged();
+}
+
+void EditorChild::closeView()
+{
+    if (m_views.size() < 2)
+        return;
+    ScintillaEditBase *gone = m_active;
+    m_views.removeOne(gone);
+    m_active = m_views.first();
+    gone->deleteLater();   // releases its reference to the document
+    m_active->setFocus();
+    emit stateChanged();
 }
 
 bool EditorChild::load(const QString &path, QString *error)
@@ -169,23 +359,57 @@ bool EditorChild::load(const QString &path, QString *error)
     m_path = QFileInfo(path).absoluteFilePath();
     m_encoding = d.encoding;
     m_eol = d.eol;
-    m_sci->send(SCI_SETEOLMODE, toSciEol(m_eol));
-    m_sci->send(SCI_CLEARALL);
-    m_sci->send(SCI_ADDTEXT, d.utf8.size(), reinterpret_cast<sptr_t>(d.utf8.constData()));
-    m_sci->send(SCI_EMPTYUNDOBUFFER);
-    m_sci->send(SCI_SETSAVEPOINT);
-    m_sci->send(SCI_GOTOPOS, 0);
+    ScintillaEditBase *sci = m_views.first();
+    const bool ro = sci->send(SCI_GETREADONLY) != 0;
+    for (ScintillaEditBase *v : m_views)
+        v->send(SCI_SETEOLMODE, toSciEol(m_eol));
+    sci->send(SCI_SETREADONLY, 0);
+    sci->send(SCI_CLEARALL);
+    sci->send(SCI_ADDTEXT, d.utf8.size(), reinterpret_cast<sptr_t>(d.utf8.constData()));
+    sci->send(SCI_SETREADONLY, ro);
+    sci->send(SCI_EMPTYUNDOBUFFER);
+    sci->send(SCI_SETSAVEPOINT);
+    for (ScintillaEditBase *v : m_views)
+        v->send(SCI_GOTOPOS, 0);
 
     setScheme(SchemeRegistry::instance().schemeForFile(m_path)->name);
     updateTitle();
     return true;
 }
 
+bool EditorChild::revert(QString *error)
+{
+    if (isUntitled())
+        return false;
+    QFile f(m_path);
+    if (!f.open(QIODevice::ReadOnly)) {
+        *error = f.errorString();
+        return false;
+    }
+    const TextFile::Decoded d = TextFile::decode(f.readAll(), TextFile::platformEol());
+    ScintillaEditBase *sci = m_active;
+    const sptr_t firstLine = sci->send(SCI_GETFIRSTVISIBLELINE);
+    const sptr_t pos = sci->send(SCI_GETCURRENTPOS);
+    const bool ro = sci->send(SCI_GETREADONLY) != 0;
+    m_encoding = d.encoding;
+    m_eol = d.eol;
+    for (ScintillaEditBase *v : m_views)
+        v->send(SCI_SETEOLMODE, toSciEol(m_eol));
+    sci->send(SCI_SETREADONLY, 0);
+    sci->send(SCI_SETTEXT, 0, reinterpret_cast<sptr_t>(d.utf8.constData()));
+    sci->send(SCI_SETREADONLY, ro);
+    sci->send(SCI_EMPTYUNDOBUFFER);
+    sci->send(SCI_SETSAVEPOINT);
+    sci->send(SCI_GOTOPOS, std::min<sptr_t>(pos, sci->send(SCI_GETLENGTH)));
+    sci->send(SCI_SETFIRSTVISIBLELINE, firstLine);
+    updateTitle();
+    emit stateChanged();
+    return true;
+}
+
 bool EditorChild::saveTo(const QString &path, QString *error)
 {
-    const sptr_t len = m_sci->send(SCI_GETLENGTH);
-    const char *text = reinterpret_cast<const char *>(m_sci->send(SCI_GETCHARACTERPOINTER));
-    const QByteArray bytes = TextFile::encode(QByteArray(text, int(len)), m_encoding);
+    const QByteArray bytes = TextFile::encode(EditorCommands::text(m_active), m_encoding);
 
     QSaveFile f(path);
     if (!f.open(QIODevice::WriteOnly) || f.write(bytes) != bytes.size() || !f.commit()) {
@@ -195,7 +419,7 @@ bool EditorChild::saveTo(const QString &path, QString *error)
 
     const bool wasPlain = isUntitled() || m_schemeName == SchemeRegistry::instance().plainText()->name;
     m_path = QFileInfo(path).absoluteFilePath();
-    m_sci->send(SCI_SETSAVEPOINT);
+    m_active->send(SCI_SETSAVEPOINT);
     if (wasPlain)
         setScheme(SchemeRegistry::instance().schemeForFile(m_path)->name);
     updateTitle();
@@ -209,9 +433,7 @@ bool EditorChild::save()
         return saveAs();
 
     if (m_encoding == TextFile::Encoding::Ansi) {
-        const sptr_t len = m_sci->send(SCI_GETLENGTH);
-        const char *text = reinterpret_cast<const char *>(m_sci->send(SCI_GETCHARACTERPOINTER));
-        if (!TextFile::canEncode(QByteArray(text, int(len)), m_encoding)) {
+        if (!TextFile::canEncode(EditorCommands::text(m_active), m_encoding)) {
             const auto answer = QMessageBox::warning(
                 this, tr("Save"),
                 tr("%1 contains characters that cannot be saved as ANSI.\n\n"
@@ -254,7 +476,7 @@ QString EditorChild::displayName() const
 
 bool EditorChild::isModified() const
 {
-    return m_sci->send(SCI_GETMODIFY) != 0;
+    return m_active->send(SCI_GETMODIFY) != 0;
 }
 
 void EditorChild::setEncoding(TextFile::Encoding enc)
@@ -265,12 +487,12 @@ void EditorChild::setEncoding(TextFile::Encoding enc)
 
 int EditorChild::caretLine() const
 {
-    return int(m_sci->send(SCI_LINEFROMPOSITION, m_sci->send(SCI_GETCURRENTPOS))) + 1;
+    return int(m_active->send(SCI_LINEFROMPOSITION, m_active->send(SCI_GETCURRENTPOS))) + 1;
 }
 
 int EditorChild::caretColumn() const
 {
-    return int(m_sci->send(SCI_GETCOLUMN, m_sci->send(SCI_GETCURRENTPOS))) + 1;
+    return int(m_active->send(SCI_GETCOLUMN, m_active->send(SCI_GETCURRENTPOS))) + 1;
 }
 
 bool EditorChild::maybeSave()
@@ -289,15 +511,21 @@ bool EditorChild::maybeSave()
 
 void EditorChild::updateTitle()
 {
-    setWindowTitle(displayName() + (isModified() ? QStringLiteral(" *") : QString()));
+    QString title = displayName();
+    if (m_active && isReadOnly())
+        title += tr(" [read only]");
+    if (isModified())
+        title += QStringLiteral(" *");
+    setWindowTitle(title);
     setWindowFilePath(m_path);
     setToolTip(isUntitled() ? displayName() : QDir::toNativeSeparators(m_path));
 }
 
 void EditorChild::closeEvent(QCloseEvent *event)
 {
-    if (maybeSave())
-        QMdiSubWindow::closeEvent(event);   // detaches from the MDI area
+    if (maybeSave()) {
+        QMdiSubWindow::closeEvent(event);
+    }   // detaches from the MDI area
     else
         event->ignore();
 }

@@ -113,6 +113,19 @@ void applyChrome(ScintillaEditBase *sci, const Theme &theme)
     }
     setStyle(sci, STYLE_BRACEBAD, braceBad);
     setStyle(sci, STYLE_CONTROLCHAR, theme.resolve(QStringLiteral("control_char")));
+
+    // Mark All highlights (Search::kFindIndicator = 8) and bookmarks.
+    const QColor mark = theme.editorColor("find_mark", theme.dark ? QColor(0x80, 0x70, 0x20) : QColor(0xff, 0xd0, 0x40));
+    sci->send(SCI_INDICSETSTYLE, 8, INDIC_ROUNDBOX);
+    sci->send(SCI_INDICSETFORE, 8, rgb(mark));
+    sci->send(SCI_INDICSETALPHA, 8, 160);
+    sci->send(SCI_INDICSETOUTLINEALPHA, 8, 255);
+    sci->send(SCI_INDICSETUNDER, 8, 1);
+    const QColor bookmark = theme.editorColor("bookmark", QColor(0x30, 0x70, 0xd0));
+    for (int m = 1; m <= 11; ++m) {   // EditorCommands bookmark markers
+        sci->send(SCI_MARKERSETBACK, m, rgb(bookmark));
+        sci->send(SCI_MARKERSETFORE, m, rgb(m == 1 ? bookmark : QColor(Qt::white)));
+    }
     setStyle(sci, STYLE_CALLTIP, theme.resolve(QStringLiteral("calltip")));
 }
 

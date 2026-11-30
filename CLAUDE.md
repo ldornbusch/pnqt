@@ -39,11 +39,13 @@ The original source can be cloned for reference: `git clone --depth 1 https://gi
 - Styling: each Lexilla style gets a semantic role (explicit `[styles]` entry, else derived from the lexer's style tags); themes map roles to colours with fallback `a.b.c → a.b → a → default`.
 - `tests/tst_schemes` checks every built-in scheme against Lexilla (lexer names, keyword sets, property names, roles present in both themes). Run it after editing schemes.
 - Vendored code in `third_party/` is unmodified; build glue is in `third_party/CMakeLists.txt`.
+- Commands are QActions with stable string ids as objectName (`edit.line.duplicate`); keyboard mapping, macros and MCP address them by id. Register them through `MainWindow::cmd/docCmd/sciCmd/later`.
+- **Tooltip rule (UI):** every icon, toolbar button and toolbar widget has a tooltip ("hover overlay") naming its function, plus its keyboard shortcut if it has one. Anything greyed out says in its tooltip *why* it is disabled (and ideally how to enable it). Commands get this centrally: `MainWindow::updateToolTip` builds the text from the action text/`pnqtDescription` + shortcut, `setCommandEnabled(id, on, reason)` / `later(...)` store the reason. In menus, where the shortcut is already visible, only disabled items show a tooltip (the reason). `tst_mainwindow` checks every toolbar item.
 
 ## Milestones
 1. CMake skeleton, main window, MDI, open/save, Scintilla + Lexilla, TOML schemes, night mode.  ✅ done
-2. PN menus/toolbars/shortcuts, find/replace, recent files, Window menu.  ← next
-3. Docks: output + tools, find in files, replace in files, text clips, projects; Diff Result window; minimap.
+2. PN menus/toolbars/shortcuts, find/replace, recent files, Window menu.  ✅ done
+3. Docks: output + tools, find in files, replace in files, text clips, projects; Diff Result window; minimap.  ← next
 4. Settings registry, preferences dialog with quick search, keyboard mapping, PN .scheme importer.
 5. MCP server: documents, editing, search/replace, diff, commands, projects, settings.
 6. Guidance overlay ("show me how").

@@ -2,24 +2,41 @@
 
 #include "editor/TextFile.h"
 
+#include <QList>
 #include <QMdiSubWindow>
+#include <QPointer>
 #include <QString>
 
+class QSplitter;
 class ScintillaEditBase;
 struct Scheme;
 
-// One document window in the MDI area: a Scintilla editor plus the file it
-// came from (path, encoding, line endings) and its scheme.
+// One document window in the MDI area: the file it came from (path,
+// encoding, line endings, scheme) and one or two Scintilla views of it
+// (Window > Split Horizontal / Split Vertical).
 class EditorChild : public QMdiSubWindow {
     Q_OBJECT
 public:
+    // Per-window view toggles from PN's View menu.
+    struct ViewOptions {
+        bool lineNumbers = true;
+        bool whitespace = false;
+        bool eolMarkers = false;
+        bool wordWrap = false;
+        bool highlighting = true;
+    };
+
     explicit EditorChild(QWidget *parent = nullptr);
     ~EditorChild() override;
 
-    ScintillaEditBase *editor() const { return m_sci; }
+    // The view with focus (or the last one that had it). Commands go here.
+    ScintillaEditBase *editor() const { return m_active; }
+    const QList<ScintillaEditBase *> &views() const { return m_views; }
 
     // Loads a file; picks the scheme from the file name.
     bool load(const QString &path, QString *error);
+    // Reloads from disk, keeping the scheme. Undo history is lost.
+    bool revert(QString *error);
     // Writes to path, keeping encoding and line endings. On success the
     // document belongs to path and is unmodified.
     bool saveTo(const QString &path, QString *error);
@@ -41,8 +58,30 @@ public:
     TextFile::Encoding encoding() const { return m_encoding; }
     void setEncoding(TextFile::Encoding enc);   // takes effect on next save
     TextFile::Eol eol() const { return m_eol; }
+    void setEol(TextFile::Eol eol, bool convertExisting);
 
-    // Line/column (1-based) of the caret.
+    bool isReadOnly() const;
+    void setReadOnly(bool on);       // File > Write protect
+
+    bool useTabs() const;
+    void setUseTabs(bool on);        // Tools > Use Tabs
+
+    ViewOptions viewOptions() const { return m_viewOptions; }
+    void setViewOptions(const ViewOptions &opt);
+
+    // Window > Split Horizontal (views above each other) / Split Vertical
+    // (side by side). Splitting a split window changes its orientation.
+    void split(Qt::Orientation dividerOrientation);
+    bool isSplit() const { return m_views.size() > 1; }
+    void closeView();                // Window > Close View
+
+    // Re-applies scheme and theme; recomputes margin widths.
+    void applyStyles();
+    void refreshMargins() { updateAllMargins(true); }
+    // Margin widths this window needs on its own (line numbers, bookmarks).
+    QPair<int, int> neededMarginWidths(ScintillaEditBase *sci) const;
+
+    // Line/column (1-based) of the caret in the active view.
     int caretLine() const;
     int caretColumn() const;
 
@@ -50,25 +89,34 @@ public:
     bool maybeSave();
 
 signals:
-    // Title, modified flag, caret, scheme or encoding changed.
+    // Title, modified flag, caret, scheme, encoding or view options changed.
     void stateChanged();
     // The document was saved under a (possibly new) path.
     void saved(const QString &path);
+    // Right-click in a view; global position.
+    void contextMenuRequested(const QPoint &globalPos);
 
 protected:
     void closeEvent(QCloseEvent *event) override;
+    bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
-    void setupEditor();
-    void applyStyles();
+    ScintillaEditBase *createView();
+    void setupView(ScintillaEditBase *sci);
+    void applyViewOptions(ScintillaEditBase *sci);
     void updateTitle();
-    void updateLineNumberWidth();
+    void updateMargins(ScintillaEditBase *sci, bool force = false);
+    void updateAllMargins(bool force = false);
+    void braceMatch(ScintillaEditBase *sci);
+    void setActiveView(ScintillaEditBase *sci);
 
-    ScintillaEditBase *m_sci;
+    QSplitter *m_splitter;
+    QList<ScintillaEditBase *> m_views;
+    ScintillaEditBase *m_active = nullptr;
     QString m_path;
     QString m_schemeName;
     TextFile::Encoding m_encoding = TextFile::Encoding::Utf8;
     TextFile::Eol m_eol = TextFile::platformEol();
+    ViewOptions m_viewOptions;
     int m_untitledNumber = 0;
-    int m_lineNumberDigits = 0;
 };

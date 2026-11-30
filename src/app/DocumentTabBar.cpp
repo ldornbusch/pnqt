@@ -1,0 +1,99 @@
+#include "app/DocumentTabBar.h"
+
+#include "editor/EditorChild.h"
+
+#include <QContextMenuEvent>
+#include <QMouseEvent>
+
+DocumentTabBar::DocumentTabBar(QWidget *parent) : QTabBar(parent)
+{
+    setObjectName(QStringLiteral("documentTabs"));
+    setTabsClosable(true);
+    setMovable(true);
+    setExpanding(false);
+    setDocumentMode(true);
+    setElideMode(Qt::ElideMiddle);
+    setUsesScrollButtons(true);
+    setFocusPolicy(Qt::NoFocus);
+    connect(this, &QTabBar::currentChanged, this, [this](int index) {
+        if (EditorChild *e = editorAt(index))
+            emit editorActivated(e);
+    });
+    connect(this, &QTabBar::tabCloseRequested, this, [this](int index) {
+        if (EditorChild *e = editorAt(index))
+            emit editorCloseRequested(e);
+    });
+}
+
+void DocumentTabBar::addEditor(EditorChild *e)
+{
+    const QSignalBlocker block(this);
+    const int i = addTab(e->windowTitle());
+    setTabData(i, QVariant::fromValue(static_cast<QObject *>(e)));
+    setTabToolTip(i, e->toolTip());
+}
+
+void DocumentTabBar::removeEditor(EditorChild *e)
+{
+    const int i = indexOf(e);
+    if (i >= 0) {
+        const QSignalBlocker block(this);
+        removeTab(i);
+    }
+}
+
+void DocumentTabBar::updateEditor(EditorChild *e)
+{
+    const int i = indexOf(e);
+    if (i < 0)
+        return;
+    if (tabText(i) != e->windowTitle())
+        setTabText(i, e->windowTitle());
+    setTabToolTip(i, e->toolTip());
+}
+
+void DocumentTabBar::setCurrentEditor(EditorChild *e)
+{
+    const int i = indexOf(e);
+    if (i >= 0 && i != currentIndex()) {
+        const QSignalBlocker block(this);
+        setCurrentIndex(i);
+    }
+}
+
+EditorChild *DocumentTabBar::editorAt(int index) const
+{
+    if (index < 0 || index >= count())
+        return nullptr;
+    return qobject_cast<EditorChild *>(tabData(index).value<QObject *>());
+}
+
+int DocumentTabBar::indexOf(EditorChild *e) const
+{
+    // Raw pointer comparison: also called from QObject::destroyed, when the
+    // EditorChild part of the object is already gone (qobject_cast fails).
+    const QObject *target = e;
+    for (int i = 0; i < count(); ++i)
+        if (tabData(i).value<QObject *>() == target)
+            return i;
+    return -1;
+}
+
+void DocumentTabBar::mouseReleaseEvent(QMouseEvent *event)
+{
+    if (event->button() == Qt::MiddleButton) {
+        if (EditorChild *e = editorAt(tabAt(event->position().toPoint()))) {
+            emit editorCloseRequested(e);
+            return;
+        }
+    }
+    QTabBar::mouseReleaseEvent(event);
+}
+
+void DocumentTabBar::contextMenuEvent(QContextMenuEvent *event)
+{
+    if (EditorChild *e = editorAt(tabAt(event->pos()))) {
+        emit editorActivated(e);
+        emit editorContextMenu(e, event->globalPos());
+    }
+}

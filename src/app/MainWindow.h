@@ -1,55 +1,148 @@
 #pragma once
 
+#include "app/RecentFiles.h"
+#include "editor/EditorChild.h"
+#include "features/FindDialog.h"
+#include "features/Search.h"
+
+#include <QHash>
 #include <QMainWindow>
+#include <QPointer>
 #include <QStringList>
 
-class EditorChild;
+#include <functional>
+
 class QActionGroup;
+class QComboBox;
 class QLabel;
 class QMdiArea;
 class QMenu;
+class QVBoxLayout;
+class DocumentTabBar;
+class QuickFindBar;
+class QToolBar;
+class ScintillaEditBase;
+struct Scheme;
 
-// PN's main frame: MDI area with document windows, menus, toolbar and
-// status bar. Milestone 1 has the core File/Edit/View/Window commands; the
-// full PN menu set follows in milestone 2.
+// PN's main frame: MDI area with document windows, PN's menus, toolbar and
+// status bar.
+//
+// Every command is a QAction with a stable id as its objectName (e.g.
+// "edit.line.duplicate"): the keyboard mapping, macro recording and the MCP
+// server address commands by these ids.
 class MainWindow : public QMainWindow {
     Q_OBJECT
 public:
     explicit MainWindow(QWidget *parent = nullptr);
+    ~MainWindow() override;
 
-    EditorChild *newDocument();
+    EditorChild *newDocument(const QString &schemeName = QString());
     // Opens files (or activates them if already open). Errors are shown.
     void openFiles(const QStringList &paths);
     EditorChild *activeEditor() const;
     QList<EditorChild *> editors() const;
 
+    QAction *command(const QString &id) const { return m_commands.value(id); }
+    QList<QAction *> commands() const { return m_commands.values(); }
+
 protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
     void closeEvent(QCloseEvent *event) override;
     void dragEnterEvent(QDragEnterEvent *event) override;
     void dropEvent(QDropEvent *event) override;
 
 private:
-    void createActions();
+    using Fn = std::function<void()>;
+    using EditorFn = std::function<void(EditorChild *)>;
+    using SciFn = std::function<void(ScintillaEditBase *)>;
+
+    // Command table
+    QAction *cmd(const QString &id, const QString &text, const QList<QKeySequence> &keys, Fn fn);
+    QAction *docCmd(const QString &id, const QString &text, const QList<QKeySequence> &keys, EditorFn fn);
+    QAction *sciCmd(const QString &id, const QString &text, const QList<QKeySequence> &keys, SciFn fn);
+    QAction *sciMsg(const QString &id, const QString &text, const QList<QKeySequence> &keys, unsigned msg);
+    QAction *later(const QString &id, const QString &text, const QString &when,
+                   const QList<QKeySequence> &keys = {});
+    QAction *checkable(QAction *a);
+
+    void createCommands();
+    void createMenus();
+    void createToolbar();
+    void createEditorContextMenu();
+
     EditorChild *addChild(EditorChild *child);
     EditorChild *findEditor(const QString &path) const;
     void updateStatus();
+    void updateCommandStates();
+    void setCommandEnabled(const QString &id, bool enabled, const QString &reason);
+    void updateToolTip(QAction *a);
     void updateSchemeMenu();
-    void updateWindowMenu();
+    void updateNewMenu();
+    void updateWindowList();
+    void updateRecentMenu();
+    void updateSchemeCombo();
     void updateNightModeActions();
     void updateMdiBackground();
+    void updateTabBar();   // visibility and position from the settings
+    void setViewOption(bool EditorChild::ViewOptions::*member, bool on);
+
+    // File
     void openDialog();
     void saveAll();
+    void revert(EditorChild *e);
+    void showProperties(EditorChild *e);
+    void addRecent(const QString &path);
+    // Edit
+    void gotoLineDialog(EditorChild *e);
+    void switchHeader(EditorChild *e);
+    void commentCommand(EditorChild *e, bool (*fn)(ScintillaEditBase *, const Scheme &));
+    // Search
+    void showFind(FindDialog::Mode mode);
+    FindDialog *findDialog();
+    void dialogFindNext();
+    void dialogMarkAll();
+    void dialogReplace();
+    void dialogReplaceAll();
+    void findAgain(bool backwards);
+    void findCurrentWord(bool backwards);
+    void quickFind(bool backwards, bool incremental);
+    void toolbarFind();
+    // Finds in the active document, or across all open documents.
+    Search::Result find(const Search::Options &opt, bool allDocuments);
+    void reportFind(Search::Result r, const QString &text);
+    // Window
+    void tile(Qt::Orientation orientation);
+    void arrangeIcons();
+    void closeAllOther();
     void about();
 
     QMdiArea *m_mdi;
-    QAction *m_toolbarMenuSlot = nullptr;
+    QuickFindBar *m_quickFind;
+    DocumentTabBar *m_tabs;
+    QVBoxLayout *m_centralLayout = nullptr;
+    QMenu *m_tabMenu = nullptr;
+    FindDialog *m_findDialog = nullptr;   // created on first use
+    QHash<QString, QAction *> m_commands;
+    QList<QAction *> m_docActions;        // enabled only with an active document
+    QAction *m_toolbarSlot = nullptr;
+    QMenu *m_newMenu = nullptr;
+    QMenu *m_recentMenu = nullptr;
     QMenu *m_schemeMenu = nullptr;
     QMenu *m_windowMenu = nullptr;
+    QAction *m_windowListSeparator = nullptr;
+    QList<QAction *> m_windowListActions;
+    QMenu *m_editorMenu = nullptr;
     QActionGroup *m_nightGroup = nullptr;
-    QList<QAction *> m_docActions;   // enabled only with an active document
+    QActionGroup *m_encodingGroup = nullptr;
+    QActionGroup *m_eolGroup = nullptr;
+    QComboBox *m_schemeCombo = nullptr;
+    QComboBox *m_findCombo = nullptr;
     QLabel *m_posLabel;
     QLabel *m_schemeLabel;
     QLabel *m_encodingLabel;
     QLabel *m_eolLabel;
     QString m_lastDir;
+    RecentFiles m_recent;
+    Search::Options m_lastSearch;
+    bool m_lastSearchAllDocs = false;
 };
