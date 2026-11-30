@@ -1,5 +1,8 @@
 #include "app/MainWindow.h"
 
+#include "clips/ClipsPane.h"
+#include "clips/ClipSession.h"
+
 #include "app/DocumentTabBar.h"
 
 #include "editor/EditorChild.h"
@@ -175,6 +178,8 @@ MainWindow::MainWindow(QWidget *parent)
     const QStringList docks = ini.value(QStringLiteral("window/docks")).toStringList();
     if (!docks.isEmpty())
         QTimer::singleShot(0, this, [this, docks] {
+            if (docks.contains(QStringLiteral("dock.textClips")))
+                clipsPane();
             if (docks.contains(QStringLiteral("dock.output")))
                 outputPane();
             if (docks.contains(QStringLiteral("dock.findResults")))
@@ -379,7 +384,10 @@ void MainWindow::createCommands()
            [this](EditorChild *e) { switchHeader(e); });
     docCmd(QStringLiteral("edit.autocomplete"), tr("&Autocomplete"), K{keys(C | Qt::Key_Space)},
            [](EditorChild *e) { EditorCommands::autocomplete(e->editor(), *e->scheme()); });
-    later(QStringLiteral("edit.insertClip"), tr("&Insert Text Clip"), m3, K{keys(C | A | Qt::Key_Space)});
+    docCmd(QStringLiteral("edit.insertClip"), tr("&Insert Text Clip"), K{keys(C | A | Qt::Key_Space)},
+           [](EditorChild *e) { e->insertClipCommand(); })
+        ->setProperty("pnqtDescription", tr("Insert the text clip whose shortcut is left of the caret, "
+                                            "or pick one from a list"));
     sciCmd(QStringLiteral("edit.indent"), tr("&Indent"), {}, [](ScintillaEditBase *s) { EditorCommands::indentLines(s, false); });
     sciCmd(QStringLiteral("edit.unindent"), tr("&Unindent"), {}, [](ScintillaEditBase *s) { EditorCommands::indentLines(s, true); });
     later(QStringLiteral("edit.gotoDefinition"), tr("Go to Definition"), m3);
@@ -421,14 +429,20 @@ void MainWindow::createCommands()
 
     // ---- View
     for (const auto &[id, text] : {std::pair{"view.windows.project", tr("&Project")},
-                                   std::pair{"view.windows.textClips", tr("&Text Clips")},
                                    std::pair{"view.windows.tags", tr("T&ags")},
                                    std::pair{"view.windows.scripts", tr("&Scripts")},
                                    std::pair{"view.windows.fileBrowser", tr("File &Browser")},
                                    std::pair{"view.windows.openFiles", tr("Open Fi&les")}})
         later(QString::fromLatin1(id), text, m3);
     command(QStringLiteral("view.windows.project"))->setShortcut(keys(A | Qt::Key_F6));
-    command(QStringLiteral("view.windows.textClips"))->setShortcut(keys(A | Qt::Key_F7));
+    QAction *clipsToggle = checkable(cmd(QStringLiteral("view.windows.textClips"), tr("&Text Clips"),
+                                         K{keys(A | Qt::Key_F7)}, {}));
+    clipsToggle->setProperty("pnqtDescription", tr("Show or hide the Text Clips pane"));
+    connect(clipsToggle, &QAction::triggered, this, [this](bool on) {
+        clipsPane()->setVisible(on);
+        if (on)
+            clipsPane()->raise();
+    });
     QAction *findResults = checkable(cmd(QStringLiteral("view.windows.findResults"), tr("&Find Results"),
                                          K{keys(A | Qt::Key_F8)}, {}));
     findResults->setProperty("pnqtDescription", tr("Show or hide the Find Results pane"));
@@ -1382,6 +1396,29 @@ FindDialog *MainWindow::findDialog()
     return m_findDialog;
 }
 
+ClipsPane *MainWindow::clipsPane()
+{
+    if (!m_clips) {
+        m_clips = new ClipsPane(this);
+        addDockWidget(Qt::LeftDockWidgetArea, m_clips);
+        if (!restoreDockWidget(m_clips))
+            resizeDocks({m_clips}, {260}, Qt::Horizontal);
+        QAction *toggle = command(QStringLiteral("view.windows.textClips"));
+        connect(m_clips, &QDockWidget::visibilityChanged, toggle, [this, toggle] { toggle->setChecked(m_clips->isVisible()); });
+        connect(m_clips, &ClipsPane::clipActivated, this, [this](const TextClips::Clip &clip) {
+            if (EditorChild *e = activeEditor()) {
+                e->insertClip(clip);
+                e->editor()->setFocus();
+            } else {
+                statusBar()->showMessage(tr("Open a document to insert a clip into"), 4000);
+            }
+        });
+        if (EditorChild *e = activeEditor())
+            m_clips->setScheme(e->schemeName());
+    }
+    return m_clips;
+}
+
 FindResultsPane *MainWindow::findResultsPane()
 {
     // Created on first use (startup budget); placed where it was last time.
@@ -1939,6 +1976,8 @@ void MainWindow::updateToolTip(QAction *a)
 void MainWindow::updateCommandStates()
 {
     EditorChild *e = activeEditor();
+    if (m_clips && e)
+        m_clips->setScheme(e->schemeName());
     const QString noDocument = tr("Open or create a document first");
     for (QAction *a : std::as_const(m_docActions)) {
         a->setEnabled(e != nullptr);

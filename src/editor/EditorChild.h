@@ -8,6 +8,10 @@
 #include <QPointer>
 #include <QString>
 
+#include <functional>
+
+struct ClipContext;
+namespace TextClips { struct Clip; }
 class OutputView;
 class OverlaySession;
 class QMenu;
@@ -111,6 +115,18 @@ public:
     int caretLine() const;
     int caretColumn() const;
 
+    // Text clips (PN). Tab after a clip shortcut expands it (only at the end
+    // of a word, no selection); returns true if a clip was inserted.
+    bool expandClipAtCaret();
+    // Edit > Insert Text Clip: the clip whose shortcut is the word at the
+    // caret, else a list of all clips of the scheme to pick from.
+    void insertClipCommand();
+    // Inserts a clip in place of the selection (Text Clips pane).
+    void insertClip(const TextClips::Clip &clip);
+    // What clip variables refer to; MainWindow adds the project part.
+    ClipContext clipContext() const;
+    static void setClipContextHook(std::function<void(ClipContext *)> hook);
+
     // Asks to save if modified. Returns false if the user cancelled.
     bool maybeSave();
 
@@ -132,6 +148,7 @@ protected:
 
 private:
     ScintillaEditBase *createView();
+    void insertClipRange(const TextClips::Clip &clip, sptr_t start, sptr_t end);
     void setupView(ScintillaEditBase *sci);
     void applyViewOptions(ScintillaEditBase *sci);
     void updateTitle();
