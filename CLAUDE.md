@@ -15,6 +15,7 @@ The original source can be cloned for reference: `git clone --depth 1 https://gi
 - **Preferences**: PN tree layout + quick-search box (filters tree, highlights controls, synonyms, searches shortcuts and schemes). All options declared once in a settings registry that drives pages, search and MCP.
 - **Replace in Files**: new (PN only has Find in Files). Fourth tab in the Find dialog, preview in Find Results with per-match ticks, keeps encoding/line endings, backups, undo of the whole batch, background thread.
 - **Diff** (files only, mainly so the AI can show its changes): compare two files (or open windows, file vs saved, vs clipboard) in a Diff Result MDI window: side-by-side with synced scrolling, changed lines + inline changes highlighted, next/prev change, copy change left/right, ignore whitespace/case, export unified diff. Also from Find Results/Projects context menus and via MCP.
+- **Window overlay** (new, visual diff, part of the M3 diffing work): Window → Overlay on lays this window transparently over another one, same geometry/zoom/scrolling; LineDiff aligns the rows with spacer annotations so changed lines stay on the same row; green = only in your (primary) file, red = only in the other, changed rows blend to yellow/orange. Overlay toolbar: transparency slider, swap, previous/next difference (F7 / Shift+F7), diff colours on/off, stop (moves the windows apart). Selections are hidden during the overlay and restored afterwards. Code: `src/features/OverlaySession`, `src/features/LineDiff`.
 - **Minimap** (new): right-edge overview per editor, a second read-only Scintilla view sharing the document at minimum zoom; shaded viewport, click/drag to scroll. View → Minimap, off by default.
 - **MCP server built in**: documents, editing, find/replace in files, commands/tools, projects, settings, plus a "show me how" overlay that highlights real UI elements with numbered steps. Off by default. stdio + localhost HTTP.
 - **Startup < 1 s** (target < 400 ms): lazy docks/dialogs, scheme cache, MCP after first paint.
@@ -45,7 +46,7 @@ The original source can be cloned for reference: `git clone --depth 1 https://gi
 ## Milestones
 1. CMake skeleton, main window, MDI, open/save, Scintilla + Lexilla, TOML schemes, night mode.  ✅ done
 2. PN menus/toolbars/shortcuts, find/replace, recent files, Window menu.  ✅ done
-3. Docks: output + tools, find in files, replace in files, text clips, projects; Diff Result window; minimap.  ← next
+3. Docks: output + tools, find in files, replace in files, text clips, projects; Diff Result window; minimap; window overlay (done early).  ← next
 4. Settings registry, preferences dialog with quick search, keyboard mapping, PN .scheme importer.
 5. MCP server: documents, editing, search/replace, diff, commands, projects, settings.
 6. Guidance overlay ("show me how").

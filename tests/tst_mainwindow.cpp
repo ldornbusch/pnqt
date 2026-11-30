@@ -2,6 +2,7 @@
 #include "app/MainWindow.h"
 #include "editor/EditorChild.h"
 #include "editor/EditorCommands.h"
+#include "features/OverlaySession.h"
 #include "schemes/SchemeRegistry.h"
 #include "schemes/ThemeManager.h"
 #include "settings/Settings.h"
@@ -156,12 +157,151 @@ private slots:
         e->close();
     }
 
+    void overlayLinksWindows()
+    {
+        EditorChild *other = w->newDocument();
+        QByteArray many;
+        for (int i = 0; i < 300; ++i)
+            many += "line " + QByteArray::number(i) + "\n";
+        other->editor()->sends(SCI_SETTEXT, 0, many.constData());
+        EditorChild *mine = w->newDocument();
+        // Mine: two lines added at the top, line 10 changed, line 20 removed.
+        QByteArray edited = "new A\nnew B\n" + many;
+        edited.replace("line 10\n", "line ten\n");
+        edited.replace("line 20\n", "");
+        mine->editor()->sends(SCI_SETTEXT, 0, edited.constData());
+        other->showNormal();
+        mine->showNormal();
+        other->setGeometry(0, 0, 400, 300);
+        mine->setGeometry(50, 60, 300, 200);
+
+        // A selection in the window underneath (e.g. after Ctrl+A).
+        other->editor()->send(SCI_SETSELECTION, 40, 7);
+        OverlaySession *s = OverlaySession::start(mine, other);
+        QVERIFY(s);
+        // Hidden during the overlay: collapsed, transparent, on the layer where
+        // Scintilla honours transparency (on the base layer it draws black).
+        QVERIFY(other->editor()->send(SCI_GETSELECTIONEMPTY));
+        QCOMPARE(int(other->editor()->send(SCI_GETSELECTIONLAYER)), SC_LAYER_UNDER_TEXT);
+        QCOMPARE(int(other->editor()->send(SCI_GETELEMENTCOLOUR, SC_ELEMENT_SELECTION_INACTIVE_BACK)), 0);
+        // A third window activated in between must not end up between the
+        // two (it would shine through): the partner is put back under the top.
+        EditorChild *third = w->newDocument();
+        third->showNormal();
+        third->setGeometry(mine->geometry());
+        QApplication::processEvents();
+        w->findChild<QMdiArea *>()->setActiveSubWindow(mine);
+        QApplication::processEvents();
+        {
+            const QList<QMdiSubWindow *> stack = w->findChild<QMdiArea *>()->subWindowList(QMdiArea::StackingOrder);
+            const QObjectList kids = mine->parentWidget()->children();   // z-order, bottom to top
+            QVERIFY(kids.indexOf(other) == kids.indexOf(mine) - 1);
+            Q_UNUSED(stack);
+        }
+        third->close();
+        QCOMPARE(mine->overlayPartner(), other);
+        QCOMPARE(mine->geometry(), other->geometry());
+        QCOMPARE(mine->transparency(), 50);
+        QCOMPARE(other->transparency(), 0);
+        QCOMPARE(s->differenceCount(), 3);
+        auto *bar = w->findChild<QToolBar *>("toolbar.overlay");
+        QVERIFY(bar && bar->isVisibleTo(w));
+        // The slider really repaints: the screen colour of a changed row
+        // follows the transparency (regression: it used to stay at 50 %).
+        auto *slider = w->findChild<QSlider *>("overlay.transparency");
+        QVERIFY(slider);
+        auto screenPixel = [&] {
+            QTest::qWait(50);
+            const QImage img = w->screen()->grabWindow(w->winId()).toImage();
+            const int y = int(mine->editor()->send(SCI_POINTYFROMPOSITION, 0,
+                                                   mine->editor()->send(SCI_POSITIONFROMLINE, 12))) + 3;
+            return img.pixelColor(mine->editor()->viewport()->mapTo(w, QPoint(250, y)));
+        };
+        slider->setValue(20);
+        const QColor at20 = screenPixel();
+        slider->setValue(80);
+        const QColor at80 = screenPixel();
+        QVERIFY2(at20.green() > at80.green() && at80.red() > at20.red(),
+                 qPrintable(at20.name() + " vs " + at80.name()));
+        slider->setValue(50);
+        // Same margin widths, so the columns line up.
+        QCOMPARE(mine->editor()->send(SCI_GETMARGINWIDTHN, 0), other->editor()->send(SCI_GETMARGINWIDTHN, 0));
+        // Colours: green in mine (added + changed), red in the other (changed + removed).
+        const int added = 1 << 20, removed = 1 << 21;
+        QVERIFY(mine->editor()->send(SCI_MARKERGET, 0) & added);    // "new A"
+        QVERIFY(mine->editor()->send(SCI_MARKERGET, 12) & added);   // "line ten"
+        QVERIFY(other->editor()->send(SCI_MARKERGET, 10) & removed);
+        QVERIFY(other->editor()->send(SCI_MARKERGET, 20) & removed);
+        QVERIFY(!(other->editor()->send(SCI_MARKERGET, 5) & removed));
+        // The other window gets two spacer rows above line 1; the rows line up:
+        // scrolling mine to its line 50 shows the other's line 48 at the top.
+        mine->editor()->send(SCI_SETFIRSTVISIBLELINE, 50);
+        QCOMPARE(int(other->editor()->send(SCI_GETFIRSTVISIBLELINE)), 48);
+        // Moving one moves the other.
+        other->move(10, 20);
+        QCOMPARE(mine->geometry(), other->geometry());
+        // Swap: the other window goes on top, and the toolbar names swap too.
+        auto *title = bar->findChild<QLabel *>("overlay.title");
+        QVERIFY(title);
+        const QString mineName = mine->displayName().toHtmlEscaped(), otherName = other->displayName().toHtmlEscaped();
+        QVERIFY(title->text().indexOf(mineName) >= 0);
+        QVERIFY(title->text().indexOf(mineName) < title->text().indexOf(otherName));
+        w->command("window.overlay.swap")->trigger();
+        QCOMPARE(s->top(), other);
+        QCOMPARE(other->transparency(), 50);
+        QCOMPARE(mine->transparency(), 0);
+        QVERIFY(title->text().indexOf(otherName) < title->text().indexOf(mineName));
+        w->command("window.overlay.swap")->trigger();
+        QCOMPARE(s->top(), mine);
+        // Diff colours off: no green/red, alignment kept.
+        auto *colours = bar->findChild<QCheckBox *>("overlay.diffColours");
+        QVERIFY(colours && colours->isChecked());
+        colours->setChecked(false);
+        QVERIFY(!(mine->editor()->send(SCI_MARKERGET, 0) & added));
+        QVERIFY(!(other->editor()->send(SCI_MARKERGET, 10) & removed));
+        QCOMPARE(int(other->editor()->send(SCI_GETFIRSTVISIBLELINE)), 48);
+        colours->setChecked(true);
+        QVERIFY(mine->editor()->send(SCI_MARKERGET, 0) & added);
+        // Edits are re-diffed.
+        mine->editor()->send(SCI_DOCUMENTEND);
+        mine->editor()->sends(SCI_REPLACESEL, 0, "tail\n");
+        QTRY_COMPARE(s->differenceCount(), 4);
+        // Stop: unlinked, opaque, primary moved so both are visible.
+        s->stop();
+        QVERIFY(!mine->overlayPartner());
+        QCOMPARE(mine->transparency(), 0);
+        QVERIFY(!mine->graphicsEffect());
+        QVERIFY(mine->geometry() != other->geometry());
+        QVERIFY(!(other->editor()->send(SCI_MARKERGET, 10) & removed));
+        QTRY_VERIFY(!bar->isVisibleTo(w));
+        // ...and back afterwards, with its colours.
+        QCOMPARE(int(other->editor()->send(SCI_GETSELECTIONSTART)), 7);
+        QCOMPARE(int(other->editor()->send(SCI_GETSELECTIONEND)), 40);
+        QCOMPARE(int(other->editor()->send(SCI_GETCURRENTPOS)), 40);
+        // All selection colours exactly as in a window that was never overlaid
+        // (regression: the inactive ones stayed black).
+        EditorChild *fresh = w->newDocument();
+        for (int element : {SC_ELEMENT_SELECTION_BACK, SC_ELEMENT_SELECTION_ADDITIONAL_BACK,
+                            SC_ELEMENT_SELECTION_SECONDARY_BACK, SC_ELEMENT_SELECTION_INACTIVE_BACK,
+                            SC_ELEMENT_SELECTION_INACTIVE_ADDITIONAL_BACK}) {
+            QCOMPARE(other->editor()->send(SCI_GETELEMENTCOLOUR, element), fresh->editor()->send(SCI_GETELEMENTCOLOUR, element));
+            QCOMPARE(mine->editor()->send(SCI_GETELEMENTCOLOUR, element), fresh->editor()->send(SCI_GETELEMENTCOLOUR, element));
+        }
+        QCOMPARE(other->editor()->send(SCI_GETSELECTIONLAYER), fresh->editor()->send(SCI_GETSELECTIONLAYER));
+        fresh->close();
+        for (EditorChild *e : {mine, other}) {
+            e->editor()->send(SCI_SETSAVEPOINT);
+            e->close();
+        }
+    }
+
     void everyToolbarItemHasATooltip()
     {
         // UI rule (CLAUDE.md): every toolbar item names its function in a
         // tooltip; disabled ones also say why (second line).
         EditorChild *a = w->newDocument();
         EditorChild *b = w->newDocument();
+        OverlaySession::start(a, b);   // shows the Overlay toolbar too
         QApplication::processEvents();
         for (QToolBar *tb : w->findChildren<QToolBar *>()) {
             for (QAction *act : tb->actions()) {

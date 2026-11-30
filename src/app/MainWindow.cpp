@@ -4,6 +4,7 @@
 
 #include "editor/EditorChild.h"
 #include "editor/EditorCommands.h"
+#include "features/OverlaySession.h"
 #include "features/QuickFindBar.h"
 #include "schemes/SchemeRegistry.h"
 #include "schemes/ThemeManager.h"
@@ -37,12 +38,14 @@
 #include <QMessageBox>
 #include <QMimeData>
 #include <QProcess>
+#include <QSlider>
 #include <QStatusBar>
 #include <QStyle>
 #include <QToolBar>
 #include <QToolTip>
 #include <QHelpEvent>
 #include <QRegularExpression>
+#include <QCheckBox>
 #include <QToolButton>
 #include <QUrl>
 #include <QVBoxLayout>
@@ -121,6 +124,7 @@ MainWindow::MainWindow(QWidget *parent)
     createCommands();
     createMenus();
     createToolbar();
+    createOverlayToolbar();
     createEditorContextMenu();
 
     connect(m_mdi, &QMdiArea::subWindowActivated, this, [this] {
@@ -484,6 +488,34 @@ void MainWindow::createCommands()
     docCmd(QStringLiteral("window.splitHorizontal"), tr("&Split Horizontal"), {}, [](EditorChild *e) { e->split(Qt::Horizontal); });
     docCmd(QStringLiteral("window.splitVertical"), tr("Split V&ertical"), {}, [](EditorChild *e) { e->split(Qt::Vertical); });
     docCmd(QStringLiteral("window.closeView"), tr("Close Vie&w"), {}, [](EditorChild *e) { e->closeView(); });
+    docCmd(QStringLiteral("window.stopOverlay"), tr("Stop Overla&y"), {}, [](EditorChild *e) { e->stopOverlay(); })
+        ->setIcon(themedIcon("window-close", QStyle::SP_DialogCloseButton));
+    auto overlayCmd = [this](const char *id, const QString &text, const QList<QKeySequence> &k,
+                             std::function<void(OverlaySession *)> fn) {
+        return docCmd(QString::fromLatin1(id), text, k, [fn](EditorChild *e) {
+            if (OverlaySession *s = e->overlaySession())
+                fn(s);
+        });
+    };
+    overlayCmd("window.overlay.swap", tr("S&wap Overlay Windows"), {}, [](OverlaySession *s) { s->swap(); })
+        ->setIcon(themedIcon("object-flip-vertical", QStyle::SP_BrowserReload));
+    overlayCmd("window.overlay.next", tr("&Next Difference"), K{keys(Qt::Key_F7)},
+               [](OverlaySession *s) { s->nextDifference(); })
+        ->setIcon(themedIcon("go-down", QStyle::SP_ArrowDown));
+    overlayCmd("window.overlay.previous", tr("&Previous Difference"), K{keys(S | Qt::Key_F7)},
+               [](OverlaySession *s) { s->previousDifference(); })
+        ->setIcon(themedIcon("go-up", QStyle::SP_ArrowUp));
+    QAction *colours = checkable(overlayCmd("window.overlay.diffColours", tr("&Diff Colours"), {},
+                                            [](OverlaySession *s) { s->setDiffColours(!s->diffColours()); }));
+    colours->setProperty("pnqtDescription", tr("Colour the differences: green = only in your file, red = only in the other"));
+    command(QStringLiteral("window.overlay.swap"))->setProperty("pnqtDescription", tr("Swap: put the other window on top"));
+    command(QStringLiteral("window.overlay.next"))->setProperty("pnqtDescription", tr("Go to the next difference"));
+    command(QStringLiteral("window.overlay.previous"))->setProperty("pnqtDescription", tr("Go to the previous difference"));
+    command(QStringLiteral("window.stopOverlay"))->setProperty("pnqtDescription", tr("Stop the overlay and move the windows apart"));
+    overlayCmd("window.overlay.moreTransparent", tr("More Transparent"), K{keys(C | A | Qt::Key_Down)},
+               [](OverlaySession *s) { s->setTransparency(s->transparency() + 10); });
+    overlayCmd("window.overlay.lessTransparent", tr("Less Transparent"), K{keys(C | A | Qt::Key_Up)},
+               [](OverlaySession *s) { s->setTransparency(s->transparency() - 10); });
     cmd(QStringLiteral("window.closeAllOther"), tr("Close All &Other Windows"), {}, [this] { closeAllOther(); });
     for (const char *id : {"window.cascade", "window.tileHorizontal", "window.tileVertical", "window.arrangeIcons"})
         m_docActions << command(QString::fromLatin1(id));
@@ -615,6 +647,16 @@ void MainWindow::createMenus()
     addAll(m_windowMenu, {"window.cascade", "window.tileHorizontal", "window.tileVertical", "window.arrangeIcons", "",
                           "window.splitHorizontal", "window.splitVertical", "window.closeView", "",
                           "window.closeAllOther"});
+    // PN-Qt addition: overlay two windows to compare them visually.
+    m_windowMenu->addSeparator();
+    QMenu *overlay = menu(m_windowMenu, tr("O&verlay on"));
+    m_docActions << overlay->menuAction();
+    connect(overlay, &QMenu::aboutToShow, this, [this, overlay] {
+        if (EditorChild *e = activeEditor())
+            e->fillOverlayMenu(overlay);
+    });
+    addAll(m_windowMenu, {"window.overlay.swap", "window.overlay.next", "window.overlay.previous",
+                          "window.overlay.diffColours", "window.stopOverlay"});
     m_windowListSeparator = m_windowMenu->addSeparator();
     connect(m_windowMenu, &QMenu::aboutToShow, this, &MainWindow::updateWindowList);
 
@@ -692,6 +734,103 @@ void MainWindow::createToolbar()
         view->insertAction(m_toolbarSlot, tbAct);
         m_toolbarSlot->setVisible(false);
     }
+}
+
+void MainWindow::createOverlayToolbar()
+{
+    // Window overlay controls (PN-Qt addition). A normal dockable toolbar,
+    // shown only while the current window is overlaid on another one.
+    m_overlayBar = new QToolBar(tr("Overlay"), this);
+    m_overlayBar->setObjectName(QStringLiteral("toolbar.overlay"));
+    m_overlayBar->setIconSize(QSize(16, 16));
+    addToolBarBreak(Qt::TopToolBarArea);   // own row: it has a slider and several buttons
+    addToolBar(Qt::TopToolBarArea, m_overlayBar);
+    m_overlayTitle = new QLabel(m_overlayBar);
+    m_overlayTitle->setObjectName(QStringLiteral("overlay.title"));
+    m_overlayTitle->setContentsMargins(6, 0, 6, 0);
+    m_overlayBar->addWidget(m_overlayTitle);
+    m_overlayBar->addSeparator();
+    auto *label = new QLabel(tr("Transparency"), m_overlayBar);
+    label->setContentsMargins(4, 0, 4, 0);
+    label->setToolTip(tr("Transparency of the top window (Ctrl+Alt+Up / Ctrl+Alt+Down)"));
+    m_overlayBar->addWidget(label);
+    m_overlaySlider = new QSlider(Qt::Horizontal, m_overlayBar);
+    m_overlaySlider->setObjectName(QStringLiteral("overlay.transparency"));
+    m_overlaySlider->setRange(0, 90);
+    m_overlaySlider->setPageStep(10);
+    m_overlaySlider->setFixedWidth(140);
+    m_overlaySlider->setToolTip(tr("Transparency of the top window (Ctrl+Alt+Up / Ctrl+Alt+Down)"));
+    m_overlayBar->addWidget(m_overlaySlider);
+    m_overlayValue = new QLabel(m_overlayBar);
+    m_overlayValue->setToolTip(label->toolTip());
+    m_overlayValue->setMinimumWidth(QFontMetrics(m_overlayValue->font()).horizontalAdvance(QStringLiteral(" 100 % ")));
+    m_overlayBar->addWidget(m_overlayValue);
+    connect(m_overlaySlider, &QSlider::valueChanged, this, [this](int v) {
+        if (EditorChild *e = activeEditor(); e && e->overlaySession())
+            e->overlaySession()->setTransparency(v);
+    });
+    m_overlayBar->addSeparator();
+    m_overlayBar->addAction(command(QStringLiteral("window.overlay.swap")));
+    m_overlayBar->addAction(command(QStringLiteral("window.overlay.previous")));
+    m_overlayBar->addAction(command(QStringLiteral("window.overlay.next")));
+    m_overlayCount = new QLabel(m_overlayBar);
+    m_overlayCount->setContentsMargins(6, 0, 6, 0);
+    m_overlayCount->setToolTip(tr("Number of blocks of differing lines"));
+    m_overlayBar->addWidget(m_overlayCount);
+    m_overlayBar->addSeparator();
+    m_overlayColours = new QCheckBox(tr("Diff colours"), m_overlayBar);
+    m_overlayColours->setObjectName(QStringLiteral("overlay.diffColours"));
+    m_overlayColours->setToolTip(command(QStringLiteral("window.overlay.diffColours"))->property("pnqtDescription").toString());
+    connect(m_overlayColours, &QCheckBox::toggled, this, [this](bool on) {
+        if (EditorChild *e = activeEditor(); e && e->overlaySession())
+            e->overlaySession()->setDiffColours(on);
+    });
+    m_overlayBar->addWidget(m_overlayColours);
+    m_overlayBar->addSeparator();
+    m_overlayBar->addAction(command(QStringLiteral("window.stopOverlay")));
+    m_overlayBar->toggleViewAction()->setVisible(false);   // shown and hidden with the overlay
+    m_overlayBar->hide();
+}
+
+void MainWindow::updateOverlayToolbar()
+{
+    EditorChild *e = activeEditor();
+    OverlaySession *session = e ? e->overlaySession() : nullptr;
+    if (session != m_trackedOverlay) {
+        if (m_trackedOverlay)
+            disconnect(m_trackedOverlay, nullptr, this, nullptr);
+        m_trackedOverlay = session;
+        if (session)
+            connect(session, &OverlaySession::changed, this, &MainWindow::updateStatus);
+    }
+    m_overlayBar->setVisible(session != nullptr);
+    if (!session)
+        return;
+    // Top window first (Swap changes the order); each name keeps its colour:
+    // green = your file (primary), red = the other file (secondary).
+    EditorChild *top = session->top() ? session->top() : session->primary();
+    EditorChild *bottom = session->partnerOf(top);
+    auto name = [session](EditorChild *c) {
+        const QString colour = c == session->primary() ? QStringLiteral("#2e9a3e") : QStringLiteral("#c83c3c");
+        return QStringLiteral("<b><span style='color:%1'>%2</span></b>").arg(colour, c->displayName().toHtmlEscaped());
+    };
+    m_overlayTitle->setText(name(top) + QStringLiteral(" ⇄ ") + name(bottom));
+    m_overlayTitle->setToolTip(tr("%1 lies on top of %2.\nGreen: lines only in %3 (your file). Red: lines only in %4.\n"
+                                  "Changed lines are coloured on both sides and blend to yellow/orange.")
+                                   .arg(top->displayName(), bottom->displayName(), session->primary()->displayName(),
+                                        session->secondary()->displayName()));
+    {
+        const QSignalBlocker block(m_overlayColours);
+        m_overlayColours->setChecked(session->diffColours());
+    }
+    command(QStringLiteral("window.overlay.diffColours"))->setChecked(session->diffColours());
+    {
+        const QSignalBlocker block(m_overlaySlider);
+        m_overlaySlider->setValue(session->transparency());
+    }
+    m_overlayValue->setText(QStringLiteral(" %1 % ").arg(session->transparency()));
+    const int n = session->differenceCount();
+    m_overlayCount->setText(n == 0 ? tr("identical") : tr("%n difference(s)", nullptr, n));
 }
 
 void MainWindow::createEditorContextMenu()
@@ -1463,6 +1602,23 @@ void MainWindow::updateCommandStates()
             setCommandEnabled(QString::fromLatin1(id), !e->isUntitled(), unsaved);
         setCommandEnabled(QStringLiteral("window.closeView"), e->isSplit(),
                           tr("The window is not split (Window > Split Horizontal / Split Vertical)"));
+        const bool overlaid = e->overlaySession() != nullptr;
+        for (const char *id : {"window.stopOverlay", "window.overlay.swap", "window.overlay.next",
+                               "window.overlay.previous", "window.overlay.moreTransparent",
+                               "window.overlay.lessTransparent", "window.overlay.diffColours"})
+            setCommandEnabled(QString::fromLatin1(id), overlaid,
+                              tr("This window is not overlaid (Window > Overlay on)"));
+        if (overlaid) {
+            OverlaySession *os = e->overlaySession();
+            setCommandEnabled(QStringLiteral("window.overlay.next"), os->differenceCount() > 0,
+                              tr("The documents are identical"));
+            setCommandEnabled(QStringLiteral("window.overlay.previous"), os->differenceCount() > 0,
+                              tr("The documents are identical"));
+            setCommandEnabled(QStringLiteral("window.overlay.moreTransparent"), os->transparency() < 90,
+                              tr("Already at the maximum transparency"));
+            setCommandEnabled(QStringLiteral("window.overlay.lessTransparent"), os->transparency() > 0,
+                              tr("The top window is already opaque"));
+        }
         const Scheme *s = e->scheme();
         setCommandEnabled(QStringLiteral("edit.comments.line"), !s->lineComment.isEmpty(),
                           tr("The %1 scheme has no line comment marker").arg(s->title));
@@ -1482,6 +1638,8 @@ void MainWindow::updateCommandStates()
 void MainWindow::updateStatus()
 {
     updateCommandStates();
+    if (m_overlayBar)
+        updateOverlayToolbar();
     EditorChild *e = activeEditor();
     if (m_schemeCombo) {
         m_schemeCombo->setEnabled(e != nullptr);
