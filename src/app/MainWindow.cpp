@@ -4,6 +4,9 @@
 
 #include "editor/EditorChild.h"
 #include "editor/EditorCommands.h"
+#include "diff/CompareDialog.h"
+#include "diff/DiffWindow.h"
+#include "editor/EditorView.h"
 #include "features/FileReplace.h"
 #include "features/FindResultsPane.h"
 #include "features/OverlaySession.h"
@@ -45,6 +48,7 @@
 #include <QStyle>
 #include <QToolBar>
 #include <QToolTip>
+#include <QSaveFile>
 #include <QHelpEvent>
 #include <QRegularExpression>
 #include <QCheckBox>
@@ -93,12 +97,15 @@ MainWindow::MainWindow(QWidget *parent)
     layout->addWidget(m_tabs);
     layout->addWidget(m_mdi, 1);
     layout->addWidget(m_quickFind);
-    connect(m_tabs, &DocumentTabBar::editorActivated, this, [this](EditorChild *e) {
-        m_mdi->setActiveSubWindow(e);
-        e->editor()->setFocus();
+    connect(m_tabs, &DocumentTabBar::editorActivated, this, [this](QMdiSubWindow *w) {
+        m_mdi->setActiveSubWindow(w);
+        if (auto *e = qobject_cast<EditorChild *>(w))
+            e->editor()->setFocus();
+        else if (w->widget())
+            w->widget()->setFocus();
     });
-    connect(m_tabs, &DocumentTabBar::editorCloseRequested, this, [](EditorChild *e) { e->close(); });
-    connect(m_tabs, &DocumentTabBar::editorContextMenu, this, [this](EditorChild *, const QPoint &pos) {
+    connect(m_tabs, &DocumentTabBar::editorCloseRequested, this, [](QMdiSubWindow *w) { w->close(); });
+    connect(m_tabs, &DocumentTabBar::editorContextMenu, this, [this](QMdiSubWindow *, const QPoint &pos) {
         updateCommandStates();
         m_tabMenu->exec(pos);
     });
@@ -131,7 +138,7 @@ MainWindow::MainWindow(QWidget *parent)
     setDockOptions(QMainWindow::AnimatedDocks | QMainWindow::AllowNestedDocks | QMainWindow::AllowTabbedDocks);
 
     connect(m_mdi, &QMdiArea::subWindowActivated, this, [this] {
-        m_tabs->setCurrentEditor(activeEditor());
+        m_tabs->setCurrentEditor(m_mdi->currentSubWindow());
         updateTabBar();
         updateStatus();
     });
@@ -162,8 +169,8 @@ MainWindow::~MainWindow()
     // Windows still open (destroyed without closeEvent): their teardown
     // must not call back into this half-destroyed main window.
     m_mdi->disconnect(this);
-    for (EditorChild *e : editors())
-        e->disconnect(this);
+    for (QMdiSubWindow *w : m_mdi->subWindowList())   // documents and Diff windows
+        w->disconnect(this);
 }
 
 // ------------------------------------------------------------ Command table
@@ -239,8 +246,15 @@ void MainWindow::createCommands()
     later(QStringLiteral("file.openWorkspace"), tr("Open Wor&kspace..."), m3);
     docCmd(QStringLiteral("file.revert"), tr("Re&vert"), {}, [this](EditorChild *e) { revert(e); })
         ->setIcon(themedIcon("document-revert"));
-    docCmd(QStringLiteral("file.save"), tr("&Save"), K{keys(C | Qt::Key_S)}, [](EditorChild *e) { e->save(); })
-        ->setIcon(themedIcon("document-save", QStyle::SP_DialogSaveButton));
+    // In a Diff window, Save saves its changed side (diff.save).
+    QAction *save = cmd(QStringLiteral("file.save"), tr("&Save"), K{keys(C | Qt::Key_S)}, [this] {
+        if (activeDiff())
+            command(QStringLiteral("diff.save"))->trigger();
+        else if (EditorChild *e = activeEditor())
+            e->save();
+    });
+    save->setIcon(themedIcon("document-save", QStyle::SP_DialogSaveButton));
+    m_docActions << save;
     docCmd(QStringLiteral("file.saveAs"), tr("Save &As..."), {}, [](EditorChild *e) { e->saveAs(); })
         ->setIcon(themedIcon("document-save-as"));
     docCmd(QStringLiteral("file.saveAll"), tr("Save A&ll"), K{keys(C | S | Qt::Key_S)}, [this](EditorChild *) { saveAll(); })
@@ -510,24 +524,79 @@ void MainWindow::createCommands()
     };
     overlayCmd("window.overlay.swap", tr("S&wap Overlay Windows"), {}, [](OverlaySession *s) { s->swap(); })
         ->setIcon(themedIcon("object-flip-vertical", QStyle::SP_BrowserReload));
-    overlayCmd("window.overlay.next", tr("&Next Difference"), K{keys(Qt::Key_F7)},
-               [](OverlaySession *s) { s->nextDifference(); })
+    // Next/previous difference: in the Diff window or the window overlay.
+    auto difference = [this](bool next) {
+        if (DiffWindow *d = activeDiff())
+            next ? d->nextChange() : d->previousChange();
+        else if (EditorChild *e = activeEditor(); e && e->overlaySession())
+            next ? e->overlaySession()->nextDifference() : e->overlaySession()->previousDifference();
+    };
+    cmd(QStringLiteral("diff.next"), tr("&Next Difference"), K{keys(Qt::Key_F7)}, [difference] { difference(true); })
         ->setIcon(themedIcon("go-down", QStyle::SP_ArrowDown));
-    overlayCmd("window.overlay.previous", tr("&Previous Difference"), K{keys(S | Qt::Key_F7)},
-               [](OverlaySession *s) { s->previousDifference(); })
+    cmd(QStringLiteral("diff.previous"), tr("&Previous Difference"), K{keys(S | Qt::Key_F7)},
+        [difference] { difference(false); })
         ->setIcon(themedIcon("go-up", QStyle::SP_ArrowUp));
     QAction *colours = checkable(overlayCmd("window.overlay.diffColours", tr("&Diff Colours"), {},
                                             [](OverlaySession *s) { s->setDiffColours(!s->diffColours()); }));
     colours->setProperty("pnqtDescription", tr("Colour the differences: green = only in your file, red = only in the other"));
     command(QStringLiteral("window.overlay.swap"))->setProperty("pnqtDescription", tr("Swap: put the other window on top"));
-    command(QStringLiteral("window.overlay.next"))->setProperty("pnqtDescription", tr("Go to the next difference"));
-    command(QStringLiteral("window.overlay.previous"))->setProperty("pnqtDescription", tr("Go to the previous difference"));
+    command(QStringLiteral("diff.next"))->setProperty("pnqtDescription", tr("Go to the next difference"));
+    command(QStringLiteral("diff.previous"))->setProperty("pnqtDescription", tr("Go to the previous difference"));
     command(QStringLiteral("window.stopOverlay"))->setProperty("pnqtDescription", tr("Stop the overlay and move the windows apart"));
     overlayCmd("window.overlay.moreTransparent", tr("More Transparent"), K{keys(C | A | Qt::Key_Down)},
                [](OverlaySession *s) { s->setTransparency(s->transparency() + 10); });
     overlayCmd("window.overlay.lessTransparent", tr("Less Transparent"), K{keys(C | A | Qt::Key_Up)},
                [](OverlaySession *s) { s->setTransparency(s->transparency() - 10); });
     cmd(QStringLiteral("window.closeAllOther"), tr("Close All &Other Windows"), {}, [this] { closeAllOther(); });
+
+    // ---- Diff (PN-Qt addition)
+    cmd(QStringLiteral("tools.compareFiles"), tr("Compare &Files..."), K{keys(C | A | Qt::Key_D)}, [this] { compareDialog(); })
+        ->setProperty("pnqtDescription", tr("Compare two files or open windows side by side"));
+    docCmd(QStringLiteral("tools.compareSaved"), tr("Compare with &Saved Version"), {}, [this](EditorChild *e) {
+        QString error;
+        const DiffWindow::Source saved = DiffWindow::fromSavedVersion(e, &error);
+        if (!error.isEmpty()) {
+            QMessageBox::warning(this, tr("Compare"), error);
+            return;
+        }
+        openDiff(saved, DiffWindow::fromEditor(e));
+    })->setProperty("pnqtDescription", tr("What did I change? Compare the document with its file on disk"));
+    docCmd(QStringLiteral("tools.compareClipboard"), tr("Compare with C&lipboard"), {}, [this](EditorChild *e) {
+        openDiff(DiffWindow::fromText(tr("Clipboard"), QApplication::clipboard()->text().toUtf8()), DiffWindow::fromEditor(e));
+    });
+    auto diffCmd = [this](const char *id, const QString &text, const QList<QKeySequence> &k,
+                          std::function<void(DiffWindow *)> fn) {
+        return cmd(QString::fromLatin1(id), text, k, [this, fn] {
+            if (DiffWindow *d = activeDiff())
+                fn(d);
+        });
+    };
+    diffCmd("diff.copyToLeft", tr("Copy Change to &Left"), K{keys(A | Qt::Key_Left)},
+            [](DiffWindow *d) { d->copyChangeTo(DiffWindow::Left); })
+        ->setIcon(themedIcon("go-previous", QStyle::SP_ArrowLeft));
+    diffCmd("diff.copyToRight", tr("Copy Change to &Right"), K{keys(A | Qt::Key_Right)},
+            [](DiffWindow *d) { d->copyChangeTo(DiffWindow::Right); })
+        ->setIcon(themedIcon("go-next", QStyle::SP_ArrowRight));
+    diffCmd("diff.copyAllToLeft", tr("Copy All to Left"), {}, [](DiffWindow *d) { d->copyAllTo(DiffWindow::Left); });
+    diffCmd("diff.copyAllToRight", tr("Copy All to Right"), {}, [](DiffWindow *d) { d->copyAllTo(DiffWindow::Right); });
+    checkable(diffCmd("diff.ignoreWhitespace", tr("Ignore &Whitespace"), {},
+                      [](DiffWindow *d) { d->setIgnoreWhitespace(!d->ignoreWhitespace()); }))
+        ->setProperty("pnqtDescription", tr("Ignore differences in spaces and tabs"));
+    checkable(diffCmd("diff.ignoreCase", tr("Ignore &Case"), {}, [](DiffWindow *d) { d->setIgnoreCase(!d->ignoreCase()); }))
+        ->setProperty("pnqtDescription", tr("Ignore differences between upper and lower case"));
+    diffCmd("diff.swap", tr("S&wap Sides"), {}, [](DiffWindow *d) { d->swapSides(); })
+        ->setIcon(themedIcon("object-flip-horizontal", QStyle::SP_BrowserReload));
+    diffCmd("diff.exportPatch", tr("&Export Unified Diff..."), {}, [this](DiffWindow *d) { exportPatch(d); })
+        ->setIcon(themedIcon("document-save-as", QStyle::SP_DialogSaveButton));
+    command(QStringLiteral("diff.exportPatch"))->setProperty("pnqtDescription", tr("Save the differences as a unified diff (.patch)"));
+    diffCmd("diff.copyPatch", tr("Copy as Unified Diff"), {},
+            [](DiffWindow *d) { QApplication::clipboard()->setText(QString::fromUtf8(d->unifiedDiff())); });
+    diffCmd("diff.save", tr("&Save Changed Side"), {}, [this](DiffWindow *d) {
+        QString error;
+        if (!d->save(d->saveTarget(), &error))
+            QMessageBox::warning(this, tr("Save"), error);
+    })->setIcon(themedIcon("document-save", QStyle::SP_DialogSaveButton));
+    command(QStringLiteral("diff.save"))->setProperty("pnqtDescription", tr("Save the changed side back to its file (the side with the caret first)"));
     for (const char *id : {"window.cascade", "window.tileHorizontal", "window.tileVertical", "window.arrangeIcons"})
         m_docActions << command(QString::fromLatin1(id));
 
@@ -652,7 +721,14 @@ void MainWindow::createMenus()
     m_docActions << eol->menuAction();
     addAll(eol, {"tools.lineEndings.crlf", "tools.lineEndings.lf", "tools.lineEndings.cr", "", "tools.lineEndings.convert"});
     addAll(tools, {"tools.useTabs", "", "tools.addTools", "tools.stopTools", "", "tools.recordScript",
-                   "tools.stopRecording", "", "tools.commandMode", "", "tools.customizeToolbar", "tools.options"});
+                   "tools.stopRecording", "", "tools.commandMode", ""});
+    // PN-Qt addition: file diff.
+    addAll(tools, {"tools.compareFiles", "tools.compareSaved", "tools.compareClipboard"});
+    QMenu *diffMenu = menu(tools, tr("&Diff"));
+    addAll(diffMenu, {"diff.next", "diff.previous", "", "diff.copyToLeft", "diff.copyToRight", "diff.copyAllToLeft",
+                      "diff.copyAllToRight", "", "diff.ignoreWhitespace", "diff.ignoreCase", "diff.swap", "",
+                      "diff.save", "diff.exportPatch", "diff.copyPatch"});
+    addAll(tools, {"", "tools.customizeToolbar", "tools.options"});
 
     // Window
     m_windowMenu = menu(nullptr, tr("&Window"));
@@ -667,7 +743,7 @@ void MainWindow::createMenus()
         if (EditorChild *e = activeEditor())
             e->fillOverlayMenu(overlay);
     });
-    addAll(m_windowMenu, {"window.overlay.swap", "window.overlay.next", "window.overlay.previous",
+    addAll(m_windowMenu, {"window.overlay.swap", "diff.next", "diff.previous",
                           "window.overlay.diffColours", "window.stopOverlay"});
     m_windowListSeparator = m_windowMenu->addSeparator();
     connect(m_windowMenu, &QMenu::aboutToShow, this, &MainWindow::updateWindowList);
@@ -783,8 +859,8 @@ void MainWindow::createOverlayToolbar()
     });
     m_overlayBar->addSeparator();
     m_overlayBar->addAction(command(QStringLiteral("window.overlay.swap")));
-    m_overlayBar->addAction(command(QStringLiteral("window.overlay.previous")));
-    m_overlayBar->addAction(command(QStringLiteral("window.overlay.next")));
+    m_overlayBar->addAction(command(QStringLiteral("diff.previous")));
+    m_overlayBar->addAction(command(QStringLiteral("diff.next")));
     m_overlayCount = new QLabel(m_overlayBar);
     m_overlayCount->setContentsMargins(6, 0, 6, 0);
     m_overlayCount->setToolTip(tr("Number of blocks of differing lines"));
@@ -939,14 +1015,14 @@ void MainWindow::updateWindowList()
     m_windowListActions.clear();
     setCommandEnabled(QStringLiteral("window.closeAllOther"), m_mdi->subWindowList().size() > 1,
                       tr("There is no other window"));
-    const QList<EditorChild *> list = editors();
+    const QList<QMdiSubWindow *> list = m_mdi->subWindowList(QMdiArea::CreationOrder);
     m_windowListSeparator->setVisible(!list.isEmpty());
     for (int i = 0; i < list.size(); ++i) {
-        EditorChild *e = list[i];
+        QMdiSubWindow *e = list[i];
         const QString text = i < 9 ? QStringLiteral("&%1 %2").arg(i + 1).arg(e->windowTitle()) : e->windowTitle();
         QAction *a = m_windowMenu->addAction(text, this, [this, e] { m_mdi->setActiveSubWindow(e); });
         a->setCheckable(true);
-        a->setChecked(e == activeEditor());
+        a->setChecked(e == m_mdi->currentSubWindow());
         m_windowListActions << a;
     }
 }
@@ -1843,17 +1919,12 @@ void MainWindow::updateCommandStates()
         setCommandEnabled(QStringLiteral("window.closeView"), e->isSplit(),
                           tr("The window is not split (Window > Split Horizontal / Split Vertical)"));
         const bool overlaid = e->overlaySession() != nullptr;
-        for (const char *id : {"window.stopOverlay", "window.overlay.swap", "window.overlay.next",
-                               "window.overlay.previous", "window.overlay.moreTransparent",
+        for (const char *id : {"window.stopOverlay", "window.overlay.swap", "window.overlay.moreTransparent",
                                "window.overlay.lessTransparent", "window.overlay.diffColours"})
             setCommandEnabled(QString::fromLatin1(id), overlaid,
                               tr("This window is not overlaid (Window > Overlay on)"));
         if (overlaid) {
             OverlaySession *os = e->overlaySession();
-            setCommandEnabled(QStringLiteral("window.overlay.next"), os->differenceCount() > 0,
-                              tr("The documents are identical"));
-            setCommandEnabled(QStringLiteral("window.overlay.previous"), os->differenceCount() > 0,
-                              tr("The documents are identical"));
             setCommandEnabled(QStringLiteral("window.overlay.moreTransparent"), os->transparency() < 90,
                               tr("Already at the maximum transparency"));
             setCommandEnabled(QStringLiteral("window.overlay.lessTransparent"), os->transparency() > 0,
@@ -1871,8 +1942,120 @@ void MainWindow::updateCommandStates()
                           !s->lineComment.isEmpty() || !s->blockCommentStart.isEmpty(),
                           tr("The %1 scheme has no comment markers").arg(s->title));
     }
+    updateDiffCommandStates();
     for (QAction *a : std::as_const(m_commands))
         updateToolTip(a);
+}
+
+void MainWindow::updateDiffCommandStates()
+{
+    DiffWindow *d = activeDiff();
+    EditorChild *e = activeEditor();
+    OverlaySession *os = e ? e->overlaySession() : nullptr;
+    const QString noDiff = tr("No Diff window or overlay is active (Tools > Compare Files, Window > Overlay on)");
+    const int differences = d ? d->changeCount() : os ? os->differenceCount() : 0;
+    for (const char *id : {"diff.next", "diff.previous"})
+        setCommandEnabled(QString::fromLatin1(id), differences > 0,
+                          d || os ? tr("The documents are identical") : noDiff);
+    const QString notDiff = tr("The active window is not a Diff window (Tools > Compare Files)");
+    for (const char *id : {"diff.copyToLeft", "diff.copyToRight", "diff.copyAllToLeft", "diff.copyAllToRight",
+                           "diff.ignoreWhitespace", "diff.ignoreCase", "diff.swap", "diff.exportPatch", "diff.copyPatch",
+                           "diff.save"})
+        setCommandEnabled(QString::fromLatin1(id), d != nullptr, notDiff);
+    if (!d)
+        return;
+    QString reason;
+    for (int side : {int(DiffWindow::Left), int(DiffWindow::Right)}) {
+        const bool ok = d->canCopyTo(side, &reason);
+        setCommandEnabled(side == DiffWindow::Left ? QStringLiteral("diff.copyToLeft") : QStringLiteral("diff.copyToRight"),
+                          ok, reason);
+        QString allReason = d->source(side).readOnlyReason;
+        if (allReason.isEmpty() && d->changeCount() == 0)
+            allReason = tr("The documents are identical");
+        setCommandEnabled(side == DiffWindow::Left ? QStringLiteral("diff.copyAllToLeft") : QStringLiteral("diff.copyAllToRight"),
+                          allReason.isEmpty(), allReason);
+    }
+    for (const char *id : {"diff.exportPatch", "diff.copyPatch"})
+        setCommandEnabled(QString::fromLatin1(id), d->changeCount() > 0, tr("The documents are identical"));
+    setCommandEnabled(QStringLiteral("diff.save"), d->canSave(d->saveTarget(), &reason), reason);
+    setCommandEnabled(QStringLiteral("file.save"), d->canSave(d->saveTarget(), &reason), reason);
+    command(QStringLiteral("diff.ignoreWhitespace"))->setChecked(d->ignoreWhitespace());
+    command(QStringLiteral("diff.ignoreCase"))->setChecked(d->ignoreCase());
+}
+
+DiffWindow *MainWindow::activeDiff() const
+{
+    return qobject_cast<DiffWindow *>(m_mdi->currentSubWindow());
+}
+
+DiffWindow *MainWindow::openDiff(const DiffWindow::Source &left, const DiffWindow::Source &right)
+{
+    QMdiSubWindow *prev = m_mdi->currentSubWindow();
+    const bool maximize = !prev || prev->isMaximized();
+    auto *d = new DiffWindow(left, right);
+    for (const char *id : {"diff.previous", "diff.next", "", "diff.copyToLeft", "diff.copyToRight", "", "diff.ignoreWhitespace",
+                           "diff.ignoreCase", "diff.swap", "", "diff.save", "diff.exportPatch"}) {
+        if (!*id)
+            d->toolBar()->addSeparator();
+        else
+            d->toolBar()->addAction(command(QString::fromLatin1(id)));
+    }
+    m_mdi->addSubWindow(d);
+    m_tabs->addEditor(d);
+    connect(d, &DiffWindow::stateChanged, this, [this, d] {
+        m_tabs->updateEditor(d);
+        if (d == activeDiff())
+            updateCommandStates();
+    });
+    connect(d, &QObject::destroyed, this, [this, d] {
+        m_tabs->removeEditor(d);
+        updateTabBar();
+        updateStatus();
+    });
+    if (maximize)
+        d->showMaximized();
+    else
+        d->show();
+    m_mdi->setActiveSubWindow(d);
+    d->view(d->activeSide())->setFocus();
+    updateStatus();
+    return d;
+}
+
+void MainWindow::compareDialog()
+{
+    CompareDialog dlg(editors(), activeEditor(), m_lastDir, this);
+    if (dlg.exec() != QDialog::Accepted)
+        return;
+    DiffWindow::Source sides[2];
+    for (int i : {0, 1}) {
+        const CompareDialog::Choice c = dlg.choice(i);
+        if (c.editor) {
+            sides[i] = DiffWindow::fromEditor(c.editor);
+        } else {
+            QString error;
+            sides[i] = DiffWindow::fromFile(c.path, &error);
+            if (!error.isEmpty()) {
+                QMessageBox::warning(this, tr("Compare Files"), error);
+                return;
+            }
+            m_lastDir = QFileInfo(c.path).absolutePath();
+        }
+    }
+    openDiff(sides[0], sides[1]);
+}
+
+void MainWindow::exportPatch(DiffWindow *d)
+{
+    const QString base = d->source(DiffWindow::Right).path.isEmpty() ? m_lastDir : d->source(DiffWindow::Right).path;
+    const QString path = QFileDialog::getSaveFileName(this, tr("Export Unified Diff"), base + QStringLiteral(".patch"),
+                                                      tr("Patch files (*.patch *.diff);;All files (*)"));
+    if (path.isEmpty())
+        return;
+    QSaveFile f(path);
+    const QByteArray bytes = d->unifiedDiff();
+    if (!f.open(QIODevice::WriteOnly) || f.write(bytes) != bytes.size() || !f.commit())
+        QMessageBox::warning(this, tr("Export Unified Diff"), f.errorString());
 }
 
 void MainWindow::updateStatus()

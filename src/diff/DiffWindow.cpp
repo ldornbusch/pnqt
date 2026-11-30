@@ -1,0 +1,805 @@
+#include "diff/DiffWindow.h"
+
+#include "editor/EditorChild.h"
+#include "editor/EditorCommands.h"
+#include "editor/EditorView.h"
+#include "schemes/SchemeRegistry.h"
+#include "schemes/StyleApplier.h"
+#include "schemes/Theme.h"
+#include "schemes/ThemeManager.h"
+
+#include <QCloseEvent>
+#include <QDir>
+#include <QRegularExpression>
+#include <QFile>
+#include <QFileInfo>
+#include <QLabel>
+#include <QMessageBox>
+#include <QPainter>
+#include <QSaveFile>
+#include <QScrollBar>
+#include <QSplitter>
+#include <QToolBar>
+#include <QVBoxLayout>
+
+namespace {
+
+constexpr int kAddedMarker = 20;
+constexpr int kRemovedMarker = 21;
+constexpr int kChangedMarker = 22;
+constexpr int kInlineIndicator = 9;
+constexpr int kFillerStyle = 250;   // spacer rows (annotations)
+
+int bgr(const QColor &c)
+{
+    return c.red() | (c.green() << 8) | (c.blue() << 16);
+}
+
+int sciEol(TextFile::Eol eol)
+{
+    switch (eol) {
+    case TextFile::Eol::CrLf: return SC_EOL_CRLF;
+    case TextFile::Eol::Cr: return SC_EOL_CR;
+    case TextFile::Eol::Lf: break;
+    }
+    return SC_EOL_LF;
+}
+
+QByteArray eolBytes(ScintillaEditBase *sci)
+{
+    switch (int(sci->send(SCI_GETEOLMODE))) {
+    case SC_EOL_CRLF: return "\r\n";
+    case SC_EOL_CR: return "\r";
+    default: return "\n";
+    }
+}
+
+// Start of a line; the document length for the line after the last.
+sptr_t lineStart(ScintillaEditBase *sci, int line)
+{
+    if (line >= sci->send(SCI_GETLINECOUNT))
+        return sci->send(SCI_GETLENGTH);
+    return sci->send(SCI_POSITIONFROMLINE, line);
+}
+
+QByteArray textRange(ScintillaEditBase *sci, sptr_t start, sptr_t end)
+{
+    return QByteArray(reinterpret_cast<const char *>(sci->send(SCI_GETRANGEPOINTER, start, end - start)),
+                      int(end - start));
+}
+
+QByteArray withEol(QByteArray text, const QByteArray &eol)
+{
+    text.replace("\r\n", "\n");
+    text.replace('\r', '\n');
+    if (eol != "\n")
+        text.replace("\n", eol);
+    return text;
+}
+
+bool endsWithEol(const QByteArray &text)
+{
+    return text.endsWith('\n') || text.endsWith('\r');
+}
+
+void setText(ScintillaEditBase *sci, const QByteArray &utf8)
+{
+    sci->send(SCI_SETTEXT, 0, reinterpret_cast<sptr_t>(utf8.constData()));
+}
+
+// Replaces [start, end) as one undo step.
+void replaceRange(ScintillaEditBase *sci, sptr_t start, sptr_t end, const QByteArray &text)
+{
+    sci->send(SCI_BEGINUNDOACTION);
+    sci->send(SCI_SETTARGETRANGE, start, end);
+    sci->send(SCI_REPLACETARGET, text.size(), reinterpret_cast<sptr_t>(text.constData()));
+    sci->send(SCI_ENDUNDOACTION);
+}
+
+// Paints the spacer rows (annotations) in the filler colour: Scintilla fills
+// a standard annotation with the default background and the annotation
+// style only behind its text, which is empty here.
+class FillerOverlay : public QWidget {
+public:
+    FillerOverlay(ScintillaEditBase *sci) : QWidget(sci->viewport()), m_sci(sci)
+    {
+        setAttribute(Qt::WA_TransparentForMouseEvents);
+        setAttribute(Qt::WA_NoSystemBackground);
+        sci->viewport()->installEventFilter(this);
+        setGeometry(sci->viewport()->rect());
+        show();
+    }
+    void setColour(const QColor &c)
+    {
+        m_colour = c;
+        update();
+    }
+
+protected:
+    bool eventFilter(QObject *, QEvent *event) override
+    {
+        if (event->type() == QEvent::Resize)
+            setGeometry(m_sci->viewport()->rect());
+        return false;
+    }
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter p(this);
+        const int lineHeight = int(m_sci->send(SCI_TEXTHEIGHT, 0));
+        if (lineHeight <= 0)
+            return;
+        int x = 0;
+        for (int m = 0; m < int(m_sci->send(SCI_GETMARGINS)); ++m)
+            x += int(m_sci->send(SCI_GETMARGINWIDTHN, m));
+        const sptr_t firstVisible = m_sci->send(SCI_GETFIRSTVISIBLELINE);
+        const sptr_t onScreen = m_sci->send(SCI_LINESONSCREEN) + 2;
+        const sptr_t lines = m_sci->send(SCI_GETLINECOUNT);
+        // From the display line before the top (its annotation may show).
+        sptr_t line = std::max<sptr_t>(0, m_sci->send(SCI_DOCLINEFROMVISIBLE, firstVisible) - 1);
+        for (; line < lines; ++line) {
+            const int y = int(m_sci->send(SCI_POINTYFROMPOSITION, 0, m_sci->send(SCI_POSITIONFROMLINE, line)));
+            if (y > height())
+                break;
+            const int n = int(m_sci->send(SCI_ANNOTATIONGETLINES, line));
+            if (n > 0)
+                p.fillRect(QRect(x, y + lineHeight, width() - x, n * lineHeight), m_colour);
+            if (line - firstVisible > onScreen + 1000)
+                break;   // safety net
+        }
+    }
+
+private:
+    ScintillaEditBase *m_sci;
+    QColor m_colour;
+};
+
+} // namespace
+
+// ------------------------------------------------------------ sources
+
+DiffWindow::Source DiffWindow::fromFile(const QString &path, QString *error)
+{
+    Source s;
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly)) {
+        if (error)
+            *error = QStringLiteral("%1: %2").arg(QDir::toNativeSeparators(path), f.errorString());
+        return s;
+    }
+    const TextFile::Decoded d = TextFile::decode(f.readAll(), TextFile::platformEol());
+    s.path = QFileInfo(path).absoluteFilePath();
+    s.title = QFileInfo(path).fileName();
+    s.utf8 = d.utf8;
+    s.encoding = d.encoding;
+    s.eol = d.eol;
+    s.schemeName = SchemeRegistry::instance().schemeForFile(s.path)->name;
+    return s;
+}
+
+DiffWindow::Source DiffWindow::fromEditor(EditorChild *e)
+{
+    Source s;
+    s.title = e->displayName();
+    s.path = e->isUntitled() ? QString() : e->filePath();
+    s.utf8 = EditorCommands::text(e->editor());
+    s.encoding = e->encoding();
+    s.eol = e->eol();
+    s.schemeName = e->scheme()->name;
+    s.editor = e;
+    return s;
+}
+
+DiffWindow::Source DiffWindow::fromSavedVersion(EditorChild *e, QString *error)
+{
+    Source s = fromFile(e->filePath(), error);
+    s.title = tr("%1 (saved)").arg(e->displayName());
+    s.schemeName = e->scheme()->name;
+    s.readOnlyReason = tr("This is the saved file, for comparison; edit the document instead");
+    return s;
+}
+
+DiffWindow::Source DiffWindow::fromText(const QString &title, const QByteArray &utf8)
+{
+    Source s;
+    s.title = title;
+    s.utf8 = utf8;
+    s.eol = TextFile::detectEol(utf8, TextFile::platformEol());
+    return s;
+}
+
+// ------------------------------------------------------------ window
+
+DiffWindow::DiffWindow(const Source &left, const Source &right, QWidget *parent) : QMdiSubWindow(parent)
+{
+    setAttribute(Qt::WA_DeleteOnClose);
+    setObjectName(QStringLiteral("diffWindow"));
+    m_sides[Left].source = left;
+    m_sides[Right].source = right;
+    // A side without a scheme (e.g. the clipboard) uses the other side's.
+    for (int i : {0, 1})
+        if (m_sides[i].source.schemeName.isEmpty())
+            m_sides[i].source.schemeName = m_sides[1 - i].source.schemeName;
+
+    auto *body = new QWidget(this);
+    m_toolbar = new QToolBar(body);
+    m_toolbar->setObjectName(QStringLiteral("diff.toolbar"));
+    m_toolbar->setIconSize(QSize(16, 16));
+    auto *splitter = new QSplitter(Qt::Horizontal, body);
+    splitter->setObjectName(QStringLiteral("diff.splitter"));
+    splitter->setChildrenCollapsible(false);
+    for (int i : {0, 1}) {
+        Side &s = m_sides[i];
+        s.panel = new QWidget(splitter);
+        s.label = new QLabel(s.panel);
+        s.label->setObjectName(i == Left ? QStringLiteral("diff.leftTitle") : QStringLiteral("diff.rightTitle"));
+        s.label->setContentsMargins(4, 2, 4, 2);
+        s.label->setTextFormat(Qt::RichText);
+        s.view = new EditorView(s.panel);
+        s.view->setObjectName(i == Left ? QStringLiteral("diff.left") : QStringLiteral("diff.right"));
+        s.filler = new FillerOverlay(s.view);
+        // The full path is in the tooltip: a long one must not widen its side.
+        s.label->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+        auto *l = new QVBoxLayout(s.panel);
+        l->setContentsMargins(0, 0, 0, 0);
+        l->setSpacing(0);
+        l->addWidget(s.label);
+        l->addWidget(s.view, 1);
+        splitter->addWidget(s.panel);
+        splitter->setStretchFactor(i, 1);
+        setupView(i);
+    }
+    m_status = new QLabel(body);
+    m_status->setObjectName(QStringLiteral("diff.status"));
+    m_status->setContentsMargins(4, 2, 4, 2);
+    auto *layout = new QVBoxLayout(body);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
+    layout->addWidget(m_toolbar);
+    layout->addWidget(splitter, 1);
+    layout->addWidget(m_status);
+    setWidget(body);
+    setWindowIcon(QIcon::fromTheme(QStringLiteral("edit-copy")));
+
+    m_rediffTimer.setSingleShot(true);
+    m_rediffTimer.setInterval(300);
+    connect(&m_rediffTimer, &QTimer::timeout, this, &DiffWindow::recompare);
+    connect(&ThemeManager::instance(), &ThemeManager::themeChanged, this, [this] {
+        applyStyles();
+        recompare();
+    });
+
+    applyStyles();
+    updateLabels();
+    recompare();
+    DiffLayout::setRow(view(Left), m_layout.leadA, 0);
+    DiffLayout::setRow(view(Right), m_layout.leadB, 0);
+}
+
+void DiffWindow::setupView(int side)
+{
+    Side &s = m_sides[side];
+    EditorView *sci = s.view;
+    sci->send(SCI_SETCODEPAGE, SC_CP_UTF8);
+    sci->send(SCI_SETEOLMODE, sciEol(s.source.eol));
+    sci->send(SCI_SETTABWIDTH, 4);
+    sci->send(SCI_SETSCROLLWIDTHTRACKING, 1);
+    sci->send(SCI_SETSCROLLWIDTH, 1);
+    sci->send(SCI_SETMARGINS, 2);
+    sci->send(SCI_SETMARGINTYPEN, 0, SC_MARGIN_NUMBER);
+    sci->send(SCI_SETMARGINTYPEN, 1, SC_MARGIN_SYMBOL);
+    sci->send(SCI_SETMARGINWIDTHN, 1, 4);
+    sci->send(SCI_ANNOTATIONSETVISIBLE, ANNOTATION_STANDARD);
+    setText(sci, s.source.utf8);
+    sci->send(SCI_EMPTYUNDOBUFFER);
+    sci->send(SCI_SETSAVEPOINT);
+    sci->send(SCI_SETREADONLY, !s.source.readOnlyReason.isEmpty());
+
+    connectView(side);
+    sci->installEventFilter(this);
+}
+
+void DiffWindow::connectView(int side)
+{
+    EditorView *sci = view(side);
+    connect(sci, &ScintillaEditBase::modified, this,
+            [this](Scintilla::ModificationFlags type, Scintilla::Position, Scintilla::Position, Scintilla::Position,
+                   const QByteArray &, Scintilla::Position, Scintilla::FoldLevel, Scintilla::FoldLevel) {
+                if (int(type) & (SC_MOD_INSERTTEXT | SC_MOD_DELETETEXT))
+                    m_rediffTimer.start();
+            });
+    connect(sci, &ScintillaEditBase::savePointChanged, this, [this](bool) {
+        updateLabels();
+        emit stateChanged();
+    });
+    connect(sci, &ScintillaEditBase::updateUi, this, [this, side](Scintilla::Update) {
+        m_sides[side].filler->update();
+        emit stateChanged();
+    });
+    connect(sci, &ScintillaEditBase::zoom, this, [this, side](int zoom) {
+        EditorView *other = view(1 - side);
+        if (other->send(SCI_GETZOOM) != zoom)
+            other->send(SCI_SETZOOM, zoom);
+    });
+    for (QScrollBar *bar : {sci->verticalScrollBar(), sci->horizontalScrollBar()})
+        connect(bar, &QScrollBar::valueChanged, this, [this, side] { scrolled(side); });
+}
+
+void DiffWindow::applyStyles()
+{
+    const Theme &theme = *ThemeManager::instance().currentTheme();
+    const SchemeRegistry &reg = SchemeRegistry::instance();
+    const QColor added = theme.editorColor("diff_added", theme.dark ? QColor(35, 85, 45) : QColor(205, 240, 205));
+    const QColor removed = theme.editorColor("diff_removed", theme.dark ? QColor(100, 40, 40) : QColor(250, 210, 210));
+    const QColor changed = theme.editorColor("diff_changed", theme.dark ? QColor(85, 75, 30) : QColor(250, 240, 190));
+    const QColor inlineChange
+        = theme.editorColor("diff_changed_text", theme.dark ? QColor(190, 150, 40) : QColor(240, 180, 60));
+    const QColor filler = theme.editorColor("diff_filler", theme.dark ? QColor(48, 48, 52) : QColor(236, 236, 236));
+    for (int i : {0, 1}) {
+        EditorView *sci = view(i);
+        const Scheme *scheme = reg.scheme(m_sides[i].source.schemeName);
+        StyleApplier::apply(sci, scheme ? *scheme : *reg.plainText(), theme);
+        sci->send(SCI_SETCARETLINEVISIBLE, 0);
+        for (auto [marker, colour] : {std::pair{kAddedMarker, added}, std::pair{kRemovedMarker, removed},
+                                      std::pair{kChangedMarker, changed}}) {
+            sci->send(SCI_MARKERDEFINE, marker, SC_MARK_BACKGROUND);
+            sci->send(SCI_MARKERSETBACK, marker, bgr(colour));
+        }
+        sci->send(SCI_INDICSETSTYLE, kInlineIndicator, INDIC_FULLBOX);
+        sci->send(SCI_INDICSETFORE, kInlineIndicator, bgr(inlineChange));
+        sci->send(SCI_INDICSETALPHA, kInlineIndicator, theme.dark ? 110 : 120);
+        sci->send(SCI_INDICSETUNDER, kInlineIndicator, 1);
+        sci->send(SCI_STYLESETBACK, kFillerStyle, bgr(filler));
+        sci->send(SCI_STYLESETFORE, kFillerStyle, bgr(filler));
+        sci->send(SCI_STYLESETEOLFILLED, kFillerStyle, 1);
+        // Band above line 1 (spacer rows there) in the filler colour too.
+        QPalette pal = sci->palette();
+        pal.setColor(QPalette::Window, filler);
+        sci->setPalette(pal);
+        sci->setAutoFillBackground(true);
+        static_cast<FillerOverlay *>(m_sides[i].filler)->setColour(filler);
+    }
+}
+
+QString DiffWindow::summary() const
+{
+    if (m_hunks.empty())
+        return tr("The documents are identical");
+    const QString changes = m_hunks.size() == 1 ? tr("1 change") : tr("%1 changes").arg(m_hunks.size());
+    return QStringLiteral("%1: +%2 −%3").arg(changes).arg(m_added).arg(m_removed);
+}
+
+void DiffWindow::updateLabels()
+{
+    for (int i : {0, 1}) {
+        const Side &s = m_sides[i];
+        QString text = QStringLiteral("<b>%1</b>").arg(s.source.title.toHtmlEscaped());
+        if (isModified(i))
+            text += QStringLiteral(" *");
+        if (!s.source.path.isEmpty() && s.source.path != s.source.title)
+            text += QStringLiteral(" &nbsp;<span style='color:gray'>%1</span>")
+                        .arg(QDir::toNativeSeparators(s.source.path).toHtmlEscaped());
+        if (!s.source.readOnlyReason.isEmpty())
+            text += QStringLiteral(" &nbsp;<span style='color:gray'>%1</span>").arg(tr("(read only)"));
+        s.label->setText(text);
+        s.label->setToolTip(s.source.readOnlyReason.isEmpty()
+                                ? (s.source.path.isEmpty() ? s.source.title : QDir::toNativeSeparators(s.source.path))
+                                : s.source.readOnlyReason);
+    }
+    updateTitle();
+}
+
+void DiffWindow::updateTitle()
+{
+    QString title = tr("Diff: %1 ⇄ %2").arg(m_sides[Left].source.title, m_sides[Right].source.title);
+    if (isModified(Left) || isModified(Right))
+        title += QStringLiteral(" *");
+    setWindowTitle(title);
+    setToolTip(tr("Compare %1 (left) with %2 (right)").arg(m_sides[Left].label->toolTip(), m_sides[Right].label->toolTip()));
+}
+
+QList<QByteArray> DiffWindow::lines(int side) const
+{
+    ScintillaEditBase *sci = view(side);
+    QList<QByteArray> out;
+    const sptr_t count = sci->send(SCI_GETLINECOUNT);
+    out.reserve(int(count));
+    for (sptr_t l = 0; l < count; ++l)
+        out << textRange(sci, sci->send(SCI_POSITIONFROMLINE, l), sci->send(SCI_GETLINEENDPOSITION, l));
+    return out;
+}
+
+void DiffWindow::recompare()
+{
+    m_rediffTimer.stop();
+    const int row = DiffLayout::rowOf(view(m_active), m_active == Left ? m_layout.leadA : m_layout.leadB);
+    const QList<QByteArray> a = lines(Left), b = lines(Right);
+    QList<QByteArray> na = a, nb = b;
+    if (m_ignoreWhitespace || m_ignoreCase) {
+        for (QList<QByteArray> *list : {&na, &nb}) {
+            for (QByteArray &line : *list) {
+                QString s = QString::fromUtf8(line);
+                if (m_ignoreWhitespace)
+                    s.remove(QRegularExpression(QStringLiteral("\\s+")));
+                if (m_ignoreCase)
+                    s = s.toCaseFolded();
+                line = s.toUtf8();
+            }
+        }
+    }
+    m_rows = LineDiff::align(na, nb);
+    m_hunks = LineDiff::hunks(m_rows);
+
+    EditorView *left = view(Left), *right = view(Right);
+    m_added = m_removed = 0;
+    for (EditorView *sci : {left, right}) {
+        for (int m : {kAddedMarker, kRemovedMarker, kChangedMarker})
+            sci->send(SCI_MARKERDELETEALL, m);
+        sci->send(SCI_SETINDICATORCURRENT, kInlineIndicator);
+        sci->send(SCI_INDICATORCLEARRANGE, 0, sci->send(SCI_GETLENGTH));
+    }
+    for (const LineDiff::Row &r : m_rows) {
+        switch (r.kind) {
+        case LineDiff::Row::Same:
+            break;
+        case LineDiff::Row::Removed:
+            left->send(SCI_MARKERADD, r.a, kRemovedMarker);
+            ++m_removed;
+            break;
+        case LineDiff::Row::Added:
+            right->send(SCI_MARKERADD, r.b, kAddedMarker);
+            ++m_added;
+            break;
+        case LineDiff::Row::Changed: {
+            left->send(SCI_MARKERADD, r.a, kChangedMarker);
+            right->send(SCI_MARKERADD, r.b, kChangedMarker);
+            ++m_added;
+            ++m_removed;
+            const LineDiff::InlineChanges c = LineDiff::inlineChanges(a[r.a], b[r.b]);
+            const sptr_t startA = left->send(SCI_POSITIONFROMLINE, r.a);
+            const sptr_t startB = right->send(SCI_POSITIONFROMLINE, r.b);
+            for (const auto &[start, length] : c.a)
+                left->send(SCI_INDICATORFILLRANGE, startA + start, length);
+            for (const auto &[start, length] : c.b)
+                right->send(SCI_INDICATORFILLRANGE, startB + start, length);
+            break;
+        }
+        }
+    }
+    m_layout = DiffLayout::apply(left, right, m_rows);
+    for (EditorView *sci : {left, right})
+        for (sptr_t line = 0; line < sci->send(SCI_GETLINECOUNT); ++line)
+            if (sci->send(SCI_ANNOTATIONGETLINES, line) > 0)
+                sci->send(SCI_ANNOTATIONSETSTYLE, line, kFillerStyle);
+
+    // Same line number width on both sides, so the texts line up.
+    const sptr_t lines = std::max(left->send(SCI_GETLINECOUNT), right->send(SCI_GETLINECOUNT));
+    const QByteArray sample(QByteArray::number(qlonglong(lines)).size(), '9');
+    const int width = int(left->send(SCI_TEXTWIDTH, STYLE_LINENUMBER, reinterpret_cast<sptr_t>(sample.constData()))) + 8;
+    for (EditorView *sci : {left, right})
+        sci->send(SCI_SETMARGINWIDTHN, 0, width);
+
+    m_syncing = true;
+    DiffLayout::setRow(left, m_layout.leadA, std::max(0, row));
+    DiffLayout::setRow(right, m_layout.leadB, std::max(0, row));
+    m_syncing = false;
+    m_status->setText(summary());
+    for (const Side &side : m_sides)
+        side.filler->update();
+    emit stateChanged();
+}
+
+void DiffWindow::scrolled(int side)
+{
+    if (m_syncing)
+        return;
+    m_syncing = true;
+    EditorView *source = view(side);
+    const int row = DiffLayout::rowOf(source, side == Left ? m_layout.leadA : m_layout.leadB);
+    DiffLayout::setRow(view(Left), m_layout.leadA, std::max(0, row));
+    DiffLayout::setRow(view(Right), m_layout.leadB, std::max(0, row));
+    EditorView *other = view(1 - side);
+    const sptr_t x = source->send(SCI_GETXOFFSET);
+    if (other->send(SCI_GETXOFFSET) != x)
+        other->send(SCI_SETXOFFSET, x);
+    m_syncing = false;
+}
+
+// ------------------------------------------------------------ navigation
+
+int DiffWindow::currentChange() const
+{
+    EditorView *sci = view(m_active);
+    const int line = int(sci->send(SCI_LINEFROMPOSITION, sci->send(SCI_GETCURRENTPOS)));
+    const std::vector<int> &rowOf = m_active == Left ? m_layout.rowOfA : m_layout.rowOfB;
+    if (line < 0 || size_t(line) >= rowOf.size())
+        return -1;
+    const int row = rowOf[size_t(line)];
+    for (size_t i = 0; i < m_hunks.size(); ++i) {
+        const LineDiff::Hunk &h = m_hunks[i];
+        if (row >= h.firstRow && row < h.endRow)
+            return int(i);
+        // A change with no lines on this side: the caret on the line after it.
+        const bool empty = m_active == Left ? h.aStart == h.aEnd : h.bStart == h.bEnd;
+        if (empty && row == h.endRow && line == (m_active == Left ? h.aStart : h.bStart))
+            return int(i);
+    }
+    return -1;
+}
+
+void DiffWindow::goToChange(int index)
+{
+    if (index < 0 || index >= int(m_hunks.size()))
+        return;
+    const LineDiff::Hunk &h = m_hunks[size_t(index)];
+    for (int i : {0, 1}) {
+        EditorView *sci = view(i);
+        const int line = i == Left ? h.aStart : h.bStart;
+        const sptr_t pos = lineStart(sci, line);
+        sci->send(SCI_SETEMPTYSELECTION, pos);
+    }
+    // Focus a side that has lines in this change.
+    if ((m_active == Left ? h.aStart == h.aEnd : h.bStart == h.bEnd))
+        m_active = 1 - m_active;
+    m_syncing = true;
+    const int row = std::max(0, h.firstRow - 3);
+    DiffLayout::setRow(view(Left), m_layout.leadA, row);
+    DiffLayout::setRow(view(Right), m_layout.leadB, row);
+    m_syncing = false;
+    view(m_active)->setFocus();
+    emit stateChanged();
+}
+
+void DiffWindow::nextChange()
+{
+    if (m_hunks.empty())
+        return;
+    const int current = currentChange();
+    int target = 0;
+    if (current >= 0) {
+        target = (current + 1) % int(m_hunks.size());
+    } else {
+        EditorView *sci = view(m_active);
+        const int line = int(sci->send(SCI_LINEFROMPOSITION, sci->send(SCI_GETCURRENTPOS)));
+        const std::vector<int> &rowOf = m_active == Left ? m_layout.rowOfA : m_layout.rowOfB;
+        const int row = size_t(line) < rowOf.size() ? rowOf[size_t(line)] : 0;
+        for (size_t i = 0; i < m_hunks.size(); ++i)
+            if (m_hunks[i].firstRow > row) {
+                target = int(i);
+                break;
+            }
+    }
+    goToChange(target);
+}
+
+void DiffWindow::previousChange()
+{
+    if (m_hunks.empty())
+        return;
+    const int current = currentChange();
+    int target = int(m_hunks.size()) - 1;
+    if (current >= 0) {
+        target = (current + int(m_hunks.size()) - 1) % int(m_hunks.size());
+    } else {
+        EditorView *sci = view(m_active);
+        const int line = int(sci->send(SCI_LINEFROMPOSITION, sci->send(SCI_GETCURRENTPOS)));
+        const std::vector<int> &rowOf = m_active == Left ? m_layout.rowOfA : m_layout.rowOfB;
+        const int row = size_t(line) < rowOf.size() ? rowOf[size_t(line)] : 0;
+        for (int i = int(m_hunks.size()) - 1; i >= 0; --i)
+            if (m_hunks[size_t(i)].endRow <= row) {
+                target = i;
+                break;
+            }
+    }
+    goToChange(target);
+}
+
+// ------------------------------------------------------------ merging
+
+bool DiffWindow::canCopyTo(int side, QString *reason) const
+{
+    if (!m_sides[side].source.readOnlyReason.isEmpty()) {
+        if (reason)
+            *reason = m_sides[side].source.readOnlyReason;
+        return false;
+    }
+    if (currentChange() < 0) {
+        if (reason)
+            *reason = m_hunks.empty() ? tr("The documents are identical")
+                                      : tr("Put the caret in a change first (F7 goes to the next one)");
+        return false;
+    }
+    return true;
+}
+
+void DiffWindow::copyChangeTo(int side)
+{
+    const int index = currentChange();
+    if (index < 0 || !m_sides[side].source.readOnlyReason.isEmpty())
+        return;
+    const LineDiff::Hunk h = m_hunks[size_t(index)];
+    ScintillaEditBase *src = view(1 - side), *dst = view(side);
+    const int s0 = side == Left ? h.bStart : h.aStart, s1 = side == Left ? h.bEnd : h.aEnd;
+    const int d0 = side == Left ? h.aStart : h.bStart, d1 = side == Left ? h.aEnd : h.bEnd;
+    const QByteArray eol = eolBytes(dst);
+    const int dstCount = int(dst->send(SCI_GETLINECOUNT));
+    const QByteArray dstText = textRange(dst, 0, dst->send(SCI_GETLENGTH));
+    QByteArray text = withEol(textRange(src, lineStart(src, s0), lineStart(src, s1)), eol);
+
+    // Keep the line structure where one side ends without a line break.
+    const bool dstToEnd = d1 >= dstCount;
+    if (!text.isEmpty() && !endsWithEol(text) && !dstToEnd)
+        text += eol;
+    if (dstToEnd && !endsWithEol(dstText) && endsWithEol(text))
+        text.chop(eol.size());
+    if (d0 >= dstCount && !dstText.isEmpty() && !endsWithEol(dstText) && !text.isEmpty())
+        text.prepend(eol);
+    sptr_t start = lineStart(dst, d0);
+    const sptr_t end = lineStart(dst, d1);
+    // Removing the last lines of a text without a final line break: also
+    // remove the line break before them ("a\nb\nc" minus "c" is "a\nb").
+    if (text.isEmpty() && dstToEnd && d0 > 0 && start < end && !endsWithEol(dstText))
+        start -= eol.size();
+    replaceRange(dst, start, end, text);
+    recompare();
+}
+
+void DiffWindow::copyAllTo(int side)
+{
+    if (!m_sides[side].source.readOnlyReason.isEmpty())
+        return;
+    ScintillaEditBase *src = view(1 - side), *dst = view(side);
+    replaceRange(dst, 0, dst->send(SCI_GETLENGTH), withEol(textRange(src, 0, src->send(SCI_GETLENGTH)), eolBytes(dst)));
+    recompare();
+}
+
+void DiffWindow::setIgnoreWhitespace(bool on)
+{
+    m_ignoreWhitespace = on;
+    recompare();
+}
+
+void DiffWindow::setIgnoreCase(bool on)
+{
+    m_ignoreCase = on;
+    recompare();
+}
+
+void DiffWindow::swapSides()
+{
+    auto *splitter = qobject_cast<QSplitter *>(m_sides[Left].panel->parentWidget());
+    std::swap(m_sides[Left], m_sides[Right]);
+    splitter->insertWidget(0, m_sides[Left].panel);
+    for (int i : {0, 1}) {
+        m_sides[i].label->setObjectName(i == Left ? QStringLiteral("diff.leftTitle") : QStringLiteral("diff.rightTitle"));
+        m_sides[i].view->setObjectName(i == Left ? QStringLiteral("diff.left") : QStringLiteral("diff.right"));
+    }
+    // The handlers are bound to the side's position: rebind.
+    for (int i : {0, 1}) {
+        disconnect(m_sides[i].view, nullptr, this, nullptr);
+        disconnect(m_sides[i].view->verticalScrollBar(), nullptr, this, nullptr);
+        disconnect(m_sides[i].view->horizontalScrollBar(), nullptr, this, nullptr);
+    }
+    for (int i : {0, 1})
+        connectView(i);
+    m_active = 1 - m_active;
+    updateLabels();
+    recompare();
+}
+
+QByteArray DiffWindow::unifiedDiff() const
+{
+    auto name = [](const Source &s, const char *prefix) {
+        return QString::fromLatin1(prefix) + (s.path.isEmpty() ? s.title : QDir::fromNativeSeparators(s.path));
+    };
+    return LineDiff::unified(lines(Left), lines(Right), m_rows, name(m_sides[Left].source, "a/"),
+                             name(m_sides[Right].source, "b/"));
+}
+
+// ------------------------------------------------------------ saving
+
+bool DiffWindow::isModified(int side) const
+{
+    return view(side) && view(side)->send(SCI_GETMODIFY) != 0;
+}
+
+bool DiffWindow::canSave(int side, QString *reason) const
+{
+    const Source &s = m_sides[side].source;
+    QString why;
+    if (!s.readOnlyReason.isEmpty())
+        why = s.readOnlyReason;
+    else if (s.path.isEmpty() && !s.editor)
+        why = tr("%1 has no file to save to").arg(s.title);
+    else if (!isModified(side))
+        why = tr("No changes to save in %1").arg(s.title);
+    if (reason)
+        *reason = why;
+    return why.isEmpty();
+}
+
+int DiffWindow::saveTarget() const
+{
+    if (!canSave(m_active, nullptr) && canSave(1 - m_active, nullptr))
+        return 1 - m_active;
+    return m_active;
+}
+
+bool DiffWindow::save(int side, QString *error)
+{
+    QString reason;
+    if (!canSave(side, &reason)) {
+        if (error)
+            *error = reason;
+        return false;
+    }
+    Side &s = m_sides[side];
+    const QByteArray utf8 = textRange(s.view, 0, s.view->send(SCI_GETLENGTH));
+    if (EditorChild *e = s.source.editor) {
+        // Into the document window (undoable there), then its normal save.
+        ScintillaEditBase *target = e->editor();
+        replaceRange(target, 0, target->send(SCI_GETLENGTH), utf8);
+        if (!e->save()) {
+            if (error)
+                *error = tr("%1 was not saved").arg(e->displayName());
+            return false;
+        }
+    } else {
+        if (!TextFile::canEncode(utf8, s.source.encoding)) {
+            if (error)
+                *error = tr("%1 contains characters that %2 cannot store")
+                             .arg(s.source.title, TextFile::encodingName(s.source.encoding));
+            return false;
+        }
+        QSaveFile f(s.source.path);
+        const QByteArray bytes = TextFile::encode(utf8, s.source.encoding);
+        if (!f.open(QIODevice::WriteOnly) || f.write(bytes) != bytes.size() || !f.commit()) {
+            if (error)
+                *error = f.errorString();
+            return false;
+        }
+    }
+    s.view->send(SCI_SETSAVEPOINT);
+    updateLabels();
+    emit stateChanged();
+    return true;
+}
+
+void DiffWindow::closeEvent(QCloseEvent *event)
+{
+    QStringList modified;
+    for (int i : {0, 1})
+        if (isModified(i))
+            modified << m_sides[i].source.title;
+    if (!modified.isEmpty()) {
+        const auto answer = QMessageBox::question(
+            this, tr("Diff"), tr("Save the changes to %1?").arg(modified.join(tr(" and "))),
+            QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);
+        if (answer == QMessageBox::Cancel) {
+            event->ignore();
+            return;
+        }
+        if (answer == QMessageBox::Save) {
+            for (int i : {0, 1}) {
+                QString error, reason;
+                if (isModified(i) && canSave(i, &reason) && !save(i, &error)) {
+                    QMessageBox::warning(this, tr("Diff"), error);
+                    event->ignore();
+                    return;
+                }
+            }
+        }
+    }
+    QMdiSubWindow::closeEvent(event);
+}
+
+bool DiffWindow::eventFilter(QObject *watched, QEvent *event)
+{
+    if (event->type() == QEvent::FocusIn) {
+        for (int i : {0, 1})
+            if (watched == m_sides[i].view && m_active != i) {
+                m_active = i;
+                emit stateChanged();
+            }
+    }
+    return QMdiSubWindow::eventFilter(watched, event);
+}

@@ -1,6 +1,6 @@
 #include "app/DocumentTabBar.h"
 
-#include "editor/EditorChild.h"
+#include <QMdiSubWindow>
 
 #include <QContextMenuEvent>
 #include <QMouseEvent>
@@ -16,16 +16,16 @@ DocumentTabBar::DocumentTabBar(QWidget *parent) : QTabBar(parent)
     setUsesScrollButtons(true);
     setFocusPolicy(Qt::NoFocus);
     connect(this, &QTabBar::currentChanged, this, [this](int index) {
-        if (EditorChild *e = editorAt(index))
+        if (QMdiSubWindow *e = editorAt(index))
             emit editorActivated(e);
     });
     connect(this, &QTabBar::tabCloseRequested, this, [this](int index) {
-        if (EditorChild *e = editorAt(index))
+        if (QMdiSubWindow *e = editorAt(index))
             emit editorCloseRequested(e);
     });
 }
 
-void DocumentTabBar::addEditor(EditorChild *e)
+void DocumentTabBar::addEditor(QMdiSubWindow *e)
 {
     const QSignalBlocker block(this);
     const int i = addTab(e->windowTitle());
@@ -33,7 +33,7 @@ void DocumentTabBar::addEditor(EditorChild *e)
     setTabToolTip(i, e->toolTip());
 }
 
-void DocumentTabBar::removeEditor(EditorChild *e)
+void DocumentTabBar::removeEditor(QMdiSubWindow *e)
 {
     const int i = indexOf(e);
     if (i >= 0) {
@@ -42,7 +42,7 @@ void DocumentTabBar::removeEditor(EditorChild *e)
     }
 }
 
-void DocumentTabBar::updateEditor(EditorChild *e)
+void DocumentTabBar::updateEditor(QMdiSubWindow *e)
 {
     const int i = indexOf(e);
     if (i < 0)
@@ -52,7 +52,7 @@ void DocumentTabBar::updateEditor(EditorChild *e)
     setTabToolTip(i, e->toolTip());
 }
 
-void DocumentTabBar::setCurrentEditor(EditorChild *e)
+void DocumentTabBar::setCurrentEditor(QMdiSubWindow *e)
 {
     const int i = indexOf(e);
     if (i >= 0 && i != currentIndex()) {
@@ -61,17 +61,17 @@ void DocumentTabBar::setCurrentEditor(EditorChild *e)
     }
 }
 
-EditorChild *DocumentTabBar::editorAt(int index) const
+QMdiSubWindow *DocumentTabBar::editorAt(int index) const
 {
     if (index < 0 || index >= count())
         return nullptr;
-    return qobject_cast<EditorChild *>(tabData(index).value<QObject *>());
+    return qobject_cast<QMdiSubWindow *>(tabData(index).value<QObject *>());
 }
 
-int DocumentTabBar::indexOf(EditorChild *e) const
+int DocumentTabBar::indexOf(QMdiSubWindow *e) const
 {
     // Raw pointer comparison: also called from QObject::destroyed, when the
-    // EditorChild part of the object is already gone (qobject_cast fails).
+    // QMdiSubWindow part of the object is already gone (qobject_cast fails).
     const QObject *target = e;
     for (int i = 0; i < count(); ++i)
         if (tabData(i).value<QObject *>() == target)
@@ -82,7 +82,7 @@ int DocumentTabBar::indexOf(EditorChild *e) const
 void DocumentTabBar::mouseReleaseEvent(QMouseEvent *event)
 {
     if (event->button() == Qt::MiddleButton) {
-        if (EditorChild *e = editorAt(tabAt(event->position().toPoint()))) {
+        if (QMdiSubWindow *e = editorAt(tabAt(event->position().toPoint()))) {
             emit editorCloseRequested(e);
             return;
         }
@@ -92,7 +92,7 @@ void DocumentTabBar::mouseReleaseEvent(QMouseEvent *event)
 
 void DocumentTabBar::contextMenuEvent(QContextMenuEvent *event)
 {
-    if (EditorChild *e = editorAt(tabAt(event->pos()))) {
+    if (QMdiSubWindow *e = editorAt(tabAt(event->pos()))) {
         emit editorActivated(e);
         emit editorContextMenu(e, event->globalPos());
     }

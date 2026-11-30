@@ -2,6 +2,8 @@
 
 #include <QByteArray>
 #include <QList>
+#include <QPair>
+#include <QString>
 
 #include <vector>
 
@@ -26,5 +28,31 @@ std::vector<Row> align(const QList<QByteArray> &a, const QList<QByteArray> &b);
 
 // Number of blocks of consecutive non-Same rows.
 int hunkCount(const std::vector<Row> &rows);
+
+// A block of consecutive non-Same rows: rows [firstRow, endRow), lines
+// [aStart, aEnd) of a and [bStart, bEnd) of b. An empty line range is the
+// place where the other side's lines would go.
+struct Hunk {
+    int firstRow = 0;
+    int endRow = 0;
+    int aStart = 0;
+    int aEnd = 0;
+    int bStart = 0;
+    int bEnd = 0;
+};
+std::vector<Hunk> hunks(const std::vector<Row> &rows);
+
+// Changed parts within a pair of changed lines, by words: byte ranges
+// (start, length) in each line, neighbouring ranges merged.
+struct InlineChanges {
+    QList<QPair<int, int>> a;
+    QList<QPair<int, int>> b;
+};
+InlineChanges inlineChanges(const QByteArray &a, const QByteArray &b);
+
+// Unified diff ("diff -u") of two documents given as lines (without line
+// endings), `context` lines around each change; empty if they are equal.
+QByteArray unified(const QList<QByteArray> &a, const QList<QByteArray> &b, const std::vector<Row> &rows,
+                   const QString &nameA, const QString &nameB, int context = 3);
 
 } // namespace LineDiff

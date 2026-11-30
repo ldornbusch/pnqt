@@ -74,6 +74,40 @@ private slots:
         QCOMPARE(na, 500);
         QCOMPARE(nb, 500);
     }
+
+    void hunksAndUnified()
+    {
+        const QList<QByteArray> a{"1", "2", "3", "4", "5", "6", "7", "8", "9", "10"};
+        const QList<QByteArray> b{"1", "2", "three", "4", "5", "6", "7", "8", "9", "10", "11"};
+        const auto rows = LineDiff::align(a, b);
+        const auto hs = LineDiff::hunks(rows);
+        QCOMPARE(int(hs.size()), 2);
+        QCOMPARE(hs[0].aStart, 2);
+        QCOMPARE(hs[0].aEnd, 3);
+        QCOMPARE(hs[0].bStart, 2);
+        QCOMPARE(hs[0].bEnd, 3);
+        QCOMPARE(hs[1].aStart, 10);   // insertion at the end: empty range on a
+        QCOMPARE(hs[1].aEnd, 10);
+        QCOMPARE(hs[1].bStart, 10);
+        QCOMPARE(hs[1].bEnd, 11);
+
+        QCOMPARE(QString::fromUtf8(LineDiff::unified(a, b, rows, "a/x", "b/x", 2)),
+                 QString("--- a/x\n+++ b/x\n"
+                         "@@ -1,5 +1,5 @@\n 1\n 2\n-3\n+three\n 4\n 5\n"
+                         "@@ -9,2 +9,3 @@\n 9\n 10\n+11\n"));
+        // Close hunks merge into one.
+        QVERIFY(!LineDiff::unified(a, b, rows, "a", "b", 4).contains("@@ -9"));
+        QVERIFY(LineDiff::unified(a, a, LineDiff::align(a, a), "a", "b").isEmpty());
+    }
+
+    void inlineWords()
+    {
+        const LineDiff::InlineChanges c = LineDiff::inlineChanges("int count = 1;", "long count = 12;");
+        QCOMPARE(c.a, (QList<QPair<int, int>>{{0, 3}, {12, 1}}));
+        QCOMPARE(c.b, (QList<QPair<int, int>>{{0, 4}, {13, 2}}));
+        const LineDiff::InlineChanges u = LineDiff::inlineChanges("gr\xC3\xBCn", "gr\xC3\xBCne");
+        QCOMPARE(u.a, (QList<QPair<int, int>>{{0, 5}}));   // the whole word, UTF-8 kept together
+    }
 };
 
 QTEST_MAIN(TstLineDiff)

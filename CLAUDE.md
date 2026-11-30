@@ -46,7 +46,7 @@ The original source can be cloned for reference: `git clone --depth 1 https://gi
 ## Milestones
 1. CMake skeleton, main window, MDI, open/save, Scintilla + Lexilla, TOML schemes, night mode.  ✅ done
 2. PN menus/toolbars/shortcuts, find/replace, recent files, Window menu.  ✅ done
-3. Docks: output + tools, find in files, replace in files, text clips, projects; Diff Result window; minimap; window overlay.  ← in progress (done: window overlay, Find in Files, Replace in Files)
+3. Docks: output + tools, find in files, replace in files, text clips, projects; Diff Result window; minimap; window overlay.  ← in progress (done: window overlay, Find in Files, Replace in Files, Diff Result window)
 4. Settings registry, preferences dialog with quick search, keyboard mapping, PN .scheme importer.
 5. MCP server: documents, editing, search/replace, diff, commands, projects, settings.
 6. Guidance overlay ("show me how").

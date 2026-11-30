@@ -40,7 +40,7 @@ Everything listed in [`docs/pn-ui-inventory.md`](docs/pn-ui-inventory.md), which
 | **TOML schemes** | One file per language (lexer, extensions, keywords, folding, comments). Theme files (`light`, `night`) map semantic roles to colours. Changes reload on save. `pnqt --import-scheme old.scheme` converts PN's XML schemes. |
 | **Night mode** | Dark editor theme plus a dark Qt palette for the window chrome. Follows the OS setting or a manual toggle. |
 | **Preferences quick search** | A search box above the options tree filters pages, highlights matching controls and understands synonyms (`dark` → night mode, `eol` → line endings). It also finds keyboard shortcuts (`Ctrl+D`) and scheme names. |
-| **Replace in Files** | Fourth tab of the Find dialog (Ctrl+Shift+H). Preview in Find Results, where you tick individual matches before replacing. Supports regex groups and case-preserving replace. Keeps each file's encoding and line endings, can write backups, undoes a whole batch in one step, and runs in a background thread. |
+| **Replace in Files** | Fourth tab of the Find dialog (Ctrl+Shift+R). Preview in Find Results, where you tick individual matches before replacing. Supports regex groups and case-preserving replace. Keeps each file's encoding and line endings, can write backups, undoes a whole batch in one step, and runs in a background thread. |
 | **File diff** | *Tools → Compare Files…* (Ctrl+Alt+D) opens a **Diff Result** MDI window: side-by-side or inline, synced scrolling, highlighting of changed lines and characters, F8/Shift+F8 to move between changes, copy changes left or right, ignore-whitespace/case options, and `.patch` export. You can compare two files, two windows, a buffer against its saved file, or a buffer against the clipboard. |
 | **Minimap** | A narrow overview of the whole file on the right of each editor, with syntax colours and the visible part shaded. Click or drag to scroll. *View → Minimap.* |
 | **MCP server** | Off by default. Runs over stdio or localhost HTTP. Tools cover documents, editing (including applying a unified diff), find/replace in files, diff, menu commands and PN tools, projects, settings, and a **"show me how" overlay** that highlights real UI elements with numbered steps. Every edit can be undone, and you can require confirmation before anything is written. |
@@ -96,7 +96,7 @@ Windows builds will use MSVC or MinGW. You can also cross-compile from Linux wit
 
 1. ✅ **Skeleton.** CMake, main window, MDI, open/save, Scintilla + Lexilla, TOML schemes, night mode.
 2. ✅ **PN menus.** Menus, toolbars and shortcuts; find/replace; recent files; Window menu.
-3. Docks: output + tools, find in files, replace in files, text clips, projects; Diff Result window; minimap; window overlay (visual diff of two MDI windows). Done so far: window overlay, Find in Files, Replace in Files. ← *in progress*
+3. Docks: output + tools, find in files, replace in files, text clips, projects; Diff Result window; minimap; window overlay (visual diff of two MDI windows). Done so far: window overlay, Find in Files, Replace in Files, Diff Result window. ← *in progress*
 4. Settings registry, preferences dialog with quick search, keyboard mapping, PN `.scheme` importer.
 5. MCP server: documents, editing, search/replace, diff, commands, projects, settings.
 6. Guidance overlay ("show me how").

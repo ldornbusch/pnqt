@@ -2,7 +2,7 @@
 
 #include <QTabBar>
 
-class EditorChild;
+class QMdiSubWindow;
 
 // PN's document tabs above (or below) the MDI area: one tab per window,
 // kept in sync by MainWindow. Middle-click closes, tabs can be reordered,
@@ -12,17 +12,17 @@ class DocumentTabBar : public QTabBar {
 public:
     explicit DocumentTabBar(QWidget *parent = nullptr);
 
-    void addEditor(EditorChild *e);
-    void removeEditor(EditorChild *e);
-    void updateEditor(EditorChild *e);   // title, tooltip
-    void setCurrentEditor(EditorChild *e);
-    EditorChild *editorAt(int index) const;
-    int indexOf(EditorChild *e) const;
+    void addEditor(QMdiSubWindow *e);
+    void removeEditor(QMdiSubWindow *e);
+    void updateEditor(QMdiSubWindow *e);   // title, tooltip
+    void setCurrentEditor(QMdiSubWindow *e);
+    QMdiSubWindow *editorAt(int index) const;
+    int indexOf(QMdiSubWindow *e) const;
 
 signals:
-    void editorActivated(EditorChild *e);
-    void editorCloseRequested(EditorChild *e);
-    void editorContextMenu(EditorChild *e, const QPoint &globalPos);
+    void editorActivated(QMdiSubWindow *e);
+    void editorCloseRequested(QMdiSubWindow *e);
+    void editorContextMenu(QMdiSubWindow *e, const QPoint &globalPos);
 
 protected:
     void mouseReleaseEvent(QMouseEvent *event) override;
