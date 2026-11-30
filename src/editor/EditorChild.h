@@ -88,6 +88,12 @@ public:
     // "Overlay on" entries for the other windows.
     void fillOverlayMenu(QMenu *menu);
 
+
+    // View > Minimap (PN-Qt addition): a minimap beside every view. New
+    // windows follow the "view/minimap" setting.
+    bool minimapVisible() const { return m_minimap; }
+    void setMinimapVisible(bool on);
+
     // Re-applies scheme and theme; recomputes margin widths.
     void applyStyles();
     void refreshMargins() { updateAllMargins(true); }
@@ -136,5 +142,6 @@ private:
     ViewOptions m_viewOptions;
     int m_untitledNumber = 0;
     int m_transparency = 0;
+    bool m_minimap = false;
     QPointer<OverlaySession> m_session;
 };

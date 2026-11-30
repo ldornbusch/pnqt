@@ -466,6 +466,15 @@ void MainWindow::createCommands()
            K{keys(C | A | Qt::Key_Minus), keys(C | A | Qt::KeypadModifier | Qt::Key_Minus)}, EditorCommands::collapseAllFolds);
     sciCmd(QStringLiteral("view.folding.expandAll"), tr("Expand All Folds"),
            K{keys(C | A | Qt::Key_Plus), keys(C | A | Qt::KeypadModifier | Qt::Key_Plus)}, EditorCommands::expandAllFolds);
+    // PN-Qt addition: minimap beside every editor view, for all windows.
+    QAction *minimap = checkable(cmd(QStringLiteral("view.minimap"), tr("&Minimap"), {}, [this] {
+        const bool on = command(QStringLiteral("view.minimap"))->isChecked();
+        Settings::ini().setValue(QStringLiteral("view/minimap"), on);
+        for (EditorChild *e : editors())
+            e->setMinimapVisible(on);
+    }));
+    minimap->setChecked(Settings::ini().value(QStringLiteral("view/minimap"), false).toBool());
+    minimap->setProperty("pnqtDescription", tr("Show an overview of the whole file beside each editor"));
     later(QStringLiteral("view.individualOutput"), tr("&Individual Output"), m3, K{keys(S | Qt::Key_F8)});
     later(QStringLiteral("view.output"), tr("&Output"), m3, K{keys(Qt::Key_F8)});
     cmd(QStringLiteral("view.nightMode.toggle"), tr("&Toggle Night Mode"), K{keys(C | A | Qt::Key_N)}, [] {
@@ -700,7 +709,7 @@ void MainWindow::createMenus()
                    "view.windows.scripts", "view.windows.fileBrowser", "view.windows.openFiles", "",
                    "view.currentEditor"});
     addAll(view, {"view.statusBar", "", "view.eolMarkers", "view.lineNumbers", "view.whitespace",
-                  "view.syntaxHighlighting", "view.wordWrap", "", "view.bookmarks.toggle", "view.bookmarks.next",
+                  "view.syntaxHighlighting", "view.wordWrap", "view.minimap", "", "view.bookmarks.toggle", "view.bookmarks.next",
                   "view.bookmarks.previous", "view.bookmarks.clear", "", "view.zoomIn", "view.zoomOut"});
     QMenu *folding = menu(view, tr("&Folding"));
     m_docActions << folding->menuAction();

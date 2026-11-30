@@ -23,7 +23,8 @@ add_library(pnqt_core STATIC
     src/app/DocumentTabBar.cpp      src/app/DocumentTabBar.h
     src/app/RecentFiles.cpp         src/app/RecentFiles.h
     src/editor/EditorCommands.cpp   src/editor/EditorCommands.h
-    src/editor/EditorView.h
+    src/editor/EditorView.cpp       src/editor/EditorView.h
+    src/editor/Minimap.cpp          src/editor/Minimap.h
     src/features/FindDialog.cpp     src/features/FindDialog.h
     src/diff/CompareDialog.cpp      src/diff/CompareDialog.h
     src/diff/DiffLayout.cpp         src/diff/DiffLayout.h
