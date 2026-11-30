@@ -7,12 +7,18 @@
 #include "schemes/StyleApplier.h"
 #include "schemes/Theme.h"
 #include "schemes/ThemeManager.h"
+#include "settings/Settings.h"
 
 #include <QCloseEvent>
 #include <QDir>
 #include <QRegularExpression>
 #include <QFile>
 #include <QFileInfo>
+#include <QGraphicsOpacityEffect>
+#include <QHBoxLayout>
+#include <QSettings>
+#include <QSlider>
+#include <QStackedLayout>
 #include <QLabel>
 #include <QMessageBox>
 #include <QPainter>
@@ -224,7 +230,7 @@ DiffWindow::DiffWindow(const Source &left, const Source &right, QWidget *parent)
     m_toolbar = new QToolBar(body);
     m_toolbar->setObjectName(QStringLiteral("diff.toolbar"));
     m_toolbar->setIconSize(QSize(16, 16));
-    auto *splitter = new QSplitter(Qt::Horizontal, body);
+    auto *splitter = m_splitter = new QSplitter(Qt::Horizontal, body);
     splitter->setObjectName(QStringLiteral("diff.splitter"));
     splitter->setChildrenCollapsible(false);
     for (int i : {0, 1}) {
@@ -248,6 +254,23 @@ DiffWindow::DiffWindow(const Source &left, const Source &right, QWidget *parent)
         splitter->setStretchFactor(i, 1);
         setupView(i);
     }
+    // Overlay view: both titles in one header, the views stacked.
+    m_stage = new QWidget(body);
+    m_stage->setObjectName(QStringLiteral("diff.overlay"));
+    m_stageHeader = new QWidget(m_stage);
+    auto *header = new QHBoxLayout(m_stageHeader);
+    header->setContentsMargins(0, 0, 0, 0);
+    header->setSpacing(0);
+    auto *views = new QWidget(m_stage);
+    m_stack = new QStackedLayout(views);
+    m_stack->setStackingMode(QStackedLayout::StackAll);
+    auto *stageLayout = new QVBoxLayout(m_stage);
+    stageLayout->setContentsMargins(0, 0, 0, 0);
+    stageLayout->setSpacing(0);
+    stageLayout->addWidget(m_stageHeader);
+    stageLayout->addWidget(views, 1);
+    m_stage->hide();
+
     m_status = new QLabel(body);
     m_status->setObjectName(QStringLiteral("diff.status"));
     m_status->setContentsMargins(4, 2, 4, 2);
@@ -256,6 +279,7 @@ DiffWindow::DiffWindow(const Source &left, const Source &right, QWidget *parent)
     layout->setSpacing(0);
     layout->addWidget(m_toolbar);
     layout->addWidget(splitter, 1);
+    layout->addWidget(m_stage, 1);
     layout->addWidget(m_status);
     setWidget(body);
     setWindowIcon(QIcon::fromTheme(QStringLiteral("edit-copy")));
@@ -268,11 +292,127 @@ DiffWindow::DiffWindow(const Source &left, const Source &right, QWidget *parent)
         recompare();
     });
 
+    QSettings &ini = Settings::ini();
+    m_transparency = std::clamp(ini.value(QStringLiteral("diff/transparency"), 50).toInt(), 0, 90);
     applyStyles();
     updateLabels();
     recompare();
     DiffLayout::setRow(view(Left), m_layout.leadA, 0);
     DiffLayout::setRow(view(Right), m_layout.leadB, 0);
+    if (ini.value(QStringLiteral("diff/view")).toString() == QLatin1String("overlay"))
+        setViewMode(ViewMode::Overlay);
+}
+
+// ------------------------------------------------------------ overlay view
+
+void DiffWindow::setViewMode(ViewMode mode)
+{
+    if (mode == m_mode)
+        return;
+    const int row = DiffLayout::rowOf(view(m_active), m_active == Left ? m_layout.leadA : m_layout.leadB);
+    m_mode = mode;
+    Settings::ini().setValue(QStringLiteral("diff/view"),
+                             mode == ViewMode::Overlay ? QStringLiteral("overlay") : QStringLiteral("sideBySide"));
+    if (mode == ViewMode::Overlay) {
+        for (int i : {0, 1}) {
+            m_stageHeader->layout()->addWidget(m_sides[i].label);
+            m_stack->addWidget(m_sides[i].view);
+        }
+        m_top = m_active;
+        m_splitter->hide();
+        m_stage->show();
+    } else {
+        for (int i : {0, 1}) {
+            Side &s = m_sides[i];
+            m_stack->removeWidget(s.view);
+            s.view->setGraphicsEffect(nullptr);
+            s.view->setFocusPolicy(Qt::StrongFocus);
+            s.view->setAttribute(Qt::WA_TransparentForMouseEvents, false);
+            auto *l = static_cast<QVBoxLayout *>(s.panel->layout());
+            l->insertWidget(0, s.label);
+            l->insertWidget(1, s.view, 1);
+            s.view->show();
+        }
+        m_stage->hide();
+        m_splitter->show();
+    }
+    if (m_sliderAction)
+        m_sliderAction->setVisible(mode == ViewMode::Overlay);
+    applyStyles();
+    applyTransparency();
+    updateLabels();
+    recompare();
+    m_syncing = true;
+    DiffLayout::setRow(view(Left), m_layout.leadA, std::max(0, row));
+    DiffLayout::setRow(view(Right), m_layout.leadB, std::max(0, row));
+    m_syncing = false;
+    view(m_active)->setFocus();
+    emit stateChanged();
+}
+
+void DiffWindow::flipOverlay()
+{
+    if (m_mode != ViewMode::Overlay)
+        return;
+    m_top = 1 - m_top;
+    m_active = m_top;
+    applyTransparency();
+    updateLabels();
+    view(m_top)->setFocus();
+    emit stateChanged();
+}
+
+void DiffWindow::setTransparency(int percent)
+{
+    m_transparency = std::clamp(percent, 0, 90);
+    Settings::ini().setValue(QStringLiteral("diff/transparency"), m_transparency);
+    applyTransparency();
+    emit stateChanged();
+}
+
+void DiffWindow::applyTransparency()
+{
+    if (m_slider && m_slider->value() != m_transparency) {
+        const QSignalBlocker block(m_slider);
+        m_slider->setValue(m_transparency);
+    }
+    if (m_mode != ViewMode::Overlay)
+        return;
+    m_stack->setCurrentWidget(view(m_top));   // raises it
+    for (int i : {0, 1}) {
+        EditorView *v = view(i);
+        if (i == m_top && m_transparency > 0) {
+            auto *effect = qobject_cast<QGraphicsOpacityEffect *>(v->graphicsEffect());
+            if (!effect) {
+                effect = new QGraphicsOpacityEffect(v);
+                v->setGraphicsEffect(effect);
+            }
+            effect->setOpacity(1.0 - m_transparency / 100.0);
+        } else {
+            v->setGraphicsEffect(nullptr);
+        }
+        // Only the top side takes input; the one underneath is just shown.
+        v->setFocusPolicy(i == m_top ? Qt::StrongFocus : Qt::NoFocus);
+        v->setAttribute(Qt::WA_TransparentForMouseEvents, i != m_top);
+        // Scintilla's views paint opaque, static contents: repaint explicitly.
+        for (QWidget *w : v->findChildren<QWidget *>())
+            w->update();
+        v->update();
+    }
+}
+
+void DiffWindow::addTransparencyControl()
+{
+    m_slider = new QSlider(Qt::Horizontal, m_toolbar);
+    m_slider->setObjectName(QStringLiteral("diff.transparency"));
+    m_slider->setRange(0, 90);
+    m_slider->setPageStep(10);
+    m_slider->setFixedWidth(120);
+    m_slider->setValue(m_transparency);
+    m_slider->setToolTip(tr("Transparency of the top side (Ctrl+Alt+Up / Ctrl+Alt+Down)"));
+    connect(m_slider, &QSlider::valueChanged, this, &DiffWindow::setTransparency);
+    m_sliderAction = m_toolbar->addWidget(m_slider);
+    m_sliderAction->setVisible(m_mode == ViewMode::Overlay);
 }
 
 void DiffWindow::setupView(int side)
@@ -333,13 +473,22 @@ void DiffWindow::applyStyles()
     const QColor changed = theme.editorColor("diff_changed", theme.dark ? QColor(85, 75, 30) : QColor(250, 240, 190));
     const QColor inlineChange
         = theme.editorColor("diff_changed_text", theme.dark ? QColor(190, 150, 40) : QColor(240, 180, 60));
-    const QColor filler = theme.editorColor("diff_filler", theme.dark ? QColor(48, 48, 52) : QColor(236, 236, 236));
+    const QColor sideFiller = theme.editorColor("diff_filler", theme.dark ? QColor(48, 48, 52) : QColor(236, 236, 236));
+    // Overlaid: the window overlay's stronger colours (they are blended),
+    // spacer rows in the editor background so the other side shows through.
+    m_overlayAdded = theme.editorColor("overlay_added", theme.dark ? QColor(40, 110, 50) : QColor(120, 210, 120));
+    m_overlayRemoved = theme.editorColor("overlay_removed", theme.dark ? QColor(125, 40, 40) : QColor(235, 110, 110));
+    const bool overlay = m_mode == ViewMode::Overlay;
     for (int i : {0, 1}) {
         EditorView *sci = view(i);
         const Scheme *scheme = reg.scheme(m_sides[i].source.schemeName);
         StyleApplier::apply(sci, scheme ? *scheme : *reg.plainText(), theme);
         sci->send(SCI_SETCARETLINEVISIBLE, 0);
-        for (auto [marker, colour] : {std::pair{kAddedMarker, added}, std::pair{kRemovedMarker, removed},
+        const int back = int(sci->send(SCI_STYLEGETBACK, STYLE_DEFAULT));
+        const QColor editorBack(back & 0xff, (back >> 8) & 0xff, (back >> 16) & 0xff);
+        const QColor filler = overlay ? editorBack : sideFiller;
+        for (auto [marker, colour] : {std::pair{kAddedMarker, overlay ? m_overlayAdded : added},
+                                      std::pair{kRemovedMarker, overlay ? m_overlayRemoved : removed},
                                       std::pair{kChangedMarker, changed}}) {
             sci->send(SCI_MARKERDEFINE, marker, SC_MARK_BACKGROUND);
             sci->send(SCI_MARKERSETBACK, marker, bgr(colour));
@@ -356,7 +505,7 @@ void DiffWindow::applyStyles()
         pal.setColor(QPalette::Window, filler);
         sci->setPalette(pal);
         sci->setAutoFillBackground(true);
-        static_cast<FillerOverlay *>(m_sides[i].filler)->setColour(filler);
+        static_cast<FillerOverlay *>(m_sides[i].filler)->setColour(overlay ? QColor(Qt::transparent) : filler);
     }
 }
 
@@ -373,6 +522,13 @@ void DiffWindow::updateLabels()
     for (int i : {0, 1}) {
         const Side &s = m_sides[i];
         QString text = QStringLiteral("<b>%1</b>").arg(s.source.title.toHtmlEscaped());
+        if (m_mode == ViewMode::Overlay) {
+            // Colour swatch of the side, and which one is on top.
+            const QColor c = i == Left ? m_overlayRemoved : m_overlayAdded;
+            text.prepend(QStringLiteral("<span style='background-color:%1'>&nbsp;&nbsp;&nbsp;</span>&nbsp;").arg(c.name()));
+            if (i == m_top)
+                text += QStringLiteral(" &nbsp;<i>%1</i>").arg(tr("(on top)"));
+        }
         if (isModified(i))
             text += QStringLiteral(" *");
         if (!s.source.path.isEmpty() && s.source.path != s.source.title)
@@ -450,8 +606,10 @@ void DiffWindow::recompare()
             ++m_added;
             break;
         case LineDiff::Row::Changed: {
-            left->send(SCI_MARKERADD, r.a, kChangedMarker);
-            right->send(SCI_MARKERADD, r.b, kChangedMarker);
+            // Overlaid, red under green (or the reverse) blends to yellow.
+            const bool overlay = m_mode == ViewMode::Overlay;
+            left->send(SCI_MARKERADD, r.a, overlay ? kRemovedMarker : kChangedMarker);
+            right->send(SCI_MARKERADD, r.b, overlay ? kAddedMarker : kChangedMarker);
             ++m_added;
             ++m_removed;
             const LineDiff::InlineChanges c = LineDiff::inlineChanges(a[r.a], b[r.b]);
@@ -538,7 +696,7 @@ void DiffWindow::goToChange(int index)
         sci->send(SCI_SETEMPTYSELECTION, pos);
     }
     // Focus a side that has lines in this change.
-    if ((m_active == Left ? h.aStart == h.aEnd : h.bStart == h.bEnd))
+    if (m_mode == ViewMode::SideBySide && (m_active == Left ? h.aStart == h.aEnd : h.bStart == h.bEnd))
         m_active = 1 - m_active;
     m_syncing = true;
     const int row = std::max(0, h.firstRow - 3);
@@ -666,6 +824,10 @@ void DiffWindow::setIgnoreCase(bool on)
 
 void DiffWindow::swapSides()
 {
+    // Overlaid: swap side by side, then overlay again (same view on top).
+    const bool overlaid = m_mode == ViewMode::Overlay;
+    if (overlaid)
+        setViewMode(ViewMode::SideBySide);
     auto *splitter = qobject_cast<QSplitter *>(m_sides[Left].panel->parentWidget());
     std::swap(m_sides[Left], m_sides[Right]);
     splitter->insertWidget(0, m_sides[Left].panel);
@@ -684,6 +846,8 @@ void DiffWindow::swapSides()
     m_active = 1 - m_active;
     updateLabels();
     recompare();
+    if (overlaid)
+        setViewMode(ViewMode::Overlay);
 }
 
 QByteArray DiffWindow::unifiedDiff() const

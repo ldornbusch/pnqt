@@ -546,6 +546,20 @@ private slots:
         QVERIFY(!w->command("diff.copyToLeft")->isEnabled());
         QVERIFY(w->command("diff.copyToLeft")->toolTip().contains("not a Diff window"));
 
+        // With documents open the dialog preselects them (this crashed once).
+        w->openFiles({dir.filePath("old.txt"), dir.filePath("new.txt")});
+        QTimer::singleShot(0, [&] {
+            auto *dlg = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+            QVERIFY(dlg);
+            QCOMPARE(dlg->findChild<QComboBox *>("compare.left")->currentText(), QString("old.txt"));
+            QCOMPARE(dlg->findChild<QComboBox *>("compare.right")->currentText(), QString("new.txt"));
+            dlg->reject();
+        });
+        w->command("tools.compareFiles")->trigger();
+        for (EditorChild *e : w->editors())
+            e->close();
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+
         // Tools > Compare Files: two files on disk.
         QTimer::singleShot(0, [&] {
             auto *dlg = qobject_cast<QDialog *>(QApplication::activeModalWidget());
@@ -585,6 +599,24 @@ private slots:
         QVERIFY(!w->command("diff.save")->isEnabled());
         QVERIFY(w->command("diff.save")->toolTip().contains("No changes to save"));
         QVERIFY(!w->command("file.save")->isEnabled());
+
+        // Overlay view: toggle, transparency shortcut commands, flip.
+        QVERIFY(!w->command("diff.overlayFlip")->isEnabled());
+        QVERIFY(w->command("diff.overlayFlip")->toolTip().contains("overlay view"));
+        QVERIFY(!w->command("window.overlay.moreTransparent")->isEnabled());
+        w->command("diff.viewOverlay")->trigger();
+        QCOMPARE(d->viewMode(), DiffWindow::ViewMode::Overlay);
+        QVERIFY(w->command("diff.viewOverlay")->isChecked());
+        QVERIFY(w->command("diff.overlayFlip")->isEnabled());
+        const int before = d->transparency();
+        w->command("window.overlay.moreTransparent")->trigger();
+        QCOMPARE(d->transparency(), std::min(90, before + 10));
+        const int top = d->topSide();
+        w->command("diff.overlayFlip")->trigger();
+        QCOMPARE(d->topSide(), 1 - top);
+        w->command("diff.viewOverlay")->trigger();
+        QCOMPARE(d->viewMode(), DiffWindow::ViewMode::SideBySide);
+        d->setTransparency(before);
 
         // Export as unified diff (to the clipboard here).
         w->command("diff.copyPatch")->trigger();
