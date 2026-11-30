@@ -45,7 +45,6 @@ CompareDialog::CompareDialog(const QList<EditorChild *> &open, EditorChild *curr
             if (!path.isEmpty())
                 combo->setEditText(QDir::toNativeSeparators(path));
         });
-        connect(combo, &QComboBox::editTextChanged, this, &CompareDialog::validate);
         grid->addWidget(label, i, 0);
         grid->addWidget(combo, i, 1);
         grid->addWidget(browse, i, 2);
@@ -85,6 +84,9 @@ CompareDialog::CompareDialog(const QList<EditorChild *> &open, EditorChild *curr
     layout->addLayout(grid);
     layout->addWidget(m_error);
     layout->addWidget(buttons);
+    // Only now: filling the combos above emits editTextChanged.
+    for (QComboBox *combo : m_combo)
+        connect(combo, &QComboBox::editTextChanged, this, &CompareDialog::validate);
     validate();
 }
 

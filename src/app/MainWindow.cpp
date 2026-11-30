@@ -543,10 +543,19 @@ void MainWindow::createCommands()
     command(QStringLiteral("diff.next"))->setProperty("pnqtDescription", tr("Go to the next difference"));
     command(QStringLiteral("diff.previous"))->setProperty("pnqtDescription", tr("Go to the previous difference"));
     command(QStringLiteral("window.stopOverlay"))->setProperty("pnqtDescription", tr("Stop the overlay and move the windows apart"));
-    overlayCmd("window.overlay.moreTransparent", tr("More Transparent"), K{keys(C | A | Qt::Key_Down)},
-               [](OverlaySession *s) { s->setTransparency(s->transparency() + 10); });
-    overlayCmd("window.overlay.lessTransparent", tr("Less Transparent"), K{keys(C | A | Qt::Key_Up)},
-               [](OverlaySession *s) { s->setTransparency(s->transparency() - 10); });
+    // Transparency: of the window overlay, or of a Diff window's overlay view.
+    auto transparency = [this](int delta) {
+        if (DiffWindow *d = activeDiff()) {
+            if (d->viewMode() == DiffWindow::ViewMode::Overlay)
+                d->setTransparency(d->transparency() + delta);
+        } else if (EditorChild *e = activeEditor(); e && e->overlaySession()) {
+            e->overlaySession()->setTransparency(e->overlaySession()->transparency() + delta);
+        }
+    };
+    cmd(QStringLiteral("window.overlay.moreTransparent"), tr("More Transparent"), K{keys(C | A | Qt::Key_Down)},
+        [transparency] { transparency(10); });
+    cmd(QStringLiteral("window.overlay.lessTransparent"), tr("Less Transparent"), K{keys(C | A | Qt::Key_Up)},
+        [transparency] { transparency(-10); });
     cmd(QStringLiteral("window.closeAllOther"), tr("Close All &Other Windows"), {}, [this] { closeAllOther(); });
 
     // ---- Diff (PN-Qt addition)
@@ -584,6 +593,15 @@ void MainWindow::createCommands()
         ->setProperty("pnqtDescription", tr("Ignore differences in spaces and tabs"));
     checkable(diffCmd("diff.ignoreCase", tr("Ignore &Case"), {}, [](DiffWindow *d) { d->setIgnoreCase(!d->ignoreCase()); }))
         ->setProperty("pnqtDescription", tr("Ignore differences between upper and lower case"));
+    checkable(diffCmd("diff.viewOverlay", tr("&Overlay View"), {}, [](DiffWindow *d) {
+        d->setViewMode(d->viewMode() == DiffWindow::ViewMode::Overlay ? DiffWindow::ViewMode::SideBySide
+                                                                     : DiffWindow::ViewMode::Overlay);
+    }))->setIcon(themedIcon("view-dual", QStyle::SP_TitleBarNormalButton));
+    command(QStringLiteral("diff.viewOverlay"))
+        ->setProperty("pnqtDescription", tr("Overlay view: lay the two sides on top of each other (off: side by side)"));
+    diffCmd("diff.overlayFlip", tr("&Flip Overlay"), {}, [](DiffWindow *d) { d->flipOverlay(); })
+        ->setIcon(themedIcon("object-flip-vertical", QStyle::SP_BrowserReload));
+    command(QStringLiteral("diff.overlayFlip"))->setProperty("pnqtDescription", tr("Put the other side on top"));
     diffCmd("diff.swap", tr("S&wap Sides"), {}, [](DiffWindow *d) { d->swapSides(); })
         ->setIcon(themedIcon("object-flip-horizontal", QStyle::SP_BrowserReload));
     diffCmd("diff.exportPatch", tr("&Export Unified Diff..."), {}, [this](DiffWindow *d) { exportPatch(d); })
@@ -727,6 +745,8 @@ void MainWindow::createMenus()
     QMenu *diffMenu = menu(tools, tr("&Diff"));
     addAll(diffMenu, {"diff.next", "diff.previous", "", "diff.copyToLeft", "diff.copyToRight", "diff.copyAllToLeft",
                       "diff.copyAllToRight", "", "diff.ignoreWhitespace", "diff.ignoreCase", "diff.swap", "",
+                      "diff.viewOverlay", "diff.overlayFlip", "window.overlay.lessTransparent",
+                      "window.overlay.moreTransparent", "",
                       "diff.save", "diff.exportPatch", "diff.copyPatch"});
     addAll(tools, {"", "tools.customizeToolbar", "tools.options"});
 
@@ -1919,17 +1939,9 @@ void MainWindow::updateCommandStates()
         setCommandEnabled(QStringLiteral("window.closeView"), e->isSplit(),
                           tr("The window is not split (Window > Split Horizontal / Split Vertical)"));
         const bool overlaid = e->overlaySession() != nullptr;
-        for (const char *id : {"window.stopOverlay", "window.overlay.swap", "window.overlay.moreTransparent",
-                               "window.overlay.lessTransparent", "window.overlay.diffColours"})
+        for (const char *id : {"window.stopOverlay", "window.overlay.swap", "window.overlay.diffColours"})
             setCommandEnabled(QString::fromLatin1(id), overlaid,
                               tr("This window is not overlaid (Window > Overlay on)"));
-        if (overlaid) {
-            OverlaySession *os = e->overlaySession();
-            setCommandEnabled(QStringLiteral("window.overlay.moreTransparent"), os->transparency() < 90,
-                              tr("Already at the maximum transparency"));
-            setCommandEnabled(QStringLiteral("window.overlay.lessTransparent"), os->transparency() > 0,
-                              tr("The top window is already opaque"));
-        }
         const Scheme *s = e->scheme();
         setCommandEnabled(QStringLiteral("edit.comments.line"), !s->lineComment.isEmpty(),
                           tr("The %1 scheme has no line comment marker").arg(s->title));
@@ -1960,8 +1972,17 @@ void MainWindow::updateDiffCommandStates()
     const QString notDiff = tr("The active window is not a Diff window (Tools > Compare Files)");
     for (const char *id : {"diff.copyToLeft", "diff.copyToRight", "diff.copyAllToLeft", "diff.copyAllToRight",
                            "diff.ignoreWhitespace", "diff.ignoreCase", "diff.swap", "diff.exportPatch", "diff.copyPatch",
-                           "diff.save"})
+                           "diff.save", "diff.viewOverlay", "diff.overlayFlip"})
         setCommandEnabled(QString::fromLatin1(id), d != nullptr, notDiff);
+    // Transparency: the Diff window's overlay view, else the window overlay.
+    const bool diffOverlay = d && d->viewMode() == DiffWindow::ViewMode::Overlay;
+    const int level = diffOverlay ? d->transparency() : os ? os->transparency() : -1;
+    const QString noOverlay = d ? tr("Only in the overlay view (Tools > Diff > Overlay View)")
+                                : tr("This window is not overlaid (Window > Overlay on)");
+    setCommandEnabled(QStringLiteral("window.overlay.moreTransparent"), level >= 0 && level < 90,
+                      level < 0 ? noOverlay : tr("Already at the maximum transparency"));
+    setCommandEnabled(QStringLiteral("window.overlay.lessTransparent"), level > 0,
+                      level < 0 ? noOverlay : tr("The top side is already opaque"));
     if (!d)
         return;
     QString reason;
@@ -1978,6 +1999,9 @@ void MainWindow::updateDiffCommandStates()
     for (const char *id : {"diff.exportPatch", "diff.copyPatch"})
         setCommandEnabled(QString::fromLatin1(id), d->changeCount() > 0, tr("The documents are identical"));
     setCommandEnabled(QStringLiteral("diff.save"), d->canSave(d->saveTarget(), &reason), reason);
+    command(QStringLiteral("diff.viewOverlay"))->setChecked(diffOverlay);
+    setCommandEnabled(QStringLiteral("diff.overlayFlip"), diffOverlay,
+                      tr("Only in the overlay view (Tools > Diff > Overlay View)"));
     setCommandEnabled(QStringLiteral("file.save"), d->canSave(d->saveTarget(), &reason), reason);
     command(QStringLiteral("diff.ignoreWhitespace"))->setChecked(d->ignoreWhitespace());
     command(QStringLiteral("diff.ignoreCase"))->setChecked(d->ignoreCase());
@@ -1994,12 +2018,14 @@ DiffWindow *MainWindow::openDiff(const DiffWindow::Source &left, const DiffWindo
     const bool maximize = !prev || prev->isMaximized();
     auto *d = new DiffWindow(left, right);
     for (const char *id : {"diff.previous", "diff.next", "", "diff.copyToLeft", "diff.copyToRight", "", "diff.ignoreWhitespace",
-                           "diff.ignoreCase", "diff.swap", "", "diff.save", "diff.exportPatch"}) {
+                           "diff.ignoreCase", "diff.swap", "", "diff.save", "diff.exportPatch", "", "diff.viewOverlay",
+                           "diff.overlayFlip"}) {
         if (!*id)
             d->toolBar()->addSeparator();
         else
             d->toolBar()->addAction(command(QString::fromLatin1(id)));
     }
+    d->addTransparencyControl();
     m_mdi->addSubWindow(d);
     m_tabs->addEditor(d);
     connect(d, &DiffWindow::stateChanged, this, [this, d] {

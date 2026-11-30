@@ -6,11 +6,15 @@
 
 #include <QMdiSubWindow>
 #include <QPointer>
+#include <QColor>
 #include <QTimer>
 
 class EditorChild;
 class EditorView;
 class QLabel;
+class QSlider;
+class QSplitter;
+class QStackedLayout;
 class QToolBar;
 
 // Diff Result window (PN-Qt addition): two documents side by side, rows
@@ -18,12 +22,17 @@ class QToolBar;
 // changed lines yellow with the changed words stronger. Both sides are
 // editable copies; differences are recomputed while typing.
 //
+// Two views: side by side, or overlaid (the two sides on top of each other
+// in one pane, the top one semi-transparent; left red, right green, so a
+// changed row blends to yellow). Only the top side takes input when overlaid.
+//
 // The commands (next/previous change, copy left/right, options, export,
 // save) are MainWindow commands ("diff.*") acting on the active Diff window.
 class DiffWindow : public QMdiSubWindow {
     Q_OBJECT
 public:
     enum SideIndex { Left = 0, Right = 1 };
+    enum class ViewMode { SideBySide, Overlay };
 
     // One side: where the text came from and how to save it back.
     struct Source {
@@ -71,6 +80,16 @@ public:
     void setIgnoreCase(bool on);
     void swapSides();
 
+    // View mode; the last one chosen is remembered for new Diff windows.
+    ViewMode viewMode() const { return m_mode; }
+    void setViewMode(ViewMode mode);
+    int topSide() const { return m_top; }     // overlay: the side on top
+    void flipOverlay();                       // overlay: the other side on top
+    int transparency() const { return m_transparency; }
+    void setTransparency(int percent);        // 0..90, of the top side; remembered
+    // Adds the transparency slider to the window's toolbar (shown while overlaid).
+    void addTransparencyControl();
+
     QByteArray unifiedDiff() const;
 
     bool isModified(int side) const;
@@ -105,12 +124,23 @@ private:
     void updateLabels();
     void updateTitle();
     void scrolled(int side);
+    void applyTransparency();
     QList<QByteArray> lines(int side) const;
 
     Side m_sides[2];
     int m_active = Right;
     QToolBar *m_toolbar;
     QLabel *m_status;
+    QSplitter *m_splitter;
+    QWidget *m_stage;             // overlay view: header + stacked views
+    QWidget *m_stageHeader;
+    QStackedLayout *m_stack;
+    QSlider *m_slider = nullptr;
+    QAction *m_sliderAction = nullptr;
+    ViewMode m_mode = ViewMode::SideBySide;
+    int m_top = Right;
+    int m_transparency = 50;
+    QColor m_overlayAdded, m_overlayRemoved;
     QTimer m_rediffTimer;
     std::vector<LineDiff::Row> m_rows;
     std::vector<LineDiff::Hunk> m_hunks;

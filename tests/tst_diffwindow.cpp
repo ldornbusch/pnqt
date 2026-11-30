@@ -3,8 +3,12 @@
 #include "editor/EditorView.h"
 #include "schemes/SchemeRegistry.h"
 #include "schemes/ThemeManager.h"
+#include "settings/Settings.h"
 
 #include <QFile>
+#include <QSettings>
+#include <QGraphicsOpacityEffect>
+#include <QSlider>
 #include <QLabel>
 #include <QTemporaryDir>
 #include <QTest>
@@ -31,6 +35,7 @@ private slots:
         qputenv("PNQT_CONFIG_DIR", QByteArray(QDir::tempPath().toUtf8() + "/pnqt-tst-diffwindow"));
         SchemeRegistry::instance().load();
         ThemeManager::instance().init();
+        Settings::ini().remove("diff");   // view mode / transparency from an earlier run
     }
 
     void coloursAndAlignment()
@@ -136,6 +141,74 @@ private slots:
         QCOMPARE(w.source(DiffWindow::Left).title, QString("clipboard"));
         QCOMPARE(w.windowTitle(), QString("Diff: clipboard ⇄ u16.txt"));
         QCOMPARE(w.changeCount(), 0);
+    }
+
+    void overlayView()
+    {
+        DiffWindow w(DiffWindow::fromText("old", "one\ntwo\nthree\n"), DiffWindow::fromText("new", "one\n2\nthree\nfour\n"));
+        w.addTransparencyControl();
+        w.resize(800, 500);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        EditorView *l = w.view(DiffWindow::Left), *r = w.view(DiffWindow::Right);
+        auto *slider = w.findChild<QSlider *>("diff.transparency");
+        QVERIFY(slider && !slider->isVisible());
+
+        w.setViewMode(DiffWindow::ViewMode::Overlay);
+        QVERIFY(w.findChild<QWidget *>("diff.overlay")->isVisible());
+        QVERIFY(!w.findChild<QWidget *>("diff.splitter")->isVisible());
+        QTRY_VERIFY(slider->isVisible());   // the toolbar lays out on the next pass
+        // Same place, the right (active) side on top and transparent.
+        QCOMPARE(l->mapTo(&w, QPoint()), r->mapTo(&w, QPoint()));
+        QCOMPARE(w.topSide(), int(DiffWindow::Right));
+        QVERIFY(qobject_cast<QGraphicsOpacityEffect *>(r->graphicsEffect()));
+        QVERIFY(!l->graphicsEffect());
+        QVERIFY(l->testAttribute(Qt::WA_TransparentForMouseEvents));
+        QCOMPARE(l->focusPolicy(), Qt::NoFocus);
+        // Changed row: red under green (no yellow marker), so they blend.
+        QVERIFY(hasMarker(l, 1, 21) && !hasMarker(l, 1, 22));
+        QVERIFY(hasMarker(r, 1, 20) && !hasMarker(r, 1, 22));
+        QVERIFY(w.findChild<QLabel *>("diff.rightTitle")->text().contains("on top"));
+
+        w.flipOverlay();
+        QCOMPARE(w.topSide(), int(DiffWindow::Left));
+        QCOMPARE(w.activeSide(), int(DiffWindow::Left));
+        QVERIFY(l->graphicsEffect() && !r->graphicsEffect());
+        QVERIFY(!l->testAttribute(Qt::WA_TransparentForMouseEvents));
+
+        w.setTransparency(200);
+        QCOMPARE(w.transparency(), 90);
+        QCOMPARE(slider->value(), 90);
+        slider->setValue(30);
+        QCOMPARE(w.transparency(), 30);
+        QCOMPARE(qobject_cast<QGraphicsOpacityEffect *>(l->graphicsEffect())->opacity(), 0.7);
+
+        // F7 keeps the top side; copying works on it.
+        w.nextChange();
+        QCOMPARE(w.activeSide(), int(DiffWindow::Left));
+        QCOMPARE(w.currentChange(), 0);
+
+        // Swap while overlaid: stays overlaid, the same document on top.
+        w.swapSides();
+        QCOMPARE(w.viewMode(), DiffWindow::ViewMode::Overlay);
+        QCOMPARE(w.source(w.topSide()).title, QString("old"));
+
+        // Back to side by side: the views are in their panels again, opaque.
+        w.setViewMode(DiffWindow::ViewMode::SideBySide);
+        QVERIFY(w.findChild<QWidget *>("diff.splitter")->isVisible());
+        QVERIFY(!l->graphicsEffect() && !r->graphicsEffect());
+        QVERIFY(!l->testAttribute(Qt::WA_TransparentForMouseEvents) && !r->testAttribute(Qt::WA_TransparentForMouseEvents));
+        QVERIFY(l->isVisible() && r->isVisible());
+        QVERIFY(l->mapTo(&w, QPoint()) != r->mapTo(&w, QPoint()));
+        QVERIFY(hasMarker(w.view(DiffWindow::Left), 1, 22));
+
+        // The view mode is remembered for the next Diff window.
+        w.setViewMode(DiffWindow::ViewMode::Overlay);
+        DiffWindow next(DiffWindow::fromText("a", "x\n"), DiffWindow::fromText("b", "y\n"));
+        QCOMPARE(next.viewMode(), DiffWindow::ViewMode::Overlay);
+        QCOMPARE(next.transparency(), 30);
+        w.setViewMode(DiffWindow::ViewMode::SideBySide);
+        w.setTransparency(50);
     }
 };
 

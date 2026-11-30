@@ -27,8 +27,8 @@ private:
     void validate();
 
     QList<QPointer<EditorChild>> m_open;
-    QComboBox *m_combo[2];
-    QLabel *m_error;
-    QPushButton *m_ok;
+    QComboBox *m_combo[2] = {};
+    QLabel *m_error = nullptr;
+    QPushButton *m_ok = nullptr;
     QString m_startDir;
 };
