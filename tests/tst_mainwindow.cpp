@@ -16,6 +16,12 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QToolBar>
+#include <QPushButton>
+#include <QComboBox>
+#include <QTreeView>
+#include <QTemporaryDir>
+#include <QDialog>
+#include "features/FindResultsPane.h"
 #include <QMdiArea>
 #include <QCheckBox>
 #include <QLabel>
@@ -320,7 +326,7 @@ private slots:
         }
         // Commands: shortcut in the tooltip; disabled later-milestone items explain themselves.
         QVERIFY(w->command("edit.line.duplicate")->toolTip().contains("Ctrl+D"));
-        QVERIFY(w->command("search.findInFiles")->toolTip().contains("milestone 3"));
+        QVERIFY(w->command("view.windows.textClips")->toolTip().contains("milestone 3"));
         a->editor()->send(SCI_EMPTYUNDOBUFFER);
         w->command("search.find");   // no-op, just make sure states refresh
         a->editor()->send(SCI_SETSEL, 0, 0);
@@ -329,6 +335,81 @@ private slots:
             e->editor()->send(SCI_SETSAVEPOINT);
             e->close();
         }
+    }
+
+    void findInFiles()
+    {
+        QTemporaryDir dir;
+        auto write = [&](const QString &name, const QByteArray &bytes) {
+            QFile f(dir.filePath(name));
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(bytes);
+        };
+        write("one.cpp", "int x;\n  // grüne needle here\n");
+        write("two.h", "needle\n");
+        write("skip.txt", "needle\n");
+
+        w->command("search.findInFiles")->trigger();
+        auto *dlg = w->findChild<QDialog *>("dialog.find");
+        QVERIFY(dlg && dlg->isVisible());
+        dlg->findChild<QComboBox *>("find.what")->setEditText("needle");
+        dlg->findChild<QComboBox *>("find.where")->setEditText(QDir::toNativeSeparators(dir.path()));
+        dlg->findChild<QComboBox *>("find.fileTypes")->setEditText("*.cpp;*.h");
+        dlg->findChild<QPushButton *>("find.findNext")->click();
+        QVERIFY(!dlg->isVisible());   // PN hides the dialog; results go to the pane
+
+        FindResultsPane *pane = w->findResultsPane();
+        QVERIFY(pane->isVisible());
+        QVERIFY(w->command("view.windows.findResults")->isChecked());
+        QTRY_VERIFY(!pane->searcher()->isRunning() && pane->statusText().startsWith("Search complete"));
+        QCOMPARE(pane->model()->rowCount(), 2);
+        QCOMPARE(pane->model()->match(0).line, 2);
+        // Leading whitespace is trimmed in the Text column, ranges follow.
+        const QModelIndex text0 = pane->model()->index(0, FindResultsModel::TextColumn);
+        QCOMPARE(text0.data().toString(), QString("// grüne needle here"));
+        QCOMPARE(text0.data(FindResultsModel::RangesRole).toList().first().toPoint(), QPoint(9, 6));
+
+        // Enter/double-click opens the file and selects the match.
+        emit pane->view()->activated(pane->model()->index(0, 0));
+        EditorChild *e = w->activeEditor();
+        QVERIFY(e && e->filePath().endsWith("one.cpp"));
+        ScintillaEditBase *sci = e->editor();
+        const sptr_t a = sci->send(SCI_GETSELECTIONSTART), b = sci->send(SCI_GETSELECTIONEND);
+        QCOMPARE(QByteArray(sci->send(SCI_GETCHARAT, a) == 'n' ? "n" : "?"), QByteArray("n"));
+        QCOMPARE(int(b - a), 6);
+        QCOMPARE(int(sci->send(SCI_LINEFROMPOSITION, a)), 1);
+
+        // Multi-line regex: listed under its first line with the line range,
+        // opening selects the whole match.
+        w->command("search.findInFiles")->trigger();
+        dlg->findChild<QComboBox *>("find.what")->setEditText("x;\\n\\s*//");
+        dlg->findChild<QCheckBox *>("find.regex")->setChecked(true);
+        dlg->findChild<QComboBox *>("find.where")->setEditText(QDir::toNativeSeparators(dir.path()));
+        dlg->findChild<QPushButton *>("find.findNext")->click();
+        QTRY_VERIFY(!pane->searcher()->isRunning() && pane->statusText().startsWith("Search complete"));
+        QCOMPARE(pane->model()->rowCount(), 1);
+        QCOMPARE(pane->model()->index(0, FindResultsModel::LineColumn).data().toString(), QString("1\u20132"));
+        emit pane->view()->activated(pane->model()->index(0, 0));
+        QCOMPARE(int(sci->send(SCI_GETSELECTIONSTART)), 4);
+        QCOMPARE(int(sci->send(SCI_GETSELECTIONEND)), 11);   // "x;\n  //"
+        dlg->findChild<QCheckBox *>("find.regex")->setChecked(false);
+
+        // Unsaved edits are searched; "All Open Files" scope.
+        sci->send(SCI_APPENDTEXT, 7, reinterpret_cast<sptr_t>("needle\n"));
+        w->command("search.findInFiles")->trigger();
+        dlg->findChild<QComboBox *>("find.what")->setEditText("needle");
+        dlg->findChild<QComboBox *>("find.where")->setEditText("All Open Files");
+        dlg->findChild<QPushButton *>("find.findNext")->click();
+        QTRY_VERIFY(!pane->searcher()->isRunning() && pane->statusText().startsWith("Search complete"));
+        QCOMPARE(pane->model()->rowCount(), 2);
+        QCOMPARE(pane->model()->match(1).line, 3);
+
+        // Hiding the pane unchecks View > Find Results.
+        w->command("view.windows.findResults")->trigger();
+        QVERIFY(!pane->isVisible());
+        QVERIFY(!w->command("view.windows.findResults")->isChecked());
+        sci->send(SCI_SETSAVEPOINT);
+        e->close();
     }
 
     void findAcrossDocuments()

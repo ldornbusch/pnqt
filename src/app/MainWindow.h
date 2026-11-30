@@ -20,6 +20,7 @@ class QMdiArea;
 class QMenu;
 class QVBoxLayout;
 class DocumentTabBar;
+class FindResultsPane;
 class OverlaySession;
 class QuickFindBar;
 class QSlider;
@@ -104,10 +105,17 @@ private:
     // Search
     void showFind(FindDialog::Mode mode);
     FindDialog *findDialog();
+public:
+    FindResultsPane *findResultsPane();   // created on first use
+private:
     void dialogFindNext();
     void dialogMarkAll();
     void dialogReplace();
     void dialogReplaceAll();
+    void dialogFindInFiles();
+    // Activates or opens `file` and selects from (line, column) to
+    // (endLine, endColumn): 1-based lines, columns in UTF-16 units.
+    void openAt(const QString &file, int line, int column, int endLine, int endColumn);
     void findAgain(bool backwards);
     void findCurrentWord(bool backwards);
     void quickFind(bool backwards, bool incremental);
@@ -127,6 +135,7 @@ private:
     QVBoxLayout *m_centralLayout = nullptr;
     QMenu *m_tabMenu = nullptr;
     FindDialog *m_findDialog = nullptr;   // created on first use
+    FindResultsPane *m_findResults = nullptr;
     QHash<QString, QAction *> m_commands;
     QList<QAction *> m_docActions;        // enabled only with an active document
     QAction *m_toolbarSlot = nullptr;

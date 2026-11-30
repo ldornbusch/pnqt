@@ -4,6 +4,7 @@
 
 #include "editor/EditorChild.h"
 #include "editor/EditorCommands.h"
+#include "features/FindResultsPane.h"
 #include "features/OverlaySession.h"
 #include "features/QuickFindBar.h"
 #include "schemes/SchemeRegistry.h"
@@ -126,6 +127,7 @@ MainWindow::MainWindow(QWidget *parent)
     createToolbar();
     createOverlayToolbar();
     createEditorContextMenu();
+    setDockOptions(QMainWindow::AnimatedDocks | QMainWindow::AllowNestedDocks | QMainWindow::AllowTabbedDocks);
 
     connect(m_mdi, &QMdiArea::subWindowActivated, this, [this] {
         m_tabs->setCurrentEditor(activeEditor());
@@ -367,7 +369,8 @@ void MainWindow::createCommands()
     docCmd(QStringLiteral("search.findPreviousCurrentWord"), tr("Find Previous C&urrent Word"), K{keys(C | S | Qt::Key_F3)},
            [this](EditorChild *) { findCurrentWord(true); });
     docCmd(QStringLiteral("search.findPrevious"), tr("Find Pre&vious"), K{keys(S | Qt::Key_F3)}, [this](EditorChild *) { findAgain(true); });
-    later(QStringLiteral("search.findInFiles"), tr("F&ind in Files"), m3, K{keys(C | S | Qt::Key_F)})
+    cmd(QStringLiteral("search.findInFiles"), tr("F&ind in Files"), K{keys(C | S | Qt::Key_F)},
+        [this] { showFind(FindDialog::Mode::FindInFiles); })
         ->setIcon(themedIcon("system-search"));
     docCmd(QStringLiteral("search.replace"), tr("R&eplace"), K{keys(C | Qt::Key_R), keys(C | Qt::Key_H)},
            [this](EditorChild *) { showFind(FindDialog::Mode::Replace); })
@@ -381,7 +384,6 @@ void MainWindow::createCommands()
     // ---- View
     for (const auto &[id, text] : {std::pair{"view.windows.project", tr("&Project")},
                                    std::pair{"view.windows.textClips", tr("&Text Clips")},
-                                   std::pair{"view.windows.findResults", tr("&Find Results")},
                                    std::pair{"view.windows.tags", tr("T&ags")},
                                    std::pair{"view.windows.scripts", tr("&Scripts")},
                                    std::pair{"view.windows.fileBrowser", tr("File &Browser")},
@@ -389,7 +391,10 @@ void MainWindow::createCommands()
         later(QString::fromLatin1(id), text, m3);
     command(QStringLiteral("view.windows.project"))->setShortcut(keys(A | Qt::Key_F6));
     command(QStringLiteral("view.windows.textClips"))->setShortcut(keys(A | Qt::Key_F7));
-    command(QStringLiteral("view.windows.findResults"))->setShortcut(keys(A | Qt::Key_F8));
+    QAction *findResults = checkable(cmd(QStringLiteral("view.windows.findResults"), tr("&Find Results"),
+                                         K{keys(A | Qt::Key_F8)}, {}));
+    findResults->setProperty("pnqtDescription", tr("Show or hide the Find Results pane"));
+    connect(findResults, &QAction::triggered, this, [this](bool on) { findResultsPane()->setVisible(on); });
     command(QStringLiteral("view.windows.tags"))->setShortcut(keys(A | Qt::Key_F9));
     command(QStringLiteral("view.windows.scripts"))->setShortcut(keys(A | Qt::Key_F10));
     docCmd(QStringLiteral("view.currentEditor"), tr("Current &Editor"), K{keys(S | Qt::Key_Escape)},
@@ -1230,8 +1235,129 @@ FindDialog *MainWindow::findDialog()
         connect(m_findDialog, &FindDialog::markAllRequested, this, &MainWindow::dialogMarkAll);
         connect(m_findDialog, &FindDialog::replaceRequested, this, &MainWindow::dialogReplace);
         connect(m_findDialog, &FindDialog::replaceAllRequested, this, &MainWindow::dialogReplaceAll);
+        connect(m_findDialog, &FindDialog::findInFilesRequested, this, &MainWindow::dialogFindInFiles);
     }
     return m_findDialog;
+}
+
+FindResultsPane *MainWindow::findResultsPane()
+{
+    // Created on first use (startup budget); placed where it was last time.
+    if (!m_findResults) {
+        m_findResults = new FindResultsPane(this);
+        addDockWidget(Qt::BottomDockWidgetArea, m_findResults);
+        if (!restoreDockWidget(m_findResults))
+            resizeDocks({m_findResults}, {height() / 4}, Qt::Vertical);
+        QAction *toggle = command(QStringLiteral("view.windows.findResults"));
+        connect(m_findResults, &QDockWidget::visibilityChanged, toggle, [this, toggle] {
+            toggle->setChecked(m_findResults->isVisible());
+        });
+        connect(m_findResults, &FindResultsPane::openRequested, this, &MainWindow::openAt);
+        connect(m_findResults, &FindResultsPane::message, this, [this](const QString &text) {
+            statusBar()->showMessage(text, 10000);
+        });
+    }
+    return m_findResults;
+}
+
+void MainWindow::dialogFindInFiles()
+{
+    FindDialog *d = findDialog();
+    const Search::Options o = d->options();
+    FileSearch::Request r;
+    r.findText = o.findText;
+    r.matchCase = o.matchCase;
+    r.wholeWord = o.wholeWord;
+    r.regex = o.regex;
+    r.backslashes = o.backslashes;
+    r.subfolders = d->subfolders();
+    r.includeHidden = d->includeHidden();
+    r.masks = d->fileTypes();
+
+    EditorChild *e = activeEditor();
+    switch (d->where()) {
+    case FindDialog::Where::CurrentFile:
+        if (!e) {
+            d->setStatus(tr("There is no current file"), true);
+            return;
+        }
+        r.files << (e->isUntitled() ? e->displayName() : e->filePath());
+        r.masks.clear();
+        break;
+    case FindDialog::Where::CurrentFolder: {
+        const QString dir = e && !e->isUntitled() ? QFileInfo(e->filePath()).absolutePath()
+                                                  : (m_lastDir.isEmpty() ? QDir::currentPath() : m_lastDir);
+        r.folders << dir;
+        break;
+    }
+    case FindDialog::Where::CurrentProject:
+        d->setStatus(tr("Projects come later in milestone 3"), true);
+        return;
+    case FindDialog::Where::OpenFiles:
+        for (EditorChild *ed : editors())
+            r.files << (ed->isUntitled() ? ed->displayName() : ed->filePath());
+        r.masks.clear();
+        break;
+    case FindDialog::Where::Path: {
+        const QFileInfo fi(d->wherePath());
+        if (d->wherePath().isEmpty() || !fi.exists()) {
+            d->setStatus(tr("The folder \"%1\" does not exist").arg(QDir::toNativeSeparators(d->wherePath())), true);
+            return;
+        }
+        if (fi.isDir())
+            r.folders << fi.absoluteFilePath();
+        else
+            r.files << fi.absoluteFilePath();
+        break;
+    }
+    }
+    if (const QString error = FileSearch::validate(r); !error.isEmpty()) {
+        d->setStatus(error, true);
+        return;
+    }
+    // Open documents are searched as they are in the editor, saved or not.
+    for (EditorChild *ed : editors())
+        r.openDocuments.insert(ed->isUntitled() ? ed->displayName() : ed->filePath(),
+                               EditorCommands::text(ed->editor()));
+    d->hide();   // PN: the results go to the Find Results pane
+    findResultsPane()->start(r);
+}
+
+void MainWindow::openAt(const QString &file, int line, int column, int endLine, int endColumn)
+{
+    EditorChild *e = findEditor(file);
+    if (!e)
+        for (EditorChild *ed : editors())
+            if (ed->isUntitled() && ed->displayName() == file)
+                e = ed;
+    if (!e) {
+        openFiles({file});
+        e = findEditor(file);
+    }
+    if (!e)
+        return;
+    m_mdi->setActiveSubWindow(e);
+    ScintillaEditBase *sci = e->editor();
+    // Columns are UTF-16 units of the line (QString), Scintilla positions bytes.
+    auto position = [sci](int line1, int col) {
+        const sptr_t index = std::max(0, line1 - 1);
+        const sptr_t lineStart = sci->send(SCI_POSITIONFROMLINE, index);
+        if (lineStart < 0)
+            return sci->send(SCI_GETLENGTH);
+        return std::min(sci->send(SCI_GETLINEENDPOSITION, index),
+                        sci->send(SCI_POSITIONRELATIVECODEUNITS, lineStart, col));
+    };
+    const sptr_t lineIndex = std::max(0, line - 1);
+    const sptr_t start = position(line, column);
+    // A match that ends with a line break ends at the start of the next line.
+    const sptr_t end = endColumn == 0 && endLine > line ? sci->send(SCI_POSITIONFROMLINE, endLine - 1) < 0
+                                                              ? sci->send(SCI_GETLENGTH)
+                                                              : sci->send(SCI_POSITIONFROMLINE, endLine - 1)
+                                                        : position(endLine, endColumn);
+    sci->send(SCI_ENSUREVISIBLEENFORCEPOLICY, lineIndex);
+    sci->send(SCI_SETSEL, start, end);
+    sci->send(SCI_SCROLLCARET);
+    sci->setFocus();
 }
 
 void MainWindow::showFind(FindDialog::Mode mode)
