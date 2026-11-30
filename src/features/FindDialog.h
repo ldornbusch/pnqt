@@ -20,6 +20,8 @@ class FindDialog : public QDialog {
 public:
     enum class Mode { Find, Replace, FindInFiles, ReplaceInFiles };
     enum class Scope { CurrentDocument, AllDocuments, CurrentProject, Selection };
+    // Find in Files: PN's "Find where" entries, or a typed folder/file.
+    enum class Where { Path, CurrentFile, CurrentFolder, CurrentProject, OpenFiles };
 
     explicit FindDialog(QWidget *parent = nullptr);
 
@@ -30,6 +32,11 @@ public:
     Mode mode() const;
     Scope scope() const;
     Search::Options options() const;
+    Where where() const;
+    QString wherePath() const;      // for Where::Path
+    QString fileTypes() const;      // "*.c;*.h"
+    bool subfolders() const;
+    bool includeHidden() const;
 
     // Message line at the bottom ("Passed the end of the document", ...).
     void setStatus(const QString &text, bool error = false);
@@ -41,6 +48,7 @@ signals:
     void markAllRequested();
     void replaceRequested();
     void replaceAllRequested();
+    void findInFilesRequested();
 
 protected:
     void changeEvent(QEvent *event) override;
@@ -62,6 +70,14 @@ private:
     QCheckBox *m_regex;
     QCheckBox *m_backslashes;
     QCheckBox *m_searchUp;
+    QCheckBox *m_subfolders;
+    QCheckBox *m_hidden;
+    QLabel *m_whereLabel;
+    QComboBox *m_where;
+    QToolButton *m_browse;
+    QLabel *m_typesLabel;
+    QComboBox *m_types;
+    QWidget *m_scopeBox;
     QRadioButton *m_scopeDoc;
     QRadioButton *m_scopeAll;
     QRadioButton *m_scopeProject;
