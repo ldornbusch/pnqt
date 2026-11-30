@@ -25,6 +25,7 @@ class QMenu;
 class QVBoxLayout;
 class DocumentTabBar;
 class FindResultsPane;
+class ClipsPane;
 class ToolRun;
 class OverlaySession;
 class QuickFindBar;
@@ -144,6 +145,7 @@ private:
     // Tools (user tools, Output pane)
 public:
     OutputPane *outputPane();             // created on first use
+    ClipsPane *clipsPane();               // created on first use
     // Diff of two files (open documents as edited).
     void compareFiles(const QString &left, const QString &right);
     const Tools::Store &toolStore() const { return m_tools; }
@@ -172,6 +174,7 @@ private:
     FindDialog *m_findDialog = nullptr;   // created on first use
     FindResultsPane *m_findResults = nullptr;
     OutputPane *m_output = nullptr;
+    ClipsPane *m_clips = nullptr;
     Tools::Store m_tools;
     QList<QAction *> m_toolActions;       // the current Tools menu entries
     QString m_toolActionsKey;             // scheme/project they were built for

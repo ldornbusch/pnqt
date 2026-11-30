@@ -22,9 +22,11 @@
 #include <QMenuBar>
 #include "diff/DiffWindow.h"
 #include "tools/Output.h"
+#include "clips/ClipsPane.h"
 #include "features/FindDialog.h"
 #include <QStandardItemModel>
 #include <QMenu>
+#include "clips/TextClips.h"
 #include <QApplication>
 #include <QLineEdit>
 #include <QPlainTextEdit>
@@ -345,7 +347,7 @@ private slots:
         }
         // Commands: shortcut in the tooltip; disabled later-milestone items explain themselves.
         QVERIFY(w->command("edit.line.duplicate")->toolTip().contains("Ctrl+D"));
-        QVERIFY(w->command("view.windows.textClips")->toolTip().contains("milestone 3"));
+        QVERIFY(w->command("view.windows.tags")->toolTip().contains("milestone"));
         a->editor()->send(SCI_EMPTYUNDOBUFFER);
         w->command("search.find");   // no-op, just make sure states refresh
         a->editor()->send(SCI_SETSEL, 0, 0);
@@ -749,6 +751,95 @@ private slots:
         QVERIFY(w->toolActions().isEmpty());
         e->editor()->send(SCI_SETSAVEPOINT);
         e->close();
+    }
+
+    void textClips()
+    {
+        QDir(TextClips::Library::userDir()).removeRecursively();
+        TextClips::Library::instance().reload();
+        QTemporaryDir dir;
+        const QString src = dir.filePath("guard.h");
+        {
+            QFile f(src);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+        }
+        w->openFiles({src});
+        EditorChild *e = w->activeEditor();
+        QVERIFY(e);
+        ScintillaEditBase *sci = e->editor();
+        w->activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(w));
+        sci->setFocus();
+
+        // Shortcut + Tab expands; typing fills the field and its mirrors.
+        QTest::keyClicks(sci, "    once");
+        QTest::keyClick(sci, Qt::Key_Tab);
+        QCOMPARE(EditorCommands::text(sci), QByteArray("    #ifndef FILE_INCLUDED\n    #define FILE_INCLUDED\n    \n    \n    \n"
+                                                       "    #endif // #ifndef FILE_INCLUDED"));
+        QTest::keyClicks(sci, "G_H");
+        QTRY_COMPARE(EditorCommands::text(sci), QByteArray("    #ifndef G_H\n    #define G_H\n    \n    \n    \n    #endif // #ifndef G_H"));
+        QTest::keyClick(sci, Qt::Key_Tab);   // to $0
+        QTest::keyClicks(sci, "x");
+        QCOMPARE(EditorCommands::text(sci), QByteArray("    #ifndef G_H\n    #define G_H\n    \n    x\n    \n    #endif // #ifndef G_H"));
+        // Tab without a shortcut is a normal Tab.
+        QTest::keyClick(sci, Qt::Key_Tab);
+        QVERIFY(EditorCommands::text(sci).contains("    x\t\n"));
+
+        // Edit > Insert Text Clip: the list of clips; picking one inserts it.
+        sci->send(SCI_CLEARALL);
+        QTest::keyClicks(sci, "vec");
+        w->command("edit.insertClip")->trigger();
+        QVERIFY(sci->send(SCI_AUTOCACTIVE));
+        QTest::keyClick(sci, Qt::Key_Return);
+        QTRY_COMPARE(EditorCommands::text(sci), QByteArray("std::vector<type> "));
+        QCOMPARE(sci->send(SCI_GETSELECTIONSTART), 12);
+        QCOMPARE(sci->send(SCI_GETSELECTIONEND), 16);
+
+        // The pane follows the scheme; activating a clip inserts it.
+        w->command("view.windows.textClips")->trigger();
+        ClipsPane *pane = w->clipsPane();
+        QVERIFY(pane->isVisible());
+        QCOMPARE(pane->scheme(), QString("cpp"));
+        QTreeWidgetItem *list = nullptr;
+        for (QTreeWidgetItemIterator it(pane->tree()); *it; ++it)
+            if ((*it)->text(1) == "list")
+                list = *it;
+        QVERIFY(list);
+        QVERIFY(list->toolTip(0).contains("std::list"));
+        sci->send(SCI_CLEARALL);
+        pane->tree()->setCurrentItem(list);
+        emit pane->tree()->itemActivated(list, 0);
+        QCOMPARE(EditorCommands::text(sci), QByteArray("std::list<type> "));
+        auto *edit = pane->findChild<QAction *>("clips.edit");
+        auto *removeSet = pane->findChild<QAction *>("clips.removeSet");
+        QVERIFY(edit->isEnabled());
+        QVERIFY(!removeSet->isEnabled());
+        QVERIFY(removeSet->toolTip().contains("Built-in"));
+
+        // Add Clip (dialog) saves a user copy; the new clip works at once.
+        QTimer::singleShot(0, this, [] {
+            auto *dlg = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+            QVERIFY(dlg);
+            dlg->findChild<QLineEdit *>("clip.shortcut")->setText("hw");
+            dlg->findChild<QLineEdit *>("clip.hint")->setText("Hello");
+            dlg->findChild<QPlainTextEdit *>("clip.text")->setPlainText("hello ${1:world}$0");
+            dlg->accept();
+        });
+        pane->findChild<QAction *>("clips.add")->trigger();
+        QVERIFY(QFile::exists(TextClips::Library::userDir() + "/cpp/cpp.clips"));
+        QVERIFY(TextClips::Library::instance().findShortcut("cpp", "hw"));
+        sci->send(SCI_CLEARALL);
+        sci->setFocus();
+        QTest::keyClicks(sci, "hw");
+        QTest::keyClick(sci, Qt::Key_Tab);
+        QCOMPARE(EditorCommands::text(sci), QByteArray("hello world"));
+
+        w->command("view.windows.textClips")->trigger();
+        QVERIFY(!pane->isVisible());
+        sci->send(SCI_SETSAVEPOINT);
+        e->close();
+        QDir(TextClips::Library::userDir()).removeRecursively();
+        TextClips::Library::instance().reload();
     }
 
     void findAcrossDocuments()

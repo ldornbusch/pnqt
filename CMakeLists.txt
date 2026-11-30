@@ -26,6 +26,9 @@ add_library(pnqt_core STATIC
     src/editor/EditorView.cpp       src/editor/EditorView.h
     src/editor/Minimap.cpp          src/editor/Minimap.h
     src/features/FindDialog.cpp     src/features/FindDialog.h
+    src/clips/ClipSession.cpp       src/clips/ClipSession.h
+    src/clips/ClipsPane.cpp         src/clips/ClipsPane.h
+    src/clips/TextClips.cpp         src/clips/TextClips.h
     src/tools/Output.cpp            src/tools/Output.h
     src/tools/Tool.cpp              src/tools/Tool.h
     src/tools/ToolDialogs.cpp       src/tools/ToolDialogs.h
@@ -51,9 +54,10 @@ add_library(pnqt_core STATIC
     src/settings/Settings.cpp       src/settings/Settings.h)
 set_target_properties(pnqt_core PROPERTIES AUTOMOC ON)
 
-# Built-in schemes and themes, compiled in as :/schemes/*.toml and :/themes/*.toml.
+# Built-in schemes, themes and text clips (from PN 2.4, BSD), compiled in as
+# :/schemes/*.toml, :/themes/*.toml and :/clips/<scheme>/*.clips.
 file(GLOB PNQT_DATA CONFIGURE_DEPENDS
-    data/schemes/*.toml data/themes/*.toml)
+    data/schemes/*.toml data/themes/*.toml data/clips/*/*.clips)
 qt_add_resources(pnqt_core pnqt_data PREFIX / BASE ${CMAKE_CURRENT_SOURCE_DIR}/data
     FILES ${PNQT_DATA})
 target_include_directories(pnqt_core PUBLIC src)

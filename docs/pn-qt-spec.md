@@ -81,6 +81,11 @@ A narrow overview of the whole file on the right edge of each editor window (lik
 - Variables as PN: `%f %d %n %l %c %w %p %g %?` and `$(ProjectPath)` etc.; arguments are split like a shell (quotes, backslashes on Unix).
 - Output goes to the Output pane (F8) or the window's own output (Shift+F8); compiler errors (GCC/Clang, MSVC, rustc, Python, Perl, Borland, lcc, or a custom pattern) are links that open the file at line/column. Text filters replace the selection (one undo step). **Tools → Stop Tools** (Ctrl+Shift+K) ends running tools.
 
+## Text Clips (PN, done in M3)
+- PN's `.clips` files; PN's clip libraries are built in (`:/clips/<scheme>/`), user sets in `<config>/clips/<scheme>/` override them by file name (editing a built-in set writes a user copy).
+- Shortcut + Tab expands a clip; **Edit → Insert Text Clip** (Ctrl+Alt+Space) inserts the clip named by the word at the caret, or lists all clips of the scheme.
+- Snippets: `$1`, `${1:default}`, mirrors, `$0`, `${PN_*}`/`${TM_*}` variables, `\` escapes; fields are boxed, Tab/Shift+Tab move, Esc ends. PN's script evaluation is not supported (no embedded Python).
+- **Text Clips pane** (Alt+F7): follows the active scheme; Add/Edit/Remove Clip, Add/Remove Clip Set; double-click inserts.
 
 ## Scheme format (TOML)
 - One file per language (`schemes/rust.toml`): lexer name, file extensions, keyword sets, style mapping, folding, comment tokens.

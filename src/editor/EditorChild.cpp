@@ -1,5 +1,9 @@
 #include "editor/EditorChild.h"
 
+#include "clips/ClipSession.h"
+#include "clips/TextClips.h"
+#include "features/Search.h"
+
 #include "editor/EditorCommands.h"
 #include "editor/EditorView.h"
 #include "editor/Minimap.h"
@@ -15,6 +19,8 @@
 #include <Scintilla.h>
 
 #include <QCloseEvent>
+#include <algorithm>
+#include <QKeyEvent>
 #include <QContextMenuEvent>
 #include <QDir>
 #include <QFile>
@@ -122,6 +128,23 @@ ScintillaEditBase *EditorChild::createView()
             if (m_session && sci == m_active)
                 m_session->viewScrolled(this);
         });
+    // Clip list (Insert Text Clip): insert the picked clip, not its text.
+    connect(sci, &ScintillaEditBase::autoCompleteSelection, this, [this, sci](Scintilla::Position, const QString &text) {
+        if (!sci->property("pnqtClipList").toBool())
+            return;
+        sci->setProperty("pnqtClipList", false);
+        sci->send(SCI_AUTOCCANCEL);
+        const QString shortcut = text.section(QLatin1Char(':'), 0, 0);
+        if (const TextClips::Clip *clip = TextClips::Library::instance().findShortcut(m_schemeName, shortcut)) {
+            const TextClips::Clip copy = *clip;
+            const sptr_t pos = sci->send(SCI_GETCURRENTPOS);
+            insertClipRange(copy, sci->send(SCI_WORDSTARTPOSITION, pos, 1), pos);
+        }
+    });
+    connect(sci, &ScintillaEditBase::notify, this, [sci](Scintilla::NotificationData *n) {
+        if (n->nmhdr.code == Scintilla::Notification::AutoCCancelled)
+            sci->setProperty("pnqtClipList", false);
+    });
     sci->installEventFilter(this);
     sci->viewport()->installEventFilter(this);
     return sci;
@@ -189,6 +212,18 @@ void EditorChild::setupView(ScintillaEditBase *sci)
 
 bool EditorChild::eventFilter(QObject *watched, QEvent *event)
 {
+    if (event->type() == QEvent::KeyPress) {
+        if (auto *sci = qobject_cast<ScintillaEditBase *>(watched)) {
+            auto *ke = static_cast<QKeyEvent *>(event);
+            if (ClipSession *clip = ClipSession::active(sci)) {
+                if (!sci->send(SCI_AUTOCACTIVE) && clip->handleKey(ke))
+                    return true;
+            } else if (ke->key() == Qt::Key_Tab && !(ke->modifiers() & ~Qt::KeypadModifier)
+                       && !sci->send(SCI_AUTOCACTIVE) && sci == m_active && expandClipAtCaret()) {
+                return true;
+            }
+        }
+    }
     if (event->type() == QEvent::ContextMenu) {
         auto *sci = qobject_cast<ScintillaEditBase *>(watched);
         if (!sci)
@@ -210,6 +245,112 @@ bool EditorChild::eventFilter(QObject *watched, QEvent *event)
         }
     }
     return QMdiSubWindow::eventFilter(watched, event);
+}
+
+// ------------------------------------------------------------ text clips
+
+namespace {
+std::function<void(ClipContext *)> &clipHook()
+{
+    static std::function<void(ClipContext *)> hook;
+    return hook;
+}
+} // namespace
+
+void EditorChild::setClipContextHook(std::function<void(ClipContext *)> hook)
+{
+    clipHook() = std::move(hook);
+}
+
+ClipContext EditorChild::clipContext() const
+{
+    ClipContext ctx;
+    ScintillaEditBase *sci = m_active;
+    ctx.filePath = m_path;
+    ctx.line = caretLine();
+    ctx.column = caretColumn();
+    if (sci) {
+        ctx.word = Search::wordAtCaret(sci);
+        const sptr_t line = sci->send(SCI_LINEFROMPOSITION, sci->send(SCI_GETCURRENTPOS));
+        const sptr_t a = sci->send(SCI_POSITIONFROMLINE, line);
+        const sptr_t b = sci->send(SCI_GETLINEENDPOSITION, line);
+        ctx.lineText = QString::fromUtf8(reinterpret_cast<const char *>(sci->send(SCI_GETRANGEPOINTER, a, b - a)), int(b - a));
+        const sptr_t s = sci->send(SCI_GETSELECTIONSTART), e = sci->send(SCI_GETSELECTIONEND);
+        if (e > s)
+            ctx.selectedText = QString::fromUtf8(reinterpret_cast<const char *>(sci->send(SCI_GETRANGEPOINTER, s, e - s)), int(e - s));
+        ctx.useTabs = sci->send(SCI_GETUSETABS);
+        ctx.tabSize = int(sci->send(SCI_GETTABWIDTH));
+    }
+    if (clipHook())
+        clipHook()(&ctx);
+    return ctx;
+}
+
+void EditorChild::insertClipRange(const TextClips::Clip &clip, sptr_t start, sptr_t end)
+{
+    ScintillaEditBase *sci = m_active;
+    if (!sci || sci->send(SCI_GETREADONLY))
+        return;
+    ClipSession::insert(sci, clip, clipVariables(clipContext()), start, end);
+}
+
+void EditorChild::insertClip(const TextClips::Clip &clip)
+{
+    if (ScintillaEditBase *sci = m_active)
+        insertClipRange(clip, sci->send(SCI_GETSELECTIONSTART), sci->send(SCI_GETSELECTIONEND));
+}
+
+bool EditorChild::expandClipAtCaret()
+{
+    ScintillaEditBase *sci = m_active;
+    if (!sci || sci->send(SCI_GETSELECTIONS) > 1 || sci->send(SCI_GETSELECTIONEMPTY) == 0
+        || sci->send(SCI_GETREADONLY))
+        return false;
+    const sptr_t pos = sci->send(SCI_GETCURRENTPOS);
+    const sptr_t start = sci->send(SCI_WORDSTARTPOSITION, pos, 1);
+    const sptr_t end = sci->send(SCI_WORDENDPOSITION, pos, 1);
+    if (start == end || end > pos)   // not at the end of a word
+        return false;
+    const QString word = QString::fromUtf8(reinterpret_cast<const char *>(sci->send(SCI_GETRANGEPOINTER, start, end - start)), int(end - start));
+    const TextClips::Clip *clip = TextClips::Library::instance().findShortcut(m_schemeName, word);
+    if (!clip)
+        return false;
+    const TextClips::Clip copy = *clip;
+    insertClipRange(copy, start, end);
+    return true;
+}
+
+void EditorChild::insertClipCommand()
+{
+    ScintillaEditBase *sci = m_active;
+    if (!sci || sci->send(SCI_GETREADONLY))
+        return;
+    if (expandClipAtCaret())
+        return;
+    // A list of "shortcut:hint", sorted by shortcut (as PN).
+    QList<const TextClips::Clip *> clips;
+    for (const TextClips::Clip *c : TextClips::Library::instance().clips(m_schemeName))
+        if (!c->shortcut.isEmpty())
+            clips << c;
+    if (clips.isEmpty())
+        return;
+    std::sort(clips.begin(), clips.end(), [](auto *a, auto *b) {
+        return a->shortcut.compare(b->shortcut, Qt::CaseInsensitive) < 0;
+    });
+    QStringList items;
+    for (const TextClips::Clip *c : clips)
+        items << c->shortcut + QLatin1Char(':') + QString(c->name).replace(QLatin1Char('\x1f'), QLatin1Char(' '));
+    const sptr_t pos = sci->send(SCI_GETCURRENTPOS);
+    const sptr_t typed = pos - sci->send(SCI_WORDSTARTPOSITION, pos, 1);
+    const QByteArray list = items.join(QChar(0x1f)).toUtf8();
+    const sptr_t sep = sci->send(SCI_AUTOCGETSEPARATOR);
+    sci->send(SCI_AUTOCSETSEPARATOR, 0x1f);
+    sci->send(SCI_AUTOCSETIGNORECASE, 1);
+    sci->send(SCI_AUTOCSETORDER, SC_ORDER_CUSTOM);
+    sci->send(SCI_AUTOCSHOW, typed, reinterpret_cast<sptr_t>(list.constData()));
+    sci->send(SCI_AUTOCSETSEPARATOR, sep);
+    sci->send(SCI_AUTOCSETORDER, SC_ORDER_PRESORTED);
+    sci->setProperty("pnqtClipList", bool(sci->send(SCI_AUTOCACTIVE)));
 }
 
 void EditorChild::setActiveView(ScintillaEditBase *sci)
