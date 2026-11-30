@@ -39,6 +39,20 @@ struct Request {
     // Text of open documents by path (or display name for unsaved ones):
     // searched instead of the file on disk, so unsaved edits are found.
     QHash<QString, QByteArray> openDocuments;
+
+    // Replace in Files: the replacement (regex: \1 or $1 groups, \n, \t;
+    // plain text: backslash expressions if `backslashes`). With `preview`
+    // the searcher reports Changes instead of Matches.
+    QString replaceText;
+    bool preview = false;
+};
+
+// One match in a decoded text: position and length in UTF-16 units of the
+// whole text, and its replacement ("\n" for line breaks).
+struct Hit {
+    int start = 0;
+    int length = 0;
+    QString replacement;
 };
 
 // One line with at least one match (starting on it). Ranges are
@@ -52,6 +66,26 @@ struct Match {
     // End of the first match: same line unless it spans lines.
     int endLine = 0;              // 1-based
     int endColumn = 0;            // UTF-16 units in the end line
+};
+
+// Replace preview of one match: its line before and after.
+struct Change {
+    int line = 0;                 // 1-based, where the match starts
+    int column = 0;
+    int endLine = 0;
+    int endColumn = 0;
+    QString before;               // the line (a multi-line match ends with "↵ …")
+    QString after;                // the line after replacing (line breaks as ↵)
+    QPair<int, int> beforeRange;  // the match in `before`
+    QPair<int, int> afterRange;   // the replacement in `after`
+};
+
+// The changes for one file, and a fingerprint of the text they were found
+// in: Replace Selected skips the file if it has changed since.
+struct FileChanges {
+    QString file;
+    QByteArray fingerprint;
+    QVector<Change> changes;      // index = index of the Hit in findHits()
 };
 
 struct Summary {
@@ -71,6 +105,11 @@ QString validate(const Request &r);
 
 // Searches one text (UTF-8, any line endings). Used by the worker and tests.
 QVector<Match> searchText(const Request &r, const QString &file, const QByteArray &utf8);
+
+// All matches in a decoded text, with replacements (Replace in Files).
+QVector<Hit> findHits(const Request &r, const QString &text);
+QVector<Change> previewText(const Request &r, const QString &text);
+QByteArray fingerprint(const QByteArray &utf8);
 
 // True if `fileName` matches one of the masks ("*.c;*.h", also ',' or ' ').
 bool matchesMasks(const QString &fileName, const QString &masks);
@@ -93,6 +132,7 @@ public:
 signals:
     void started(const QString &findText);
     void matchesFound(const QVector<FileSearch::Match> &matches);
+    void changesFound(const FileSearch::FileChanges &changes);   // with Request::preview
     void progress(const QString &file);
     void finished(const FileSearch::Summary &summary);
 
@@ -106,3 +146,4 @@ private:
 
 Q_DECLARE_METATYPE(FileSearch::Match)
 Q_DECLARE_METATYPE(FileSearch::Summary)
+Q_DECLARE_METATYPE(FileSearch::FileChanges)

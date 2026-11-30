@@ -4,6 +4,7 @@
 
 #include "editor/EditorChild.h"
 #include "editor/EditorCommands.h"
+#include "features/FileReplace.h"
 #include "features/FindResultsPane.h"
 #include "features/OverlaySession.h"
 #include "features/QuickFindBar.h"
@@ -372,6 +373,11 @@ void MainWindow::createCommands()
     cmd(QStringLiteral("search.findInFiles"), tr("F&ind in Files"), K{keys(C | S | Qt::Key_F)},
         [this] { showFind(FindDialog::Mode::FindInFiles); })
         ->setIcon(themedIcon("system-search"));
+    cmd(QStringLiteral("search.replaceInFiles"), tr("Replace in Fi&les"), K{keys(C | S | Qt::Key_R)},
+        [this] { showFind(FindDialog::Mode::ReplaceInFiles); })
+        ->setIcon(themedIcon("edit-find-replace"));
+    cmd(QStringLiteral("search.undoReplaceInFiles"), tr("&Undo Replace in Files"), {}, [this] { undoReplaceInFiles(); })
+        ->setProperty("pnqtDescription", tr("Restore the files changed by the last Replace in Files"));
     docCmd(QStringLiteral("search.replace"), tr("R&eplace"), K{keys(C | Qt::Key_R), keys(C | Qt::Key_H)},
            [this](EditorChild *) { showFind(FindDialog::Mode::Replace); })
         ->setIcon(themedIcon("edit-find-replace"));
@@ -596,7 +602,8 @@ void MainWindow::createMenus()
     // Search
     QMenu *search = menu(nullptr, tr("&Search"));
     addAll(search, {"search.find", "search.findNext", "search.findNextCurrentWord", "search.findPreviousCurrentWord",
-                    "search.findPrevious", "search.findInFiles", "", "search.replace", "", "search.quickFind"});
+                    "search.findPrevious", "search.findInFiles", "", "search.replace", "search.replaceInFiles",
+                    "search.undoReplaceInFiles", "", "search.quickFind"});
 
     // View
     QMenu *view = menu(nullptr, tr("&View"));
@@ -1236,6 +1243,7 @@ FindDialog *MainWindow::findDialog()
         connect(m_findDialog, &FindDialog::replaceRequested, this, &MainWindow::dialogReplace);
         connect(m_findDialog, &FindDialog::replaceAllRequested, this, &MainWindow::dialogReplaceAll);
         connect(m_findDialog, &FindDialog::findInFilesRequested, this, &MainWindow::dialogFindInFiles);
+        connect(m_findDialog, &FindDialog::replaceInFilesRequested, this, &MainWindow::dialogReplaceInFiles);
     }
     return m_findDialog;
 }
@@ -1253,6 +1261,13 @@ FindResultsPane *MainWindow::findResultsPane()
             toggle->setChecked(m_findResults->isVisible());
         });
         connect(m_findResults, &FindResultsPane::openRequested, this, &MainWindow::openAt);
+        connect(m_findResults, &FindResultsPane::replaceSelectedRequested, this, [this] { replaceSelected(true); });
+        connect(m_findResults->searcher(), &FileSearch::Searcher::finished, this, [this](const FileSearch::Summary &s) {
+            // Replace All without preview: the preview is complete, apply all of it.
+            if (m_replaceWithoutPreview && m_findResults->isPreview() && !s.cancelled)
+                replaceSelected(false);   // already confirmed in the dialog
+            m_replaceWithoutPreview = false;
+        });
         connect(m_findResults, &FindResultsPane::message, this, [this](const QString &text) {
             statusBar()->showMessage(text, 10000);
         });
@@ -1260,11 +1275,10 @@ FindResultsPane *MainWindow::findResultsPane()
     return m_findResults;
 }
 
-void MainWindow::dialogFindInFiles()
+bool MainWindow::fileSearchRequest(FileSearch::Request &r)
 {
     FindDialog *d = findDialog();
     const Search::Options o = d->options();
-    FileSearch::Request r;
     r.findText = o.findText;
     r.matchCase = o.matchCase;
     r.wholeWord = o.wholeWord;
@@ -1279,7 +1293,7 @@ void MainWindow::dialogFindInFiles()
     case FindDialog::Where::CurrentFile:
         if (!e) {
             d->setStatus(tr("There is no current file"), true);
-            return;
+            return false;
         }
         r.files << (e->isUntitled() ? e->displayName() : e->filePath());
         r.masks.clear();
@@ -1292,7 +1306,7 @@ void MainWindow::dialogFindInFiles()
     }
     case FindDialog::Where::CurrentProject:
         d->setStatus(tr("Projects come later in milestone 3"), true);
-        return;
+        return false;
     case FindDialog::Where::OpenFiles:
         for (EditorChild *ed : editors())
             r.files << (ed->isUntitled() ? ed->displayName() : ed->filePath());
@@ -1302,7 +1316,7 @@ void MainWindow::dialogFindInFiles()
         const QFileInfo fi(d->wherePath());
         if (d->wherePath().isEmpty() || !fi.exists()) {
             d->setStatus(tr("The folder \"%1\" does not exist").arg(QDir::toNativeSeparators(d->wherePath())), true);
-            return;
+            return false;
         }
         if (fi.isDir())
             r.folders << fi.absoluteFilePath();
@@ -1313,14 +1327,112 @@ void MainWindow::dialogFindInFiles()
     }
     if (const QString error = FileSearch::validate(r); !error.isEmpty()) {
         d->setStatus(error, true);
-        return;
+        return false;
     }
     // Open documents are searched as they are in the editor, saved or not.
     for (EditorChild *ed : editors())
         r.openDocuments.insert(ed->isUntitled() ? ed->displayName() : ed->filePath(),
                                EditorCommands::text(ed->editor()));
-    d->hide();   // PN: the results go to the Find Results pane
+    return true;
+}
+
+void MainWindow::dialogFindInFiles()
+{
+    FileSearch::Request r;
+    if (!fileSearchRequest(r))
+        return;
+    findDialog()->hide();   // PN: the results go to the Find Results pane
     findResultsPane()->start(r);
+}
+
+void MainWindow::dialogReplaceInFiles(bool withoutPreview)
+{
+    FindDialog *d = findDialog();
+    FileSearch::Request r;
+    if (!fileSearchRequest(r))
+        return;
+    r.replaceText = d->options().replaceText;
+    r.preview = true;
+    m_replaceBackups = d->backups();
+    if (withoutPreview) {
+        const auto answer = QMessageBox::question(
+            d, tr("Replace in Files"),
+            tr("Replace every match of \"%1\" with \"%2\" without a preview?\n\n"
+               "Open documents are changed in the editor; other files are written to disk. "
+               "Search > Undo Replace in Files can restore them.")
+                .arg(r.findText, r.replaceText));
+        if (answer != QMessageBox::Yes)
+            return;
+    }
+    m_replaceWithoutPreview = withoutPreview;
+    d->hide();
+    findResultsPane()->start(r);
+}
+
+void MainWindow::replaceSelected(bool confirm)
+{
+    FindResultsPane *pane = findResultsPane();
+    FileReplace::Options opt;
+    opt.backups = m_replaceBackups;
+    opt.openDocument = [this](const QString &file) -> ScintillaEditBase * {
+        if (EditorChild *e = findEditor(file))
+            return e->editor();
+        for (EditorChild *e : editors())
+            if (e->isUntitled() && e->displayName() == file)
+                return e->editor();
+        return nullptr;
+    };
+    const QVector<FileReplace::Selection> selections = pane->previewModel()->selections();
+    if (confirm) {
+        int changes = 0, disk = 0, open = 0;
+        for (const FileReplace::Selection &sel : selections) {
+            changes += int(sel.changes.size());
+            (opt.openDocument(sel.file) ? open : disk) += 1;
+        }
+        QString where;
+        if (disk > 0)
+            where += QLatin1Char('\n') + (disk == 1 ? tr("1 file will be written to disk.")
+                                                     : tr("%1 files will be written to disk.").arg(disk));
+        if (open > 0)
+            where += QLatin1Char('\n') + (open == 1 ? tr("1 open document will be changed in the editor (not saved).")
+                                                     : tr("%1 open documents will be changed in the editor (not saved).").arg(open));
+        const QString what = (changes == 1 ? tr("Replace 1 change") : tr("Replace %1 changes").arg(changes))
+                             + QLatin1Char(' ')
+                             + (selections.size() == 1 ? tr("in 1 file?") : tr("in %1 files?").arg(selections.size()));
+        const auto answer = QMessageBox::question(this, tr("Replace in Files"),
+                                                  what + QLatin1Char('\n') + where + QLatin1Char('\n') + QLatin1Char('\n')
+                                                      + tr("Search > Undo Replace in Files can restore them."));
+        if (answer != QMessageBox::Yes)
+            return;
+    }
+    const FileReplace::Outcome o = FileReplace::apply(pane->previewRequest(), selections, opt);
+    if (!o.batch.isEmpty())
+        m_lastReplace = o.batch;
+    QString text = (o.replaced == 1 ? tr("Replaced 1 match") : tr("Replaced %1 matches").arg(o.replaced))
+                   + QLatin1Char(' ') + (o.files == 1 ? tr("in 1 file.") : tr("in %1 files.").arg(o.files));
+    if (o.openDocuments > 0)
+        text += QLatin1Char(' ')
+                + (o.openDocuments == 1 ? tr("1 open document was changed in the editor; save it to keep the change.")
+                                        : tr("%1 open documents were changed in the editor; save them to keep the changes.")
+                                              .arg(o.openDocuments));
+    if (!o.skipped.isEmpty())
+        text += QLatin1Char(' ') + tr("Skipped: %1 (hover for details).").arg(o.skipped.size());
+    pane->showReplaceOutcome(text, o.skipped);
+    statusBar()->showMessage(text, 10000);
+    updateCommandStates();
+}
+
+void MainWindow::undoReplaceInFiles()
+{
+    const FileReplace::UndoOutcome u = FileReplace::undo(m_lastReplace, {});
+    m_lastReplace = {};
+    QString text = u.restored == 1 ? tr("Undo Replace in Files: 1 file restored.")
+                                   : tr("Undo Replace in Files: %1 files restored.").arg(u.restored);
+    if (!u.skipped.isEmpty())
+        text += QLatin1Char(' ') + tr("Not restored because they changed since: %1 (hover for details).").arg(u.skipped.size());
+    findResultsPane()->showReplaceOutcome(text, u.skipped);
+    statusBar()->showMessage(text, 10000);
+    updateCommandStates();
 }
 
 void MainWindow::openAt(const QString &file, int line, int column, int endLine, int endColumn)
@@ -1699,6 +1811,8 @@ void MainWindow::updateCommandStates()
     }
     const int windows = int(m_mdi->subWindowList().size());
     setCommandEnabled(QStringLiteral("window.closeAllOther"), windows > 1, tr("There is no other window"));
+    setCommandEnabled(QStringLiteral("search.undoReplaceInFiles"), !m_lastReplace.isEmpty(),
+                      tr("There is no Replace in Files to undo"));
     if (e) {
         ScintillaEditBase *sci = e->editor();
         const EditorChild::ViewOptions vo = e->viewOptions();

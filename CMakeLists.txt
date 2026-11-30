@@ -25,6 +25,7 @@ add_library(pnqt_core STATIC
     src/editor/EditorCommands.cpp   src/editor/EditorCommands.h
     src/editor/EditorView.h
     src/features/FindDialog.cpp     src/features/FindDialog.h
+    src/features/FileReplace.cpp    src/features/FileReplace.h
     src/features/FileSearch.cpp     src/features/FileSearch.h
     src/features/FindResultsPane.cpp src/features/FindResultsPane.h
     src/features/LineDiff.cpp       src/features/LineDiff.h
