@@ -4,7 +4,7 @@
 
 Programmer's Notepad 2.4 is a fast Windows-only editor built on Win32/WTL. It has not been developed since 2017. PN-Qt keeps PN's UI and feature set: the same menus, toolbars, shortcuts, docking panes and options tree. Under the hood it uses Qt 6 and current Scintilla/Lexilla, and it adds a few features PN never had.
 
-> **Status:** early development. Milestone 1 is done: an MDI editor with Scintilla/Lexilla, 24 TOML language schemes, light/night themes and encoding-preserving open/save. The spec is in [`docs/pn-qt-spec.md`](docs/pn-qt-spec.md); see the [Roadmap](#roadmap).
+> **Status:** early development. Milestones 1 and 2 are done: an MDI editor with Scintilla/Lexilla, 24 TOML language schemes, light/night themes, encoding-preserving open/save, and PN's menus, toolbar, shortcuts, Find/Replace dialog, quick find, recent files and Window menu. The spec is in [`docs/pn-qt-spec.md`](docs/pn-qt-spec.md); see the [Roadmap](#roadmap).
 
 | Light mode | Night mode |
 |---|---|
@@ -95,8 +95,8 @@ Windows builds will use MSVC or MinGW. You can also cross-compile from Linux wit
 ## Roadmap
 
 1. ✅ **Skeleton.** CMake, main window, MDI, open/save, Scintilla + Lexilla, TOML schemes, night mode.
-2. PN menus, toolbars and shortcuts; find/replace; recent files; Window menu. ← *next*
-3. Docks: output + tools, find in files, replace in files, text clips, projects; Diff Result window; minimap.
+2. ✅ **PN menus.** Menus, toolbars and shortcuts; find/replace; recent files; Window menu.
+3. Docks: output + tools, find in files, replace in files, text clips, projects; Diff Result window; minimap. ← *next*
 4. Settings registry, preferences dialog with quick search, keyboard mapping, PN `.scheme` importer.
 5. MCP server: documents, editing, search/replace, diff, commands, projects, settings.
 6. Guidance overlay ("show me how").

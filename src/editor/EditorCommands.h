@@ -1,0 +1,82 @@
+#pragma once
+
+#include "editor/TextFile.h"
+
+#include <QString>
+
+class ScintillaEditBase;
+struct Scheme;
+
+// PN's editing commands (Edit > Line / Selection / Comments, tabs/spaces,
+// bookmarks, folding, ...) as plain functions on a Scintilla view, so they
+// can be unit-tested without a window. Each command is one undo step.
+//
+// "Range" commands work on the lines touched by the selection, or on the
+// whole document when nothing is selected.
+namespace EditorCommands {
+
+// Edit > Selection
+void compressWhitespace(ScintillaEditBase *sci);   // runs of blanks -> one space (not indentation)
+void stripTrailingBlanks(ScintillaEditBase *sci);
+void removeBlankLines(ScintillaEditBase *sci);
+void joinLines(ScintillaEditBase *sci);            // selected lines -> one line
+void splitLines(ScintillaEditBase *sci, int column); // wrap selected lines at column (0 = window width)
+
+// Edit > Comments. Return false (and change nothing) if the scheme has no
+// suitable comment tokens.
+bool commentLine(ScintillaEditBase *sci, const Scheme &scheme);
+bool commentStream(ScintillaEditBase *sci, const Scheme &scheme);
+bool commentBlock(ScintillaEditBase *sci, const Scheme &scheme);
+bool uncomment(ScintillaEditBase *sci, const Scheme &scheme);
+
+// Edit > Convert Tabs to Spaces / Spaces to Tabs (uses the view's tab width).
+// Tabs->spaces expands every tab; spaces->tabs only converts indentation.
+void tabsToSpaces(ScintillaEditBase *sci);
+void spacesToTabs(ScintillaEditBase *sci);
+
+// Tools > Line Endings: sets the mode for new lines and optionally converts
+// all existing line endings.
+void setEolMode(ScintillaEditBase *sci, TextFile::Eol eol, bool convertExisting);
+
+// Editor context menu > Indentation: indent/unindent the selected lines
+// (or the caret line) by one indent step.
+void indentLines(ScintillaEditBase *sci, bool unindent);
+
+// Edit > Autocomplete: offers the scheme's keywords and the words in the
+// document that start with the word before the caret.
+void autocomplete(ScintillaEditBase *sci, const Scheme &scheme);
+
+// URL (http, https, ftp, file, mailto) under the caret, or empty.
+QString urlAtCaret(ScintillaEditBase *sci);
+
+// Edit > Clipboard Swap: selection <-> clipboard.
+void clipboardSwap(ScintillaEditBase *sci);
+
+// Brace under/before the caret -> its partner (Alt+[).
+void gotoMatchingBrace(ScintillaEditBase *sci);
+
+// Bookmarks: marker in the symbol margin. Numbered bookmarks 0..9 (Ctrl+K n
+// sets, Ctrl+Q n jumps) use their own markers.
+constexpr int kBookmarkMarker = 1;
+constexpr int kNumberedBookmarkFirst = 2;          // markers 2..11
+void defineBookmarkMarkers(ScintillaEditBase *sci);
+void toggleBookmark(ScintillaEditBase *sci);
+void nextBookmark(ScintillaEditBase *sci);
+void previousBookmark(ScintillaEditBase *sci);
+void clearBookmarks(ScintillaEditBase *sci);
+void setNumberedBookmark(ScintillaEditBase *sci, int n);   // toggles if already on this line
+bool jumpToNumberedBookmark(ScintillaEditBase *sci, int n);
+bool hasBookmarks(ScintillaEditBase *sci);
+
+// View > Folding
+void toggleFoldAtCaret(ScintillaEditBase *sci);
+void collapseAllFolds(ScintillaEditBase *sci);
+void expandAllFolds(ScintillaEditBase *sci);
+
+// Moves the caret to a 1-based line, unfolding and centring it.
+void gotoLine(ScintillaEditBase *sci, int line);
+
+// Document text as UTF-8 (helper for commands and tests).
+QByteArray text(ScintillaEditBase *sci);
+
+} // namespace EditorCommands

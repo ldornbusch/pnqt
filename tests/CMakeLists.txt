@@ -12,3 +12,6 @@ endfunction()
 
 pnqt_test(tst_textfile)
 pnqt_test(tst_schemes)
+pnqt_test(tst_editorcommands)
+pnqt_test(tst_search)
+pnqt_test(tst_mainwindow)
