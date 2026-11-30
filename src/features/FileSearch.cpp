@@ -5,6 +5,7 @@
 
 #include <QDir>
 #include <QDirIterator>
+#include <QCryptographicHash>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
@@ -25,10 +26,12 @@ bool isWordChar(QChar c)
     return c.isLetterOrNumber() || c == QLatin1Char('_');
 }
 
-// Finds all matches in one line.
+// Finds the matches of a request in a line or, for multi-line patterns, in a
+// whole text whose line endings are all "\n".
 class Matcher {
 public:
-    explicit Matcher(const Request &r) : m_wholeWord(r.wholeWord), m_multiLine(isMultiLine(r))
+    explicit Matcher(const Request &r, bool withReplacements = false)
+        : m_wholeWord(r.wholeWord), m_multiLine(isMultiLine(r)), m_replace(withReplacements)
     {
         if (r.regex) {
             QString pattern = r.findText;
@@ -49,6 +52,7 @@ public:
             m_regex = QRegularExpression(pattern, opt);
             m_regex.optimize();
             m_useRegex = true;
+            m_template = r.replaceText;
         } else {
             m_needle = r.backslashes ? QString::fromUtf8(Search::expandBackslashes(r.findText)) : r.findText;
             if (m_multiLine) {
@@ -56,6 +60,10 @@ public:
                 m_needle.replace(QLatin1Char('\r'), QLatin1Char('\n'));
             }
             m_cs = r.matchCase ? Qt::CaseSensitive : Qt::CaseInsensitive;
+            m_plainReplacement = r.backslashes ? QString::fromUtf8(Search::expandBackslashes(r.replaceText))
+                                               : r.replaceText;
+            m_plainReplacement.replace(QLatin1String("\r\n"), QLatin1String("\n"));
+            m_plainReplacement.replace(QLatin1Char('\r'), QLatin1Char('\n'));
         }
     }
 
@@ -63,73 +71,158 @@ public:
     bool multiLine() const { return m_multiLine; }
     QString error() const { return m_useRegex ? m_regex.errorString() : QString(); }
 
-    QVector<QPair<int, int>> find(const QString &line) const
+    // Matches in `text`; positions are relative to it, `offset` is added.
+    void find(const QString &text, int offset, QVector<Hit> &out) const
     {
-        QVector<QPair<int, int>> out;
+        const qsizetype first = out.size();
         if (m_useRegex) {
-            QRegularExpressionMatchIterator it = m_regex.globalMatch(line);
+            QRegularExpressionMatchIterator it = m_regex.globalMatch(text);
             while (it.hasNext()) {
                 const QRegularExpressionMatch m = it.next();
-                if (m.capturedLength() > 0 || out.isEmpty())   // "^" etc.: one empty hit marks the line
-                    out.append({int(m.capturedStart()), int(m.capturedLength())});
+                if (m.capturedLength() > 0 || out.size() == first)   // "^" etc.: one empty hit marks the line
+                    out.append({offset + int(m.capturedStart()), int(m.capturedLength()),
+                                m_replace ? expand(m) : QString()});
             }
-            return out;
+            return;
         }
         int from = 0;
         while (true) {
-            const int i = int(line.indexOf(m_needle, from, m_cs));
+            const int i = int(text.indexOf(m_needle, from, m_cs));
             if (i < 0)
                 break;
             const int end = i + int(m_needle.size());
             const bool ok = !m_wholeWord
-                            || ((i == 0 || !isWordChar(line.at(i - 1)))
-                                && (end >= line.size() || !isWordChar(line.at(end))));
+                            || ((i == 0 || !isWordChar(text.at(i - 1)))
+                                && (end >= text.size() || !isWordChar(text.at(end))));
             if (ok) {
-                out.append({i, int(m_needle.size())});
+                out.append({offset + i, int(m_needle.size()), m_plainReplacement});
                 from = end;
             } else {
                 from = i + 1;
             }
         }
-        return out;
     }
 
 private:
+    // Regex replacement: \0..\9 and $0..$9 groups, $$, \n, \t, \\.
+    QString expand(const QRegularExpressionMatch &m) const
+    {
+        QString out;
+        const QString &t = m_template;
+        for (int i = 0; i < t.size(); ++i) {
+            const QChar c = t.at(i);
+            const QChar next = i + 1 < t.size() ? t.at(i + 1) : QChar();
+            if ((c == QLatin1Char('\\') || c == QLatin1Char('$')) && next.isDigit()) {
+                out += m.captured(next.digitValue());
+                ++i;
+            } else if (c == QLatin1Char('$') && next == QLatin1Char('$')) {
+                out += QLatin1Char('$');
+                ++i;
+            } else if (c == QLatin1Char('\\') && !next.isNull()) {
+                ++i;
+                if (next == QLatin1Char('n') || next == QLatin1Char('r'))
+                    out += QLatin1Char('\n');
+                else if (next == QLatin1Char('t'))
+                    out += QLatin1Char('\t');
+                else
+                    out += next;   // \\ and anything else: the character itself
+            } else {
+                out += c;
+            }
+        }
+        return out;
+    }
+
     bool m_useRegex = false;
     bool m_wholeWord = false;
     bool m_multiLine = false;
+    bool m_replace = false;
     QRegularExpression m_regex;
     QString m_needle;
+    QString m_template;
+    QString m_plainReplacement;
     Qt::CaseSensitivity m_cs = Qt::CaseInsensitive;
 };
 
-// Multi-line patterns: the whole text with every line ending turned into
-// "\n" (line numbers and columns stay the same), matches mapped back to lines.
-QVector<Match> searchWhole(const Matcher &matcher, const QString &file, const QByteArray &utf8)
-{
-    QString text = QString::fromUtf8(utf8);
-    text.replace(QLatin1String("\r\n"), QLatin1String("\n"));
-    text.replace(QLatin1Char('\r'), QLatin1Char('\n'));
-    QVector<int> lineStarts{0};
-    for (int i = 0; i < text.size(); ++i)
-        if (text.at(i) == QLatin1Char('\n'))
-            lineStarts.append(i + 1);
-    auto lineOf = [&](int pos) {   // 0-based
-        return int(std::upper_bound(lineStarts.cbegin(), lineStarts.cend(), pos) - lineStarts.cbegin()) - 1;
-    };
-    auto lineText = [&](int line) {
-        const int start = lineStarts.at(line);
-        const int end = line + 1 < lineStarts.size() ? lineStarts.at(line + 1) - 1 : int(text.size());
-        return text.mid(start, end - start);
-    };
+// Line starts and ends of a text with any line endings (\r\n, \n, \r).
+struct Lines {
+    QVector<int> starts;   // first character of each line
+    QVector<int> ends;     // end of the line's text (where its line ending starts)
 
+    explicit Lines(const QString &text)
+    {
+        const int n = int(text.size());
+        int start = 0;
+        while (true) {
+            int end = start;
+            while (end < n && text.at(end) != QLatin1Char('\n') && text.at(end) != QLatin1Char('\r'))
+                ++end;
+            starts.append(start);
+            ends.append(end);
+            if (end >= n)
+                break;
+            start = end + ((text.at(end) == QLatin1Char('\r') && end + 1 < n && text.at(end + 1) == QLatin1Char('\n')) ? 2 : 1);
+            if (start >= n) {   // text ends with a line break: one more, empty line
+                starts.append(start);
+                ends.append(start);
+                break;
+            }
+        }
+    }
+    int count() const { return int(starts.size()); }
+    int lineOf(int pos) const   // 0-based
+    {
+        return int(std::upper_bound(starts.cbegin(), starts.cend(), pos) - starts.cbegin()) - 1;
+    }
+};
+
+QVector<Hit> hitsWith(const Matcher &matcher, const QString &text, const Lines &lines)
+{
+    QVector<Hit> out;
+    if (!matcher.multiLine()) {
+        for (int i = 0; i < lines.count(); ++i)
+            matcher.find(text.mid(lines.starts[i], lines.ends[i] - lines.starts[i]), lines.starts[i], out);
+        return out;
+    }
+    // Multi-line: search the text with every line ending as "\n", then map
+    // the positions back (a position just after a "\n" is the next line's start).
+    QString normal;
+    normal.reserve(text.size());
+    QVector<int> nStarts;
+    for (int i = 0; i < lines.count(); ++i) {
+        if (i > 0)
+            normal += QLatin1Char('\n');
+        nStarts.append(int(normal.size()));
+        normal += QStringView(text).mid(lines.starts[i], lines.ends[i] - lines.starts[i]);
+    }
+    auto map = [&](int pos) {
+        const int line = int(std::upper_bound(nStarts.cbegin(), nStarts.cend(), pos) - nStarts.cbegin()) - 1;
+        return lines.starts[line] + (pos - nStarts[line]);
+    };
+    QVector<Hit> raw;
+    matcher.find(normal, 0, raw);
+    for (Hit &h : raw) {
+        const int start = map(h.start);
+        const int end = map(h.start + h.length);
+        out.append({start, end - start, h.replacement});
+    }
+    return out;
+}
+
+QString cut(const QString &line)
+{
+    return line.size() > kMaxLineText ? line.left(kMaxLineText) : line;
+}
+
+// Rows of the Find Results pane: one per line on which matches start.
+QVector<Match> matchesFrom(const QVector<Hit> &hits, const QString &file, const QString &text, const Lines &lines)
+{
     QVector<Match> out;
-    for (const auto &[pos, len] : matcher.find(text)) {
-        const int line = lineOf(pos);
-        const int column = pos - lineStarts.at(line);
-        const int endLine = lineOf(pos + len);   // the next line if the match ends with the line break
-        const QString first = lineText(line);
-        const int visible = int(std::min<qsizetype>(len, first.size() - column));   // up to the line end
+    for (const Hit &h : hits) {
+        const int line = lines.lineOf(h.start);
+        const int column = h.start - lines.starts[line];
+        const int lineLength = lines.ends[line] - lines.starts[line];
+        const int visible = std::min(h.length, lineLength - column);   // up to the line end
         if (!out.isEmpty() && out.last().line == line + 1) {
             if (column < out.last().text.size())
                 out.last().ranges.append({column, std::min(visible, int(out.last().text.size()) - column)});
@@ -138,50 +231,42 @@ QVector<Match> searchWhole(const Matcher &matcher, const QString &file, const QB
         Match m;
         m.file = file;
         m.line = line + 1;
-        m.text = first.size() > kMaxLineText ? first.left(kMaxLineText) : first;
+        m.text = cut(text.mid(lines.starts[line], lineLength));
         m.ranges.append(column < m.text.size() ? QPair<int, int>{column, std::min(visible, int(m.text.size()) - column)}
-                                               : QPair<int, int>{0, 0});
+                                               : QPair<int, int>{0, 0});   // match only beyond the cut
+        const int endLine = lines.lineOf(h.start + h.length);
         m.endLine = endLine + 1;
-        m.endColumn = pos + len - lineStarts.at(endLine);
+        m.endColumn = h.start + h.length - lines.starts[endLine];
         out.append(std::move(m));
     }
     return out;
 }
 
-QVector<Match> searchWith(const Matcher &matcher, const QString &file, const QByteArray &utf8)
+// Replace preview: one change per match, its line before and after.
+QVector<Change> changesFrom(const QVector<Hit> &hits, const QString &text, const Lines &lines)
 {
-    if (matcher.multiLine())
-        return searchWhole(matcher, file, utf8);
-    QVector<Match> out;
-    const QString text = QString::fromUtf8(utf8);
-    const qsizetype n = text.size();
-    qsizetype start = 0;
-    int lineNo = 1;
-    while (start <= n) {
-        qsizetype end = start;
-        while (end < n && text.at(end) != QLatin1Char('\n') && text.at(end) != QLatin1Char('\r'))
-            ++end;
-        const QString line = text.mid(start, end - start);
-        QVector<QPair<int, int>> ranges = matcher.find(line);
-        if (!ranges.isEmpty()) {
-            Match m;
-            m.file = file;
-            m.line = lineNo;
-            m.text = line.size() > kMaxLineText ? line.left(kMaxLineText) : line;
-            for (const auto &r : std::as_const(ranges))
-                if (r.first < m.text.size())
-                    m.ranges.append({r.first, int(std::min<qsizetype>(r.second, m.text.size() - r.first))});
-            if (m.ranges.isEmpty())
-                m.ranges.append({0, 0});   // match only beyond the cut
-            m.endLine = lineNo;
-            m.endColumn = ranges.first().first + ranges.first().second;
-            out.append(std::move(m));
-        }
-        if (end >= n)
-            break;
-        // \r\n, \n or \r
-        start = end + ((text.at(end) == QLatin1Char('\r') && end + 1 < n && text.at(end + 1) == QLatin1Char('\n')) ? 2 : 1);
-        ++lineNo;
+    QVector<Change> out;
+    for (const Hit &h : hits) {
+        Change c;
+        const int line = lines.lineOf(h.start);
+        const int endLine = lines.lineOf(h.start + h.length);
+        c.line = line + 1;
+        c.column = h.start - lines.starts[line];
+        c.endLine = endLine + 1;
+        c.endColumn = h.start + h.length - lines.starts[endLine];
+        const QString first = text.mid(lines.starts[line], lines.ends[line] - lines.starts[line]);
+        const QString last = text.mid(lines.starts[endLine], lines.ends[endLine] - lines.starts[endLine]);
+        QString shown = h.replacement;
+        shown.replace(QLatin1Char('\n'), QChar(0x21B5));   // ↵
+        c.before = cut(first);
+        c.beforeRange = {std::min(c.column, int(c.before.size())),
+                         std::max(0, std::min(int(first.size()) - c.column, std::min(h.length, int(c.before.size()) - c.column)))};
+        if (endLine > line)
+            c.before += QChar(0x21B5) + QStringLiteral(" …");   // continues on later lines
+        c.after = cut(first.left(c.column) + shown + last.mid(c.endColumn));
+        c.afterRange = {std::min(c.column, int(c.after.size())),
+                        std::max(0, std::min(int(shown.size()), int(c.after.size()) - c.column))};
+        out.append(std::move(c));
     }
     return out;
 }
@@ -263,7 +348,33 @@ QString validate(const Request &r)
 QVector<Match> searchText(const Request &r, const QString &file, const QByteArray &utf8)
 {
     const Matcher m(r);
-    return m.isValid() ? searchWith(m, file, utf8) : QVector<Match>{};
+    if (!m.isValid())
+        return {};
+    const QString text = QString::fromUtf8(utf8);
+    const Lines lines(text);
+    return matchesFrom(hitsWith(m, text, lines), file, text, lines);
+}
+
+QVector<Hit> findHits(const Request &r, const QString &text)
+{
+    const Matcher m(r, true);
+    if (!m.isValid())
+        return {};
+    return hitsWith(m, text, Lines(text));
+}
+
+QVector<Change> previewText(const Request &r, const QString &text)
+{
+    const Matcher m(r, true);
+    if (!m.isValid())
+        return {};
+    const Lines lines(text);
+    return changesFrom(hitsWith(m, text, lines), text, lines);
+}
+
+QByteArray fingerprint(const QByteArray &utf8)
+{
+    return QCryptographicHash::hash(utf8, QCryptographicHash::Sha1);
 }
 
 bool matchesMasks(const QString &fileName, const QString &masks)
@@ -295,6 +406,7 @@ Searcher::Searcher(QObject *parent) : QObject(parent)
     qRegisterMetaType<FileSearch::Match>();
     qRegisterMetaType<QVector<FileSearch::Match>>();
     qRegisterMetaType<FileSearch::Summary>();
+    qRegisterMetaType<FileSearch::FileChanges>();
 }
 
 Searcher::~Searcher()
@@ -340,7 +452,7 @@ void Searcher::start(const Request &request)
         QElapsedTimer timer;
         timer.start();
         Summary summary;
-        const Matcher matcher(request);
+        const Matcher matcher(request, request.preview);
         QHash<QString, QByteArray> open;
         for (auto it = request.openDocuments.cbegin(); it != request.openDocuments.cend(); ++it)
             open.insert(key(it.key()), it.value());
@@ -375,10 +487,22 @@ void Searcher::start(const Request &request)
                 utf8 = TextFile::decode(raw, TextFile::Eol::Lf).utf8;
             }
             ++summary.searched;
-            QVector<Match> found = searchWith(matcher, file, utf8);
-            if (found.isEmpty())
+            const QString text = QString::fromUtf8(utf8);
+            const Lines lines(text);
+            const QVector<Hit> hits = hitsWith(matcher, text, lines);
+            if (hits.isEmpty())
                 continue;
             ++summary.files;
+            if (request.preview) {
+                FileChanges changes{file, fingerprint(utf8), changesFrom(hits, text, lines)};
+                summary.lines += int(changes.changes.size());
+                QMetaObject::invokeMethod(this, [this, gen, changes = std::move(changes)] {
+                    if (gen == m_generation)
+                        emit changesFound(changes);
+                }, Qt::QueuedConnection);
+                continue;
+            }
+            QVector<Match> found = matchesFrom(hits, file, text, lines);
             summary.lines += int(found.size());
             QMetaObject::invokeMethod(this, [this, gen, found = std::move(found)] {
                 if (gen == m_generation)

@@ -37,6 +37,7 @@ public:
     QString fileTypes() const;      // "*.c;*.h"
     bool subfolders() const;
     bool includeHidden() const;
+    bool backups() const;           // Replace in Files: keep <file>.bak
 
     // Message line at the bottom ("Passed the end of the document", ...).
     void setStatus(const QString &text, bool error = false);
@@ -49,6 +50,8 @@ signals:
     void replaceRequested();
     void replaceAllRequested();
     void findInFilesRequested();
+    // Replace in Files: preview in Find Results, or replace all at once.
+    void replaceInFilesRequested(bool withoutPreview);
 
 protected:
     void changeEvent(QEvent *event) override;
@@ -72,6 +75,7 @@ private:
     QCheckBox *m_searchUp;
     QCheckBox *m_subfolders;
     QCheckBox *m_hidden;
+    QCheckBox *m_backups;
     QLabel *m_whereLabel;
     QComboBox *m_where;
     QToolButton *m_browse;

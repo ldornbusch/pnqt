@@ -64,8 +64,6 @@ FindDialog::FindDialog(QWidget *parent) : QDialog(parent)
     m_tabs->addTab(tr("Replace"));
     m_tabs->addTab(tr("Find in Files"));
     m_tabs->addTab(tr("Replace in Files"));
-    m_tabs->setTabEnabled(3, false);
-    m_tabs->setTabToolTip(3, tr("Not available yet: coming in milestone 3"));
     m_tabs->setExpanding(false);
     m_tabs->setDrawBase(true);
 
@@ -152,10 +150,13 @@ FindDialog::FindDialog(QWidget *parent) : QDialog(parent)
     m_hidden = new QCheckBox(tr("Include &hidden"), this);
     m_hidden->setObjectName(QStringLiteral("find.includeHidden"));
     m_hidden->setToolTip(tr("Also search hidden files and folders (names starting with a dot, e.g. .git)"));
+    m_backups = new QCheckBox(tr("&Keep backup copies (.bak)"), this);
+    m_backups->setObjectName(QStringLiteral("find.backups"));
+    m_backups->setToolTip(tr("Before a file on disk is changed, save the original next to it as <name>.bak"));
     m_backslashes->setToolTip(tr("\\n, \\r, \\t, \\\\ and \\xHH in the find and replace text"));
     connect(m_regex, &QCheckBox::toggled, m_backslashes, [this](bool on) { m_backslashes->setEnabled(!on); });
     auto *checks = new QVBoxLayout;
-    for (QCheckBox *c : {m_wholeWord, m_matchCase, m_regex, m_backslashes, m_searchUp, m_subfolders, m_hidden})
+    for (QCheckBox *c : {m_wholeWord, m_matchCase, m_regex, m_backslashes, m_searchUp, m_subfolders, m_hidden, m_backups})
         checks->addWidget(c);
     checks->addStretch();
 
@@ -192,13 +193,23 @@ FindDialog::FindDialog(QWidget *parent) : QDialog(parent)
             emit findInFilesRequested();
             return;
         }
+        if (mode() == Mode::ReplaceInFiles) {
+            emit replaceInFilesRequested(false);
+            return;
+        }
         emit findNextRequested();
         if (Settings::ini().value(QStringLiteral("find/close_on_find_next"), false).toBool())
             hide();
     });
     connect(m_markAll, &QPushButton::clicked, this, [this] { rememberHistory(); emit markAllRequested(); });
     connect(m_replaceBtn, &QPushButton::clicked, this, [this] { rememberHistory(); emit replaceRequested(); });
-    connect(m_replaceAll, &QPushButton::clicked, this, [this] { rememberHistory(); emit replaceAllRequested(); });
+    connect(m_replaceAll, &QPushButton::clicked, this, [this] {
+        rememberHistory();
+        if (mode() == Mode::ReplaceInFiles)
+            emit replaceInFilesRequested(true);
+        else
+            emit replaceAllRequested();
+    });
     connect(close, &QPushButton::clicked, this, &QDialog::hide);
     auto *buttons = new QVBoxLayout;
     for (QPushButton *b : {m_findNext, m_markAll, m_replaceBtn, m_replaceAll, close})
@@ -341,6 +352,11 @@ bool FindDialog::includeHidden() const
     return m_hidden->isChecked();
 }
 
+bool FindDialog::backups() const
+{
+    return m_backups->isChecked();
+}
+
 void FindDialog::setStatus(const QString &text, bool error)
 {
     m_status->setText(text);
@@ -350,9 +366,9 @@ void FindDialog::setStatus(const QString &text, bool error)
 void FindDialog::rememberHistory()
 {
     addToHistory(m_find);
-    if (mode() == Mode::Replace)
+    if (mode() == Mode::Replace || mode() == Mode::ReplaceInFiles)
         addToHistory(m_replace);
-    if (mode() == Mode::FindInFiles) {
+    if (mode() == Mode::FindInFiles || mode() == Mode::ReplaceInFiles) {
         addToHistory(m_types);
         if (where() == Where::Path && !wherePath().isEmpty()) {
             // Paths go after the fixed entries.
@@ -371,9 +387,11 @@ void FindDialog::rememberHistory()
 
 void FindDialog::updateForMode()
 {
-    const bool replace = mode() == Mode::Replace;
-    const bool files = mode() == Mode::FindInFiles;
-    setWindowTitle(replace ? tr("Replace") : files ? tr("Find in Files") : tr("Find"));
+    const bool replace = mode() == Mode::Replace || mode() == Mode::ReplaceInFiles;
+    const bool files = mode() == Mode::FindInFiles || mode() == Mode::ReplaceInFiles;
+    const QString titles[] = {tr("Find"), tr("Replace"), tr("Find in Files"), tr("Replace in Files")};
+    setWindowTitle(titles[int(mode())]);
+    m_backups->setVisible(mode() == Mode::ReplaceInFiles);
     for (QWidget *w : std::initializer_list<QWidget *>{m_whereLabel, m_where, m_browse, m_typesLabel, m_types,
                                                        m_subfolders, m_hidden})
         w->setVisible(files);
@@ -384,7 +402,12 @@ void FindDialog::updateForMode()
     m_replace->setVisible(replace);
     m_replaceHelper->setVisible(replace);
     m_markAll->setVisible(!replace && !files);
-    m_replaceBtn->setVisible(replace);
+    m_replaceBtn->setVisible(replace && !files);
+    m_findNext->setToolTip(mode() == Mode::ReplaceInFiles
+                               ? tr("List every change in Find Results with a tick box, to review before replacing")
+                               : QString());
+    m_replaceAll->setToolTip(mode() == Mode::ReplaceInFiles ? tr("Replace everything at once, without a preview")
+                                                            : QString());
     m_replaceAll->setVisible(replace);
     adjustSize();
 }
@@ -425,6 +448,7 @@ void FindDialog::loadSettings()
     m_types->setCurrentIndex(0);
     m_subfolders->setChecked(ini.value(QStringLiteral("find/subfolders"), true).toBool());
     m_hidden->setChecked(ini.value(QStringLiteral("find/include_hidden"), false).toBool());
+    m_backups->setChecked(ini.value(QStringLiteral("find/backups"), false).toBool());
 }
 
 void FindDialog::saveSettings() const
@@ -446,4 +470,5 @@ void FindDialog::saveSettings() const
     ini.setValue(QStringLiteral("find/types_history"), comboItems(m_types));
     ini.setValue(QStringLiteral("find/subfolders"), m_subfolders->isChecked());
     ini.setValue(QStringLiteral("find/include_hidden"), m_hidden->isChecked());
+    ini.setValue(QStringLiteral("find/backups"), m_backups->isChecked());
 }

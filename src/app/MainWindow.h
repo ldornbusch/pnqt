@@ -2,6 +2,7 @@
 
 #include "app/RecentFiles.h"
 #include "editor/EditorChild.h"
+#include "features/FileReplace.h"
 #include "features/FindDialog.h"
 #include "features/Search.h"
 
@@ -113,6 +114,11 @@ private:
     void dialogReplace();
     void dialogReplaceAll();
     void dialogFindInFiles();
+    void dialogReplaceInFiles(bool withoutPreview);
+    // Find/Replace in Files request from the dialog; false (with a message there) if incomplete.
+    bool fileSearchRequest(FileSearch::Request &r);
+    void replaceSelected(bool confirm);
+    void undoReplaceInFiles();
     // Activates or opens `file` and selects from (line, column) to
     // (endLine, endColumn): 1-based lines, columns in UTF-16 units.
     void openAt(const QString &file, int line, int column, int endLine, int endColumn);
@@ -136,6 +142,9 @@ private:
     QMenu *m_tabMenu = nullptr;
     FindDialog *m_findDialog = nullptr;   // created on first use
     FindResultsPane *m_findResults = nullptr;
+    FileReplace::Batch m_lastReplace;     // for Undo Replace in Files
+    bool m_replaceBackups = false;
+    bool m_replaceWithoutPreview = false;
     QHash<QString, QAction *> m_commands;
     QList<QAction *> m_docActions;        // enabled only with an active document
     QAction *m_toolbarSlot = nullptr;

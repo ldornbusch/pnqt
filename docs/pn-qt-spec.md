@@ -45,7 +45,7 @@ third_party/  vendored Scintilla 5.6.9 (Qt port), Lexilla 5.5.5, toml++ 3.4.0
 - Changes apply live where possible (themes, fonts, visual help), with Reset per page and Reset all.
 
 ## Replace in Files (new; PN only has Find in Files)
-Lives in the same Find dialog as a fourth tab: Find · Replace · Find in Files · **Replace in Files** (Search → Replace in Files, Ctrl+Shift+H).
+Lives in the same Find dialog as a fourth tab: Find · Replace · Find in Files · **Replace in Files** (Search → Replace in Files, Ctrl+Shift+R; Ctrl+Shift+H is PN's Switch Header/Source).
 - **Where**: folder (with subfolders on/off), current project, all open files, or current file's folder; file masks (`*.c;*.h`) and exclude masks (`.git;build;*.min.js`); optionally respect `.gitignore`.
 - **What**: plain text, whole word, match case, regex (with `\1`/`$1` groups and `\n`, `\t` in the replacement), and optional case-preserving replace (foo→bar, Foo→Bar, FOO→BAR).
 - **Preview first**: "Find All" fills the Find Results pane as a tree (file → matching lines) with a before/after view of each change. Tick or untick individual matches or whole files, then "Replace Selected". "Replace All" without preview is possible but asks for confirmation.

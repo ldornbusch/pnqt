@@ -16,6 +16,10 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QToolBar>
+#include <QMessageBox>
+#include <QTimer>
+#include <QToolButton>
+#include "editor/EditorCommands.h"
 #include <QPushButton>
 #include <QComboBox>
 #include <QTreeView>
@@ -410,6 +414,112 @@ private slots:
         QVERIFY(!w->command("view.windows.findResults")->isChecked());
         sci->send(SCI_SETSAVEPOINT);
         e->close();
+    }
+
+    void replaceInFiles()
+    {
+        QTemporaryDir dir;
+        auto write = [&](const QString &name, const QByteArray &bytes) {
+            QFile f(dir.filePath(name));
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(bytes);
+        };
+        auto read = [&](const QString &name) {
+            QFile f(dir.filePath(name));
+            return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+        };
+        write("a.txt", "foo 1\r\nfoo 2\r\n");
+        write("b.txt", "foo\n");
+        w->openFiles({dir.filePath("b.txt")});
+        EditorChild *b = w->activeEditor();
+        QVERIFY(b && b->filePath().endsWith("b.txt"));
+        QVERIFY(!w->command("search.undoReplaceInFiles")->isEnabled());
+        QVERIFY(w->command("search.undoReplaceInFiles")->toolTip().contains("no Replace in Files to undo"));
+
+        w->command("search.replaceInFiles")->trigger();
+        auto *dlg = w->findChild<QDialog *>("dialog.find");
+        QCOMPARE(dlg->windowTitle(), QString("Replace in Files"));
+        dlg->findChild<QComboBox *>("find.what")->setEditText("foo");
+        dlg->findChild<QComboBox *>("find.replaceWith")->setEditText("bar");
+        dlg->findChild<QCheckBox *>("find.regex")->setChecked(false);
+        dlg->findChild<QComboBox *>("find.where")->setEditText(QDir::toNativeSeparators(dir.path()));
+        dlg->findChild<QComboBox *>("find.fileTypes")->setEditText("*.txt");
+        dlg->findChild<QPushButton *>("find.findNext")->click();   // "Find All": preview
+
+        FindResultsPane *pane = w->findResultsPane();
+        QTRY_VERIFY(!pane->searcher()->isRunning() && pane->statusText().contains("changes in 2 files"));
+        ReplacePreviewModel *m = pane->previewModel();
+        QCOMPARE(m->rowCount(), 2);
+        QCOMPARE(m->total(), 3);
+        const QModelIndex a = m->index(0, 0);
+        QCOMPARE(m->index(1, ReplacePreviewModel::AfterColumn, a).data().toString(), QString("bar 2"));
+        QCOMPARE(m->headerData(ReplacePreviewModel::AfterColumn, Qt::Horizontal, Qt::DisplayRole).toString(),
+                 QString("After (preview)"));
+        QCOMPARE(read("a.txt"), QByteArray("foo 1\r\nfoo 2\r\n"));   // the preview writes nothing
+        // Untick "foo 2": the file row becomes partially ticked.
+        QVERIFY(m->setData(m->index(1, 0, a), Qt::Unchecked, Qt::CheckStateRole));
+        QCOMPARE(a.data(Qt::CheckStateRole).toInt(), int(Qt::PartiallyChecked));
+        auto *replaceButton = pane->findChild<QToolButton *>("findResults.replaceSelected");
+        QVERIFY(replaceButton->isVisible() && replaceButton->isEnabled());
+        QVERIFY(replaceButton->toolTip().contains("2 of 3"));
+
+        // Header tick box: partly ticked now; a click ticks all, the next unticks all.
+        auto *header = pane->findChild<TickAllHeader *>("findResults.header");
+        QVERIFY(header);
+        QCOMPARE(m->allState(), Qt::PartiallyChecked);
+        QTest::mouseClick(header->viewport(), Qt::LeftButton, {}, header->checkBoxRect().center());
+        QCOMPARE(m->ticked(), 3);
+        QTest::mouseClick(header->viewport(), Qt::LeftButton, {}, header->checkBoxRect().center());
+        QCOMPARE(m->ticked(), 0);
+        QVERIFY(!replaceButton->isEnabled());
+        QVERIFY(replaceButton->toolTip().contains("Tick at least one change"));
+        QTest::mouseClick(header->viewport(), Qt::LeftButton, {}, header->checkBoxRect().center());
+        QVERIFY(m->setData(m->index(1, 0, a), Qt::Unchecked, Qt::CheckStateRole));
+        QCOMPARE(m->ticked(), 2);
+
+        // Replace Selected asks first: No changes nothing, Yes replaces.
+        QString question;
+        auto answer = [&question](QMessageBox::StandardButton button) {
+            QTimer::singleShot(0, [&question, button] {
+                auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+                QVERIFY(box);
+                question = box->text();
+                box->button(button)->click();
+            });
+        };
+        answer(QMessageBox::No);
+        replaceButton->click();
+        QVERIFY(question.contains("Replace 2 changes in 2 files?"));
+        QVERIFY(question.contains("1 file will be written to disk"));
+        QVERIFY(question.contains("1 open document will be changed in the editor"));
+        QCOMPARE(read("a.txt"), QByteArray("foo 1\r\nfoo 2\r\n"));
+        answer(QMessageBox::Yes);
+        replaceButton->click();
+
+        QCOMPARE(read("a.txt"), QByteArray("bar 1\r\nfoo 2\r\n"));   // disk, CRLF kept
+        QCOMPARE(EditorCommands::text(b->editor()), QByteArray("bar\n"));   // open: in the editor
+        QCOMPARE(read("b.txt"), QByteArray("foo\n"));                      // ...not saved
+        QVERIFY(pane->statusText().contains("Replaced 2 matches"));
+
+        // Undo Replace in Files restores both.
+        QVERIFY(w->command("search.undoReplaceInFiles")->isEnabled());
+        w->command("search.undoReplaceInFiles")->trigger();
+        QCOMPARE(read("a.txt"), QByteArray("foo 1\r\nfoo 2\r\n"));
+        QCOMPARE(EditorCommands::text(b->editor()), QByteArray("foo\n"));
+        QVERIFY(!w->command("search.undoReplaceInFiles")->isEnabled());
+
+        // Replace All without preview, after a confirmation.
+        w->command("search.replaceInFiles")->trigger();
+        QTimer::singleShot(0, [] {
+            auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+            QVERIFY(box);
+            box->button(QMessageBox::Yes)->click();
+        });
+        dlg->findChild<QPushButton *>("find.replaceAll")->click();
+        QTRY_VERIFY(pane->statusText().contains("Replaced 3 matches"));
+        QCOMPARE(read("a.txt"), QByteArray("bar 1\r\nbar 2\r\n"));
+        b->editor()->send(SCI_SETSAVEPOINT);
+        b->close();
     }
 
     void findAcrossDocuments()
