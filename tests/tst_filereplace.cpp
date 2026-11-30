@@ -1,3 +1,4 @@
+#include "testconfig.h"
 #include "editor/EditorCommands.h"
 #include "editor/TextFile.h"
 #include "features/FileReplace.h"

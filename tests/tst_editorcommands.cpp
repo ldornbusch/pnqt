@@ -1,3 +1,4 @@
+#include "testconfig.h"
 #include "app/RecentFiles.h"
 #include "editor/EditorCommands.h"
 #include "schemes/Scheme.h"

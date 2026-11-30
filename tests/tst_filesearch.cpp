@@ -1,3 +1,4 @@
+#include "testconfig.h"
 #include "features/FileSearch.h"
 
 #include <QDir>

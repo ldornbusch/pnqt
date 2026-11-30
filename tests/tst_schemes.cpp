@@ -1,3 +1,4 @@
+#include "testconfig.h"
 #include "schemes/Scheme.h"
 #include "schemes/SchemeRegistry.h"
 #include "schemes/StyleApplier.h"

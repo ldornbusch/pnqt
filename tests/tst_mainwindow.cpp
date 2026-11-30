@@ -1,3 +1,4 @@
+#include "testconfig.h"
 #include "app/DocumentTabBar.h"
 #include "app/MainWindow.h"
 #include "editor/EditorChild.h"

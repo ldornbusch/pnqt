@@ -1,3 +1,4 @@
+#include "testconfig.h"
 #include "diff/DiffWindow.h"
 #include "editor/EditorCommands.h"
 #include "editor/EditorView.h"
