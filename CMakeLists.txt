@@ -26,6 +26,10 @@ add_library(pnqt_core STATIC
     src/editor/EditorView.cpp       src/editor/EditorView.h
     src/editor/Minimap.cpp          src/editor/Minimap.h
     src/features/FindDialog.cpp     src/features/FindDialog.h
+    src/tools/Output.cpp            src/tools/Output.h
+    src/tools/Tool.cpp              src/tools/Tool.h
+    src/tools/ToolDialogs.cpp       src/tools/ToolDialogs.h
+    src/tools/ToolRunner.cpp        src/tools/ToolRunner.h
     src/diff/CompareDialog.cpp      src/diff/CompareDialog.h
     src/diff/DiffLayout.cpp         src/diff/DiffLayout.h
     src/diff/OverviewBar.cpp        src/diff/OverviewBar.h

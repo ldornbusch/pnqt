@@ -5,6 +5,8 @@
 #include "editor/EditorChild.h"
 #include "editor/EditorCommands.h"
 #include "diff/CompareDialog.h"
+#include "tools/ToolDialogs.h"
+#include "tools/ToolRunner.h"
 #include "diff/DiffWindow.h"
 #include "editor/EditorView.h"
 #include "features/FileReplace.h"
@@ -18,6 +20,7 @@
 #include <ScintillaEditBase.h>
 #include <Scintilla.h>
 
+#include <QTimer>
 #include <QAction>
 #include <QActionGroup>
 #include <QApplication>
@@ -132,6 +135,12 @@ MainWindow::MainWindow(QWidget *parent)
 
     createCommands();
     createMenus();
+    {
+        QString error;
+        if (!m_tools.load(Tools::Store::defaultPath(), &error))
+            qWarning("UserTools.xml: %s", qPrintable(error));
+        updateToolActions(true);
+    }
     createToolbar();
     createOverlayToolbar();
     createEditorContextMenu();
@@ -162,6 +171,15 @@ MainWindow::MainWindow(QWidget *parent)
         resize(1000, 700);
     restoreState(ini.value(QStringLiteral("window/state")).toByteArray());
     updateStatus();
+    // Panes that were open last time come back after the first paint.
+    const QStringList docks = ini.value(QStringLiteral("window/docks")).toStringList();
+    if (!docks.isEmpty())
+        QTimer::singleShot(0, this, [this, docks] {
+            if (docks.contains(QStringLiteral("dock.output")))
+                outputPane();
+            if (docks.contains(QStringLiteral("dock.findResults")))
+                findResultsPane();
+        });
 }
 
 MainWindow::~MainWindow()
@@ -475,8 +493,16 @@ void MainWindow::createCommands()
     }));
     minimap->setChecked(Settings::ini().value(QStringLiteral("view/minimap"), false).toBool());
     minimap->setProperty("pnqtDescription", tr("Show an overview of the whole file beside each editor"));
-    later(QStringLiteral("view.individualOutput"), tr("&Individual Output"), m3, K{keys(S | Qt::Key_F8)});
-    later(QStringLiteral("view.output"), tr("&Output"), m3, K{keys(Qt::Key_F8)});
+    checkable(docCmd(QStringLiteral("view.individualOutput"), tr("&Individual Output"), K{keys(S | Qt::Key_F8)},
+                     [](EditorChild *e) { e->setIndividualOutputVisible(!e->individualOutputVisible()); }))
+        ->setProperty("pnqtDescription", tr("Show this window's own tool output below the text"));
+    QAction *outputToggle = checkable(cmd(QStringLiteral("view.output"), tr("&Output"), K{keys(Qt::Key_F8)}, [this] {
+        OutputPane *o = outputPane();
+        o->setVisible(!o->isVisible());
+        if (o->isVisible())
+            o->raise();
+    }));
+    outputToggle->setProperty("pnqtDescription", tr("Show or hide the Output pane (tool output)"));
     cmd(QStringLiteral("view.nightMode.toggle"), tr("&Toggle Night Mode"), K{keys(C | A | Qt::Key_N)}, [] {
         ThemeManager &tm = ThemeManager::instance();
         tm.setMode(tm.isNight() ? ThemeManager::Mode::Light : ThemeManager::Mode::Night);
@@ -506,8 +532,10 @@ void MainWindow::createCommands()
     connect(convert, &QAction::toggled, this,
             [](bool on) { Settings::ini().setValue(QStringLiteral("editor/convert_line_endings"), on); });
     checkable(docCmd(QStringLiteral("tools.useTabs"), tr("Use &Tabs"), {}, [](EditorChild *e) { e->setUseTabs(!e->useTabs()); }));
-    later(QStringLiteral("tools.addTools"), tr("&Add Tools..."), m3);
-    later(QStringLiteral("tools.stopTools"), tr("&Stop Tools"), m3, K{keys(C | S | Qt::Key_K)});
+    cmd(QStringLiteral("tools.addTools"), tr("&Add Tools..."), {}, [this] { toolsDialog(); })
+        ->setProperty("pnqtDescription", tr("Add, edit or remove the external tools of the Tools menu"));
+    cmd(QStringLiteral("tools.stopTools"), tr("&Stop Tools"), K{keys(C | S | Qt::Key_K)}, [this] { stopTools(); })
+        ->setProperty("pnqtDescription", tr("Stop all running tools"));
     later(QStringLiteral("tools.recordScript"), tr("&Record Script"), m3);
     later(QStringLiteral("tools.stopRecording"), tr("Stop R&ecording"), m3);
     later(QStringLiteral("tools.commandMode"), tr("Command &Mode"), laterStr, K{keys(A | Qt::Key_X)});
@@ -743,7 +771,7 @@ void MainWindow::createMenus()
     addAll(view, {"", "view.individualOutput", "view.output"});
 
     // Tools
-    QMenu *tools = menu(nullptr, tr("&Tools"));
+    QMenu *tools = m_toolsMenu = menu(nullptr, tr("&Tools"));
     QMenu *eol = menu(tools, tr("&Line Endings"));
     m_docActions << eol->menuAction();
     addAll(eol, {"tools.lineEndings.crlf", "tools.lineEndings.lf", "tools.lineEndings.cr", "", "tools.lineEndings.convert"});
@@ -1139,6 +1167,7 @@ EditorChild *MainWindow::addChild(EditorChild *child)
         m_lastDir = QFileInfo(path).absolutePath();
         addRecent(path);
     });
+    connect(child, &EditorChild::outputErrorActivated, this, &MainWindow::openOutputError);
     connect(child, &EditorChild::contextMenuRequested, this, [this](const QPoint &pos) {
         updateCommandStates();
         m_editorMenu->exec(pos);
@@ -1965,6 +1994,10 @@ void MainWindow::updateCommandStates()
                           tr("The %1 scheme has no comment markers").arg(s->title));
     }
     updateDiffCommandStates();
+    setCommandEnabled(QStringLiteral("tools.stopTools"), runningTools() > 0, tr("No tool is running"));
+    if (e)
+        command(QStringLiteral("view.individualOutput"))->setChecked(e->individualOutputVisible());
+    updateToolActions();
     for (QAction *a : std::as_const(m_commands))
         updateToolTip(a);
 }
@@ -2056,6 +2089,246 @@ DiffWindow *MainWindow::openDiff(const DiffWindow::Source &left, const DiffWindo
     d->view(d->activeSide())->setFocus();
     updateStatus();
     return d;
+}
+
+// ------------------------------------------------------------ Tools
+
+OutputPane *MainWindow::outputPane()
+{
+    if (!m_output) {
+        m_output = new OutputPane(this);
+        addDockWidget(Qt::BottomDockWidgetArea, m_output);
+        if (!restoreDockWidget(m_output))
+            resizeDocks({m_output}, {height() / 4}, Qt::Vertical);
+        QAction *toggle = command(QStringLiteral("view.output"));
+        connect(m_output, &QDockWidget::visibilityChanged, toggle,
+                [this, toggle] { toggle->setChecked(m_output->isVisible()); });
+        connect(m_output->view(), &OutputView::errorActivated, this, &MainWindow::openOutputError);
+    }
+    return m_output;
+}
+
+void MainWindow::setToolStore(const Tools::Store &store)
+{
+    m_tools = store;
+    QString error;
+    if (!m_tools.save(Tools::Store::defaultPath(), &error))
+        QMessageBox::warning(this, tr("Tools"), tr("The tools could not be saved: %1").arg(error));
+    updateToolActions(true);
+}
+
+void MainWindow::updateToolActions(bool force)
+{
+    EditorChild *e = activeEditor();
+    const QString scheme = e ? e->schemeName() : QString();
+    const bool projectOpen = false;   // projects come later
+    const QString key = scheme + QLatin1Char('|') + QString::number(projectOpen);
+    if (!force && key == m_toolActionsKey)
+        return;
+    m_toolActionsKey = key;
+    qDeleteAll(m_toolActions);
+    m_toolActions.clear();
+    QAction *before = command(QStringLiteral("tools.addTools"));
+    const QList<Tools::Tool> list = m_tools.menuTools(scheme, projectOpen);
+    for (int i = 0; i < list.size(); ++i) {
+        const Tools::Tool t = list.at(i);
+        auto *a = new QAction(t.name, this);
+        a->setObjectName(QStringLiteral("tools.user.%1").arg(i));
+        a->setShortcut(t.shortcut);
+        QString line = t.command;
+        if (!t.params.isEmpty())
+            line += QLatin1Char(' ') + t.params;
+        a->setStatusTip(line);
+        a->setToolTip(t.shortcut.isEmpty() ? QStringLiteral("%1\n%2").arg(t.name, line)
+                                           : QStringLiteral("%1 (%2)\n%3")
+                                                 .arg(t.name, t.shortcut.toString(QKeySequence::NativeText), line));
+        connect(a, &QAction::triggered, this, [this, t] { runTool(t); });
+        m_toolsMenu->insertAction(before, a);
+        addAction(a);   // shortcuts work without opening the menu
+        m_toolActions << a;
+    }
+    if (!m_toolActions.isEmpty()) {
+        auto *sep = new QAction(this);
+        sep->setSeparator(true);
+        m_toolsMenu->insertAction(before, sep);
+        m_toolActions << sep;
+    }
+}
+
+void MainWindow::toolsDialog()
+{
+    EditorChild *e = activeEditor();
+    ToolsDialog dlg(m_tools, e ? e->schemeName() : Tools::kGlobal,
+                    [this](const QKeySequence &k) { return shortcutUser(k); }, this);
+    if (dlg.exec() == QDialog::Accepted)
+        setToolStore(dlg.store());
+}
+
+QString MainWindow::shortcutUser(const QKeySequence &seq) const
+{
+    for (QAction *a : m_commands)
+        if (a->shortcuts().contains(seq))
+            return QString(a->text()).remove(QLatin1Char('&'));
+    return QString();
+}
+
+Tools::Context MainWindow::toolContext() const
+{
+    Tools::Context ctx;
+    if (EditorChild *e = activeEditor()) {
+        ctx.filePath = e->filePath();
+        ctx.line = e->caretLine();
+        ctx.column = e->caretColumn();
+        ctx.word = Search::wordAtCaret(e->editor());
+    }
+    ctx.askParameters = [this](QString *out) {
+        bool ok = false;
+        *out = QInputDialog::getText(const_cast<MainWindow *>(this), tr("Tool Parameters"), tr("Parameters:"),
+                                     QLineEdit::Normal, QString(), &ok);
+        return ok;
+    };
+    return ctx;
+}
+
+int MainWindow::runningTools() const
+{
+    int n = 0;
+    for (const QPointer<ToolRun> &r : m_runs)
+        if (r && r->isRunning())
+            ++n;
+    return n;
+}
+
+ToolRun *MainWindow::runTool(const Tools::Tool &tool)
+{
+    EditorChild *e = activeEditor();
+    // Save first, as the tool asks.
+    if (tool.has(Tools::SaveAll) || tool.has(Tools::SaveProjectGroup)) {
+        for (EditorChild *ed : editors())
+            if (ed->isModified() && !ed->save())
+                return nullptr;
+    } else if (tool.has(Tools::SaveOne) && e && e->isModified() && !e->save()) {
+        return nullptr;
+    }
+    ToolRun::Spec spec;
+    QStringList unknown;
+    if (!ToolRun::prepare(tool, toolContext(), &spec, &unknown))
+        return nullptr;   // %? cancelled
+    if (!unknown.isEmpty())
+        statusBar()->showMessage(tr("Unknown constant: $(%1).").arg(unknown.first()), 8000);
+
+    // Where the output goes.
+    const bool filter = tool.has(Tools::IsTextFilter);
+    OutputView *out = nullptr;
+    if (tool.has(Tools::Capture) || filter) {
+        if (filter || tool.has(Tools::GlobalOutput) || !e) {
+            out = outputPane()->view();
+            if (!filter) {
+                outputPane()->show();
+                outputPane()->raise();
+            }
+        } else {
+            out = e->individualOutput(true);
+            e->setIndividualOutputVisible(true);
+        }
+        if (tool.has(Tools::ClearOutput) && !filter)
+            out->clear();
+    }
+    spec.output = out;
+
+    // Standard input: the selection, or the whole document.
+    sptr_t selStart = 0, selEnd = 0;
+    QByteArray fingerprint;
+    if (e) {
+        ScintillaEditBase *sci = e->editor();
+        selStart = sci->send(SCI_GETSELECTIONSTART);
+        selEnd = sci->send(SCI_GETSELECTIONEND);
+        if (selStart == selEnd) {
+            selStart = 0;
+            selEnd = sci->send(SCI_GETLENGTH);
+        }
+        if (tool.has(Tools::WantStdin) || filter) {
+            const QByteArray text = EditorCommands::text(sci).mid(int(selStart), int(selEnd - selStart));
+            if (tool.has(Tools::WantStdin))
+                spec.input = text;
+            fingerprint = FileSearch::fingerprint(EditorCommands::text(sci));
+        }
+    }
+
+    auto *run = new ToolRun(spec, this);
+    m_runs << run;
+    QPointer<EditorChild> target = e;
+    connect(run, &ToolRun::finished, this, [=](int exitCode, bool ok) {
+        if (filter && target) {
+            ScintillaEditBase *sci = target->editor();
+            if (!ok || exitCode != 0) {
+                outputPane()->view()->appendInfo(QStringLiteral("> ")
+                                                 + tr("%1 failed (exit code %2): the text was not changed")
+                                                       .arg(tool.name)
+                                                       .arg(exitCode));
+                outputPane()->show();
+            } else if (FileSearch::fingerprint(EditorCommands::text(sci)) != fingerprint) {
+                outputPane()->view()->appendInfo(QStringLiteral("> ")
+                                                 + tr("%1: the document changed while it ran; the result was not inserted")
+                                                       .arg(tool.name));
+                outputPane()->show();
+            } else {
+                const QByteArray result = run->standardOutput();
+                sci->send(SCI_BEGINUNDOACTION);
+                sci->send(SCI_SETTARGETRANGE, selStart, selEnd);
+                sci->send(SCI_REPLACETARGET, result.size(), reinterpret_cast<sptr_t>(result.constData()));
+                sci->send(SCI_ENDUNDOACTION);
+                sci->send(SCI_SETSEL, selStart, selStart + result.size());
+            }
+        } else if (tool.has(Tools::IsFilter) && target && !target->isUntitled()) {
+            // The tool changed the file: reload it (unless there are unsaved edits).
+            QString error;
+            if (target->isModified()) {
+                if (out)
+                    out->appendInfo(QStringLiteral("> ") + tr("%1 has unsaved changes and was not reloaded")
+                                                               .arg(target->displayName()));
+            } else if (!target->revert(&error) && out) {
+                out->appendInfo(QStringLiteral("> ") + error);
+            }
+        }
+        run->deleteLater();
+        updateCommandStates();
+    });
+    run->start();
+    updateCommandStates();
+    return run;
+}
+
+void MainWindow::stopTools()
+{
+    for (const QPointer<ToolRun> &r : std::as_const(m_runs))
+        if (r)
+            r->stop();
+}
+
+void MainWindow::openOutputError(const Output::ErrorRef &ref)
+{
+    // Relative names: the tool's folder, then the active document's folder.
+    QStringList candidates;
+    if (QFileInfo(ref.file).isAbsolute()) {
+        candidates << ref.file;
+    } else {
+        if (!ref.baseDir.isEmpty())
+            candidates << QDir(ref.baseDir).filePath(ref.file);
+        if (EditorChild *e = activeEditor(); e && !e->isUntitled())
+            candidates << QFileInfo(e->filePath()).dir().filePath(ref.file);
+        candidates << QDir::current().filePath(ref.file);
+    }
+    for (const QString &c : std::as_const(candidates)) {
+        if (QFileInfo(c).isFile()) {
+            const int col = std::max(0, ref.column - 1);
+            openAt(QFileInfo(c).absoluteFilePath(), ref.line, col, ref.line, col);
+            return;
+        }
+    }
+    statusBar()->showMessage(tr("Could not locate %1. If the file exists, see help under \"Output\" to fix this.")
+                                 .arg(ref.file),
+                             10000);
 }
 
 void MainWindow::compareDialog()
@@ -2179,6 +2452,12 @@ void MainWindow::closeEvent(QCloseEvent *event)
     QSettings &ini = Settings::ini();
     ini.setValue(QStringLiteral("window/geometry"), saveGeometry());
     ini.setValue(QStringLiteral("window/state"), saveState());
+    // Panes are created on first use: remember which ones to create next time.
+    QStringList docks;
+    for (QDockWidget *d : findChildren<QDockWidget *>(Qt::FindDirectChildrenOnly))
+        if (d->isVisible())
+            docks << d->objectName();
+    ini.setValue(QStringLiteral("window/docks"), docks);
     ini.setValue(QStringLiteral("files/last_dir"), m_lastDir);
     event->accept();
 }

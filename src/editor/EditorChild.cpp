@@ -3,6 +3,7 @@
 #include "editor/EditorCommands.h"
 #include "editor/EditorView.h"
 #include "editor/Minimap.h"
+#include "tools/Output.h"
 #include "settings/Settings.h"
 #include "features/OverlaySession.h"
 
@@ -50,11 +51,13 @@ bool isBrace(int ch)
 } // namespace
 
 EditorChild::EditorChild(QWidget *parent)
-    : QMdiSubWindow(parent), m_splitter(new QSplitter(this))
+    : QMdiSubWindow(parent), m_outer(new QSplitter(Qt::Vertical, this)), m_splitter(new QSplitter(m_outer))
 {
     setAttribute(Qt::WA_DeleteOnClose);
     m_splitter->setChildrenCollapsible(false);
-    setWidget(m_splitter);
+    m_outer->setChildrenCollapsible(false);
+    m_outer->addWidget(m_splitter);
+    setWidget(m_outer);
     m_untitledNumber = ++s_untitledCounter;
     m_active = createView();
     setScheme(SchemeRegistry::instance().plainText()->name);
@@ -405,6 +408,35 @@ void EditorChild::applyStyles()
     for (ScintillaEditBase *sci : m_views)
         if (Minimap *m = static_cast<EditorView *>(sci)->minimap())
             m->restyle();
+}
+
+OutputView *EditorChild::individualOutput(bool create)
+{
+    if (!m_output && create) {
+        m_output = new OutputView(m_outer);
+        m_output->setObjectName(QStringLiteral("output.individual"));
+        m_outer->addWidget(m_output);
+        m_outer->setSizes({m_outer->height() * 3 / 4, m_outer->height() / 4});
+        connect(m_output, &OutputView::hideRequested, this, [this] { setIndividualOutputVisible(false); });
+        connect(m_output, &OutputView::errorActivated, this, &EditorChild::outputErrorActivated);
+        m_output->hide();
+    }
+    return m_output;
+}
+
+bool EditorChild::individualOutputVisible() const
+{
+    return m_output && m_output->isVisibleTo(this);
+}
+
+void EditorChild::setIndividualOutputVisible(bool on)
+{
+    if (OutputView *o = individualOutput(on)) {
+        o->setVisible(on);
+        if (on && m_outer->sizes().value(1) < 40)
+            m_outer->setSizes({m_outer->height() * 3 / 4, m_outer->height() / 4});
+    }
+    emit stateChanged();
 }
 
 void EditorChild::setMinimapVisible(bool on)

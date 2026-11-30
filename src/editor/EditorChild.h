@@ -1,12 +1,14 @@
 #pragma once
 
 #include "editor/TextFile.h"
+#include "tools/Output.h"
 
 #include <QList>
 #include <QMdiSubWindow>
 #include <QPointer>
 #include <QString>
 
+class OutputView;
 class OverlaySession;
 class QMenu;
 class QSplitter;
@@ -88,6 +90,11 @@ public:
     // "Overlay on" entries for the other windows.
     void fillOverlayMenu(QMenu *menu);
 
+    // View > Individual Output (Shift+F8): this window's own tool output,
+    // below the text. Created on first use.
+    OutputView *individualOutput(bool create);
+    bool individualOutputVisible() const;
+    void setIndividualOutputVisible(bool on);
 
     // View > Minimap (PN-Qt addition): a minimap beside every view. New
     // windows follow the "view/minimap" setting.
@@ -114,6 +121,8 @@ signals:
     void saved(const QString &path);
     // Right-click in a view; global position.
     void contextMenuRequested(const QPoint &globalPos);
+    // A file position clicked in the individual output.
+    void outputErrorActivated(const Output::ErrorRef &ref);
 
 protected:
     void closeEvent(QCloseEvent *event) override;
@@ -132,7 +141,9 @@ private:
     void setActiveView(ScintillaEditBase *sci);
     void setupSystemMenu();
 
-    QSplitter *m_splitter;
+    QSplitter *m_outer;      // text views above, individual output below
+    QSplitter *m_splitter;   // the text views (Window > Split)
+    OutputView *m_output = nullptr;
     QList<ScintillaEditBase *> m_views;
     ScintillaEditBase *m_active = nullptr;
     QString m_path;
