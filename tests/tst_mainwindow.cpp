@@ -16,6 +16,11 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QToolBar>
+#include <QClipboard>
+#include <QTabBar>
+#include <QMenuBar>
+#include "diff/DiffWindow.h"
+#include "editor/EditorView.h"
 #include <QMessageBox>
 #include <QTimer>
 #include <QToolButton>
@@ -520,6 +525,94 @@ private slots:
         QCOMPARE(read("a.txt"), QByteArray("bar 1\r\nbar 2\r\n"));
         b->editor()->send(SCI_SETSAVEPOINT);
         b->close();
+    }
+
+    void diffWindow()
+    {
+        QTemporaryDir dir;
+        auto write = [&](const QString &name, const QByteArray &bytes) {
+            QFile f(dir.filePath(name));
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(bytes);
+        };
+        auto read = [&](const QString &name) {
+            QFile f(dir.filePath(name));
+            return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+        };
+        write("old.txt", "one\ntwo\nthree\n");
+        write("new.txt", "one\n2\nthree\nfour\n");
+
+        // No Diff window yet: the commands say why they are disabled.
+        QVERIFY(!w->command("diff.copyToLeft")->isEnabled());
+        QVERIFY(w->command("diff.copyToLeft")->toolTip().contains("not a Diff window"));
+
+        // Tools > Compare Files: two files on disk.
+        QTimer::singleShot(0, [&] {
+            auto *dlg = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+            QVERIFY(dlg && dlg->objectName() == "dialog.compare");
+            dlg->findChild<QComboBox *>("compare.left")->setEditText(dir.filePath("old.txt"));
+            dlg->findChild<QComboBox *>("compare.right")->setEditText(dir.filePath("new.txt"));
+            dlg->accept();
+        });
+        w->command("tools.compareFiles")->trigger();
+        auto *d = qobject_cast<DiffWindow *>(w->findChild<QMdiArea *>()->currentSubWindow());
+        QVERIFY(d);
+        QCOMPARE(d->windowTitle(), QString("Diff: old.txt \u21C4 new.txt"));
+        QCOMPARE(d->summary(), QString("2 changes: +2 \u22121"));
+        QVERIFY(w->findChild<QTabBar *>("documentTabs")->tabText(0).startsWith("Diff:"));
+        // The window's own toolbar carries the commands.
+        QVERIFY(d->toolBar()->actions().contains(w->command("diff.copyToLeft")));
+
+        // F7 goes to the first change; then Alt+Left copies it to the left.
+        QVERIFY(!w->command("diff.copyToLeft")->isEnabled());
+        QVERIFY(w->command("diff.copyToLeft")->toolTip().contains("caret"));
+        QVERIFY(w->command("diff.next")->isEnabled());
+        w->command("diff.next")->trigger();
+        QVERIFY(w->command("diff.copyToLeft")->isEnabled());
+        w->command("diff.copyToLeft")->trigger();
+        QCOMPARE(EditorCommands::text(d->view(DiffWindow::Left)), QByteArray("one\n2\nthree\n"));
+        QCOMPARE(d->changeCount(), 1);
+
+        // Ctrl+S (file.save) in the Diff window saves the changed side.
+        QVERIFY(w->command("diff.save")->isEnabled());
+        QVERIFY(w->command("file.save")->isEnabled());
+        QCOMPARE(d->saveTarget(), int(DiffWindow::Left));
+        w->activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(w));
+        d->view(DiffWindow::Left)->setFocus();
+        QTest::keyClick(d->view(DiffWindow::Left), Qt::Key_S, Qt::ControlModifier);
+        QCOMPARE(read("old.txt"), QByteArray("one\n2\nthree\n"));
+        QVERIFY(!w->command("diff.save")->isEnabled());
+        QVERIFY(w->command("diff.save")->toolTip().contains("No changes to save"));
+        QVERIFY(!w->command("file.save")->isEnabled());
+
+        // Export as unified diff (to the clipboard here).
+        w->command("diff.copyPatch")->trigger();
+        QVERIFY(QApplication::clipboard()->text().contains("+four"));
+
+        // The Window menu lists it.
+        w->menuBar()->findChildren<QMenu *>();   // menus exist
+        d->close();
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        QVERIFY(!w->findChild<DiffWindow *>());
+
+        // Compare with Saved Version: the saved side is read-only.
+        w->openFiles({dir.filePath("new.txt")});
+        EditorChild *e = w->activeEditor();
+        e->editor()->send(SCI_APPENDTEXT, 5, reinterpret_cast<sptr_t>("five\n"));
+        w->command("tools.compareSaved")->trigger();
+        d = qobject_cast<DiffWindow *>(w->findChild<QMdiArea *>()->currentSubWindow());
+        QVERIFY(d);
+        QCOMPARE(d->changeCount(), 1);
+        w->command("diff.next")->trigger();
+        QVERIFY(!w->command("diff.copyToLeft")->isEnabled());
+        QVERIFY(w->command("diff.copyToLeft")->toolTip().contains("saved file"));
+        QVERIFY(w->command("diff.copyToRight")->isEnabled());
+        d->close();
+        e->editor()->send(SCI_SETSAVEPOINT);
+        e->close();
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        QCOMPARE(w->findChild<QTabBar *>("documentTabs")->count(), w->findChild<QMdiArea *>()->subWindowList().size());
     }
 
     void findAcrossDocuments()

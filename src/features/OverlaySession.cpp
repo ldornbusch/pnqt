@@ -1,5 +1,7 @@
 #include "features/OverlaySession.h"
 
+#include "diff/DiffLayout.h"
+
 #include "editor/EditorChild.h"
 #include "editor/EditorView.h"
 #include "features/Search.h"
@@ -237,59 +239,20 @@ void OverlaySession::rediff()
     a->send(SCI_MARKERDELETEALL, kAddedMarker);
     b->send(SCI_MARKERDELETEALL, kRemovedMarker);
     b->send(SCI_MARKERDELETEALL, kAddedMarker);
-    a->send(SCI_ANNOTATIONCLEARALL);
-    b->send(SCI_ANNOTATIONCLEARALL);
-
-    // Spacer rows: below the last line placed so far on that side, or above
-    // line 1 (lead) if there is none yet.
-    std::vector<int> spacersA(size_t(a->send(SCI_GETLINECOUNT)), 0);
-    std::vector<int> spacersB(size_t(b->send(SCI_GETLINECOUNT)), 0);
-    m_rowOfSecondaryLine.assign(spacersA.size(), 0);
-    m_rowOfPrimaryLine.assign(spacersB.size(), 0);
-    m_hunkRows.clear();
-    m_leadPrimary = m_leadSecondary = 0;
-    int lastA = -1, lastB = -1;
-    bool inHunk = false;
-    for (size_t i = 0; i < m_rows.size(); ++i) {
-        const LineDiff::Row &r = m_rows[i];
-        const bool diff = r.kind != LineDiff::Row::Same;
-        if (diff && !inHunk)
-            m_hunkRows.push_back(int(i));
-        inHunk = diff;
-        if (r.a >= 0) {
-            lastA = r.a;
-            m_rowOfSecondaryLine[size_t(r.a)] = int(i);
-            if (m_colours && (r.kind == LineDiff::Row::Removed || r.kind == LineDiff::Row::Changed))
+    const DiffLayout::Layout layout = DiffLayout::apply(a, b, m_rows);
+    m_rowOfSecondaryLine = layout.rowOfA;
+    m_rowOfPrimaryLine = layout.rowOfB;
+    m_leadSecondary = layout.leadA;
+    m_leadPrimary = layout.leadB;
+    m_hunkRows = layout.hunkRows;
+    if (m_colours) {
+        for (const LineDiff::Row &r : m_rows) {
+            if (r.a >= 0 && (r.kind == LineDiff::Row::Removed || r.kind == LineDiff::Row::Changed))
                 a->send(SCI_MARKERADD, r.a, kRemovedMarker);
-        } else if (lastA >= 0) {
-            ++spacersA[size_t(lastA)];
-        } else {
-            ++m_leadSecondary;
-        }
-        if (r.b >= 0) {
-            lastB = r.b;
-            m_rowOfPrimaryLine[size_t(r.b)] = int(i);
-            if (m_colours && (r.kind == LineDiff::Row::Added || r.kind == LineDiff::Row::Changed))
+            if (r.b >= 0 && (r.kind == LineDiff::Row::Added || r.kind == LineDiff::Row::Changed))
                 b->send(SCI_MARKERADD, r.b, kAddedMarker);
-        } else if (lastB >= 0) {
-            ++spacersB[size_t(lastB)];
-        } else {
-            ++m_leadPrimary;
         }
     }
-    auto setSpacers = [](ScintillaEditBase *sci, const std::vector<int> &spacers) {
-        for (size_t line = 0; line < spacers.size(); ++line) {
-            if (!spacers[line])
-                continue;
-            QByteArray text(" ");
-            for (int k = 1; k < spacers[line]; ++k)
-                text += "\n ";
-            sci->send(SCI_ANNOTATIONSETTEXT, line, reinterpret_cast<sptr_t>(text.constData()));
-            sci->send(SCI_ANNOTATIONSETSTYLE, line, STYLE_DEFAULT);
-        }
-    };
-    setSpacers(a, spacersA);
-    setSpacers(b, spacersB);
     m_primary->refreshMargins();
     m_secondary->refreshMargins();
     setRow(row);
@@ -298,11 +261,7 @@ void OverlaySession::rediff()
 
 int OverlaySession::rowOf(EditorChild *e) const
 {
-    EditorView *v = viewOf(e);
-    const int lineHeight = std::max(1, int(v->send(SCI_TEXTHEIGHT, 0)));
-    const int padRows = v->topPadding() / lineHeight;
-    const int first = int(v->send(SCI_GETFIRSTVISIBLELINE));
-    return padRows > 0 ? leadOf(e) - padRows + first : first + leadOf(e);
+    return DiffLayout::rowOf(viewOf(e), leadOf(e));
 }
 
 void OverlaySession::setRow(int row)
@@ -310,15 +269,8 @@ void OverlaySession::setRow(int row)
     if (!m_primary || !m_secondary)
         return;
     m_syncing = true;
-    for (EditorChild *e : {m_primary.data(), m_secondary.data()}) {
-        EditorView *v = viewOf(e);
-        const int lead = leadOf(e);
-        const int lineHeight = std::max(1, int(v->send(SCI_TEXTHEIGHT, 0)));
-        const int first = row >= lead ? row - lead : 0;
-        v->setTopPadding(row >= lead ? 0 : (lead - row) * lineHeight);
-        if (v->send(SCI_GETFIRSTVISIBLELINE) != first)
-            v->send(SCI_SETFIRSTVISIBLELINE, first);
-    }
+    for (EditorChild *e : {m_primary.data(), m_secondary.data()})
+        DiffLayout::setRow(viewOf(e), leadOf(e), row);
     m_syncing = false;
 }
 

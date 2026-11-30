@@ -1,5 +1,7 @@
 #include "features/LineDiff.h"
 
+#include <cctype>
+
 #include <QHash>
 
 #include <algorithm>
@@ -152,6 +154,129 @@ int hunkCount(const std::vector<Row> &rows)
         inHunk = diff;
     }
     return count;
+}
+
+std::vector<Hunk> hunks(const std::vector<Row> &rows)
+{
+    std::vector<Hunk> out;
+    int nextA = 0, nextB = 0;   // first line of each side after the rows so far
+    for (size_t i = 0; i < rows.size();) {
+        const Row &r = rows[i];
+        if (r.kind == Row::Same) {
+            nextA = r.a + 1;
+            nextB = r.b + 1;
+            ++i;
+            continue;
+        }
+        Hunk h;
+        h.firstRow = int(i);
+        h.aStart = h.aEnd = nextA;
+        h.bStart = h.bEnd = nextB;
+        for (; i < rows.size() && rows[i].kind != Row::Same; ++i) {
+            if (rows[i].a >= 0)
+                h.aEnd = nextA = rows[i].a + 1;
+            if (rows[i].b >= 0)
+                h.bEnd = nextB = rows[i].b + 1;
+        }
+        h.endRow = int(i);
+        out.push_back(h);
+    }
+    return out;
+}
+
+namespace {
+
+// Words, runs of spaces, or single other characters (UTF-8 sequences kept whole).
+QList<QPair<int, int>> tokens(const QByteArray &s)
+{
+    QList<QPair<int, int>> out;
+    auto kind = [](unsigned char c) {
+        if (c == ' ' || c == '\t')
+            return 1;
+        if (std::isalnum(c) || c == '_' || c >= 0x80)
+            return 2;
+        return 3;
+    };
+    int i = 0;
+    while (i < s.size()) {
+        const int k = kind(uchar(s[i]));
+        int j = i + 1;
+        if (k != 3)
+            while (j < s.size() && kind(uchar(s[j])) == k)
+                ++j;
+        out.append({i, j - i});
+        i = j;
+    }
+    return out;
+}
+
+void addRange(QList<QPair<int, int>> &ranges, int start, int length)
+{
+    if (!ranges.isEmpty() && ranges.last().first + ranges.last().second == start)
+        ranges.last().second += length;
+    else
+        ranges.append({start, length});
+}
+
+} // namespace
+
+InlineChanges inlineChanges(const QByteArray &a, const QByteArray &b)
+{
+    const QList<QPair<int, int>> ta = tokens(a), tb = tokens(b);
+    QList<QByteArray> wa, wb;
+    for (const auto &[start, length] : ta)
+        wa << a.mid(start, length);
+    for (const auto &[start, length] : tb)
+        wb << b.mid(start, length);
+    InlineChanges out;
+    for (const Row &r : align(wa, wb)) {
+        if (r.kind == Row::Same)
+            continue;
+        if (r.a >= 0)
+            addRange(out.a, ta[r.a].first, ta[r.a].second);
+        if (r.b >= 0)
+            addRange(out.b, tb[r.b].first, tb[r.b].second);
+    }
+    return out;
+}
+
+QByteArray unified(const QList<QByteArray> &a, const QList<QByteArray> &b, const std::vector<Row> &rows,
+                   const QString &nameA, const QString &nameB, int context)
+{
+    const std::vector<Hunk> hs = hunks(rows);
+    if (hs.empty())
+        return {};
+    QByteArray out = "--- " + nameA.toUtf8() + "\n+++ " + nameB.toUtf8() + "\n";
+    size_t h = 0;
+    while (h < hs.size()) {
+        // Merge hunks whose context would touch.
+        size_t last = h;
+        while (last + 1 < hs.size() && hs[last + 1].aStart - hs[last].aEnd <= 2 * context)
+            ++last;
+        const int aFrom = std::max(0, hs[h].aStart - context);
+        const int bFrom = std::max(0, hs[h].bStart - context);
+        const int aTo = std::min(int(a.size()), hs[last].aEnd + context);
+        const int bTo = std::min(int(b.size()), hs[last].bEnd + context);
+        auto range = [](int from, int to) {
+            const int n = to - from;
+            // "-l,s": l is 1-based; an empty range names the line before it.
+            return QByteArray::number(n == 0 ? from : from + 1) + (n == 1 ? QByteArray() : "," + QByteArray::number(n));
+        };
+        out += "@@ -" + range(aFrom, aTo) + " +" + range(bFrom, bTo) + " @@\n";
+        int ai = aFrom, bi = bFrom;
+        for (size_t k = h; k <= last; ++k) {
+            for (; ai < hs[k].aStart; ++ai, ++bi)
+                out += " " + a[ai] + "\n";
+            for (; ai < hs[k].aEnd; ++ai)
+                out += "-" + a[ai] + "\n";
+            for (; bi < hs[k].bEnd; ++bi)
+                out += "+" + b[bi] + "\n";
+        }
+        for (; ai < aTo; ++ai, ++bi)
+            out += " " + a[ai] + "\n";
+        h = last + 1;
+    }
+    return out;
 }
 
 } // namespace LineDiff

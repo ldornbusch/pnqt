@@ -1,6 +1,7 @@
 #pragma once
 
 #include "app/RecentFiles.h"
+#include "diff/DiffWindow.h"
 #include "editor/EditorChild.h"
 #include "features/FileReplace.h"
 #include "features/FindDialog.h"
@@ -46,6 +47,8 @@ public:
     void openFiles(const QStringList &paths);
     EditorChild *activeEditor() const;
     QList<EditorChild *> editors() const;
+    DiffWindow *activeDiff() const;
+    DiffWindow *openDiff(const DiffWindow::Source &left, const DiffWindow::Source &right);
 
     QAction *command(const QString &id) const { return m_commands.value(id); }
     QList<QAction *> commands() const { return m_commands.values(); }
@@ -83,6 +86,7 @@ private:
     void updateCommandStates();
     void setCommandEnabled(const QString &id, bool enabled, const QString &reason);
     void updateToolTip(QAction *a);
+    void updateDiffCommandStates();
     void updateSchemeMenu();
     void updateNewMenu();
     void updateWindowList();
@@ -134,6 +138,9 @@ private:
     void arrangeIcons();
     void closeAllOther();
     void about();
+    // Diff
+    void compareDialog();
+    void exportPatch(DiffWindow *d);
 
     QMdiArea *m_mdi;
     QuickFindBar *m_quickFind;
