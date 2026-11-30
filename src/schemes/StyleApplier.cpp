@@ -1,0 +1,168 @@
+#include "schemes/StyleApplier.h"
+
+#include "schemes/Scheme.h"
+#include "schemes/Theme.h"
+
+#include <ScintillaEditBase.h>
+#include <ILexer.h>
+#include <Lexilla.h>
+#include <Scintilla.h>
+
+#include <algorithm>
+
+namespace StyleApplier {
+
+namespace {
+
+sptr_t rgb(const QColor &c)
+{
+    return sptr_t(c.red()) | (sptr_t(c.green()) << 8) | (sptr_t(c.blue()) << 16);
+}
+
+sptr_t rgba(const QColor &c)
+{
+    return rgb(c) | (sptr_t(c.alpha()) << 24);
+}
+
+// Mix of two colours, used for derived chrome colours the theme doesn't set.
+QColor blend(const QColor &a, const QColor &b, double t)
+{
+    return QColor::fromRgbF(float(a.redF() * (1 - t) + b.redF() * t),
+                            float(a.greenF() * (1 - t) + b.greenF() * t),
+                            float(a.blueF() * (1 - t) + b.blueF() * t));
+}
+
+void setStyle(ScintillaEditBase *sci, int style, const RoleStyle &rs)
+{
+    sci->send(SCI_STYLESETFORE, style, rgb(*rs.fg));
+    sci->send(SCI_STYLESETBACK, style, rgb(*rs.bg));
+    sci->send(SCI_STYLESETBOLD, style, *rs.bold);
+    sci->send(SCI_STYLESETITALIC, style, *rs.italic);
+    sci->send(SCI_STYLESETUNDERLINE, style, *rs.underline);
+    sci->send(SCI_STYLESETEOLFILLED, style, *rs.eolFilled);
+}
+
+void applyChrome(ScintillaEditBase *sci, const Theme &theme)
+{
+    const RoleStyle def = theme.resolve(QStringLiteral("default"));
+    const QColor fg = *def.fg;
+    const QColor bg = *def.bg;
+
+    // Margins (line numbers, bookmarks, folding)
+    const RoleStyle lineNo = theme.resolve(QStringLiteral("line_number"));
+    RoleStyle ln = lineNo;
+    ln.fg = theme.editorColor("line_number_fg", blend(bg, fg, 0.5));
+    ln.bg = theme.editorColor("line_number_bg", blend(bg, fg, 0.06));
+    setStyle(sci, STYLE_LINENUMBER, ln);
+    const QColor marginBg = *ln.bg;
+    for (int m = 0; m < 3; ++m)
+        sci->send(SCI_SETMARGINBACKN, m, rgb(marginBg));
+    const QColor foldBg = theme.editorColor("fold_margin", marginBg);
+    sci->send(SCI_SETFOLDMARGINCOLOUR, 1, rgb(foldBg));
+    sci->send(SCI_SETFOLDMARGINHICOLOUR, 1, rgb(foldBg));
+
+    const QColor markerFg = theme.editorColor("fold_marker_fg", marginBg);
+    const QColor markerBg = theme.editorColor("fold_marker_bg", blend(bg, fg, 0.45));
+    for (int marker = SC_MARKNUM_FOLDEREND; marker <= SC_MARKNUM_FOLDEROPEN; ++marker) {
+        sci->send(SCI_MARKERSETFORE, marker, rgb(markerFg));
+        sci->send(SCI_MARKERSETBACK, marker, rgb(markerBg));
+        sci->send(SCI_MARKERSETBACKSELECTED, marker, rgb(theme.editorColor("fold_marker_active", markerBg)));
+    }
+
+    // Caret, current line, selection
+    sci->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_CARET, rgba(theme.editorColor("caret", fg)));
+    sci->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_CARET_ADDITIONAL,
+              rgba(theme.editorColor("caret", fg)));
+    sci->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_CARET_LINE_BACK,
+              rgba(theme.editorColor("current_line", blend(bg, fg, 0.06))));
+
+    const QColor selBg = theme.editorColor("selection_bg", blend(bg, QColor(0x33, 0x66, 0xcc), 0.4));
+    sci->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_SELECTION_BACK, rgba(selBg));
+    sci->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_SELECTION_ADDITIONAL_BACK, rgba(selBg));
+    sci->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_SELECTION_SECONDARY_BACK, rgba(selBg));
+    sci->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_SELECTION_INACTIVE_BACK,
+              rgba(theme.editorColor("selection_inactive_bg", blend(bg, selBg, 0.6))));
+    if (theme.editor.contains(QStringLiteral("selection_fg"))) {
+        const QColor selFg = theme.editorColor("selection_fg", fg);
+        sci->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_SELECTION_TEXT, rgba(selFg));
+        sci->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_SELECTION_ADDITIONAL_TEXT, rgba(selFg));
+    } else {
+        sci->send(SCI_RESETELEMENTCOLOUR, SC_ELEMENT_SELECTION_TEXT);
+        sci->send(SCI_RESETELEMENTCOLOUR, SC_ELEMENT_SELECTION_ADDITIONAL_TEXT);
+    }
+
+    // Whitespace, indent guides, long-line edge
+    sci->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_WHITE_SPACE,
+              rgba(theme.editorColor("whitespace", blend(bg, fg, 0.35))));
+    RoleStyle guide = def;
+    guide.fg = theme.editorColor("indent_guide", blend(bg, fg, 0.2));
+    setStyle(sci, STYLE_INDENTGUIDE, guide);
+    sci->send(SCI_SETEDGECOLOUR, rgb(theme.editorColor("edge", blend(bg, fg, 0.2))));
+
+    // Brace matching
+    RoleStyle braceOk = theme.resolve(QStringLiteral("brace.match"));
+    if (!theme.roles.contains(QStringLiteral("brace.match"))) {
+        braceOk.fg = theme.dark ? QColor(0xff, 0xd7, 0x00) : QColor(0x00, 0x00, 0xff);
+        braceOk.bold = true;
+    }
+    setStyle(sci, STYLE_BRACELIGHT, braceOk);
+    RoleStyle braceBad = theme.resolve(QStringLiteral("brace.bad"));
+    if (!theme.roles.contains(QStringLiteral("brace.bad"))) {
+        braceBad.fg = QColor(0xff, 0x30, 0x30);
+        braceBad.bold = true;
+    }
+    setStyle(sci, STYLE_BRACEBAD, braceBad);
+    setStyle(sci, STYLE_CONTROLCHAR, theme.resolve(QStringLiteral("control_char")));
+    setStyle(sci, STYLE_CALLTIP, theme.resolve(QStringLiteral("calltip")));
+}
+
+} // namespace
+
+QString roleForStyle(const Scheme &scheme, int style, const QString &lexerTags)
+{
+    if (auto it = scheme.styles.constFind(style); it != scheme.styles.constEnd())
+        return *it;
+    return roleFromLexerTags(lexerTags);
+}
+
+void apply(ScintillaEditBase *sci, const Scheme &scheme, const Theme &theme)
+{
+    Scintilla::ILexer5 *lexer = CreateLexer(scheme.lexer.toUtf8().constData());
+    if (!lexer)
+        lexer = CreateLexer("null");
+    sci->send(SCI_SETILEXER, 0, reinterpret_cast<sptr_t>(lexer));
+
+    for (const auto &[key, value] : scheme.properties)
+        sci->sends(SCI_SETPROPERTY, reinterpret_cast<uptr_t>(key.toUtf8().constData()),
+                   value.toUtf8().constData());
+    for (int i = 0; i < 9; ++i) {
+        const QByteArray kw = i < scheme.keywords.size() ? scheme.keywords[i].simplified().toUtf8()
+                                                         : QByteArray();
+        sci->sends(SCI_SETKEYWORDS, i, kw.constData());
+    }
+
+    // Default style: font + default role, copied to all styles.
+    const QByteArray family = theme.fontFamily.toUtf8();
+    sci->sends(SCI_STYLESETFONT, STYLE_DEFAULT, family.constData());
+    sci->send(SCI_STYLESETSIZEFRACTIONAL, STYLE_DEFAULT, theme.fontSize * SC_FONT_SIZE_MULTIPLIER);
+    setStyle(sci, STYLE_DEFAULT, theme.resolve(QStringLiteral("default")));
+    sci->send(SCI_STYLECLEARALL);
+
+    // Lexer styles. Lexilla tag tables are indexed by style number;
+    // 32..39 are Scintilla's predefined styles.
+    const int named = lexer ? std::min(lexer->NamedStyles(), 256) : 0;
+    int last = named - 1;
+    for (auto it = scheme.styles.constBegin(); it != scheme.styles.constEnd(); ++it)
+        last = std::max(last, it.key());
+    for (int style = 0; style <= last; ++style) {
+        if (style >= STYLE_DEFAULT && style <= STYLE_LASTPREDEFINED)
+            continue;
+        const QString tags = style < named ? QString::fromUtf8(lexer->TagsOfStyle(style)) : QString();
+        setStyle(sci, style, theme.resolve(roleForStyle(scheme, style, tags)));
+    }
+
+    applyChrome(sci, theme);
+    sci->send(SCI_COLOURISE, 0, -1);
+}
+
+} // namespace StyleApplier

@@ -1,0 +1,34 @@
+[scheme]
+name = "csharp"
+title = "C#"
+lexer = "cpp"
+extensions = ["cs", "csx"]
+
+[comments]
+line = "//"
+block = ["/*", "*/"]
+
+[keywords]   # Scintilla keyword sets, numbered as the lexer expects
+0 = """
+abstract as base break case catch checked class const continue default delegate do
+else enum event explicit extern false finally fixed for foreach goto if implicit in
+interface internal is lock namespace new null operator out override params private
+protected public readonly ref return sealed sizeof stackalloc static struct switch
+this throw true try typeof unchecked unsafe using virtual volatile while add alias
+async await get global init nameof notnull partial record remove required scoped set
+value var when where with yield
+"""
+1 = """
+bool byte char decimal double dynamic float int long nint nuint object sbyte short
+string uint ulong ushort void
+"""
+
+[properties]
+fold = "1"
+"fold.compact" = "0"
+"fold.comment" = "1"
+"fold.preprocessor" = "1"
+
+[styles]
+16 = "type"
+19 = "class"

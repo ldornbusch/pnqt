@@ -1,0 +1,49 @@
+[scheme]
+name = "cpp"
+title = "C / C++"
+lexer = "cpp"
+extensions = ["c", "cc", "cpp", "cxx", "c++", "h", "hh", "hpp", "hxx", "h++", "inl", "ipp", "tpp", "ino", "m", "mm"]
+
+[comments]
+line = "//"
+block = ["/*", "*/"]
+
+[keywords]   # Scintilla keyword sets, numbered as the lexer expects
+0 = """
+alignas alignof and and_eq asm auto bitand bitor break case catch class compl concept
+const consteval constexpr constinit const_cast continue co_await co_return co_yield
+decltype default delete do dynamic_cast else enum explicit export extern false final
+for friend goto if import inline module mutable namespace new noexcept not not_eq
+nullptr operator or or_eq override private protected public register reinterpret_cast
+requires return sizeof static static_assert static_cast struct switch template this
+thread_local throw true try typedef typeid typename union using virtual volatile while
+xor xor_eq _Alignas _Alignof _Atomic _Generic _Noreturn _Static_assert _Thread_local
+restrict
+"""
+1 = """
+bool char char8_t char16_t char32_t double float int long short signed unsigned void
+wchar_t size_t ssize_t ptrdiff_t intptr_t uintptr_t int8_t int16_t int32_t int64_t
+uint8_t uint16_t uint32_t uint64_t _Bool _Complex FILE
+"""
+2 = """
+a addindex addtogroup anchor arg attention author b brief bug c class code date def
+defgroup deprecated dontinclude e em endcode endhtmlonly endif endlatexonly endlink
+endverbatim enum example exception f$ f[ f] file fn hideinitializer htmlinclude
+htmlonly if image include ingroup internal invariant interface latexonly li line link
+mainpage name namespace nosubgrouping note overload p page par param param[in]
+param[out] post pre ref relates remarks return retval sa section see showinitializer
+since skip skipline struct subsection test throw throws todo typedef union until var
+verbatim verbinclude version warning weakgroup
+"""
+
+[properties]
+fold = "1"
+"fold.compact" = "0"
+"fold.comment" = "1"
+"fold.preprocessor" = "1"
+"styling.within.preprocessor" = "0"
+"lexer.cpp.track.preprocessor" = "0"
+
+[styles]
+16 = "type"         # SCE_C_WORD2
+19 = "class"        # SCE_C_GLOBALCLASS

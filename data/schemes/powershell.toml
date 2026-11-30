@@ -1,0 +1,44 @@
+[scheme]
+name = "powershell"
+title = "PowerShell"
+lexer = "powershell"
+extensions = ["ps1", "psm1", "psd1"]
+
+[comments]
+line = "#"
+block = ["<#", "#>"]
+
+[keywords]   # Scintilla keyword sets, numbered as the lexer expects
+0 = """
+begin break catch class continue data define do dynamicparam else elseif end enum exit
+filter finally for foreach from function hidden if in param process return static
+switch throw trap try until using var while
+"""
+1 = """
+add-content clear-host copy-item get-childitem get-content get-item get-location get-
+process invoke-command invoke-expression new-item new-object out-file remove-item
+select-object set-content set-location sort-object start-process where-object write-
+error write-host write-output write-verbose write-warning
+"""
+
+[properties]
+fold = "1"
+"fold.compact" = "0"
+
+[styles]
+1 = "comment"
+2 = "string"
+3 = "string"
+4 = "number"
+5 = "variable"
+6 = "operator"
+7 = "identifier"
+8 = "keyword"
+9 = "function"
+10 = "function"
+11 = "function"
+12 = "type"
+13 = "comment"
+14 = "string"
+15 = "string"
+16 = "comment.doc"

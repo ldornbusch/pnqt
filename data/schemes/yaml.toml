@@ -1,0 +1,28 @@
+[scheme]
+name = "yaml"
+title = "YAML"
+lexer = "yaml"
+extensions = ["yaml", "yml"]
+filenames = [".clang-format", ".clang-tidy"]
+
+[comments]
+line = "#"
+
+[keywords]   # Scintilla keyword sets, numbered as the lexer expects
+0 = "true false yes no on off null"
+
+[properties]
+fold = "1"
+"fold.compact" = "0"
+"fold.comment.yaml" = "1"
+
+[styles]
+1 = "comment"
+2 = "variable"       # key
+3 = "keyword"
+4 = "number"
+5 = "constant"       # &anchor / *reference
+6 = "heading"        # --- document
+7 = "string"
+8 = "error"
+9 = "operator"

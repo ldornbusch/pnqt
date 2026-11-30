@@ -1,0 +1,166 @@
+#include "editor/TextFile.h"
+
+#include <QStringDecoder>
+#include <QStringEncoder>
+#include <QTextCodec>
+
+namespace TextFile {
+
+namespace {
+
+const QByteArray kBomUtf8("\xEF\xBB\xBF", 3);
+const QByteArray kBomUtf16LE("\xFF\xFE", 2);
+const QByteArray kBomUtf16BE("\xFE\xFF", 2);
+
+QTextCodec *ansiCodec()
+{
+#ifdef Q_OS_WIN
+    return QTextCodec::codecForLocale();
+#else
+    // "ANSI" files on Linux are almost always Windows files.
+    static QTextCodec *codec = QTextCodec::codecForName("windows-1252");
+    return codec ? codec : QTextCodec::codecForName("ISO-8859-1");
+#endif
+}
+
+// Strict UTF-8 check (RFC 3629): no overlong forms, no surrogates, nothing
+// above U+10FFFF, no sequence cut off at the end of the file.
+// QStringDecoder doesn't report a truncated final sequence, so it can't be used.
+bool isValidUtf8(const QByteArray &raw)
+{
+    const auto *p = reinterpret_cast<const unsigned char *>(raw.constData());
+    const auto *end = p + raw.size();
+    while (p < end) {
+        const unsigned char c = *p;
+        if (c < 0x80) {
+            ++p;
+            continue;
+        }
+        int len;
+        unsigned char lo = 0x80, hi = 0xBF;   // allowed range of the 2nd byte
+        if (c >= 0xC2 && c <= 0xDF) {
+            len = 2;
+        } else if (c >= 0xE0 && c <= 0xEF) {
+            len = 3;
+            if (c == 0xE0) lo = 0xA0;          // overlong
+            if (c == 0xED) hi = 0x9F;          // surrogates
+        } else if (c >= 0xF0 && c <= 0xF4) {
+            len = 4;
+            if (c == 0xF0) lo = 0x90;          // overlong
+            if (c == 0xF4) hi = 0x8F;          // > U+10FFFF
+        } else {
+            return false;
+        }
+        if (end - p < len || p[1] < lo || p[1] > hi)
+            return false;
+        for (int i = 2; i < len; ++i)
+            if ((p[i] & 0xC0) != 0x80)
+                return false;
+        p += len;
+    }
+    return true;
+}
+
+QByteArray fromUtf16(const QByteArray &raw, QStringConverter::Encoding enc)
+{
+    QStringDecoder dec(enc, QStringDecoder::Flag::Stateless);
+    return QString(dec.decode(raw)).toUtf8();
+}
+
+} // namespace
+
+Decoded decode(const QByteArray &raw, Eol defaultEol)
+{
+    Decoded d;
+    if (raw.startsWith(kBomUtf8)) {
+        d.encoding = Encoding::Utf8Bom;
+        d.utf8 = raw.mid(3);
+    } else if (raw.startsWith(kBomUtf16LE)) {
+        d.encoding = Encoding::Utf16LE;
+        d.utf8 = fromUtf16(raw.mid(2), QStringConverter::Utf16LE);
+    } else if (raw.startsWith(kBomUtf16BE)) {
+        d.encoding = Encoding::Utf16BE;
+        d.utf8 = fromUtf16(raw.mid(2), QStringConverter::Utf16BE);
+    } else if (isValidUtf8(raw)) {
+        d.encoding = Encoding::Utf8;
+        d.utf8 = raw;
+    } else {
+        d.encoding = Encoding::Ansi;
+        d.utf8 = ansiCodec()->toUnicode(raw).toUtf8();
+    }
+    d.eol = detectEol(d.utf8, defaultEol);
+    return d;
+}
+
+QByteArray encode(const QByteArray &utf8, Encoding encoding)
+{
+    switch (encoding) {
+    case Encoding::Utf8:
+        return utf8;
+    case Encoding::Utf8Bom:
+        return kBomUtf8 + utf8;
+    case Encoding::Utf16LE:
+    case Encoding::Utf16BE: {
+        const bool le = encoding == Encoding::Utf16LE;
+        QStringEncoder enc(le ? QStringConverter::Utf16LE : QStringConverter::Utf16BE,
+                           QStringEncoder::Flag::Stateless);
+        QByteArray out = enc.encode(QString::fromUtf8(utf8));
+        return (le ? kBomUtf16LE : kBomUtf16BE) + out;
+    }
+    case Encoding::Ansi:
+        return ansiCodec()->fromUnicode(QString::fromUtf8(utf8));
+    }
+    return utf8;
+}
+
+bool canEncode(const QByteArray &utf8, Encoding encoding)
+{
+    if (encoding != Encoding::Ansi)
+        return true;
+    return ansiCodec()->canEncode(QString::fromUtf8(utf8));
+}
+
+Eol detectEol(const QByteArray &text, Eol defaultEol)
+{
+    const int n = text.size();
+    for (int i = 0; i < n; ++i) {
+        if (text[i] == '\n')
+            return Eol::Lf;
+        if (text[i] == '\r')
+            return (i + 1 < n && text[i + 1] == '\n') ? Eol::CrLf : Eol::Cr;
+    }
+    return defaultEol;
+}
+
+Eol platformEol()
+{
+#ifdef Q_OS_WIN
+    return Eol::CrLf;
+#else
+    return Eol::Lf;
+#endif
+}
+
+QString encodingName(Encoding encoding)
+{
+    switch (encoding) {
+    case Encoding::Ansi:    return QStringLiteral("ANSI");
+    case Encoding::Utf8Bom: return QStringLiteral("UTF-8");
+    case Encoding::Utf16BE: return QStringLiteral("UTF-16 BE");
+    case Encoding::Utf16LE: return QStringLiteral("UTF-16 LE");
+    case Encoding::Utf8:    return QStringLiteral("UTF-8 No Mark");
+    }
+    return {};
+}
+
+QString eolName(Eol eol)
+{
+    switch (eol) {
+    case Eol::CrLf: return QStringLiteral("CR+LF");
+    case Eol::Lf:   return QStringLiteral("LF");
+    case Eol::Cr:   return QStringLiteral("CR");
+    }
+    return {};
+}
+
+} // namespace TextFile

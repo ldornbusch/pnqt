@@ -1,0 +1,66 @@
+cmake_minimum_required(VERSION 3.21)
+project(pnqt VERSION 0.1.0 LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE RelWithDebInfo CACHE STRING "Build type" FORCE)
+endif()
+
+find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Core5Compat)
+if(LINUX)
+    find_package(Qt6 6.4 REQUIRED COMPONENTS DBus)
+endif()
+
+add_subdirectory(third_party)
+
+# Core library: everything except main(), so tests can link it.
+add_library(pnqt_core STATIC
+    src/app/MainWindow.cpp          src/app/MainWindow.h
+    src/app/WindowFrame.cpp         src/app/WindowFrame.h
+    src/editor/EditorChild.cpp      src/editor/EditorChild.h
+    src/editor/TextFile.cpp         src/editor/TextFile.h
+    src/schemes/Scheme.cpp          src/schemes/Scheme.h
+    src/schemes/Theme.cpp           src/schemes/Theme.h
+    src/schemes/SchemeRegistry.cpp  src/schemes/SchemeRegistry.h
+    src/schemes/StyleApplier.cpp    src/schemes/StyleApplier.h
+    src/schemes/ThemeManager.cpp    src/schemes/ThemeManager.h
+    src/settings/Settings.cpp       src/settings/Settings.h)
+set_target_properties(pnqt_core PROPERTIES AUTOMOC ON)
+
+# Built-in schemes and themes, compiled in as :/schemes/*.toml and :/themes/*.toml.
+file(GLOB PNQT_DATA CONFIGURE_DEPENDS
+    data/schemes/*.toml data/themes/*.toml)
+qt_add_resources(pnqt_core pnqt_data PREFIX / BASE ${CMAKE_CURRENT_SOURCE_DIR}/data
+    FILES ${PNQT_DATA})
+target_include_directories(pnqt_core PUBLIC src)
+target_compile_definitions(pnqt_core PUBLIC PNQT_VERSION="${PROJECT_VERSION}")
+target_link_libraries(pnqt_core PUBLIC Qt6::Widgets scintilla lexilla PRIVATE tomlplusplus)
+if(LINUX)
+    target_link_libraries(pnqt_core PRIVATE Qt6::DBus)
+    # Optional: dark title bars on X11 (Qt itself already depends on libxcb).
+    find_path(XCB_INCLUDE_DIR xcb/xcb.h)
+    find_library(XCB_LIBRARY xcb)
+    if(XCB_INCLUDE_DIR AND XCB_LIBRARY)
+        target_include_directories(pnqt_core PRIVATE ${XCB_INCLUDE_DIR})
+        target_link_libraries(pnqt_core PRIVATE ${XCB_LIBRARY})
+        target_compile_definitions(pnqt_core PRIVATE PNQT_HAVE_XCB)
+    endif()
+endif()
+if(WIN32)
+    target_link_libraries(pnqt_core PRIVATE dwmapi)
+endif()
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(pnqt_core PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+add_executable(pnqt WIN32 src/main.cpp)
+target_link_libraries(pnqt PRIVATE pnqt_core)
+
+option(PNQT_BUILD_TESTS "Build unit tests" ON)
+if(PNQT_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()
