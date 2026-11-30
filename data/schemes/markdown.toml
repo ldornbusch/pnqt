@@ -1,0 +1,30 @@
+[scheme]
+name = "markdown"
+title = "Markdown"
+lexer = "markdown"
+extensions = ["md", "markdown", "mdown", "mkd", "mkdn"]
+
+[styles]
+2 = "strong"
+3 = "strong"
+4 = "emphasis"
+5 = "emphasis"
+6 = "heading"
+7 = "heading"
+8 = "heading"
+9 = "heading"
+10 = "heading"
+11 = "heading"
+12 = "code"          # pre-formatted
+13 = "keyword"       # list item
+14 = "keyword"
+15 = "comment"       # blockquote
+16 = "comment"       # strikeout
+17 = "comment"       # horizontal rule
+18 = "link"
+19 = "code"
+20 = "code"
+21 = "code"
+22 = "comment"       # front matter ---
+23 = "comment.doc"
+24 = "keyword"

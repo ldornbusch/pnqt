@@ -1,0 +1,21 @@
+[scheme]
+name = "diff"
+title = "Diff / Patch"
+lexer = "diff"
+extensions = ["diff", "patch", "rej"]
+
+[properties]
+fold = "1"
+
+[styles]
+1 = "comment"
+2 = "keyword"          # command line
+3 = "diff.header"      # --- / +++
+4 = "diff.position"    # @@ ... @@
+5 = "diff.removed"
+6 = "diff.added"
+7 = "diff.changed"
+8 = "diff.added"
+9 = "diff.removed"
+10 = "diff.removed"
+11 = "diff.removed"

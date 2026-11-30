@@ -7,24 +7,30 @@ A cross-platform rewrite of Programmer's Notepad (simonsteele/pn) that keeps PN'
 - **One codebase**: native builds for Linux and Windows (CMake; MSVC or MinGW on Windows, GCC/Clang on Linux; cross-compile Windows from Linux via MinGW + Qt).
 - **Modern highlighting**: Lexilla lexers; many more languages out of the box.
 - **New scheme format**: TOML; importer for old PN `.scheme` XML.
-- **Night mode**: dark editor themes + dark Qt palette/chrome; follows OS setting or manual toggle.
+- **Night mode**: dark editor themes + dark Qt palette/chrome + dark window title bars (X11 `_GTK_THEME_VARIANT`, Windows DWM dark mode); follows OS setting or manual toggle.
 - **Preferences dialog with quick search** (see below).
 - **Replace in Files** across directories (see below).
 - **File diff** in a Diff Result window (see below).
+- **Minimap** beside each editor (see below).
 - **Built-in MCP server** (see below).
 - **Startup < 1 s** (target cold start < 400 ms on a typical machine).
 
 ## Architecture
 ```
-app/        main window (QMainWindow + QMdiArea), menus, toolbars, docks
-editor/     EditorChild (QMdiSubWindow wrapping Scintilla), commands
-schemes/    TOML loader, theme engine, PN .scheme importer, Lexilla binding
-features/   find/replace, find/replace-in-files, projects (.pnproj compatible),
-            text clips, tools + output pane, tags (ctags), autocomplete
-diff/       diff engine, Diff Result window
-prefs/      settings registry, preferences dialog, quick search
-mcp/        MCP server + "show me" guidance overlay
-settings/   INI/TOML settings (no registry), keyboard map
+src/
+  app/        main window (QMainWindow + QMdiArea), menus, toolbars, docks
+  editor/     EditorChild (QMdiSubWindow wrapping Scintilla), file encodings, commands
+  schemes/    TOML schemes + themes, Lexilla binding, night mode, PN .scheme importer
+  features/   find/replace (+ in files), projects, text clips, tools + output, tags, autocomplete
+  diff/       Myers diff engine (background thread), Diff Result window
+  prefs/      settings registry, preferences dialog, quick search
+  mcp/        MCP server + "show me how" guidance overlay
+  settings/   INI/TOML settings files (no registry), keyboard map
+data/
+  schemes/    built-in language schemes (*.toml), compiled into the binary
+  themes/     built-in themes: light.toml, night.toml
+tests/        Qt Test unit tests (ctest)
+third_party/  vendored Scintilla 5.6.9 (Qt port), Lexilla 5.5.5, toml++ 3.4.0
 ```
 
 ## Preferences dialog with quick search
@@ -61,6 +67,14 @@ Files only (no folder compare). Main purpose: letting the AI show the user what 
 - **Engine**: Myers diff with line hashing, run in a background thread for large files; a small vendored, permissively licensed library or our own implementation (BSD-compatible).
 - **MCP**: `diff_files(a, b)` returns a unified diff or structured hunks, and can open the Diff Result window to show the user the changes.
 
+## Minimap (new)
+A narrow overview of the whole file on the right edge of each editor window (like VS Code's minimap or Notepad++'s Document Map). **View → Minimap**, off by default (PN didn't have one).
+- **How**: a second, read-only Scintilla view sharing the editor's document (`SCI_SETDOCPOINTER`), at minimum zoom, so syntax highlighting, theme and night mode come for free; no extra memory for the text.
+- **Viewport**: the visible part of the file is shaded; click to jump, drag the shaded area to scroll; mouse wheel scrolls the editor.
+- **Markers**: optional overlay of search hits, bookmarks and diff changes (shares the overview logic with the Diff Result window).
+- **Options**: width, show only when the file is longer than the window, character rendering vs. blocks for very large files.
+- **Speed**: created lazily when first shown; updates throttled while typing.
+
 ## Scheme format (TOML)
 - One file per language (`schemes/rust.toml`): lexer name, file extensions, keyword sets, style mapping, folding, comment tokens.
 - Theme files (`themes/light.toml`, `themes/night.toml`) map semantic roles (keyword, string, comment, number, type, function, diff added/removed/changed…) to colours/fonts, so every language gets night mode for free.
@@ -87,14 +101,14 @@ Lazy-create docks, the Find dialog, the Diff window and the preferences dialog; 
 ## Milestones
 1. CMake skeleton, main window, MDI, open/save, Scintilla + Lexilla, TOML schemes, night mode.
 2. PN menus/toolbars/shortcuts, find/replace, recent files, Window menu.
-3. Docks: output + tools, find in files, replace in files, text clips, projects; Diff Result window.
+3. Docks: output + tools, find in files, replace in files, text clips, projects; Diff Result window; minimap.
 4. Settings registry, preferences dialog (PN layout) with quick search, keyboard mapping, PN .scheme importer.
 5. MCP server: documents, editing, search/replace, diff, commands, projects, settings.
 6. Guidance overlay ("show me how").
 7. Packaging: AppImage/.deb for Linux, installer/zip for Windows.
 
 ## Platform decisions
-- **Wayland + X11**: both supported from the start, main testing on X11. No X11-only code; the guidance overlay draws only inside the app's own windows (Wayland forbids drawing over other windows); floating-dock geometry restore is best effort on Wayland (no client-side window positioning). Wayland is checked before each release.
+- **Wayland + X11**: both supported from the start, main testing on X11. Nothing may require X11; optional X11 hints behind a runtime check are allowed (dark title bars via `_GTK_THEME_VARIANT`); the guidance overlay draws only inside the app's own windows (Wayland forbids drawing over other windows); floating-dock geometry restore is best effort on Wayland (no client-side window positioning). Wayland is checked before each release.
 - **Scripting**: PyPN (embedded Python) is not carried over. A script hook replaces it: a user script receives the selection or document on stdin and its stdout replaces it; scripts are listed in the Scripts pane and the Tools menu. Record Script / Stop Recording record command IDs as a replayable macro. Larger automation goes through the MCP server. Embedded Lua or QJSEngine may be added later.
 - **Platform-specific options**: the options tree is identical on all platforms, with a native backend per platform. File associations use the registry on Windows and a `.desktop` file + MIME entries in `~/.local/share` + `xdg-mime default` on Linux. The semi-transparent Find dialog uses `setWindowOpacity` and works everywhere. Options that only exist on one platform stay visible but disabled elsewhere, with a tooltip explaining why.
 - **License**: BSD-3-Clause, like PN.

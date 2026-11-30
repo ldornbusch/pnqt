@@ -1,0 +1,32 @@
+[scheme]
+name = "java"
+title = "Java"
+lexer = "cpp"
+extensions = ["java", "jav"]
+
+[comments]
+line = "//"
+block = ["/*", "*/"]
+
+[keywords]   # Scintilla keyword sets, numbered as the lexer expects
+0 = """
+abstract assert break case catch class const continue default do else enum extends
+final finally for goto if implements import instanceof interface native new package
+private protected public return static strictfp super switch synchronized this throw
+throws transient try volatile while true false null var record sealed permits yield
+non-sealed
+"""
+1 = "boolean byte char double float int long short void String Object"
+2 = """
+author code deprecated docRoot exception inheritDoc link linkplain literal param
+return see serial serialData serialField since throws value version
+"""
+
+[properties]
+fold = "1"
+"fold.compact" = "0"
+"fold.comment" = "1"
+
+[styles]
+16 = "type"
+19 = "class"

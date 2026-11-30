@@ -1,0 +1,82 @@
+# Night theme: dark editor and dark window chrome ([palette]).
+
+[theme]
+name = "night"
+title = "Night"
+dark = true
+
+[font]
+family = ""
+size = 10
+
+[editor]
+caret = "#aeafad"
+current_line = "#2a2d2e"
+selection_bg = "#264f78"
+line_number_fg = "#858585"
+line_number_bg = "#1e1e1e"
+fold_margin = "#1e1e1e"
+fold_marker_fg = "#1e1e1e"
+fold_marker_bg = "#707070"
+fold_marker_active = "#c0c0c0"
+whitespace = "#4a4a4a"
+indent_guide = "#3a3a3a"
+edge = "#3a3a3a"
+
+[roles]
+default         = { fg = "#d4d4d4", bg = "#1e1e1e" }
+comment         = { fg = "#6a9955" }
+"comment.doc"   = { fg = "#608b4e" }
+keyword         = { fg = "#569cd6", bold = true }
+type            = { fg = "#4ec9b0" }
+function        = { fg = "#dcdcaa" }
+class           = { fg = "#4ec9b0", bold = true }
+string          = { fg = "#ce9178" }
+"string.escape" = { fg = "#d7ba7d" }
+number          = { fg = "#b5cea8" }
+constant        = { fg = "#4fc1ff" }
+regex           = { fg = "#d16969" }
+operator        = { fg = "#d4d4d4" }
+identifier      = { fg = "#d4d4d4" }
+variable        = { fg = "#9cdcfe" }
+preprocessor    = { fg = "#c586c0" }
+error           = { fg = "#ffffff", bg = "#a02020" }
+tag             = { fg = "#569cd6" }
+attribute       = { fg = "#9cdcfe" }
+entity          = { fg = "#d7ba7d" }
+label           = { fg = "#c586c0", bold = true }
+heading         = { fg = "#569cd6", bold = true }
+emphasis        = { italic = true }
+strong          = { bold = true }
+link            = { fg = "#3794ff", underline = true }
+code            = { fg = "#ce9178", bg = "#262626" }
+"diff.header"   = { fg = "#9cdcfe", bg = "#252535", bold = true, eol_filled = true }
+"diff.position" = { fg = "#c586c0" }
+"diff.added"    = { fg = "#b5e0a0", bg = "#1f3320", eol_filled = true }
+"diff.removed"  = { fg = "#f0a0a0", bg = "#3a1f1f", eol_filled = true }
+"diff.changed"  = { fg = "#e0d090", bg = "#33301c", eol_filled = true }
+"brace.match"   = { fg = "#ffd700", bold = true }
+
+[palette]
+window = "#2b2b2b"
+window_text = "#dcdcdc"
+base = "#1e1e1e"
+alternate_base = "#262626"
+text = "#dcdcdc"
+button = "#353535"
+button_text = "#dcdcdc"
+bright_text = "#ff5050"
+highlight = "#2f65ca"
+highlighted_text = "#ffffff"
+tooltip_base = "#353535"
+tooltip_text = "#dcdcdc"
+link = "#3794ff"
+placeholder_text = "#808080"
+light = "#454545"
+midlight = "#3a3a3a"
+mid = "#2a2a2a"
+dark = "#202020"
+shadow = "#141414"
+disabled_text = "#7a7a7a"
+disabled_window_text = "#7a7a7a"
+disabled_button_text = "#7a7a7a"

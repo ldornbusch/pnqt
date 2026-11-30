@@ -1,0 +1,27 @@
+[scheme]
+name = "bash"
+title = "Shell Script"
+lexer = "bash"
+extensions = ["sh", "bash", "zsh", "ksh", "bashrc", "profile", "bash_profile", "zshrc"]
+filenames = [".bashrc", ".profile", ".bash_profile", ".zshrc", "PKGBUILD"]
+
+[comments]
+line = "#"
+
+[keywords]   # Scintilla keyword sets, numbered as the lexer expects
+0 = """
+alias bg bind break builtin case cd command compgen complete continue declare dirs
+disown do done echo elif else enable esac eval exec exit export false fc fg fi for
+function getopts hash help history if in jobs kill let local logout popd printf pushd
+pwd read readonly return select set shift shopt source suspend test then time times
+trap true type typeset ulimit umask unalias unset until wait while
+"""
+
+[properties]
+fold = "1"
+"fold.compact" = "0"
+"fold.comment" = "1"
+
+[styles]
+9 = "variable"      # SCE_SH_SCALAR
+10 = "variable"     # SCE_SH_PARAM

@@ -1,0 +1,39 @@
+#pragma once
+
+#include <QByteArray>
+#include <QString>
+
+// Decoding/encoding of text files to and from the UTF-8 that Scintilla works
+// with. Keeps the file's encoding and line endings so a load/save round trip
+// does not change bytes the user did not edit.
+namespace TextFile {
+
+// PN's encoding menu: ANSI, UTF-8 (with BOM), UTF-16 BE, UTF-16 LE, UTF-8 No Mark.
+enum class Encoding { Ansi, Utf8Bom, Utf16BE, Utf16LE, Utf8 };
+
+enum class Eol { CrLf, Lf, Cr };
+
+struct Decoded {
+    QByteArray utf8;      // document text as UTF-8, without BOM
+    Encoding encoding = Encoding::Utf8;
+    Eol eol = Eol::Lf;
+};
+
+// Detects BOMs, then valid UTF-8, then falls back to ANSI
+// (Windows-1252 on Linux, the system code page on Windows).
+Decoded decode(const QByteArray &raw, Eol defaultEol);
+
+// Converts UTF-8 document text back to the file's encoding, adding a BOM where
+// the encoding has one. Characters ANSI can't represent come out as '?';
+// canEncode() checks for that first.
+QByteArray encode(const QByteArray &utf8, Encoding encoding);
+bool canEncode(const QByteArray &utf8, Encoding encoding);
+
+// Line ending of the first line break, or defaultEol if there is none.
+Eol detectEol(const QByteArray &text, Eol defaultEol);
+
+Eol platformEol();
+QString encodingName(Encoding encoding);
+QString eolName(Eol eol);
+
+} // namespace TextFile

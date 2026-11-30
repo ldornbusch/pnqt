@@ -1,0 +1,21 @@
+[scheme]
+name = "properties"
+title = "INI / Properties"
+lexer = "props"
+extensions = ["ini", "inf", "cfg", "conf", "properties", "desktop", "reg", "editorconfig", "gitconfig", "service", "url"]
+filenames = [".editorconfig", ".gitconfig", ".gitattributes", ".gitmodules"]
+
+[comments]
+line = "#"
+
+[properties]
+fold = "1"
+"fold.compact" = "0"
+"lexer.props.allow.initial.spaces" = "1"
+
+[styles]
+1 = "comment"
+2 = "heading"        # [section]
+3 = "operator"       # =
+4 = "constant"       # @ default value
+5 = "variable"       # key

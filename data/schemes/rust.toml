@@ -1,0 +1,29 @@
+[scheme]
+name = "rust"
+title = "Rust"
+lexer = "rust"
+extensions = ["rs"]
+
+[comments]
+line = "//"
+block = ["/*", "*/"]
+
+[keywords]   # Scintilla keyword sets, numbered as the lexer expects
+0 = """
+as async await break const continue crate dyn else enum extern false fn for if impl in
+let loop match mod move mut pub ref return self Self static struct super trait true
+type union unsafe use where while abstract become box do final macro override priv try
+typeof unsized virtual yield
+"""
+1 = """
+bool char f32 f64 i8 i16 i32 i64 i128 isize str u8 u16 u32 u64 u128 usize String Vec
+Option Result Box Rc Arc Some None Ok Err
+"""
+
+[properties]
+fold = "1"
+"fold.compact" = "0"
+"fold.comment" = "1"
+
+[styles]
+7 = "type"          # SCE_RUST_WORD2

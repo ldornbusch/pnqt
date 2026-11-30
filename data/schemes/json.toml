@@ -1,0 +1,34 @@
+[scheme]
+name = "json"
+title = "JSON"
+lexer = "json"
+extensions = ["json", "geojson", "jsonld", "webmanifest", "har", "ipynb"]
+filenames = [".prettierrc", ".eslintrc", ".babelrc"]
+
+[keywords]   # Scintilla keyword sets, numbered as the lexer expects
+0 = "true false null"
+1 = """
+@id @context @type @value @language @graph @list @set @reverse @index @base @vocab
+@container
+"""
+
+[properties]
+fold = "1"
+"fold.compact" = "0"
+"lexer.json.allow.comments" = "1"
+"lexer.json.escape.sequence" = "1"
+
+[styles]
+1 = "number"
+2 = "string"
+3 = "error"
+4 = "variable"       # property name
+5 = "string.escape"
+6 = "comment"
+7 = "comment"
+8 = "operator"
+9 = "link"
+10 = "constant"
+11 = "keyword"
+12 = "keyword"
+13 = "error"

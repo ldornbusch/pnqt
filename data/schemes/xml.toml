@@ -1,0 +1,15 @@
+[scheme]
+name = "xml"
+title = "XML"
+lexer = "xml"
+extensions = ["xml", "xsd", "xsl", "xslt", "svg", "plist", "csproj", "vcxproj", "props", "targets", "ui", "qrc", "pnproj", "scheme", "xaml", "resx", "wsdl", "rss", "atom", "kml", "gpx"]
+
+[comments]
+block = ["<!--", "-->"]
+
+[properties]
+fold = "1"
+"fold.html" = "1"
+"fold.compact" = "0"
+"fold.hypertext.comment" = "1"
+"lexer.xml.allow.scripts" = "0"

@@ -1,0 +1,29 @@
+[scheme]
+name = "lua"
+title = "Lua"
+lexer = "lua"
+extensions = ["lua", "luau", "rockspec"]
+
+[comments]
+line = "--"
+block = ["--[[", "]]"]
+
+[keywords]   # Scintilla keyword sets, numbered as the lexer expects
+0 = """
+and break do else elseif end false for function goto if in local nil not or repeat
+return then true until while
+"""
+1 = """
+assert collectgarbage dofile error getmetatable ipairs load loadfile next pairs pcall
+print rawequal rawget rawlen rawset require select setmetatable tonumber tostring type
+xpcall _G _VERSION
+"""
+2 = "coroutine io math os package string table utf8 debug"
+
+[properties]
+fold = "1"
+"fold.compact" = "0"
+
+[styles]
+13 = "function"     # SCE_LUA_WORD2: basic functions
+14 = "type"         # SCE_LUA_WORD3: libraries

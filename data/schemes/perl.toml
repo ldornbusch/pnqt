@@ -1,0 +1,28 @@
+[scheme]
+name = "perl"
+title = "Perl"
+lexer = "perl"
+extensions = ["pl", "pm", "pod", "t", "cgi"]
+
+[comments]
+line = "#"
+
+[keywords]   # Scintilla keyword sets, numbered as the lexer expects
+0 = """
+__DATA__ __END__ __FILE__ __LINE__ __PACKAGE__ and cmp continue do else elsif eq for
+foreach ge goto gt if last le local lt my ne next no not or our package redo require
+return sub unless until use while xor chomp chop chr close defined delete die each eof
+eval exists exit grep join keys lc length map open ord pop print printf push ref
+reverse scalar shift sort splice split sprintf substr uc undef unlink unshift values
+wantarray warn
+"""
+
+[properties]
+fold = "1"
+"fold.compact" = "0"
+"fold.comment" = "1"
+
+[styles]
+12 = "variable"     # $scalar
+13 = "variable"     # @array
+14 = "variable"     # %hash

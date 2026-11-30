@@ -1,0 +1,59 @@
+# Light theme: close to PN's classic default colours.
+# Roles fall back from specific to general: "comment.doc" -> "comment" -> "default".
+
+[theme]
+name = "light"
+title = "Light"
+dark = false
+
+[font]
+# Empty or missing family = the system's fixed-width font.
+family = ""
+size = 10
+
+[editor]
+caret = "#000000"
+current_line = "#f4f4ff"
+selection_bg = "#c0d8f8"
+line_number_fg = "#808080"
+line_number_bg = "#f2f2f2"
+fold_margin = "#f2f2f2"
+fold_marker_fg = "#ffffff"
+fold_marker_bg = "#909090"
+fold_marker_active = "#3060c0"
+whitespace = "#b0b0b0"
+indent_guide = "#d8d8d8"
+edge = "#e0e0e0"
+
+[roles]
+default         = { fg = "#000000", bg = "#ffffff" }
+comment         = { fg = "#008000" }
+"comment.doc"   = { fg = "#3f7f5f" }
+keyword         = { fg = "#0000ff", bold = true }
+type            = { fg = "#2b91af" }
+function        = { fg = "#795e26" }
+class           = { fg = "#2b91af", bold = true }
+string          = { fg = "#a31515" }
+"string.escape" = { fg = "#ee0000" }
+number          = { fg = "#098658" }
+constant        = { fg = "#811f3f" }
+regex           = { fg = "#811f3f" }
+operator        = { fg = "#000080" }
+identifier      = { fg = "#000000" }
+variable        = { fg = "#001080" }
+preprocessor    = { fg = "#808080" }
+error           = { fg = "#ffffff", bg = "#e04040" }
+tag             = { fg = "#800000" }
+attribute       = { fg = "#e50000" }
+entity          = { fg = "#811f3f" }
+label           = { fg = "#7f007f", bold = true }
+heading         = { fg = "#000080", bold = true }
+emphasis        = { italic = true }
+strong          = { bold = true }
+link            = { fg = "#0000ee", underline = true }
+code            = { fg = "#a31515", bg = "#f6f6f6" }
+"diff.header"   = { fg = "#000080", bg = "#e8e8f8", bold = true, eol_filled = true }
+"diff.position" = { fg = "#7f007f" }
+"diff.added"    = { fg = "#006000", bg = "#e6ffe6", eol_filled = true }
+"diff.removed"  = { fg = "#a00000", bg = "#ffe6e6", eol_filled = true }
+"diff.changed"  = { fg = "#806000", bg = "#fff6d8", eol_filled = true }

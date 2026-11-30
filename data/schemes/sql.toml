@@ -1,0 +1,57 @@
+[scheme]
+name = "sql"
+title = "SQL"
+lexer = "sql"
+extensions = ["sql", "ddl", "dml", "psql", "pgsql"]
+
+[comments]
+line = "--"
+block = ["/*", "*/"]
+
+[keywords]   # Scintilla keyword sets, numbered as the lexer expects
+0 = """
+add all alter and any as asc begin between by case cascade check column commit
+constraint create cross current database declare default delete desc distinct drop
+else end escape except exec execute exists fetch for foreign from full function grant
+group having if in index inner insert intersect into is join key left like limit merge
+natural not null of offset on or order outer over partition primary procedure
+references replace returning revoke right rollback row rows select set table then to
+top transaction trigger truncate union unique update using values view when where
+while window with
+"""
+1 = """
+bigint binary bit blob boolean char date datetime decimal double float int integer
+interval json jsonb money nchar numeric nvarchar real serial smallint text time
+timestamp tinyint uuid varbinary varchar xml avg count max min sum coalesce cast
+convert nullif
+"""
+
+[properties]
+fold = "1"
+"fold.compact" = "0"
+"fold.comment" = "1"
+"sql.backslash.escapes" = "0"
+
+[styles]
+1 = "comment"
+2 = "comment"
+3 = "comment.doc"
+4 = "number"
+5 = "keyword"
+6 = "string"
+7 = "string"
+8 = "preprocessor"
+9 = "preprocessor"
+10 = "operator"
+11 = "identifier"
+13 = "comment"
+15 = "comment.doc"
+16 = "type"
+17 = "comment.doc"
+18 = "error"
+19 = "function"
+20 = "function"
+21 = "function"
+22 = "function"
+23 = "identifier"
+24 = "operator"

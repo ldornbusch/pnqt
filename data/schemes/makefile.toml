@@ -1,0 +1,13 @@
+[scheme]
+name = "makefile"
+title = "Makefile"
+lexer = "makefile"
+extensions = ["mk", "mak", "make"]
+filenames = ["Makefile", "GNUmakefile", "makefile", "Kbuild"]
+
+[comments]
+line = "#"
+
+[styles]
+3 = "variable"       # SCE_MAKE_IDENTIFIER
+5 = "function"       # SCE_MAKE_TARGET

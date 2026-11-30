@@ -1,0 +1,65 @@
+[scheme]
+name = "css"
+title = "CSS"
+lexer = "css"
+extensions = ["css", "scss", "less"]
+
+[comments]
+block = ["/*", "*/"]
+
+[keywords]   # Scintilla keyword sets, numbered as the lexer expects
+0 = """
+background background-attachment background-color background-image background-position
+background-repeat border border-bottom border-bottom-width border-color border-left
+border-left-width border-right border-right-width border-style border-top border-top-
+width border-width clear color display float font font-family font-size font-style
+font-variant font-weight height letter-spacing line-height list-style list-style-image
+list-style-position list-style-type margin margin-bottom margin-left margin-right
+margin-top padding padding-bottom padding-left padding-right padding-top text-align
+text-decoration text-indent text-transform vertical-align white-space width word-
+spacing
+"""
+1 = """
+active after before first first-child first-letter first-line focus hover lang left
+link right visited checked disabled empty enabled last-child not nth-child nth-of-type
+only-child root target
+"""
+2 = """
+align-content align-items align-self animation border-collapse border-radius bottom
+box-shadow box-sizing clip content cursor direction flex flex-basis flex-direction
+flex-flow flex-grow flex-shrink flex-wrap gap grid grid-area grid-column grid-
+template-columns grid-template-rows justify-content left max-height max-width min-
+height min-width opacity order outline overflow overflow-x overflow-y position right
+table-layout text-overflow text-shadow top transform transition user-select visibility
+z-index
+"""
+
+[properties]
+fold = "1"
+"fold.compact" = "0"
+"fold.comment" = "1"
+
+[styles]
+1 = "tag"            # SCE_CSS_TAG
+2 = "class"          # SCE_CSS_CLASS
+3 = "function"       # SCE_CSS_PSEUDOCLASS
+4 = "error"          # SCE_CSS_UNKNOWN_PSEUDOCLASS
+5 = "operator"
+6 = "variable"       # SCE_CSS_IDENTIFIER (known property)
+7 = "identifier"     # SCE_CSS_UNKNOWN_IDENTIFIER
+8 = "constant"       # SCE_CSS_VALUE
+9 = "comment"
+10 = "class"         # SCE_CSS_ID
+11 = "keyword"       # !important
+12 = "preprocessor"  # @directive
+13 = "string"
+14 = "string"
+15 = "variable"
+16 = "attribute"
+17 = "variable"
+18 = "function"
+19 = "variable"
+20 = "function"
+21 = "function"
+22 = "preprocessor"
+23 = "variable"

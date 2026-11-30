@@ -1,0 +1,33 @@
+[scheme]
+name = "toml"
+title = "TOML"
+lexer = "toml"
+extensions = ["toml"]
+filenames = ["Cargo.lock", "Pipfile"]
+
+[comments]
+line = "#"
+
+[keywords]   # Scintilla keyword sets, numbered as the lexer expects
+0 = "true false inf nan"
+
+[properties]
+fold = "1"
+"fold.compact" = "0"
+
+[styles]
+1 = "comment"
+2 = "identifier"
+3 = "keyword"
+4 = "number"
+5 = "heading"        # [table]
+6 = "variable"       # key
+7 = "error"
+8 = "operator"
+9 = "string"
+10 = "string"
+11 = "string"
+12 = "string"
+13 = "string.escape"
+14 = "number"        # date-time
+15 = "error"

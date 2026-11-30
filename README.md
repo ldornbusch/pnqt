@@ -4,7 +4,7 @@
 
 Programmer's Notepad 2.4 is a fast Windows-only editor built on Win32/WTL. It has not been developed since 2017. PN-Qt keeps PN's UI and feature set: the same menus, toolbars, shortcuts, docking panes and options tree. Under the hood it uses Qt 6 and current Scintilla/Lexilla, and it adds a few features PN never had.
 
-> **Status:** design phase. The spec is in [`docs/pn-qt-spec.md`](docs/pn-qt-spec.md). Implementation starts with Milestone 1 (see [Roadmap](#roadmap)).
+> **Status:** early development. Milestone 1 is done: an MDI editor with Scintilla/Lexilla, 24 TOML language schemes, light/night themes and encoding-preserving open/save. The spec is in [`docs/pn-qt-spec.md`](docs/pn-qt-spec.md); see the [Roadmap](#roadmap).
 
 ---
 
@@ -36,20 +36,26 @@ Everything listed in [`docs/pn-ui-inventory.md`](docs/pn-ui-inventory.md), which
 | **Preferences quick search** | A search box above the options tree filters pages, highlights matching controls and understands synonyms (`dark` → night mode, `eol` → line endings). It also finds keyboard shortcuts (`Ctrl+D`) and scheme names. |
 | **Replace in Files** | Fourth tab of the Find dialog (Ctrl+Shift+H). Preview in Find Results, where you tick individual matches before replacing. Supports regex groups and case-preserving replace. Keeps each file's encoding and line endings, can write backups, undoes a whole batch in one step, and runs in a background thread. |
 | **File diff** | *Tools → Compare Files…* (Ctrl+Alt+D) opens a **Diff Result** MDI window: side-by-side or inline, synced scrolling, highlighting of changed lines and characters, F8/Shift+F8 to move between changes, copy changes left or right, ignore-whitespace/case options, and `.patch` export. You can compare two files, two windows, a buffer against its saved file, or a buffer against the clipboard. |
+| **Minimap** | A narrow overview of the whole file on the right of each editor, with syntax colours and the visible part shaded. Click or drag to scroll. *View → Minimap.* |
 | **MCP server** | Off by default. Runs over stdio or localhost HTTP. Tools cover documents, editing (including applying a unified diff), find/replace in files, diff, menu commands and PN tools, projects, settings, and a **"show me how" overlay** that highlights real UI elements with numbered steps. Every edit can be undone, and you can require confirmation before anything is written. |
 
 ## Architecture
 
 ```
-app/        main window (QMainWindow + QMdiArea), menus, toolbars, docks
-editor/     EditorChild (QMdiSubWindow wrapping Scintilla), commands
-schemes/    TOML loader, theme engine, PN .scheme importer, Lexilla binding
-features/   find/replace (+ in files), projects, text clips, tools + output, tags, autocomplete
-diff/       Myers diff engine (background thread), Diff Result window
-prefs/      settings registry, preferences dialog, quick search
-mcp/        MCP server + "show me how" guidance overlay
-settings/   INI/TOML settings files (no registry), keyboard map
-third_party/ vendored Scintilla (Qt port) + Lexilla
+src/
+  app/        main window (QMainWindow + QMdiArea), menus, toolbars, docks
+  editor/     EditorChild (QMdiSubWindow wrapping Scintilla), file encodings, commands
+  schemes/    TOML schemes + themes, Lexilla binding, night mode, PN .scheme importer
+  features/   find/replace (+ in files), projects, text clips, tools + output, tags, autocomplete
+  diff/       Myers diff engine (background thread), Diff Result window
+  prefs/      settings registry, preferences dialog, quick search
+  mcp/        MCP server + "show me how" guidance overlay
+  settings/   INI/TOML settings files (no registry), keyboard map
+data/
+  schemes/    built-in language schemes (*.toml), compiled into the binary
+  themes/     built-in themes: light.toml, night.toml
+tests/        Qt Test unit tests (ctest)
+third_party/  vendored Scintilla 5.6.9 (Qt port), Lexilla 5.5.5, toml++ 3.4.0
 ```
 
 Main design decisions:
@@ -62,27 +68,29 @@ Main design decisions:
 
 ## Building
 
-Requires Qt 6 (Widgets), CMake ≥ 3.16, Ninja and a C++17 compiler.
+Requires Qt ≥ 6.4 (Widgets, Core5Compat; DBus on Linux), CMake ≥ 3.21, Ninja and a C++17 compiler. Scintilla, Lexilla and toml++ are vendored in `third_party/`.
 
 ```sh
 cmake -B build -G Ninja
 cmake --build build
-./build/pnqt
+ctest --test-dir build          # unit tests
+./build/pnqt [files...]
+./build/pnqt --startup-time     # prints time to first paint and quits
 ```
 
 On Ubuntu 24.04 (or a distrobox/container based on it):
 
 ```sh
-sudo apt install build-essential cmake ninja-build git qt6-base-dev qt6-tools-dev libgl1-mesa-dev
+sudo apt install build-essential cmake ninja-build git qt6-base-dev qt6-tools-dev qt6-5compat-dev libgl1-mesa-dev
 ```
 
 Windows builds will use MSVC or MinGW. You can also cross-compile from Linux with MinGW + Qt.
 
 ## Roadmap
 
-1. **Skeleton.** CMake, main window, MDI, open/save, Scintilla + Lexilla, TOML schemes, night mode. ← *next*
-2. PN menus, toolbars and shortcuts; find/replace; recent files; Window menu.
-3. Docks: output + tools, find in files, replace in files, text clips, projects; Diff Result window.
+1. ✅ **Skeleton.** CMake, main window, MDI, open/save, Scintilla + Lexilla, TOML schemes, night mode.
+2. PN menus, toolbars and shortcuts; find/replace; recent files; Window menu. ← *next*
+3. Docks: output + tools, find in files, replace in files, text clips, projects; Diff Result window; minimap.
 4. Settings registry, preferences dialog with quick search, keyboard mapping, PN `.scheme` importer.
 5. MCP server: documents, editing, search/replace, diff, commands, projects, settings.
 6. Guidance overlay ("show me how").

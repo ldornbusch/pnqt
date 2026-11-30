@@ -1,0 +1,19 @@
+[scheme]
+name = "batch"
+title = "Batch File"
+lexer = "batch"
+extensions = ["bat", "cmd", "nt"]
+
+[comments]
+line = "rem "
+
+[keywords]   # Scintilla keyword sets, numbered as the lexer expects
+0 = """
+assoc break call cd chdir cls color copy date defined del dir do echo else endlocal
+errorlevel exist exit for ftype goto if in md mkdir move not nul off on path pause
+popd prompt pushd rd ren rename rmdir set setlocal shift start time title type ver
+verify vol
+"""
+
+[styles]
+5 = "function"      # SCE_BAT_COMMAND

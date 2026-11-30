@@ -1,0 +1,53 @@
+[scheme]
+name = "cmake"
+title = "CMake"
+lexer = "cmake"
+extensions = ["cmake"]
+filenames = ["CMakeLists.txt", "CMakePresets.json", "CMakeUserPresets.json"]
+
+[comments]
+line = "#"
+
+[keywords]   # Scintilla keyword sets, numbered as the lexer expects
+0 = """
+add_compile_definitions add_compile_options add_custom_command add_custom_target
+add_definitions add_dependencies add_executable add_library add_link_options
+add_subdirectory add_test break cmake_minimum_required cmake_parse_arguments
+cmake_path cmake_policy configure_file continue else elseif enable_language
+enable_testing endforeach endfunction endif endmacro endwhile execute_process export
+file find_file find_library find_package find_path find_program foreach function
+get_filename_component get_property get_target_property if include include_directories
+install link_directories link_libraries list macro mark_as_advanced math message
+option project return set set_property set_target_properties string
+target_compile_definitions target_compile_features target_compile_options
+target_include_directories target_link_directories target_link_libraries
+target_link_options target_sources unset while qt_add_executable qt_add_resources
+qt_standard_project_setup
+"""
+1 = """
+ALL AND APPEND BEFORE BOOL CACHE COMMAND COMPONENTS CONFIGURE_DEPENDS DEFINED DEPENDS
+DESTINATION DIRECTORY EQUAL EXISTS FALSE FATAL_ERROR FILES FORCE GLOB GLOB_RECURSE
+GREATER INTERFACE LESS MATCHES NAME NOT OFF ON OPTIONAL OR PATH PRIVATE PROPERTIES
+PUBLIC REQUIRED SEND_ERROR SHARED STATIC STATUS STREQUAL STRING TARGET TARGETS TRUE
+VERSION VERSION_GREATER VERSION_LESS WARNING WORKING_DIRECTORY
+"""
+
+[properties]
+fold = "1"
+"fold.compact" = "0"
+
+[styles]
+1 = "comment"
+2 = "string"
+3 = "string"
+4 = "string"
+5 = "keyword"        # commands
+6 = "attribute"      # parameters
+7 = "variable"
+8 = "function"       # user defined
+9 = "keyword"
+10 = "keyword"
+11 = "keyword"
+12 = "keyword"
+13 = "variable"      # ${var} inside strings
+14 = "number"

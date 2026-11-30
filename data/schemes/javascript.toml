@@ -1,0 +1,34 @@
+[scheme]
+name = "javascript"
+title = "JavaScript / TypeScript"
+lexer = "cpp"
+extensions = ["js", "mjs", "cjs", "jsx", "ts", "mts", "cts", "tsx", "jsonc"]
+
+[comments]
+line = "//"
+block = ["/*", "*/"]
+
+[keywords]   # Scintilla keyword sets, numbered as the lexer expects
+0 = """
+async await break case catch class const continue debugger default delete do else
+export extends false finally for from function get if import in instanceof let new
+null of return set static super switch this throw true try typeof undefined var void
+while with yield abstract as asserts declare enum implements interface keyof module
+namespace never private protected public readonly satisfies type unique infer is
+"""
+1 = """
+any bigint boolean number object string symbol unknown Array Boolean Date Error
+Function JSON Map Math Number Object Promise Proxy Reflect RegExp Set String Symbol
+WeakMap WeakSet console document window globalThis
+"""
+
+[properties]
+fold = "1"
+"fold.compact" = "0"
+"fold.comment" = "1"
+"lexer.cpp.backquoted.strings" = "2"
+"lexer.cpp.allow.dollars" = "1"
+
+[styles]
+16 = "type"
+19 = "class"
