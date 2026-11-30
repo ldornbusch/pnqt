@@ -1366,6 +1366,7 @@ FindResultsPane *MainWindow::findResultsPane()
             toggle->setChecked(m_findResults->isVisible());
         });
         connect(m_findResults, &FindResultsPane::openRequested, this, &MainWindow::openAt);
+        connect(m_findResults, &FindResultsPane::compareRequested, this, &MainWindow::compareFiles);
         connect(m_findResults, &FindResultsPane::replaceSelectedRequested, this, [this] { replaceSelected(true); });
         connect(m_findResults->searcher(), &FileSearch::Searcher::finished, this, [this](const FileSearch::Summary &s) {
             // Replace All without preview: the preview is complete, apply all of it.
@@ -2148,6 +2149,24 @@ bool MainWindow::eventFilter(QObject *watched, QEvent *event)
         }
     }
     return QMainWindow::eventFilter(watched, event);
+}
+
+void MainWindow::compareFiles(const QString &a, const QString &b)
+{
+    // Open documents are compared as they are in the editor (unsaved edits too).
+    QString error;
+    auto source = [this, &error](const QString &path) {
+        if (EditorChild *e = findEditor(path))
+            return DiffWindow::fromEditor(e);
+        return DiffWindow::fromFile(path, &error);
+    };
+    const DiffWindow::Source left = source(a);
+    const DiffWindow::Source right = error.isEmpty() ? source(b) : DiffWindow::Source{};
+    if (!error.isEmpty()) {
+        QMessageBox::warning(this, tr("Compare"), error);
+        return;
+    }
+    openDiff(left, right);
 }
 
 void MainWindow::closeEvent(QCloseEvent *event)

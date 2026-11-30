@@ -134,6 +134,8 @@ signals:
     void message(const QString &text);
     // The Replace Selected button.
     void replaceSelectedRequested();
+    // Context menu "Compare": results from two files are selected.
+    void compareRequested(const QString &left, const QString &right);
 
 private:
     void activate(const QModelIndex &index);

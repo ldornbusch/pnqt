@@ -28,6 +28,7 @@ add_library(pnqt_core STATIC
     src/features/FindDialog.cpp     src/features/FindDialog.h
     src/diff/CompareDialog.cpp      src/diff/CompareDialog.h
     src/diff/DiffLayout.cpp         src/diff/DiffLayout.h
+    src/diff/OverviewBar.cpp        src/diff/OverviewBar.h
     src/diff/DiffWindow.cpp         src/diff/DiffWindow.h
     src/features/FileReplace.cpp    src/features/FileReplace.h
     src/features/FileSearch.cpp     src/features/FileSearch.h
