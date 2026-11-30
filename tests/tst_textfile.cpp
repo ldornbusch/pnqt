@@ -1,3 +1,4 @@
+#include "testconfig.h"
 #include "editor/TextFile.h"
 
 #include <QTest>

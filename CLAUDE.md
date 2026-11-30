@@ -30,7 +30,7 @@ The original source can be cloned for reference: `git clone --depth 1 https://gi
 - Packages in the box: build-essential cmake ninja-build git qt6-base-dev qt6-tools-dev qt6-5compat-dev libgl1-mesa-dev (Qt 6.4.2; Core5Compat is needed by Scintilla's Qt port). Passwordless sudo works inside the box.
 - Build: `cmake -B build -G Ninja && cmake --build build && ./build/pnqt`
 - Tests: `ctest --test-dir build` (Qt Test, offscreen). `./build/pnqt --startup-time` prints ms to first paint and quits (M1: ~150 ms).
-- `PNQT_CONFIG_DIR=<dir>` overrides the config dir (used by tests; handy for clean runs).
+- `PNQT_CONFIG_DIR=<dir>` overrides the config dir (used by tests; handy for clean runs). Every test includes `tests/testconfig.h`, which sets a temporary config dir when the binary is run directly, so tests never touch the real settings.
 - Qt 6.4 lacks `QStyleHints::colorScheme()` (6.5+): night mode reads the freedesktop portal over D-Bus on Linux; code has `QT_VERSION` branches for both.
 
 ## Code layout and conventions

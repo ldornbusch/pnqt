@@ -1,3 +1,4 @@
+#include "testconfig.h"
 #include "features/LineDiff.h"
 
 #include <QTest>
