@@ -11,6 +11,7 @@
 
 class EditorChild;
 class EditorView;
+class OverviewBar;
 class QLabel;
 class QSlider;
 class QSplitter;
@@ -56,6 +57,7 @@ public:
     const Source &source(int side) const { return m_sides[side].source; }
     int activeSide() const { return m_active; }
     QToolBar *toolBar() const { return m_toolbar; }
+    OverviewBar *overviewBar() const { return m_overview; }
 
     const std::vector<LineDiff::Row> &rows() const { return m_rows; }
     int changeCount() const { return int(m_hunks.size()); }
@@ -125,6 +127,7 @@ private:
     void updateTitle();
     void scrolled(int side);
     void applyTransparency();
+    void updateOverview();
     QList<QByteArray> lines(int side) const;
 
     Side m_sides[2];
@@ -136,6 +139,7 @@ private:
     QWidget *m_stageHeader;
     QStackedLayout *m_stack;
     QSlider *m_slider = nullptr;
+    OverviewBar *m_overview;
     QAction *m_sliderAction = nullptr;
     ViewMode m_mode = ViewMode::SideBySide;
     int m_top = Right;

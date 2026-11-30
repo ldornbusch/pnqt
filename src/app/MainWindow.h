@@ -138,6 +138,10 @@ private:
     void arrangeIcons();
     void closeAllOther();
     void about();
+public:
+    // Diff of two files (open documents as edited).
+    void compareFiles(const QString &left, const QString &right);
+private:
     // Diff
     void compareDialog();
     void exportPatch(DiffWindow *d);

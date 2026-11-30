@@ -1,5 +1,6 @@
 #include "testconfig.h"
 #include "diff/DiffWindow.h"
+#include "diff/OverviewBar.h"
 #include "editor/EditorCommands.h"
 #include "editor/EditorView.h"
 #include "schemes/SchemeRegistry.h"
@@ -55,6 +56,11 @@ private slots:
         // Spacer for "five" below "four" on the left: one annotation line.
         QCOMPARE(int(l->send(SCI_ANNOTATIONGETLINES, 3)), 1);
         QCOMPARE(w.windowTitle(), QString("Diff: old ⇄ new"));
+        // Overview bar: one mark per change, over the aligned rows.
+        QCOMPARE(w.overviewBar()->rows(), 6);   // incl. the empty line after the last break
+        QCOMPARE(int(w.overviewBar()->marks().size()), 2);
+        QCOMPARE(w.overviewBar()->marks()[1].first, 4);
+        emit w.overviewBar()->rowRequested(4);   // a click there
         QVERIFY(w.unifiedDiff().contains("-two\n+2\n"));
     }
 

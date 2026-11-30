@@ -2,6 +2,7 @@
 
 #include "editor/EditorChild.h"
 #include "editor/EditorCommands.h"
+#include "diff/OverviewBar.h"
 #include "editor/EditorView.h"
 #include "schemes/SchemeRegistry.h"
 #include "schemes/StyleApplier.h"
@@ -278,8 +279,24 @@ DiffWindow::DiffWindow(const Source &left, const Source &right, QWidget *parent)
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
     layout->addWidget(m_toolbar);
-    layout->addWidget(splitter, 1);
-    layout->addWidget(m_stage, 1);
+    // Overview of all changes at the right edge (rows are aligned, so one
+    // strip serves both sides).
+    m_overview = new OverviewBar(body);
+    connect(m_overview, &OverviewBar::rowRequested, this, [this](int row) {
+        const int visible = int(view(m_active)->send(SCI_LINESONSCREEN));
+        m_syncing = true;
+        DiffLayout::setRow(view(Left), m_layout.leadA, std::max(0, row - visible / 2));
+        DiffLayout::setRow(view(Right), m_layout.leadB, std::max(0, row - visible / 2));
+        m_syncing = false;
+        updateOverview();
+    });
+    auto *middle = new QHBoxLayout;
+    middle->setContentsMargins(0, 0, 0, 0);
+    middle->setSpacing(0);
+    middle->addWidget(splitter, 1);
+    middle->addWidget(m_stage, 1);
+    middle->addWidget(m_overview);
+    layout->addLayout(middle, 1);
     layout->addWidget(m_status);
     setWidget(body);
     setWindowIcon(QIcon::fromTheme(QStringLiteral("edit-copy")));
@@ -643,6 +660,29 @@ void DiffWindow::recompare()
     m_status->setText(summary());
     for (const Side &side : m_sides)
         side.filler->update();
+    // Overview marks: one per run of rows of the same kind.
+    {
+        const Theme &theme = *ThemeManager::instance().currentTheme();
+        const QColor added = theme.editorColor("overlay_added", theme.dark ? QColor(40, 110, 50) : QColor(120, 210, 120));
+        const QColor removed
+            = theme.editorColor("overlay_removed", theme.dark ? QColor(125, 40, 40) : QColor(235, 110, 110));
+        const QColor changed
+            = theme.editorColor("diff_changed_text", theme.dark ? QColor(190, 150, 40) : QColor(240, 180, 60));
+        std::vector<OverviewBar::Mark> marks;
+        for (size_t i = 0; i < m_rows.size(); ++i) {
+            const LineDiff::Row::Kind kind = m_rows[i].kind;
+            if (kind == LineDiff::Row::Same)
+                continue;
+            const QColor &c = kind == LineDiff::Row::Added ? added : kind == LineDiff::Row::Removed ? removed : changed;
+            if (!marks.empty() && marks.back().first + marks.back().count == int(i) && marks.back().colour == c)
+                ++marks.back().count;
+            else
+                marks.push_back({int(i), 1, c});
+        }
+        m_overview->setRows(int(m_rows.size()));
+        m_overview->setMarks(std::move(marks));
+    }
+    updateOverview();
     emit stateChanged();
 }
 
@@ -660,6 +700,14 @@ void DiffWindow::scrolled(int side)
     if (other->send(SCI_GETXOFFSET) != x)
         other->send(SCI_SETXOFFSET, x);
     m_syncing = false;
+    updateOverview();
+}
+
+void DiffWindow::updateOverview()
+{
+    EditorView *v = view(m_active);
+    const int row = DiffLayout::rowOf(v, m_active == Left ? m_layout.leadA : m_layout.leadB);
+    m_overview->setVisibleRows(std::max(0, row), int(v->send(SCI_LINESONSCREEN)));
 }
 
 // ------------------------------------------------------------ navigation
@@ -703,6 +751,7 @@ void DiffWindow::goToChange(int index)
     DiffLayout::setRow(view(Left), m_layout.leadA, row);
     DiffLayout::setRow(view(Right), m_layout.leadB, row);
     m_syncing = false;
+    updateOverview();
     view(m_active)->setFocus();
     emit stateChanged();
 }

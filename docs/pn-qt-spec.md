@@ -60,7 +60,7 @@ Files only (no folder compare). Main purpose: letting the AI show the user what 
 - **What can be compared**: two files on disk · two open windows · current window vs its saved version on disk ("what did I change?") · current window vs clipboard · two files selected in Projects, File Browser or Find Results (context menu "Compare"). Drag-and-drop a second file onto the Diff window to swap it in.
 - **Layout**: side by side (default) or inline/unified, toggled from the window's toolbar. Both sides use the normal Scintilla editor with the file's scheme, so syntax highlighting stays on.
 - **Highlighting**: added, removed and changed lines get coloured backgrounds; changed characters within a line are highlighted more strongly; filler lines keep both sides aligned. Colours come from the theme, so night mode works here too.
-- **Navigation**: synced scrolling; Next/Previous change (F8 / Shift+F8); an overview bar beside the scrollbar shows where all changes are; status bar shows counts (e.g. "12 changes: +30 −8").
+- **Navigation**: synced scrolling; Next/Previous change (F7 / Shift+F7; F8 stays PN's Output pane); an overview bar beside the scrollbar shows where all changes are; status bar shows counts (e.g. "12 changes: +30 −8").
 - **Merging**: copy a change left→right or right→left, or copy all; both sides editable; Save writes back to the original files (with the normal undo).
 - **Options**: ignore whitespace (all / leading-trailing / changes in amount), ignore case, ignore line endings; recompare automatically when either side changes.
 - **Export**: save or copy as unified diff (`.patch`).

@@ -760,6 +760,15 @@ void FindResultsPane::showContextMenu(const QPoint &pos)
     const QModelIndex index = m_view->indexAt(pos);
     QAction *open = menu.addAction(tr("&Open"), this, [this, index] { activate(index); });
     open->setEnabled(index.isValid());
+    // Two files among the selected results: compare them.
+    QStringList files;
+    if (m_view->model() == m_model)
+        for (const QModelIndex &i : m_view->selectionModel()->selectedRows())
+            if (!files.contains(m_model->match(i.row()).file))
+                files << m_model->match(i.row()).file;
+    QAction *compare = menu.addAction(tr("Co&mpare"), this, [this, files] { emit compareRequested(files.value(0), files.value(1)); });
+    compare->setObjectName(QStringLiteral("findResults.compare"));
+    compare->setEnabled(files.size() == 2);
     menu.addSeparator();
     QAction *copySel = menu.addAction(tr("&Copy"), this, [this] { copy(false); });
     copySel->setShortcut(QKeySequence::Copy);
@@ -771,7 +780,11 @@ void FindResultsPane::showContextMenu(const QPoint &pos)
     clear->setEnabled(m_clear->isEnabled());
     for (QAction *a : menu.actions())
         if (!a->isEnabled() && !a->isSeparator())
-            a->setToolTip(a == open ? tr("Right-click on a result") : tr("There are no results"));
+            a->setToolTip(a == open      ? tr("Right-click on a result")
+                          : a == compare ? (m_view->model() == m_model
+                                                ? tr("Select results from exactly two files (Ctrl+click) to compare them")
+                                                : tr("Not available in the Replace in Files preview"))
+                                         : tr("There are no results"));
     if (copySel->isEnabled() == false && m_view->model()->rowCount() > 0)
         copySel->setToolTip(tr("Select some results first"));
     menu.exec(m_view->viewport()->mapToGlobal(pos));
