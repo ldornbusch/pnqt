@@ -74,6 +74,7 @@ A narrow overview of the whole file on the right edge of each editor window (lik
 - **Markers**: optional overlay of search hits, bookmarks and diff changes (shares the overview logic with the Diff Result window).
 - **Options**: width, show only when the file is longer than the window, character rendering vs. blocks for very large files.
 - **Speed**: created lazily when first shown; updates throttled while typing.
+- **Done in M3**: view, shaded viewport, click/drag/wheel, bold glyphs for legibility, follows splits and theme; width via setting `minimap/width`. Markers and the "only when longer" option are open.
 
 ## Scheme format (TOML)
 - One file per language (`schemes/rust.toml`): lexer name, file extensions, keyword sets, style mapping, folding, comment tokens.

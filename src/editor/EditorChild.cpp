@@ -2,6 +2,8 @@
 
 #include "editor/EditorCommands.h"
 #include "editor/EditorView.h"
+#include "editor/Minimap.h"
+#include "settings/Settings.h"
 #include "features/OverlaySession.h"
 
 #include "schemes/SchemeRegistry.h"
@@ -19,6 +21,7 @@
 #include <QFileInfo>
 #include <QMessageBox>
 #include <QSaveFile>
+#include <QSettings>
 #include <QSplitter>
 #include <QGraphicsOpacityEffect>
 #include <QMdiArea>
@@ -55,6 +58,7 @@ EditorChild::EditorChild(QWidget *parent)
     m_untitledNumber = ++s_untitledCounter;
     m_active = createView();
     setScheme(SchemeRegistry::instance().plainText()->name);
+    setMinimapVisible(Settings::ini().value(QStringLiteral("view/minimap"), false).toBool());
     updateTitle();
     setupSystemMenu();
     connect(&ThemeManager::instance(), &ThemeManager::themeChanged, this, &EditorChild::applyStyles);
@@ -78,6 +82,8 @@ ScintillaEditBase *EditorChild::createView()
     m_views.append(sci);
     m_splitter->addWidget(sci);
     setupView(sci);
+    if (m_minimap)
+        new Minimap(sci);
 
     connect(sci, &ScintillaEditBase::savePointChanged, this, [this](bool) {
         updateTitle();
@@ -396,6 +402,22 @@ void EditorChild::applyStyles()
     for (ScintillaEditBase *sci : m_views)
         StyleApplier::apply(sci, s, *ThemeManager::instance().currentTheme());
     updateAllMargins(true);   // font may have changed
+    for (ScintillaEditBase *sci : m_views)
+        if (Minimap *m = static_cast<EditorView *>(sci)->minimap())
+            m->restyle();
+}
+
+void EditorChild::setMinimapVisible(bool on)
+{
+    m_minimap = on;
+    for (ScintillaEditBase *sci : m_views) {
+        auto *view = static_cast<EditorView *>(sci);
+        if (on && !view->minimap())
+            new Minimap(view);
+        else if (!on && view->minimap())
+            delete view->minimap();
+    }
+    emit stateChanged();
 }
 
 void EditorChild::applyViewOptions(ScintillaEditBase *sci)

@@ -1,0 +1,123 @@
+#include "testconfig.h"
+#include "editor/EditorChild.h"
+#include "editor/EditorCommands.h"
+#include "editor/EditorView.h"
+#include "editor/Minimap.h"
+#include "schemes/SchemeRegistry.h"
+#include "schemes/ThemeManager.h"
+#include "settings/Settings.h"
+
+#include <QSettings>
+#include <QTemporaryDir>
+#include <QTest>
+
+class TstMinimap : public QObject {
+    Q_OBJECT
+private slots:
+    void initTestCase()
+    {
+        qputenv("PNQT_CONFIG_DIR", QByteArray(QDir::tempPath().toUtf8() + "/pnqt-tst-minimap"));
+        SchemeRegistry::instance().load();
+        ThemeManager::instance().init();
+        Settings::ini().setValue("view/minimap", false);
+    }
+
+    void showAndFollow()
+    {
+        auto *e = new EditorChild;
+        e->resize(700, 400);
+        e->show();
+        QVERIFY(QTest::qWaitForWindowExposed(e));
+        auto *view = static_cast<EditorView *>(e->editor());
+        QVERIFY(!view->minimap());
+        QCOMPARE(view->rightMargin(), 0);
+
+        QByteArray text;
+        for (int i = 0; i < 2000; ++i)
+            text += "line " + QByteArray::number(i) + " int x = " + QByteArray::number(i * 7) + ";\n";
+        view->send(SCI_SETTEXT, 0, reinterpret_cast<sptr_t>(text.constData()));
+        e->setScheme("cpp");
+
+        e->setMinimapVisible(true);
+        Minimap *m = view->minimap();
+        QVERIFY(m);
+        QCOMPARE(view->rightMargin(), Minimap::defaultWidth());
+        QCOMPARE(m->send(SCI_GETDOCPOINTER), view->send(SCI_GETDOCPOINTER));   // same document
+        // At the right edge of the text area, as tall as it.
+        QCOMPARE(m->geometry().left(), view->viewport()->geometry().right() + 1);
+        QCOMPARE(m->height(), view->viewport()->height());
+        // Same colours as the editor (scheme + theme).
+        QCOMPARE(m->send(SCI_STYLEGETFORE, 5), view->send(SCI_STYLEGETFORE, 5));
+        QCOMPARE(m->send(SCI_STYLEGETBACK, STYLE_DEFAULT), view->send(SCI_STYLEGETBACK, STYLE_DEFAULT));
+
+        // Follows the editor; the shaded lines are the editor's.
+        QCOMPARE(m->firstLine(), 0);
+        view->send(SCI_SETFIRSTVISIBLELINE, 1000);
+        QCoreApplication::processEvents();
+        m->sync();
+        QCOMPARE(m->shadedLines().first, 1000);
+        QVERIFY(m->firstLine() > 0);
+        QVERIFY(m->firstLine() <= 1000);
+
+        // No input reaches the shared document.
+        QTest::keyClicks(m->viewport(), "zz");
+        QTest::mouseDClick(m->viewport(), Qt::LeftButton, {}, QPoint(10, 10));
+        QCOMPARE(EditorCommands::text(view), text);
+
+        // Click near the top: the clicked line comes into view (centred).
+        const int clicked = m->firstLine();
+        QTest::mouseClick(m->viewport(), Qt::LeftButton, {}, QPoint(20, 2));
+        m->sync();
+        QVERIFY(view->send(SCI_GETFIRSTVISIBLELINE) < 1000);
+        const auto [top, bottom] = m->shadedLines();
+        QVERIFY2(top <= clicked && clicked < bottom, qPrintable(QString("%1 in %2..%3").arg(clicked).arg(top).arg(bottom)));
+
+        // Drag the shade to the bottom: the editor ends at the last lines.
+        QTest::mousePress(m->viewport(), Qt::LeftButton, {}, QPoint(20, 2));
+        QMouseEvent move(QEvent::MouseMove, QPointF(20, m->viewport()->height() + 50), QPointF(), Qt::NoButton,
+                         Qt::LeftButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(m->viewport(), &move);
+        QTest::mouseRelease(m->viewport(), Qt::LeftButton, {}, QPoint(20, m->viewport()->height()));
+        m->sync();
+        QVERIFY(m->shadedLines().second >= 1999);
+
+        // The overlay's top padding moves it along (only the viewport resizes).
+        view->setTopPadding(30);
+        QCoreApplication::processEvents();
+        QCOMPARE(m->geometry().left(), view->viewport()->geometry().right() + 1);
+        QCOMPARE(m->geometry().bottom(), view->viewport()->geometry().bottom());
+        view->setTopPadding(0);
+
+        // Splits get their own minimap; off removes them all.
+        e->split(Qt::Vertical);
+        QCOMPARE(e->views().size(), 2);
+        QVERIFY(static_cast<EditorView *>(e->views().at(1))->minimap());
+        e->setMinimapVisible(false);
+        for (ScintillaEditBase *v : e->views()) {
+            QVERIFY(!static_cast<EditorView *>(v)->minimap());
+            QCOMPARE(static_cast<EditorView *>(v)->rightMargin(), 0);
+        }
+        e->setMinimapVisible(true);
+        e->closeView();
+
+        // Theme change restyles it.
+        ThemeManager::instance().setMode(ThemeManager::Mode::Night);
+        QCOMPARE(view->minimap()->send(SCI_STYLEGETBACK, STYLE_DEFAULT), view->send(SCI_STYLEGETBACK, STYLE_DEFAULT));
+        ThemeManager::instance().setMode(ThemeManager::Mode::Light);
+
+        // Destroyed with the window, minimaps still on.
+        view->send(SCI_SETSAVEPOINT);
+        delete e;
+    }
+
+    void newWindowsFollowSetting()
+    {
+        Settings::ini().setValue("view/minimap", true);
+        EditorChild e;
+        QVERIFY(static_cast<EditorView *>(e.editor())->minimap());
+        Settings::ini().setValue("view/minimap", false);
+    }
+};
+
+QTEST_MAIN(TstMinimap)
+#include "tst_minimap.moc"
