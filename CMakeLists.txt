@@ -23,7 +23,10 @@ add_library(pnqt_core STATIC
     src/app/DocumentTabBar.cpp      src/app/DocumentTabBar.h
     src/app/RecentFiles.cpp         src/app/RecentFiles.h
     src/editor/EditorCommands.cpp   src/editor/EditorCommands.h
+    src/editor/EditorView.h
     src/features/FindDialog.cpp     src/features/FindDialog.h
+    src/features/LineDiff.cpp       src/features/LineDiff.h
+    src/features/OverlaySession.cpp src/features/OverlaySession.h
     src/features/QuickFindBar.cpp   src/features/QuickFindBar.h
     src/features/Search.cpp         src/features/Search.h
     src/editor/EditorChild.cpp      src/editor/EditorChild.h

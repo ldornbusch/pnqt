@@ -7,6 +7,8 @@
 #include <QPointer>
 #include <QString>
 
+class OverlaySession;
+class QMenu;
 class QSplitter;
 class ScintillaEditBase;
 struct Scheme;
@@ -75,6 +77,17 @@ public:
     bool isSplit() const { return m_views.size() > 1; }
     void closeView();                // Window > Close View
 
+    // Window overlay (PN-Qt addition, see OverlaySession): transparency of
+    // the whole window, 0 (opaque) .. 90 %.
+    int transparency() const { return m_transparency; }
+    void setTransparency(int percent);
+    OverlaySession *overlaySession() const;
+    void setOverlaySession(OverlaySession *session);   // called by OverlaySession
+    EditorChild *overlayPartner() const;
+    void stopOverlay();
+    // "Overlay on" entries for the other windows.
+    void fillOverlayMenu(QMenu *menu);
+
     // Re-applies scheme and theme; recomputes margin widths.
     void applyStyles();
     void refreshMargins() { updateAllMargins(true); }
@@ -98,6 +111,8 @@ signals:
 
 protected:
     void closeEvent(QCloseEvent *event) override;
+    void moveEvent(QMoveEvent *event) override;
+    void resizeEvent(QResizeEvent *event) override;
     bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
@@ -109,6 +124,7 @@ private:
     void updateAllMargins(bool force = false);
     void braceMatch(ScintillaEditBase *sci);
     void setActiveView(ScintillaEditBase *sci);
+    void setupSystemMenu();
 
     QSplitter *m_splitter;
     QList<ScintillaEditBase *> m_views;
@@ -119,4 +135,6 @@ private:
     TextFile::Eol m_eol = TextFile::platformEol();
     ViewOptions m_viewOptions;
     int m_untitledNumber = 0;
+    int m_transparency = 0;
+    QPointer<OverlaySession> m_session;
 };

@@ -13,13 +13,16 @@
 #include <functional>
 
 class QActionGroup;
+class QCheckBox;
 class QComboBox;
 class QLabel;
 class QMdiArea;
 class QMenu;
 class QVBoxLayout;
 class DocumentTabBar;
+class OverlaySession;
 class QuickFindBar;
+class QSlider;
 class QToolBar;
 class ScintillaEditBase;
 struct Scheme;
@@ -69,6 +72,8 @@ private:
     void createMenus();
     void createToolbar();
     void createEditorContextMenu();
+    void createOverlayToolbar();
+    void updateOverlayToolbar();
 
     EditorChild *addChild(EditorChild *child);
     EditorChild *findEditor(const QString &path) const;
@@ -135,6 +140,13 @@ private:
     QActionGroup *m_nightGroup = nullptr;
     QActionGroup *m_encodingGroup = nullptr;
     QActionGroup *m_eolGroup = nullptr;
+    QToolBar *m_overlayBar = nullptr;
+    QLabel *m_overlayTitle = nullptr;
+    QSlider *m_overlaySlider = nullptr;
+    QLabel *m_overlayValue = nullptr;
+    QLabel *m_overlayCount = nullptr;
+    QCheckBox *m_overlayColours = nullptr;
+    QPointer<OverlaySession> m_trackedOverlay;
     QComboBox *m_schemeCombo = nullptr;
     QComboBox *m_findCombo = nullptr;
     QLabel *m_posLabel;

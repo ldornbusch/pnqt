@@ -96,7 +96,7 @@ Windows builds will use MSVC or MinGW. You can also cross-compile from Linux wit
 
 1. ✅ **Skeleton.** CMake, main window, MDI, open/save, Scintilla + Lexilla, TOML schemes, night mode.
 2. ✅ **PN menus.** Menus, toolbars and shortcuts; find/replace; recent files; Window menu.
-3. Docks: output + tools, find in files, replace in files, text clips, projects; Diff Result window; minimap. ← *next*
+3. Docks: output + tools, find in files, replace in files, text clips, projects; Diff Result window; minimap; window overlay (visual diff of two MDI windows, already done). ← *next*
 4. Settings registry, preferences dialog with quick search, keyboard mapping, PN `.scheme` importer.
 5. MCP server: documents, editing, search/replace, diff, commands, projects, settings.
 6. Guidance overlay ("show me how").

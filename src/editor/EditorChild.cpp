@@ -1,6 +1,8 @@
 #include "editor/EditorChild.h"
 
 #include "editor/EditorCommands.h"
+#include "editor/EditorView.h"
+#include "features/OverlaySession.h"
 
 #include "schemes/SchemeRegistry.h"
 #include "schemes/StyleApplier.h"
@@ -18,6 +20,10 @@
 #include <QMessageBox>
 #include <QSaveFile>
 #include <QSplitter>
+#include <QGraphicsOpacityEffect>
+#include <QMdiArea>
+#include <QMenu>
+#include <QScrollBar>
 
 namespace {
 
@@ -50,14 +56,21 @@ EditorChild::EditorChild(QWidget *parent)
     m_active = createView();
     setScheme(SchemeRegistry::instance().plainText()->name);
     updateTitle();
+    setupSystemMenu();
     connect(&ThemeManager::instance(), &ThemeManager::themeChanged, this, &EditorChild::applyStyles);
 }
 
-EditorChild::~EditorChild() = default;
+EditorChild::~EditorChild()
+{
+    // Destroyed without closing (e.g. at exit): unlink the partner window
+    // while this one is still complete.
+    if (m_session)
+        m_session->stop();
+}
 
 ScintillaEditBase *EditorChild::createView()
 {
-    auto *sci = new ScintillaEditBase(m_splitter);
+    auto *sci = new EditorView(m_splitter);
     if (!m_views.isEmpty()) {
         // Same document, own view (caret, scroll position, selection).
         sci->send(SCI_SETDOCPOINTER, 0, m_views.first()->send(SCI_GETDOCPOINTER));
@@ -82,12 +95,24 @@ ScintillaEditBase *EditorChild::createView()
                    Scintilla::FoldLevel, Scintilla::FoldLevel) {
                 if (linesAdded != 0 || (int(type) & SC_MOD_CHANGEMARKER))
                     updateAllMargins();
+                if (m_session && (int(type) & (SC_MOD_INSERTTEXT | SC_MOD_DELETETEXT)))
+                    m_session->scheduleRediff();
             });
-    connect(sci, &ScintillaEditBase::zoom, this, [this, sci](int) { updateMargins(sci, true); });
+    connect(sci, &ScintillaEditBase::zoom, this, [this, sci](int zoom) {
+        updateMargins(sci, true);
+        if (m_session && sci == m_active)
+            m_session->zoomChanged(this, zoom);
+    });
     connect(sci, &ScintillaEditBase::focusChanged, this, [this, sci](bool focused) {
         if (focused)
             setActiveView(sci);
     });
+    // Overlay: follow scrolling at once (updateUi only comes with the next paint).
+    for (QScrollBar *bar : {sci->verticalScrollBar(), sci->horizontalScrollBar()})
+        connect(bar, &QScrollBar::valueChanged, this, [this, sci] {
+            if (m_session && sci == m_active)
+                m_session->viewScrolled(this);
+        });
     sci->installEventFilter(this);
     sci->viewport()->installEventFilter(this);
     return sci;
@@ -232,13 +257,122 @@ void EditorChild::updateMargins(ScintillaEditBase *sci, bool force)
     const int digits = int(QString::number(qlonglong(sci->send(SCI_GETLINECOUNT))).size());
     const QVariant cached = sci->property("pnqtDigits");
     sci->setProperty("pnqtDigits", digits);
-    if (!force && cached.isValid() && cached.toInt() == digits
+    EditorChild *partner = overlayPartner();
+    if (!force && !partner && cached.isValid() && cached.toInt() == digits
         && (sci->send(SCI_GETMARGINWIDTHN, 1) > 0) == EditorCommands::hasBookmarks(sci))
         return;
 
-    const QPair<int, int> w = neededMarginWidths(sci);
+    QPair<int, int> w = neededMarginWidths(sci);
+    if (partner) {
+        // Overlaid windows share margin widths so the text columns line up.
+        const QPair<int, int> other = partner->neededMarginWidths(partner->editor());
+        w = {std::max(w.first, other.first), std::max(w.second, other.second)};
+        for (ScintillaEditBase *v : partner->views()) {
+            if (v->send(SCI_GETMARGINWIDTHN, 0) != w.first)
+                v->send(SCI_SETMARGINWIDTHN, 0, w.first);
+            if (v->send(SCI_GETMARGINWIDTHN, 1) != w.second)
+                v->send(SCI_SETMARGINWIDTHN, 1, w.second);
+        }
+    }
     sci->send(SCI_SETMARGINWIDTHN, 0, w.first);
     sci->send(SCI_SETMARGINWIDTHN, 1, w.second);
+}
+
+// ------------------------------------------------------------ Overlay
+
+void EditorChild::setupSystemMenu()
+{
+    // Window icon menu: start an overlay from here. The transparency slider
+    // and the rest live in the Overlay toolbar while an overlay is active.
+    QMenu *menu = systemMenu();
+    if (!menu)
+        return;
+    menu->addSeparator();
+    QMenu *overlay = menu->addMenu(tr("&Overlay on"));
+    connect(overlay, &QMenu::aboutToShow, this, [this, overlay] { fillOverlayMenu(overlay); });
+    QAction *stop = menu->addAction(tr("Stop Overla&y"), this, &EditorChild::stopOverlay);
+    connect(menu, &QMenu::aboutToShow, this, [this, stop] { stop->setEnabled(m_session != nullptr); });
+}
+
+void EditorChild::setTransparency(int percent)
+{
+    m_transparency = std::clamp(percent, 0, 90);
+    // On the whole subwindow: only then does Qt treat it as non-opaque and
+    // paint the windows underneath.
+    if (m_transparency == 0) {
+        setGraphicsEffect(nullptr);   // no offscreen rendering when opaque
+    } else {
+        auto *effect = qobject_cast<QGraphicsOpacityEffect *>(graphicsEffect());
+        if (!effect) {
+            effect = new QGraphicsOpacityEffect(this);
+            setGraphicsEffect(effect);
+        }
+        effect->setOpacity(1.0 - m_transparency / 100.0);
+    }
+    // Changing the effect only repaints the frame; the editor views (opaque,
+    // static-contents children) and the windows underneath need an explicit
+    // repaint, or the screen keeps showing the old blend.
+    for (QWidget *w : findChildren<QWidget *>())
+        w->update();
+    update();
+    if (QWidget *p = parentWidget())
+        p->update(geometry());
+    emit stateChanged();
+}
+
+void EditorChild::setOverlaySession(OverlaySession *session)
+{
+    m_session = session;
+    updateAllMargins(true);
+    emit stateChanged();
+}
+
+OverlaySession *EditorChild::overlaySession() const
+{
+    return m_session;
+}
+
+EditorChild *EditorChild::overlayPartner() const
+{
+    return m_session ? m_session->partnerOf(this) : nullptr;
+}
+
+void EditorChild::stopOverlay()
+{
+    if (m_session)
+        m_session->stop();
+}
+
+void EditorChild::fillOverlayMenu(QMenu *menu)
+{
+    menu->clear();
+    QMdiArea *area = mdiArea();
+    if (!area)
+        return;
+    for (QMdiSubWindow *w : area->subWindowList(QMdiArea::StackingOrder)) {
+        auto *other = qobject_cast<EditorChild *>(w);
+        if (!other || other == this)
+            continue;
+        QAction *a = menu->addAction(other->windowTitle(), this, [this, other] { OverlaySession::start(this, other); });
+        a->setCheckable(true);
+        a->setChecked(other == overlayPartner());
+    }
+    if (menu->isEmpty())
+        menu->addAction(tr("(no other windows)"))->setEnabled(false);
+}
+
+void EditorChild::moveEvent(QMoveEvent *event)
+{
+    QMdiSubWindow::moveEvent(event);
+    if (m_session)
+        m_session->geometryChanged(this);
+}
+
+void EditorChild::resizeEvent(QResizeEvent *event)
+{
+    QMdiSubWindow::resizeEvent(event);
+    if (m_session)
+        m_session->geometryChanged(this);
 }
 
 const Scheme *EditorChild::scheme() const
@@ -524,6 +658,7 @@ void EditorChild::updateTitle()
 void EditorChild::closeEvent(QCloseEvent *event)
 {
     if (maybeSave()) {
+        stopOverlay();
         QMdiSubWindow::closeEvent(event);
     }   // detaches from the MDI area
     else
