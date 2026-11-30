@@ -76,6 +76,12 @@ A narrow overview of the whole file on the right edge of each editor window (lik
 - **Speed**: created lazily when first shown; updates throttled while typing.
 - **Done in M3**: view, shaded viewport, click/drag/wheel, bold glyphs for legibility, follows splits and theme; width via setting `minimap/width`. Markers and the "only when longer" option are open.
 
+## Tools and Output (PN, done in M3)
+- **Tools → Add Tools…** edits PN's tool list (global, per scheme, all projects); stored as PN's `UserTools.xml` in the config dir, so PN files can be copied over (PN's numeric hotkeys are read too).
+- Variables as PN: `%f %d %n %l %c %w %p %g %?` and `$(ProjectPath)` etc.; arguments are split like a shell (quotes, backslashes on Unix).
+- Output goes to the Output pane (F8) or the window's own output (Shift+F8); compiler errors (GCC/Clang, MSVC, rustc, Python, Perl, Borland, lcc, or a custom pattern) are links that open the file at line/column. Text filters replace the selection (one undo step). **Tools → Stop Tools** (Ctrl+Shift+K) ends running tools.
+
+
 ## Scheme format (TOML)
 - One file per language (`schemes/rust.toml`): lexer name, file extensions, keyword sets, style mapping, folding, comment tokens.
 - Theme files (`themes/light.toml`, `themes/night.toml`) map semantic roles (keyword, string, comment, number, type, function, diff added/removed/changed…) to colours/fonts, so every language gets night mode for free.

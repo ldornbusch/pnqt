@@ -21,6 +21,15 @@
 #include <QTabBar>
 #include <QMenuBar>
 #include "diff/DiffWindow.h"
+#include "tools/Output.h"
+#include "features/FindDialog.h"
+#include <QStandardItemModel>
+#include <QMenu>
+#include <QApplication>
+#include <QLineEdit>
+#include <QPlainTextEdit>
+#include <QTreeWidget>
+#include "tools/Tool.h"
 #include "editor/EditorView.h"
 #include <QMessageBox>
 #include <QTimer>
@@ -646,6 +655,100 @@ private slots:
         e->close();
         QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
         QCOMPARE(w->findChild<QTabBar *>("documentTabs")->count(), w->findChild<QMdiArea *>()->subWindowList().size());
+    }
+
+    void userTools()
+    {
+        QTemporaryDir dir;
+        const QString src = dir.filePath("prog.c");
+        {
+            QFile f(src);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write("int main() {\n    return 0;\n}\n");
+        }
+        QVERIFY(!w->command("tools.stopTools")->isEnabled());
+        QVERIFY(w->command("tools.stopTools")->toolTip().contains("No tool is running"));
+
+        Tools::Store store;
+        Tools::Tool upper;
+        upper.name = "Upper Case";
+        upper.command = "tr";
+        upper.params = "a-z A-Z";
+        upper.flags = Tools::WantStdin | Tools::IsTextFilter | Tools::Capture;
+        upper.shortcut = QKeySequence("Ctrl+Alt+Shift+U");
+        Tools::Tool compile;
+        compile.name = "Fake Compiler";
+        compile.command = "sh";
+        compile.params = "-c 'echo \"%f:2:5: error: bad\"'";
+        compile.folder = "%d";
+        Tools::Tool slow;
+        slow.name = "Slow";
+        slow.command = "sleep";
+        slow.params = "30";
+        store.groups[Tools::kGlobal] = {upper, slow};
+        store.groups["cpp"] = {compile};
+        w->setToolStore(store);
+
+        w->openFiles({src});
+        EditorChild *e = w->activeEditor();
+        QVERIFY(e);
+        QCOMPARE(e->schemeName(), QString("cpp"));
+        // Tools menu: global then scheme tools, before Add Tools.
+        QStringList names;
+        for (QAction *a : w->toolActions())
+            if (!a->isSeparator())
+                names << a->text();
+        QCOMPARE(names, (QStringList{"Upper Case", "Slow", "Fake Compiler"}));
+        QVERIFY(w->toolActions().first()->toolTip().contains("tr a-z A-Z"));
+
+        // Text filter: the selection is replaced, one undo step.
+        ScintillaEditBase *sci = e->editor();
+        sci->send(SCI_SETSEL, 4, 8);   // "main"
+        w->toolActions().first()->trigger();
+        QTRY_COMPARE(EditorCommands::text(sci), QByteArray("int MAIN() {\n    return 0;\n}\n"));
+        sci->send(SCI_UNDO);
+        QCOMPARE(EditorCommands::text(sci), QByteArray("int main() {\n    return 0;\n}\n"));
+
+        // A compiler: output in the Output pane, the error line opens the file.
+        OutputPane *pane = w->outputPane();
+        w->runTool(compile);
+        QTRY_VERIFY(pane->view()->text().contains("Process Exit Code: 0"));
+        QVERIFY(pane->isVisible());
+        QVERIFY(w->command("view.output")->isChecked());
+        int errorLine = -1;
+        for (int l = 0; l < pane->view()->send(SCI_GETLINECOUNT); ++l)
+            if (pane->view()->errorAt(l))
+                errorLine = l;
+        QVERIFY(errorLine >= 0);
+        sci->send(SCI_GOTOPOS, 0);
+        emit pane->view()->errorActivated(*pane->view()->errorAt(errorLine));
+        QCOMPARE(w->activeEditor(), e);
+        QCOMPARE(e->caretLine(), 2);
+        QCOMPARE(e->caretColumn(), 5);
+
+        // Individual output (Shift+F8 target), Stop Tools.
+        Tools::Tool individual = slow;
+        individual.flags = Tools::Capture | Tools::ClearOutput;   // not GlobalOutput
+        w->runTool(individual);
+        QVERIFY(e->individualOutputVisible());
+        QVERIFY(w->command("view.individualOutput")->isChecked());
+        QTRY_VERIFY(w->runningTools() == 1);
+        QVERIFY(w->command("tools.stopTools")->isEnabled());
+        w->command("tools.stopTools")->trigger();
+        QTRY_COMPARE(w->runningTools(), 0);
+        QTRY_VERIFY(e->individualOutput(false)->text().contains("Forcefully terminating"));
+        QVERIFY(!w->command("tools.stopTools")->isEnabled());
+        w->command("view.individualOutput")->trigger();
+        QVERIFY(!e->individualOutputVisible());
+
+        // Saved to UserTools.xml and loaded again.
+        Tools::Store loaded;
+        QVERIFY(loaded.load(Tools::Store::defaultPath()));
+        QCOMPARE(loaded.groups, store.groups);
+        w->setToolStore({});
+        QVERIFY(w->toolActions().isEmpty());
+        e->editor()->send(SCI_SETSAVEPOINT);
+        e->close();
     }
 
     void findAcrossDocuments()

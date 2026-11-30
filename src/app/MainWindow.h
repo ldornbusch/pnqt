@@ -2,6 +2,8 @@
 
 #include "app/RecentFiles.h"
 #include "diff/DiffWindow.h"
+#include "tools/Output.h"
+#include "tools/Tool.h"
 #include "editor/EditorChild.h"
 #include "features/FileReplace.h"
 #include "features/FindDialog.h"
@@ -23,6 +25,7 @@ class QMenu;
 class QVBoxLayout;
 class DocumentTabBar;
 class FindResultsPane;
+class ToolRun;
 class OverlaySession;
 class QuickFindBar;
 class QSlider;
@@ -138,10 +141,25 @@ private:
     void arrangeIcons();
     void closeAllOther();
     void about();
+    // Tools (user tools, Output pane)
 public:
+    OutputPane *outputPane();             // created on first use
     // Diff of two files (open documents as edited).
     void compareFiles(const QString &left, const QString &right);
+    const Tools::Store &toolStore() const { return m_tools; }
+    void setToolStore(const Tools::Store &store);   // saves and rebuilds the Tools menu
+    QList<QAction *> toolActions() const { return m_toolActions; }
+    // Runs a user tool for the active document. Returns the run (null if
+    // cancelled or not started).
+    ToolRun *runTool(const Tools::Tool &tool);
+    int runningTools() const;
 private:
+    void updateToolActions(bool force = false);
+    void toolsDialog();
+    void stopTools();
+    void openOutputError(const Output::ErrorRef &ref);
+    QString shortcutUser(const QKeySequence &seq) const;
+    Tools::Context toolContext() const;
     // Diff
     void compareDialog();
     void exportPatch(DiffWindow *d);
@@ -153,6 +171,12 @@ private:
     QMenu *m_tabMenu = nullptr;
     FindDialog *m_findDialog = nullptr;   // created on first use
     FindResultsPane *m_findResults = nullptr;
+    OutputPane *m_output = nullptr;
+    Tools::Store m_tools;
+    QList<QAction *> m_toolActions;       // the current Tools menu entries
+    QString m_toolActionsKey;             // scheme/project they were built for
+    QMenu *m_toolsMenu = nullptr;
+    QList<QPointer<ToolRun>> m_runs;
     FileReplace::Batch m_lastReplace;     // for Undo Replace in Files
     bool m_replaceBackups = false;
     bool m_replaceWithoutPreview = false;
