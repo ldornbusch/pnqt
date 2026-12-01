@@ -5,6 +5,7 @@
 
 #include <QAbstractTableModel>
 #include <QDockWidget>
+#include <QJsonObject>
 #include <QHeaderView>
 #include <QPointer>
 
@@ -27,6 +28,7 @@ public:
 
     // Folder searched: the File column shows paths relative to it.
     void setBaseFolder(const QString &folder) { m_base = folder; }
+    QString baseFolder() const { return m_base; }
     void clear();
     void append(const QVector<FileSearch::Match> &matches);
     const FileSearch::Match &match(int row) const { return m_rows.at(row); }
@@ -123,6 +125,11 @@ public:
 
     // Starts a search (or a Replace in Files preview); earlier results are cleared.
     void start(const FileSearch::Request &request);
+    // Session restore (Options > General > Session > Restore Find Results):
+    // the results of a finished Find in Files (not a replace preview), at
+    // most `limit` matches; restoreResults shows them again.
+    QJsonObject saveResults(int limit = 5000) const;
+    void restoreResults(const QJsonObject &json);
     // After Replace Selected: the preview is done, show what happened.
     void showReplaceOutcome(const QString &text, const QStringList &skipped);
 

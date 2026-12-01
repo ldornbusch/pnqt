@@ -37,6 +37,9 @@ struct Args {
     bool reset = false;
     bool exit = false;
     bool startupTime = false;
+    bool noSession = false;   // --no-session: neither restore nor save a session
+    bool newSession = false;  // --new-session: start empty, save to the session on quit
+    QString session;          // --session <name>
     bool help = false;
     bool version = false;
     QVector<Open> files;

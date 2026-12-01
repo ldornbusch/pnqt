@@ -334,6 +334,19 @@ private slots:
         call("apply_patch", {{"document", id}, {"diff", "@@ -1 +1 @@\n-nope\n+x\n"}}, &error);
         QVERIFY(error.contains("nope"));
 
+        // The session: windows without text; save_session as a name.
+        error.clear();
+        r = call("get_session", {});
+        QVERIFY(r.value("windows").toArray().size() >= 1);
+        QVERIFY(r.value("windows").toArray().at(0).toObject().contains("kind"));
+        r = call("save_session", {{"name", "mcp test"}});
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+        QCOMPARE(call("get_session", {}).value("session").toString(), QString("mcp test"));
+        QVERIFY(call("get_session", {}).value("sessions").toArray().contains(QJsonValue("mcp test")));
+        call("save_session", {{"name", "../bad"}}, &error);
+        QVERIFY(!error.isEmpty());
+        error.clear();
+
         // Each tool call is one undo step.
         r = call("undo", {{"document", id}});
         QCOMPARE(r.value("undone").toInt(), 1);

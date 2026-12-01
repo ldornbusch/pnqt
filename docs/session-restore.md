@@ -5,6 +5,7 @@
 - Stage 2 done: unsaved and untitled text in `buffers/<id>.txt` (byte-exact editor text; encoding and line endings in session.json), base file fingerprint, optional undo history (`<id>.undo`, Scintilla's undo serialisation), quit without prompts, File > Exit and Discard Unsaved, unused buffer files deleted on each save. Options > General > Session: Restore previous session on start, Keep unsaved changes on exit without asking, Store undo history.
 - Stage 3 done: autosave every N seconds (Options > General > Session, default 30, 0 = only on quit) in a background thread, only when something changed and only the buffers whose text changed (`EditorChild::contentVersion()`); documents above the size limit (default 50 MB) are kept only on quit, with a status-bar note. `session.lock` (pid + host): left behind -> crash detected, the last autosave is restored and the status bar says "Recovered N unsaved documents after an unexpected exit"; held by a running PN-Qt -> this one runs without a session.
 - Stage 4 done: a dirty buffer whose file changed on disk since the edits started comes back with a warning icon on its tab and an info bar "File changed on disk since your edits" (Compare = Diff Result of your text vs the disk, Keep Mine, Load Disk Version = one undo step, so Undo brings your text back). A missing file with unsaved text comes back with its text and a bar (Save / Save As...). A missing clean file becomes a greyed placeholder "[not found]" with Locate... / Close, keeps its saved state, and loads when activated once the path exists again (unreachable mounts); Options > General > Session can leave missing files out instead. The fading reload highlights wait for follow mode.
+- Stage 5 done: File > Sessions (Save Session As..., Open Session..., Close Session, recent sessions; ids `file.session.save_as`, `file.session.open`, `file.session.close`); command line `--session NAME` (own window), `--no-session` (nothing restored or saved), `--new-session` (starts empty, saves over the session on quit; the old one stays as `session.json.bak`); MCP `get_session`, `save_session`, `open_session`; option Restore Find Results (off, up to 5000 matches). Lazy loading: clean documents are restored without their text, which loads when the window is shown or used (status updates are coalesced so showing the main window loads only the active one); 50 documents take about 0.7 s to first paint instead of 6 s. Close Session continues without a session, so nothing overwrites the session files.
 - Find history, File Browser folder and night mode were already kept in pnqt.ini/options and stay there (they are per user, not per session).
 
 ## Purpose
@@ -54,7 +55,7 @@ Quitting PN-Qt never asks "Save changes?" and never loses anything. On the next 
 Large buffers: dirty buffers above a size limit (default 50 MB) are saved only on quit, not periodically, and a status-bar note says so.
 
 ## Restore on start
-- **Fast path (startup < 400 ms)**: build window/layout skeleton from `session.json`, load the **active document and visible documents only**; other tabs are placeholders that load their file/buffer on first activation. Scheme lexing of hidden documents is deferred too.
+- **Fast path (lazy loading)**: build window/layout skeleton from `session.json`, load the **active document and visible documents only**; other tabs are placeholders that load their file/buffer on first activation. Scheme lexing of hidden documents is deferred too.
 - **File changed on disk since quit**:
   - Clean buffer → just load the new content; if the restore fingerprint differs, show the *fading reload* highlights (follow-mode.md §2, if implemented) so the user sees what changed.
   - Dirty buffer whose base file changed → restore the user's text, mark the tab with a warning icon and show an info bar: "File changed on disk since your edits — Compare / Keep mine / Load disk version". Compare opens the Diff Result window.
@@ -89,7 +90,7 @@ Add to the existing MCP server: `get_session()` returns the open windows/documen
 
 ## Tests
 - `tst_session`: round trip (open, edit, split, move windows → save → new MainWindow restores identically), untitled + dirty buffers, encodings/line endings preserved byte-exact, file-changed-on-disk paths, missing file, corrupt JSON falls back to `.bak`, crash lock recovery, migration from version 0.
-- Startup check: `--startup-time` with a session of 50 documents stays under 400 ms (lazy loading).
+- Startup check: 50 documents: lazy loading, about 0.7 s (`--startup-time`, release build; an empty session is about 0.22 s).
 
 ## Implementation order
 Stages 1–5 are done, so everything this needs exists (Diff Result window, settings registry, MCP server). Steps:

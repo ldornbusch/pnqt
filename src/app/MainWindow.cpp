@@ -2,6 +2,7 @@
 #include "app/AboutDialog.h"
 #include "app/WindowArranger.h"
 #include "session/SessionManager.h"
+#include "session/SessionStore.h"
 
 #include "clips/ClipsPane.h"
 #include "app/FileBrowserPane.h"
@@ -484,6 +485,17 @@ void MainWindow::createCommands()
     cmd(QStringLiteral("file.exit"), tr("E&xit"), K{keys(A | Qt::Key_F4)}, [this] { close(); });
     cmd(QStringLiteral("file.exit.discard"), tr("Exit and &Discard Unsaved"), {}, [this] { exitDiscardingUnsaved(); })
         ->setProperty("pnqtDescription", tr("Quit without keeping unsaved changes (asks once)"));
+    // Named sessions (docs/session-restore.md).
+    cmd(QStringLiteral("file.session.save_as"), tr("&Save Session As..."), {}, [this] { saveSessionAs(); })
+        ->setProperty("pnqtDescription", tr("Save the open windows, layout and unsaved text as a named session"));
+    cmd(QStringLiteral("file.session.open"), tr("&Open Session..."), {}, [this] { openSession(); })
+        ->setProperty("pnqtDescription", tr("Save the current session, then open a saved one"));
+    cmd(QStringLiteral("file.session.close"), tr("&Close Session"), {}, [this] {
+        QString error;
+        if (!m_session->close(&error) && error != tr("Cancelled"))
+            QMessageBox::warning(this, tr("Close Session"), error);
+        updateStatus();
+    })->setProperty("pnqtDescription", tr("Save the session and close all windows; continue without a session"));
     docCmd(QStringLiteral("file.copyPath"), tr("Copy &File Path"), {}, [](EditorChild *e) {
         QGuiApplication::clipboard()->setText(e->isUntitled() ? e->displayName()
                                                               : QDir::toNativeSeparators(e->filePath()));
@@ -950,6 +962,9 @@ void MainWindow::createMenus()
     updateRecentMenu();
     m_recentProjectsMenu = menu(file, tr("Recent Pro&jects"));
     updateRecentProjectsMenu();
+    m_sessionsMenu = menu(file, tr("Sess&ions"));
+    connect(m_sessionsMenu, &QMenu::aboutToShow, this, &MainWindow::updateSessionsMenu);
+    updateSessionsMenu();
     file->addSeparator();
     add(file, "file.exit");
     add(file, "file.exit.discard");
@@ -1461,6 +1476,10 @@ void MainWindow::updateTabBar()
     const bool onlyMaximized = Prefs::flag(QStringLiteral("general.tabsOnlyMaximized"));
     const bool bottom = Prefs::flag(QStringLiteral("general.tabsBottom"));
     QMdiSubWindow *cur = m_mdi->currentSubWindow();
+    if (m_restoring) {
+        m_tabs->hide();   // a hidden tab bar does not lay out every added tab
+        return;
+    }
     m_tabs->setVisible(show && m_tabs->count() > 0 && (!onlyMaximized || (cur && cur->isMaximized())));
     m_tabs->setShape(bottom ? QTabBar::RoundedSouth : QTabBar::RoundedNorth);
     const int wanted = bottom ? 1 : 0;   // above or below the MDI area
@@ -1555,6 +1574,10 @@ EditorChild *MainWindow::addChild(EditorChild *child)
             const QUrl url(uri);
             openFilesAs({url.isLocalFile() ? url.toLocalFile() : uri}, true);
         });
+    if (m_restoring) {
+        child->show();   // the session sets size, state and focus afterwards
+        return child;
+    }
     if (maximize)
         child->showMaximized();
     else
@@ -3132,6 +3155,8 @@ void MainWindow::updateCommandStates()
     setCommandEnabled(QStringLiteral("tools.stopTools"), runningTools() > 0, tr("No tool is running"));
     const bool projects = m_workspace && !m_workspace->isEmpty();   // null while closing
     setCommandEnabled(QStringLiteral("file.closeProject"), projects, tr("No project is open"));
+    setCommandEnabled(QStringLiteral("file.session.close"), m_session && !m_session->name().isEmpty(),
+                      tr("No session is open (File > Sessions > Open Session or Save Session As)"));
     setCommandEnabled(QStringLiteral("file.saveWorkspaceAs"), projects, tr("No project is open"));
     if (e)
         command(QStringLiteral("view.individualOutput"))->setChecked(e->individualOutputVisible());
@@ -3612,6 +3637,23 @@ void MainWindow::exportPatch(DiffWindow *d)
 
 void MainWindow::updateStatus()
 {
+    if (m_restoring)
+        return;   // once at the end of the restore
+    // A document not loaded yet (session restore) becoming active: showing
+    // the main window activates every window in turn, so update once
+    // afterwards (then only the one that stays active loads).
+    if (EditorChild *e = activeEditor(); e && e->isPending()) {
+        if (!m_statusPending) {
+            m_statusPending = true;
+            QTimer::singleShot(0, this, [this] {
+                m_statusPending = false;
+                if (EditorChild *a = activeEditor())
+                    a->ensureLoaded();
+                updateStatus();
+            });
+        }
+        return;
+    }
     updateCommandStates();
     if (m_overlayBar)
         updateOverlayToolbar();
@@ -3894,6 +3936,67 @@ bool MainWindow::closeProjects()
         return false;
     m_workspace->clear();
     return true;
+}
+
+void MainWindow::updateSessionsMenu()
+{
+    m_sessionsMenu->clear();
+    for (const char *id : {"file.session.save_as", "file.session.open", "file.session.close"})
+        m_sessionsMenu->addAction(command(QString::fromLatin1(id)));
+    const QStringList recent = SessionManager::recent();
+    if (!recent.isEmpty())
+        m_sessionsMenu->addSection(tr("Recent Sessions"));
+    for (int i = 0; i < recent.size(); ++i) {
+        const QString name = recent.at(i);
+        QAction *a = m_sessionsMenu->addAction(QStringLiteral("&%1 %2").arg(i + 1).arg(name));
+        a->setCheckable(true);
+        a->setChecked(m_session && name == m_session->name());
+        connect(a, &QAction::triggered, this, [this, name] { openSession(name); });
+    }
+}
+
+void MainWindow::saveSessionAs()
+{
+    const QString current = m_session->name();
+    bool ok = false;
+    const QString name = QInputDialog::getText(this, tr("Save Session As"), tr("Session name:"), QLineEdit::Normal,
+                                               current.isEmpty() || current == QLatin1String("default") ? QString() : current,
+                                               &ok).trimmed();
+    if (!ok || name.isEmpty())
+        return;
+    if (name != current && SessionStore::exists(name)
+        && QMessageBox::question(this, tr("Save Session As"), tr("Replace the session \"%1\"?").arg(name))
+               != QMessageBox::Yes)
+        return;
+    QString error;
+    if (!m_session->saveAs(name, &error))
+        QMessageBox::warning(this, tr("Save Session As"), error);
+    else
+        statusBar()->showMessage(tr("Session saved as \"%1\"").arg(name), 5000);
+    updateStatus();
+}
+
+void MainWindow::openSession(const QString &given)
+{
+    QString name = given;
+    if (name.isEmpty()) {
+        const QStringList names = SessionStore::names();
+        if (names.isEmpty()) {
+            QMessageBox::information(this, tr("Open Session"), tr("No sessions have been saved yet."));
+            return;
+        }
+        bool ok = false;
+        name = QInputDialog::getItem(this, tr("Open Session"), tr("Session:"), names,
+                                     std::max(0, int(names.indexOf(m_session->name()))), false, &ok);
+        if (!ok)
+            return;
+    }
+    if (name == m_session->name())
+        return;
+    QString error;
+    if (!m_session->open(name, &error) && error != tr("Cancelled"))
+        QMessageBox::warning(this, tr("Open Session"), error);
+    updateStatus();
 }
 
 int MainWindow::restoreSession()

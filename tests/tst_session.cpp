@@ -2,6 +2,7 @@
 
 #include "app/DocumentTabBar.h"
 #include "app/MainWindow.h"
+#include "features/FindResultsPane.h"
 #include "diff/DiffWindow.h"
 #include "editor/EditorChild.h"
 #include "editor/EditorCommands.h"
@@ -25,6 +26,7 @@
 #include <QSplitter>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QElapsedTimer>
 #include <QPushButton>
 #include <QStatusBar>
 #include <QSysInfo>
@@ -439,6 +441,107 @@ private slots:
         QCOMPARE(QDir(SessionStore::dir("default") + "/buffers").entryList(QDir::Files).size(), 1);
         Prefs::Registry::instance().reset("general.maxBufferMB");
         closeAll(w);
+    }
+
+    void lazyLoading()
+    {
+        QStringList files;
+        for (int i = 0; i < 50; ++i)
+            files << writeFile(QString("lazy%1.txt").arg(i), QByteArray("file ") + QByteArray::number(i) + "\n");
+        auto *w = new MainWindow;
+        w->openFiles(files);
+        mdi(w)->currentSubWindow()->showMaximized();
+        QVERIFY(session(w)->save());
+        closeAll(w);
+
+        auto *w2 = new MainWindow;
+        w2->show();
+        QElapsedTimer timer;
+        timer.start();
+        QCOMPARE(w2->restoreSession(), 50);
+        const qint64 ms = timer.elapsed();
+        auto countPending = [&] {
+            int n = 0;
+            for (QMdiSubWindow *sub : mdi(w2)->subWindowList())
+                if (auto *e = qobject_cast<EditorChild *>(sub); e && e->isPending())
+                    ++n;
+            return n;
+        };
+        const int pending = countPending();
+        qInfo() << "restored 50 documents in" << ms << "ms," << pending << "still pending";
+        QVERIFY(pending >= 45);
+        QVERIFY(session(w2)->save());   // saving does not load them
+        QCOMPARE(countPending(), pending);
+        EditorChild *e = w2->findEditor(files.at(3));
+        QCOMPARE(EditorCommands::text(e->editor()), QByteArray("file 3\n"));
+        QVERIFY(!e->isPending());
+        closeAll(w2);
+    }
+
+    void namedSessions()
+    {
+        const QString a = writeFile("named-a.txt", "a\n");
+        const QString b = writeFile("named-b.txt", "b\n");
+        auto *w = new MainWindow;
+        w->restoreSession();
+        w->openFiles({a});
+        EditorChild *untitled = w->newDocument();
+        untitled->editor()->sends(SCI_SETTEXT, 0, "kept in work\n");
+        SessionManager *sm = session(w);
+        QString error;
+        QVERIFY2(sm->saveAs("work", &error), qPrintable(error));
+        QCOMPARE(sm->name(), QString("work"));
+        QVERIFY(SessionStore::exists("work"));
+        QCOMPARE(SessionStore::lockState("default"), SessionStore::Lock::Free);
+        QVERIFY(!sm->saveAs("../x", &error));
+
+        // Close Session: all windows go without asking, no session after.
+        QVERIFY(w->command("file.session.close")->isEnabled());
+        QVERIFY2(sm->close(&error), qPrintable(error));
+        QVERIFY(sm->name().isEmpty());
+        QCOMPARE(mdi(w)->subWindowList().size(), 0);
+        QVERIFY(!w->command("file.session.close")->isEnabled());
+        QVERIFY(!w->command("file.session.close")->toolTip().isEmpty());
+
+        // Another session, then back to work.
+        w->openFiles({b});
+        QVERIFY(sm->saveAs("other", &error));
+        QVERIFY2(sm->open("work", &error), qPrintable(error));
+        QCOMPARE(sm->name(), QString("work"));
+        QVERIFY(w->findEditor(a));
+        QVERIFY(!w->findEditor(b));
+        bool found = false;
+        for (QMdiSubWindow *sub : mdi(w)->subWindowList())
+            if (auto *e = qobject_cast<EditorChild *>(sub); e && e->isUntitled())
+                found = EditorCommands::text(e->editor()) == "kept in work\n";
+        QVERIFY(found);
+        QCOMPARE(SessionManager::recent().first(), QString("work"));
+        QVERIFY(SessionManager::recent().contains("other"));
+        QVERIFY(!sm->open("does not exist", &error));
+        // The sessions menu lists them.
+        w->updateSessionsMenu();
+        closeAll(w);
+    }
+
+    void findResultsRestored()
+    {
+        Prefs::Registry::instance().setValue("general.restoreFindResults", true);
+        auto *w = new MainWindow;
+        FindResultsPane *pane = w->findResultsPane();
+        QJsonObject saved{{"find", "needle"}, {"base", "/tmp"}, {"status", "2 matches"},
+                          {"matches", QJsonArray{QJsonObject{{"file", "/tmp/x.c"}, {"line", 3}, {"text", "a needle"},
+                                                             {"ranges", QJsonArray{QJsonArray{2, 8}}}}}}};
+        pane->restoreResults(saved);
+        QCOMPARE(pane->model()->rowCount(), 1);
+        QVERIFY(session(w)->save());
+        closeAll(w);
+        auto *w2 = new MainWindow;
+        w2->restoreSession();
+        QCOMPARE(w2->findResultsPane()->model()->rowCount(), 1);
+        QCOMPARE(w2->findResultsPane()->model()->match(0).line, 3);
+        QCOMPARE(w2->findResultsPane()->statusText(), QString("2 matches"));
+        Prefs::Registry::instance().reset("general.restoreFindResults");
+        closeAll(w2);
     }
 
     static QPushButton *infoButton(EditorChild *e, const QString &text)

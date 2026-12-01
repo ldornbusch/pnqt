@@ -36,6 +36,20 @@ public:
     void waitForWriter();
     int autosaveCount() const { return m_autosaves; }
 
+    // Named sessions (File > Sessions). saveAs: saves the current state
+    // as `name` and continues in it. open: saves the current session,
+    // closes everything (no prompts: it is all in the saved session) and
+    // restores `name`. close: the same, but continues without a session
+    // (nothing is saved until Save Session As/Open Session); the session
+    // files are kept. All return false with `error` set if not possible.
+    bool saveAs(const QString &name, QString *error = nullptr);
+    bool open(const QString &name, QString *error = nullptr);
+    bool close(QString *error = nullptr);
+    // Most recent first (pnqt.ini sessions/recent).
+    static QStringList recent();
+    // --new-session: no restore, but saves to `name` from now on.
+    bool startEmpty(const QString &name);
+
     // The session this window saves to ("default"; empty: none).
     QString name() const { return m_name; }
     void setName(const QString &name) { m_name = name; }
@@ -59,6 +73,10 @@ public:
     // the default session); 0 if there is none.
     int load(const QString &name);
 
+    // Clean documents are restored without their text, which loads when the
+    // window is first shown or used (on by default; off for tests).
+    void setLazy(bool on) { m_lazy = on; }
+
     // A stable id for a window within the session.
     static QString windowId(QMdiSubWindow *w);
 
@@ -67,6 +85,9 @@ public:
     bool loadMissing(EditorChild *e, const QString &path);
 
 private:
+    bool closeAllWindows(QString *error);
+    void forgetWritten();
+    static void addRecent(const QString &name);
     void offerConflict(EditorChild *e);
     EditorChild *restoreMissing(const QString &path, const QJsonObject &state);
     void retryMissing(QMdiSubWindow *w);
@@ -100,6 +121,7 @@ private:
     QStringList m_notes;                    // status bar notes from capture()
     bool m_periodic = false;                // capture() for an autosave
     bool m_crashed = false;
+    bool m_lazy = true;
     int m_autosaves = 0;
     QHash<QString, QByteArray> m_buffers;   // file name -> bytes, filled by capture()
     int m_restoredUnsaved = 0;

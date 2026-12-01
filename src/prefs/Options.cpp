@@ -161,6 +161,11 @@ void declareOptions(Registry &r)
                  tr("Bigger documents with unsaved changes are kept only when quitting, not by the autosave"),
                  sessionWords + QStringList{tr("autosave"), tr("large"), tr("size")})
             .enabledBy = QStringLiteral("general.keepUnsaved");
+        d.check(QStringLiteral("general.restoreFindResults"), QStringLiteral("session/find_results"), false,
+                tr("Restore the &Find Results"),
+               tr("The results of the last Find in Files come back with the session (up to 5000 matches)"),
+               sessionWords + QStringList{tr("find results"), tr("find in files"), tr("search")})
+            .enabledBy = QStringLiteral("general.rememberSession");
         d.choice(QStringLiteral("general.missingFiles"), QStringLiteral("session/missing_files"), QStringLiteral("keep"),
                  tr("Files that are &missing on restore:"),
                  {{tr("Keep a placeholder window (Locate... / Close)"), QStringLiteral("keep")},
