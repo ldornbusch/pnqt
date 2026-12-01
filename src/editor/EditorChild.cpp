@@ -33,6 +33,11 @@
 #include <QSettings>
 #include <QSplitter>
 #include <QGraphicsOpacityEffect>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QSlider>
+#include <QStyle>
+#include <QWidgetAction>
 #include <QMdiArea>
 #include <QMenu>
 #include <QScrollBar>
@@ -538,11 +543,49 @@ void EditorChild::updateMargins(ScintillaEditBase *sci, bool force)
 
 void EditorChild::setupSystemMenu()
 {
-    // Window icon menu: start an overlay from here. The transparency slider
-    // and the rest live in the Overlay toolbar while an overlay is active.
+    // Window icon menu: a transparency slider for this window (just for
+    // the look, or to peek at what is underneath), and starting an overlay.
+    // During an overlay the slider sets the overlay's transparency (always
+    // on its top window), the same as the slider in the Overlay toolbar.
     QMenu *menu = systemMenu();
     if (!menu)
         return;
+    menu->addSeparator();
+    auto *box = new QWidget(menu);
+    box->setObjectName(QStringLiteral("window.transparency"));
+    auto *row = new QHBoxLayout(box);
+    row->setContentsMargins(menu->style()->pixelMetric(QStyle::PM_MenuHMargin) + 24, 2, 8, 2);
+    auto *label = new QLabel(tr("Transparency:"), box);
+    auto *slider = new QSlider(Qt::Horizontal, box);
+    slider->setObjectName(QStringLiteral("window.transparency.slider"));
+    slider->setRange(0, 90);
+    slider->setSingleStep(5);
+    slider->setPageStep(10);
+    slider->setMinimumWidth(120);
+    auto *value = new QLabel(box);
+    value->setMinimumWidth(value->fontMetrics().horizontalAdvance(QStringLiteral("90 %")));
+    row->addWidget(label);
+    row->addWidget(slider, 1);
+    row->addWidget(value);
+    const QString tip = tr("Transparency of this window: 0 % is opaque, 90 % almost invisible");
+    for (QWidget *w : std::initializer_list<QWidget *>{box, label, slider, value})
+        w->setToolTip(tip);
+    auto *slide = new QWidgetAction(menu);
+    slide->setDefaultWidget(box);
+    menu->addAction(slide);
+    connect(slider, &QSlider::valueChanged, this, [this, value](int v) {
+        value->setText(QStringLiteral("%1 %").arg(v));
+        if (m_session)
+            m_session->setTransparency(v);
+        else if (v != m_transparency)
+            setTransparency(v);
+    });
+    connect(menu, &QMenu::aboutToShow, this, [this, slider, value] {
+        const int v = m_session ? m_session->transparency() : m_transparency;
+        const QSignalBlocker block(slider);
+        slider->setValue(v);
+        value->setText(QStringLiteral("%1 %").arg(v));
+    });
     menu->addSeparator();
     QMenu *overlay = menu->addMenu(tr("&Overlay on"));
     connect(overlay, &QMenu::aboutToShow, this, [this, overlay] { fillOverlayMenu(overlay); });
