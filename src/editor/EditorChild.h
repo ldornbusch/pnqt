@@ -153,6 +153,10 @@ private:
     void insertClipRange(const TextClips::Clip &clip, sptr_t start, sptr_t end);
     void setupView(ScintillaEditBase *sci);
     void applyViewOptions(ScintillaEditBase *sci);
+    // Options > Editing / Visual Help, after the theme (applyStyles).
+    void applyPreferences(ScintillaEditBase *sci);
+    void preferenceChanged(const QString &id);
+    void charAdded(ScintillaEditBase *sci, int ch);   // autocomplete, closing tags
     void updateTitle();
     void updateMargins(ScintillaEditBase *sci, bool force = false);
     void updateAllMargins(bool force = false);

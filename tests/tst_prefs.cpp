@@ -1,0 +1,241 @@
+#include "testconfig.h"
+
+#include "prefs/PreferencesDialog.h"
+#include "prefs/Registry.h"
+#include "schemes/SchemeRegistry.h"
+#include "settings/Settings.h"
+
+#include <QCheckBox>
+#include <QLabel>
+#include <QLineEdit>
+#include <QRadioButton>
+#include <QSet>
+#include <QSpinBox>
+#include <QTreeWidget>
+#include <QSignalSpy>
+#include <QtTest>
+
+using namespace Prefs;
+
+class TestPrefs : public QObject {
+    Q_OBJECT
+private slots:
+    void initTestCase()
+    {
+        SchemeRegistry::instance().load();
+        Settings::ini().clear();
+    }
+
+    // Every declaration is consistent: ids/keys unique, pages exist,
+    // defaults are valid values, enabledBy points at a Bool option.
+    void declarations()
+    {
+        Registry &r = Registry::instance();
+        QVERIFY(r.options().size() > 40);
+        QSet<QString> ids, keys, pages;
+        for (const Page &p : r.pages()) {
+            QVERIFY2(!pages.contains(p.id), qPrintable(p.id));
+            pages.insert(p.id);
+            if (!p.parent.isEmpty())
+                QVERIFY2(r.page(p.parent), qPrintable(p.id));
+        }
+        for (const Option &o : r.options()) {
+            QVERIFY2(!ids.contains(o.id), qPrintable(o.id));
+            QVERIFY2(!keys.contains(o.key), qPrintable(o.key));
+            ids.insert(o.id);
+            keys.insert(o.key);
+            QVERIFY2(pages.contains(o.page), qPrintable(o.id));
+            QVERIFY2(o.def.isValid(), qPrintable(o.id));
+            QCOMPARE(r.value(o.id), o.def);   // nothing stored yet
+            QVERIFY2(r.isDefault(o.id), qPrintable(o.id));
+            if (o.type == Type::Choice) {
+                bool found = false;
+                for (const Choice &c : o.allChoices())
+                    found = found || c.value == o.def;
+                QVERIFY2(found, qPrintable(o.id));
+            }
+            if (o.type == Type::Int)
+                QVERIFY2(o.def.toInt() >= o.min && o.def.toInt() <= o.max, qPrintable(o.id));
+            if (!o.enabledBy.isEmpty()) {
+                const Option *by = r.option(o.enabledBy);
+                QVERIFY2(by && by->type == Type::Bool, qPrintable(o.id));
+            }
+            QVERIFY2(!o.plainLabel().contains(QLatin1Char('&')), qPrintable(o.id));
+        }
+    }
+
+    void setResetAndSignal()
+    {
+        Registry &r = Registry::instance();
+        QSignalSpy spy(&r, &Registry::changed);
+        r.setValue(QStringLiteral("editor.tabWidth"), 8);
+        QCOMPARE(r.number(QStringLiteral("editor.tabWidth")), 8);
+        QCOMPARE(spy.count(), 1);
+        QCOMPARE(spy.at(0).at(0).toString(), QStringLiteral("editor.tabWidth"));
+        r.setValue(QStringLiteral("editor.tabWidth"), 8);   // unchanged: no signal
+        QCOMPARE(spy.count(), 1);
+        QCOMPARE(Settings::ini().value(QStringLiteral("editor/tab_width")).toInt(), 8);
+
+        r.setValue(QStringLiteral("editor.tabWidth"), 99);   // clamped
+        QCOMPARE(r.number(QStringLiteral("editor.tabWidth")), 16);
+        r.setValue(QStringLiteral("editor.lineEndings"), QStringLiteral("bogus"));   // not a choice: default
+        QCOMPARE(r.value(QStringLiteral("editor.lineEndings")), r.option(QStringLiteral("editor.lineEndings"))->def);
+
+        r.reset(QStringLiteral("editor.tabWidth"));
+        QCOMPARE(r.number(QStringLiteral("editor.tabWidth")), 4);
+        QVERIFY(!Settings::ini().contains(QStringLiteral("editor/tab_width")));
+    }
+
+    // Values written by the earlier ad-hoc code (strings in the ini) still read.
+    void oldKeys()
+    {
+        Settings::ini().setValue(QStringLiteral("window/tabs"), QStringLiteral("false"));
+        QCOMPARE(flag(QStringLiteral("general.tabs")), false);
+        Settings::ini().setValue(QStringLiteral("files/mru_size"), QStringLiteral("12"));
+        QCOMPARE(number(QStringLiteral("general.mruSize")), 12);
+        Settings::ini().remove(QStringLiteral("window/tabs"));
+        Settings::ini().remove(QStringLiteral("files/mru_size"));
+    }
+
+    void dynamicChoices()
+    {
+        const Option *o = Registry::instance().option(QStringLiteral("files.defaultScheme"));
+        QVERIFY(o);
+        bool cpp = false;
+        for (const Choice &c : o->allChoices())
+            cpp = cpp || c.value == QStringLiteral("cpp");
+        QVERIFY(cpp);
+        Registry::instance().setValue(o->id, QStringLiteral("cpp"));
+        QCOMPARE(text(o->id), QStringLiteral("cpp"));
+        Registry::instance().reset(o->id);
+    }
+
+    // Every page builds; every option has a control with its id; disabled
+    // controls say why.
+    void dialogPages()
+    {
+        PreferencesDialog dlg;
+        for (const Page &p : Registry::instance().pages())
+            QVERIFY2(dlg.pageWidget(p.id), qPrintable(p.id));
+        for (const Option &o : Registry::instance().options()) {
+            QWidget *w = dlg.control(o.id);
+            QVERIFY2(w, qPrintable(o.id));
+            QCOMPARE(w->objectName(), o.id);
+            if (!w->isEnabled())
+                QVERIFY2(!w->toolTip().isEmpty(), qPrintable(o.id));
+            if (!o.unavailable.isEmpty()) {
+                QVERIFY2(!w->isEnabled(), qPrintable(o.id));
+                QCOMPARE(w->toolTip(), o.unavailable);
+            }
+        }
+        auto *tabs = qobject_cast<QCheckBox *>(dlg.control(QStringLiteral("general.tabs")));
+        QWidget *bottom = dlg.control(QStringLiteral("general.tabsBottom"));
+        QVERIFY(tabs && bottom);
+        QVERIFY(bottom->isEnabled());
+        tabs->setChecked(false);
+        QVERIFY(!bottom->isEnabled());
+        QVERIFY(bottom->toolTip().contains(QStringLiteral("Show Tabs")));
+        dlg.reject();   // back on
+        QVERIFY(flag(QStringLiteral("general.tabs")));
+    }
+
+    void changeAndCancel()
+    {
+        Registry &r = Registry::instance();
+        {
+            PreferencesDialog dlg;
+            auto *spin = qobject_cast<QSpinBox *>(dlg.control(QStringLiteral("editor.tabWidth")));
+            QVERIFY(spin);
+            spin->setValue(7);
+            QCOMPARE(r.number(QStringLiteral("editor.tabWidth")), 7);   // applied at once
+            auto *night = dlg.control(QStringLiteral("view.nightMode"))->findChild<QRadioButton *>(
+                QStringLiteral("view.nightMode.night"));
+            QVERIFY(night);
+            night->setChecked(true);
+            QCOMPARE(r.text(QStringLiteral("view.nightMode")), QStringLiteral("night"));
+            dlg.reject();
+        }
+        QCOMPARE(r.number(QStringLiteral("editor.tabWidth")), 4);
+        QVERIFY(!Settings::ini().contains(QStringLiteral("editor/tab_width")));   // was unset: unset again
+        QCOMPARE(r.text(QStringLiteral("view.nightMode")), QStringLiteral("system"));
+        {
+            PreferencesDialog dlg;
+            qobject_cast<QSpinBox *>(dlg.control(QStringLiteral("editor.tabWidth")))->setValue(6);
+            dlg.accept();
+        }
+        QCOMPARE(r.number(QStringLiteral("editor.tabWidth")), 6);
+        {
+            PreferencesDialog dlg;
+            dlg.showPage(QStringLiteral("editor"));
+            dlg.resetPage();
+            QCOMPARE(r.number(QStringLiteral("editor.tabWidth")), 4);
+            dlg.accept();
+        }
+    }
+
+    void search()
+    {
+        PreferencesDialog dlg;
+        dlg.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&dlg));
+        // A synonym: "dark" finds night mode on Fonts and Colours.
+        dlg.setSearchText(QStringLiteral("dark"));
+        QVERIFY(!dlg.results().isEmpty());
+        QCOMPARE(dlg.currentPage(), QStringLiteral("styles"));
+        QCOMPARE(dlg.results().at(dlg.currentResult()).target, QStringLiteral("view.nightMode"));
+        QVERIFY(dlg.control(QStringLiteral("view.nightMode"))->property("pnqtHit").toBool());
+        // Pages without hits are hidden; hit counts in the tree.
+        int visible = 0;
+        for (QTreeWidgetItemIterator it(dlg.tree()); *it; ++it)
+            if (!(*it)->isHidden()) {
+                ++visible;
+                if ((*it)->data(0, Qt::UserRole).toString() == QLatin1String("styles"))
+                    QVERIFY((*it)->text(0).contains(QStringLiteral("(")));
+            }
+        QVERIFY(visible < 5);
+
+        // Several words must all match; Down goes to the next result, Enter focuses it.
+        dlg.setSearchText(QStringLiteral("tab width"));
+        QCOMPARE(dlg.results().size(), 1);
+        QCOMPARE(dlg.results().first().target, QStringLiteral("editor.tabWidth"));
+        dlg.searchBox()->setFocus();
+        QTest::keyClick(dlg.searchBox(), Qt::Key_Return);
+        QVERIFY(dlg.isVisible());   // Enter jumps, does not close the dialog
+        QCOMPARE(QApplication::focusWidget(), dlg.control(QStringLiteral("editor.tabWidth")));
+
+        dlg.setSearchText(QStringLiteral("eol"));
+        const int n = int(dlg.results().size());
+        QVERIFY(n >= 2);
+        const int before = dlg.currentResult();
+        dlg.searchBox()->setFocus();
+        QTest::keyClick(dlg.searchBox(), Qt::Key_Down);
+        QCOMPARE(dlg.currentResult(), (before + 1) % n);
+        QTest::keyClick(dlg.searchBox(), Qt::Key_Escape);
+        QVERIFY(dlg.searchBox()->text().isEmpty());
+        QVERIFY(dlg.isVisible());
+        QVERIFY(dlg.results().isEmpty());
+        for (QTreeWidgetItemIterator it(dlg.tree()); *it; ++it)
+            QVERIFY(!(*it)->isHidden());
+
+        dlg.setSearchText(QStringLiteral("xyzzy"));
+        QVERIFY(dlg.results().isEmpty());
+
+        if (qEnvironmentVariableIsSet("PNQT_SHOTS")) {
+            dlg.setSearchText(QStringLiteral("line"));
+            QTest::qWait(50);
+            dlg.grab().save(qEnvironmentVariable("PNQT_SHOTS") + QStringLiteral("/prefs-search.png"));
+            dlg.setSearchText(QString());
+            dlg.showPage(QStringLiteral("editor.visualHelp"));
+            QTest::qWait(50);
+            dlg.grab().save(qEnvironmentVariable("PNQT_SHOTS") + QStringLiteral("/prefs-visual.png"));
+            dlg.showPage(QStringLiteral("general"));
+            QTest::qWait(50);
+            dlg.grab().save(qEnvironmentVariable("PNQT_SHOTS") + QStringLiteral("/prefs-general.png"));
+        }
+        dlg.reject();
+    }
+
+};
+
+QTEST_MAIN(TestPrefs)
+#include "tst_prefs.moc"

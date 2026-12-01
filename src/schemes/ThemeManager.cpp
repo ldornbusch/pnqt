@@ -132,6 +132,16 @@ bool ThemeManager::eventFilter(QObject *watched, QEvent *event)
     return QObject::eventFilter(watched, event);
 }
 
+void ThemeManager::setThemeNames(const QString &light, const QString &night)
+{
+    if (light == m_lightTheme && night == m_nightTheme)
+        return;
+    m_lightTheme = light;
+    m_nightTheme = night;
+    applyChrome();
+    emit themeChanged();
+}
+
 void ThemeManager::setMode(Mode mode)
 {
     m_mode = mode;

@@ -14,6 +14,7 @@
 #include <QAction>
 #include <QMenuBar>
 #include <QSet>
+#include <QListWidget>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QToolBar>
@@ -34,6 +35,10 @@
 #include <QPlainTextEdit>
 #include <QTreeWidget>
 #include "tools/Tool.h"
+#include "prefs/KeyboardPage.h"
+#include "prefs/Keymap.h"
+#include "prefs/PreferencesDialog.h"
+#include "prefs/Registry.h"
 #include "editor/EditorView.h"
 #include <QMessageBox>
 #include <QTimer>
@@ -1020,6 +1025,176 @@ private slots:
             e->close();
         }
         QTRY_COMPARE(tabs->count(), w->editors().size());
+    }
+
+    // Tools > Options and the options that act on windows and files.
+    void preferences()
+    {
+        Prefs::Registry &r = Prefs::Registry::instance();
+        QAction *options = w->command("tools.options");
+        QVERIFY(options && options->isEnabled());
+
+        // The dialog opens (modal) at an option; Cancel closes it.
+        QString page;
+        bool focused = false;
+        QTimer::singleShot(0, this, [&] {
+            auto *dlg = qobject_cast<Prefs::PreferencesDialog *>(w->optionsDialogWindow());
+            if (!dlg)
+                return;
+            (void)QTest::qWaitForWindowActive(dlg);
+            QTest::qWait(20);
+            page = dlg->currentPage();
+            QWidget *c = dlg->control(QStringLiteral("editor.longLines"));
+            focused = c && (c == QApplication::focusWidget() || c->isAncestorOf(QApplication::focusWidget()));
+            dlg->reject();
+        });
+        w->optionsDialog(QStringLiteral("editor.longLines"));
+        QVERIFY(!w->optionsDialogWindow());
+        QCOMPARE(page, QStringLiteral("editor.visualHelp"));
+        QVERIFY(focused);
+
+        // Save: strip trailing blanks, final newline, backup.
+        const QString path = writeFile("prefs.txt", "old\n");
+        w->openFiles({path});
+        EditorChild *e = w->activeEditor();
+        QVERIFY(e && e->filePath().endsWith("prefs.txt"));
+        e->editor()->send(SCI_SETTEXT, 0, reinterpret_cast<sptr_t>("a  \nb\t"));
+        r.setValue("files.stripTrailing", true);
+        r.setValue("files.ensureNewline", true);
+        r.setValue("general.backups", true);
+        QVERIFY(e->save());
+        QFile saved(path), bak(path + ".bak");
+        QVERIFY(saved.open(QIODevice::ReadOnly) && bak.open(QIODevice::ReadOnly));
+        QCOMPARE(saved.readAll(), QByteArray("a\nb\n"));
+        QCOMPARE(bak.readAll(), QByteArray("old\n"));
+        e->editor()->send(SCI_UNDO);   // one undo step: the strip + newline
+        QCOMPARE(EditorCommands::text(e->editor()), QByteArray("a  \nb\t"));
+        r.reset("files.stripTrailing");
+        r.reset("files.ensureNewline");
+        r.reset("general.backups");
+
+        // Title with the full path.
+        r.setValue("general.fullPath", true);
+        QVERIFY(e->windowTitle().startsWith(QDir::toNativeSeparators(path)));
+        r.reset("general.fullPath");
+        QVERIFY(e->windowTitle().startsWith("prefs.txt"));
+
+        // Live editor options.
+        r.setValue("editor.longLines", "line");
+        r.setValue("editor.longLineColumn", 100);
+        QCOMPARE(e->editor()->send(SCI_GETEDGEMODE), sptr_t(EDGE_LINE));
+        QCOMPARE(e->editor()->send(SCI_GETEDGECOLUMN), sptr_t(100));
+        r.reset("editor.longLines");
+        r.reset("editor.longLineColumn");
+        QCOMPARE(e->editor()->send(SCI_GETEDGEMODE), sptr_t(EDGE_NONE));
+        r.setValue("editor.blockCaret", true);
+        QCOMPARE(e->editor()->send(SCI_GETCARETSTYLE), sptr_t(CARETSTYLE_BLOCK));
+        r.reset("editor.blockCaret");
+
+        // The minimap option and View > Minimap are the same thing.
+        r.setValue("view.minimap", true);
+        QVERIFY(w->command("view.minimap")->isChecked());
+        QVERIFY(e->minimapVisible());
+        w->command("view.minimap")->trigger();
+        QVERIFY(!r.flag("view.minimap"));
+        QVERIFY(!e->minimapVisible());
+
+        // Autocomplete off: the command says why it is disabled.
+        r.setValue("autocomplete.enabled", false);
+        QVERIFY(!w->command("edit.autocomplete")->isEnabled());
+        QVERIFY(w->command("edit.autocomplete")->toolTip().contains("Options"));
+        r.reset("autocomplete.enabled");
+        QVERIFY(w->command("edit.autocomplete")->isEnabled());
+
+        // New documents take the defaults.
+        r.setValue("editor.tabWidth", 3);
+        r.setValue("editor.useTabs", false);
+        r.setValue("files.defaultScheme", "cpp");
+        EditorChild *n = w->newDocument();
+        QCOMPARE(n->editor()->send(SCI_GETTABWIDTH), sptr_t(3));
+        QCOMPARE(n->editor()->send(SCI_GETUSETABS), sptr_t(0));
+        QCOMPARE(n->schemeName(), QStringLiteral("cpp"));
+        r.reset("editor.tabWidth");
+        r.reset("editor.useTabs");
+        r.reset("files.defaultScheme");
+        n->close();
+        e->editor()->send(SCI_SETSAVEPOINT);   // no save prompt
+        e->close();
+    }
+
+    void keyboardMapping()
+    {
+        Prefs::Keymap *km = w->keymap();
+        QVERIFY(km && km->commands().size() > 100);
+        const QKeySequence ctrlD(QStringLiteral("Ctrl+D"));
+        const QKeySequence f12(QStringLiteral("F12"));
+        QAction *dup = w->command("edit.line.duplicate");
+        QCOMPARE(km->commandFor(ctrlD), QStringLiteral("edit.line.duplicate"));
+
+        // Overrides are saved; the tooltip follows.
+        km->setShortcuts("edit.line.duplicate", {f12});
+        QCOMPARE(dup->shortcut(), f12);
+        QVERIFY(dup->toolTip().contains("F12"));
+        QCOMPARE(Settings::ini().value("keys/edit.line.duplicate").toStringList(), QStringList{"F12"});
+        km->setShortcuts("edit.line.duplicate", {});
+        QCOMPARE(Settings::ini().value("keys/edit.line.duplicate").toStringList(), QStringList{"none"});
+        km->reset("edit.line.duplicate");
+        QVERIFY(!Settings::ini().contains("keys/edit.line.duplicate"));
+        QCOMPARE(dup->shortcut(), ctrlD);
+
+        // The page: Add moves a key that another command uses.
+        Prefs::KeyboardPage page(km);
+        QVERIFY(page.select("edit.selection.duplicate"));
+        page.addKey(ctrlD);
+        QVERIFY(w->command("edit.selection.duplicate")->shortcuts().contains(ctrlD));
+        QVERIFY(dup->shortcuts().isEmpty());
+        QVERIFY(km->isCustomised("edit.line.duplicate"));
+        auto *current = page.findChild<QListWidget *>("keyboard.current");
+        QVERIFY(current && current->count() == 2);
+        current->item(1)->setSelected(true);   // Ctrl+D, added last
+        page.removeSelectedKeys();
+        QCOMPARE(w->command("edit.selection.duplicate")->shortcuts(), km->defaults("edit.selection.duplicate"));
+        km->resetAll();
+        QCOMPARE(dup->shortcut(), ctrlD);
+
+        // Search the Options dialog by key; Cancel takes changes back.
+        QString target;
+        QString selected;
+        QTimer::singleShot(0, this, [&] {
+            auto *dlg = qobject_cast<Prefs::PreferencesDialog *>(w->optionsDialogWindow());
+            if (!dlg)
+                return;
+            dlg->setSearchText("ctrl+d");
+            for (const Prefs::SearchEntry &e : dlg->results())
+                if (e.page != "general.keyboard")
+                    target = "wrong page: " + e.page;
+            if (target.startsWith("wrong")) {
+                dlg->reject();
+                return;
+            }
+            for (const Prefs::SearchEntry &e : dlg->results())
+                if (e.target == "keyboard:edit.line.duplicate")
+                    target = e.target;
+            for (int i = 0; i < dlg->results().size(); ++i)
+                if (dlg->results()[i].target == target)
+                    while (dlg->currentResult() != i)
+                        dlg->nextResult(1);
+            dlg->jumpToResult();
+            if (qEnvironmentVariableIsSet("PNQT_SHOTS")) {
+                QTest::qWait(50);
+                dlg->grab().save(qEnvironmentVariable("PNQT_SHOTS") + "/prefs-keyboard.png");
+            }
+            if (auto *kp = dlg->findChild<Prefs::KeyboardPage *>()) {
+                selected = kp->selectedCommand();
+                kp->addKey(QKeySequence(QStringLiteral("F11")));
+            }
+            dlg->reject();
+        });
+        w->optionsDialog("general.keyboard");
+        QCOMPARE(target, QStringLiteral("keyboard:edit.line.duplicate"));
+        QCOMPARE(selected, QStringLiteral("edit.line.duplicate"));
+        QCOMPARE(dup->shortcuts(), QList<QKeySequence>{ctrlD});   // F11 taken back
+        QVERIFY(!Settings::ini().contains("keys/edit.line.duplicate"));
     }
 };
 

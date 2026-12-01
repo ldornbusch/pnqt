@@ -8,6 +8,7 @@
 #include "editor/EditorView.h"
 #include "editor/Minimap.h"
 #include "tools/Output.h"
+#include "prefs/Registry.h"
 #include "settings/Settings.h"
 #include "features/OverlaySession.h"
 
@@ -28,6 +29,7 @@
 #include <QFileInfo>
 #include <QMessageBox>
 #include <QSaveFile>
+#include <QRegularExpression>
 #include <QSettings>
 #include <QSplitter>
 #include <QGraphicsOpacityEffect>
@@ -65,12 +67,114 @@ EditorChild::EditorChild(QWidget *parent)
     m_outer->addWidget(m_splitter);
     setWidget(m_outer);
     m_untitledNumber = ++s_untitledCounter;
+    // New windows start with the Options > Defaults.
+    m_viewOptions.lineNumbers = Prefs::flag(QStringLiteral("editor.lineNumbers"));
+    m_viewOptions.wordWrap = Prefs::flag(QStringLiteral("editor.wordWrap"));
+    m_viewOptions.eolMarkers = Prefs::flag(QStringLiteral("editor.eolMarkers"));
+    m_viewOptions.whitespace = Prefs::flag(QStringLiteral("editor.whitespace"));
+    m_eol = TextFile::eolFromName(Prefs::text(QStringLiteral("editor.lineEndings")));
+    m_encoding = TextFile::encodingFromName(Prefs::text(QStringLiteral("editor.encoding")));
     m_active = createView();
+    m_active->send(SCI_SETUSETABS, Prefs::flag(QStringLiteral("editor.useTabs")));
+    m_active->send(SCI_SETTABWIDTH, Prefs::number(QStringLiteral("editor.tabWidth")));
     setScheme(SchemeRegistry::instance().plainText()->name);
-    setMinimapVisible(Settings::ini().value(QStringLiteral("view/minimap"), false).toBool());
+    setMinimapVisible(Prefs::flag(QStringLiteral("view.minimap")));
     updateTitle();
     setupSystemMenu();
     connect(&ThemeManager::instance(), &ThemeManager::themeChanged, this, &EditorChild::applyStyles);
+    connect(&Prefs::Registry::instance(), &Prefs::Registry::changed, this, &EditorChild::preferenceChanged);
+}
+
+void EditorChild::preferenceChanged(const QString &id)
+{
+    static const QStringList live{
+        QStringLiteral("editor.caretSlopX"),   QStringLiteral("editor.caretSlopY"),
+        QStringLiteral("editor.caretStrict"),  QStringLiteral("editor.blockCaret"),
+        QStringLiteral("editor.multipleSelection"), QStringLiteral("editor.multipleTyping"),
+        QStringLiteral("editor.virtualSpace"), QStringLiteral("editor.indentGuides"),
+        QStringLiteral("editor.folding"),      QStringLiteral("editor.highlightWord"),
+        QStringLiteral("editor.highlightLine"), QStringLiteral("editor.paddingTop"),
+        QStringLiteral("editor.paddingBottom"), QStringLiteral("editor.longLines"),
+        QStringLiteral("editor.longLineColumn")};
+    if (live.contains(id)) {
+        applyStyles();
+    } else if (id == QLatin1String("general.fullPath")) {
+        updateTitle();
+    } else if (id == QLatin1String("view.minimapWidth") && m_minimap) {
+        setMinimapVisible(false);   // rebuilt at the new width
+        setMinimapVisible(true);
+    }
+}
+
+void EditorChild::charAdded(ScintillaEditBase *sci, int ch)
+{
+    if (sci->send(SCI_GETSELECTIONS) > 1 || !Prefs::flag(QStringLiteral("autocomplete.enabled")))
+        return;
+    // Auto-close HTML/XML tags: "<tag ...>" gets its "</tag>".
+    if (ch == '>' && Prefs::flag(QStringLiteral("autocomplete.closeTags"))) {
+        const QString lexer = scheme()->lexer;
+        if (lexer == QLatin1String("hypertext") || lexer == QLatin1String("xml") || lexer == QLatin1String("phpscript")) {
+            const sptr_t pos = sci->send(SCI_GETCURRENTPOS);
+            const sptr_t from = std::max<sptr_t>(0, pos - 512);
+            const QByteArray before = QByteArray(reinterpret_cast<const char *>(sci->send(SCI_GETRANGEPOINTER, from, pos - from)),
+                                                 int(pos - from));
+            static const QRegularExpression open(QStringLiteral("<([A-Za-z_][\\w:.-]*)(?:\\s[^<>]*)?>$"));
+            const QRegularExpressionMatch m = open.match(QString::fromUtf8(before));
+            static const QStringList voids{"area", "base", "br", "col", "embed", "hr", "img", "input",
+                                           "link", "meta", "param", "source", "track", "wbr"};
+            if (m.hasMatch() && !before.endsWith("/>")
+                && !(lexer == QLatin1String("hypertext") && voids.contains(m.captured(1).toLower()))) {
+                const QByteArray close = "</" + m.captured(1).toUtf8() + ">";
+                sci->send(SCI_INSERTTEXT, pos, reinterpret_cast<sptr_t>(close.constData()));
+            }
+        }
+        return;
+    }
+    // AutoComplete after N characters.
+    if (Prefs::text(QStringLiteral("autocomplete.when")) != QLatin1String("auto") || sci->send(SCI_AUTOCACTIVE))
+        return;
+    const sptr_t pos = sci->send(SCI_GETCURRENTPOS);
+    if (pos - sci->send(SCI_WORDSTARTPOSITION, pos, 1) >= Prefs::number(QStringLiteral("autocomplete.chars"))
+        && sci->send(SCI_WORDENDPOSITION, pos, 1) == pos)
+        EditorCommands::autocomplete(sci, *scheme(), Prefs::flag(QStringLiteral("autocomplete.keywords")));
+}
+
+void EditorChild::applyPreferences(ScintillaEditBase *sci)
+{
+    using Prefs::flag;
+    using Prefs::number;
+    const bool strict = flag(QStringLiteral("editor.caretStrict"));
+    sci->send(SCI_SETXCARETPOLICY, CARET_SLOP | (strict ? CARET_STRICT : 0), number(QStringLiteral("editor.caretSlopX")));
+    sci->send(SCI_SETYCARETPOLICY, CARET_SLOP | CARET_EVEN | (strict ? CARET_STRICT : 0),
+              number(QStringLiteral("editor.caretSlopY")));
+    sci->send(SCI_SETCARETSTYLE, flag(QStringLiteral("editor.blockCaret")) ? CARETSTYLE_BLOCK : CARETSTYLE_LINE);
+    const bool multi = flag(QStringLiteral("editor.multipleSelection"));
+    sci->send(SCI_SETMULTIPLESELECTION, multi);
+    sci->send(SCI_SETADDITIONALSELECTIONTYPING, multi && flag(QStringLiteral("editor.multipleTyping")));
+    sci->send(SCI_SETVIRTUALSPACEOPTIONS,
+              flag(QStringLiteral("editor.virtualSpace")) ? SCVS_RECTANGULARSELECTION | SCVS_USERACCESSIBLE : SCVS_NONE);
+
+    sci->send(SCI_SETINDENTATIONGUIDES, flag(QStringLiteral("editor.indentGuides")) ? SC_IV_LOOKBOTH : SC_IV_NONE);
+    if (!flag(QStringLiteral("editor.folding"))) {
+        sci->sends(SCI_SETPROPERTY, reinterpret_cast<uptr_t>("fold"), "0");
+        sci->send(SCI_FOLDALL, SC_FOLDACTION_EXPAND);
+        sci->send(SCI_SETMARGINWIDTHN, 2, 0);
+    } else {
+        sci->send(SCI_SETMARGINWIDTHN, 2, 14);
+    }
+    if (!flag(QStringLiteral("editor.highlightLine"))) {
+        sci->send(SCI_RESETELEMENTCOLOUR, SC_ELEMENT_CARET_LINE_BACK);
+        sci->send(SCI_SETCARETLINEVISIBLE, 0);
+    }
+    sci->send(SCI_SETEXTRAASCENT, number(QStringLiteral("editor.paddingTop")));
+    sci->send(SCI_SETEXTRADESCENT, number(QStringLiteral("editor.paddingBottom")));
+    const QString ll = Prefs::text(QStringLiteral("editor.longLines"));
+    sci->send(SCI_SETEDGEMODE, ll == QLatin1String("line")         ? EDGE_LINE
+                               : ll == QLatin1String("background") ? EDGE_BACKGROUND
+                                                                   : EDGE_NONE);
+    sci->send(SCI_SETEDGECOLUMN, number(QStringLiteral("editor.longLineColumn")));
+    if (!flag(QStringLiteral("editor.highlightWord")))
+        EditorCommands::clearWordHighlight(sci);
 }
 
 EditorChild::~EditorChild()
@@ -100,7 +204,8 @@ ScintillaEditBase *EditorChild::createView()
     });
     connect(sci, &ScintillaEditBase::updateUi, this, [this, sci](Scintilla::Update u) {
         braceMatch(sci);
-        Q_UNUSED(u);
+        if ((int(u) & int(Scintilla::Update::Selection)) && Prefs::flag(QStringLiteral("editor.highlightWord")))
+            EditorCommands::highlightSelectedWord(sci);
         if (sci == m_active)
             emit stateChanged();
     });
@@ -113,6 +218,7 @@ ScintillaEditBase *EditorChild::createView()
                 if (m_session && (int(type) & (SC_MOD_INSERTTEXT | SC_MOD_DELETETEXT)))
                     m_session->scheduleRediff();
             });
+    connect(sci, &ScintillaEditBase::charAdded, this, [this, sci](int ch) { charAdded(sci, ch); });
     connect(sci, &ScintillaEditBase::zoom, this, [this, sci](int zoom) {
         updateMargins(sci, true);
         if (m_session && sci == m_active)
@@ -543,8 +649,10 @@ void EditorChild::applyStyles()
 {
     const SchemeRegistry &reg = SchemeRegistry::instance();
     const Scheme &s = m_viewOptions.highlighting ? *scheme() : *reg.plainText();
-    for (ScintillaEditBase *sci : m_views)
+    for (ScintillaEditBase *sci : m_views) {
         StyleApplier::apply(sci, s, *ThemeManager::instance().currentTheme());
+        applyPreferences(sci);
+    }
     updateAllMargins(true);   // font may have changed
     for (ScintillaEditBase *sci : m_views)
         if (Minimap *m = static_cast<EditorView *>(sci)->minimap())
@@ -683,7 +791,7 @@ bool EditorChild::load(const QString &path, QString *error)
         *error = f.errorString();
         return false;
     }
-    const TextFile::Decoded d = TextFile::decode(f.readAll(), TextFile::platformEol());
+    const TextFile::Decoded d = TextFile::decode(f.readAll(), TextFile::eolFromName(Prefs::text(QStringLiteral("editor.lineEndings"))));
 
     m_path = QFileInfo(path).absoluteFilePath();
     m_encoding = d.encoding;
@@ -702,6 +810,9 @@ bool EditorChild::load(const QString &path, QString *error)
         v->send(SCI_GOTOPOS, 0);
 
     setScheme(SchemeRegistry::instance().schemeForFile(m_path)->name);
+    // Files we may not write open write-protected (PN), unless allowed.
+    if (!QFileInfo(m_path).isWritable() && !Prefs::flag(QStringLiteral("general.editReadOnly")))
+        setReadOnly(true);
     updateTitle();
     return true;
 }
@@ -715,7 +826,7 @@ bool EditorChild::revert(QString *error)
         *error = f.errorString();
         return false;
     }
-    const TextFile::Decoded d = TextFile::decode(f.readAll(), TextFile::platformEol());
+    const TextFile::Decoded d = TextFile::decode(f.readAll(), TextFile::eolFromName(Prefs::text(QStringLiteral("editor.lineEndings"))));
     ScintillaEditBase *sci = m_active;
     const sptr_t firstLine = sci->send(SCI_GETFIRSTVISIBLELINE);
     const sptr_t pos = sci->send(SCI_GETCURRENTPOS);
@@ -739,6 +850,13 @@ bool EditorChild::revert(QString *error)
 bool EditorChild::saveTo(const QString &path, QString *error)
 {
     const QByteArray bytes = TextFile::encode(EditorCommands::text(m_active), m_encoding);
+
+    // The previous version as <file>.bak (PN's "Create backup files").
+    if (Prefs::flag(QStringLiteral("general.backups")) && QFileInfo::exists(path)) {
+        const QString bak = path + QStringLiteral(".bak");
+        QFile::remove(bak);
+        QFile::copy(path, bak);
+    }
 
     QSaveFile f(path);
     if (!f.open(QIODevice::WriteOnly) || f.write(bytes) != bytes.size() || !f.commit()) {
@@ -779,6 +897,19 @@ bool EditorChild::save()
                 return false;
             if (answer == QMessageBox::Yes)
                 setEncoding(TextFile::Encoding::Utf8);
+        }
+    }
+
+    if (!isReadOnly()) {
+        const bool strip = Prefs::flag(QStringLiteral("files.stripTrailing"));
+        const bool newline = Prefs::flag(QStringLiteral("files.ensureNewline"));
+        if (strip || newline) {
+            m_active->send(SCI_BEGINUNDOACTION);
+            if (strip)
+                EditorCommands::stripTrailingBlanksAll(m_active);
+            if (newline)
+                EditorCommands::ensureFinalNewline(m_active);
+            m_active->send(SCI_ENDUNDOACTION);
         }
     }
 
@@ -847,7 +978,9 @@ bool EditorChild::maybeSave()
 
 void EditorChild::updateTitle()
 {
-    QString title = displayName();
+    QString title = !isUntitled() && Prefs::flag(QStringLiteral("general.fullPath"))
+                        ? QDir::toNativeSeparators(m_path)
+                        : displayName();
     if (m_active && isReadOnly())
         title += tr(" [read only]");
     if (isModified())

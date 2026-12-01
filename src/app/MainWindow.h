@@ -29,6 +29,7 @@ class ClipsPane;
 class ProjectsPane;
 namespace Projects { class Workspace; class Project; }
 class ToolRun;
+namespace Prefs { class Keymap; }
 class OverlaySession;
 class QuickFindBar;
 class QSlider;
@@ -51,6 +52,13 @@ public:
     EditorChild *newDocument(const QString &schemeName = QString());
     // Opens files (or activates them if already open). Errors are shown.
     void openFiles(const QStringList &paths);
+    // Reopens the files of the last session (Options > General); returns
+    // how many were opened.
+    int restoreSession();
+    // Tools > Options, optionally at an option or page id.
+    void optionsDialog(const QString &optionId = QString());
+    QDialog *optionsDialogWindow() const { return m_optionsDialog; }   // while open (tests)
+    Prefs::Keymap *keymap() const { return m_keymap; }
     EditorChild *activeEditor() const;
     QList<EditorChild *> editors() const;
     DiffWindow *activeDiff() const;
@@ -101,6 +109,10 @@ private:
     void updateNightModeActions();
     void updateMdiBackground();
     void updateTabBar();   // visibility and position from the settings
+    void preferenceChanged(const QString &id);
+    // dropped: a file dropped on the window (Options > Confirmations).
+    void openFilesAs(const QStringList &paths, bool dropped);
+    bool reopenExisting(EditorChild *existing, bool dropped);
     void setViewOption(bool EditorChild::ViewOptions::*member, bool on);
 
     // File
@@ -171,6 +183,7 @@ public:
 private:
     void updateToolActions(bool force = false);
     void toolsDialog();
+    void registerOptionPages();
     void stopTools();
     void openOutputError(const Output::ErrorRef &ref);
     QString shortcutUser(const QKeySequence &seq) const;
@@ -187,6 +200,8 @@ private:
     FindDialog *m_findDialog = nullptr;   // created on first use
     FindResultsPane *m_findResults = nullptr;
     OutputPane *m_output = nullptr;
+    QPointer<QDialog> m_optionsDialog;
+    Prefs::Keymap *m_keymap = nullptr;
     ClipsPane *m_clips = nullptr;
     ProjectsPane *m_projects = nullptr;
     Projects::Workspace *m_workspace = nullptr;

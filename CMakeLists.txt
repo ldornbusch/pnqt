@@ -53,6 +53,11 @@ add_library(pnqt_core STATIC
     src/schemes/SchemeRegistry.cpp  src/schemes/SchemeRegistry.h
     src/schemes/StyleApplier.cpp    src/schemes/StyleApplier.h
     src/schemes/ThemeManager.cpp    src/schemes/ThemeManager.h
+    src/prefs/Registry.cpp          src/prefs/Registry.h
+    src/prefs/Options.cpp
+    src/prefs/PreferencesDialog.cpp src/prefs/PreferencesDialog.h
+    src/prefs/Keymap.cpp            src/prefs/Keymap.h
+    src/prefs/KeyboardPage.cpp      src/prefs/KeyboardPage.h
     src/settings/Settings.cpp       src/settings/Settings.h)
 set_target_properties(pnqt_core PROPERTIES AUTOMOC ON)
 

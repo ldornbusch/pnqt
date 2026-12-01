@@ -1,6 +1,9 @@
 #include "app/MainWindow.h"
 
 #include "clips/ClipsPane.h"
+#include "prefs/KeyboardPage.h"
+#include "prefs/PreferencesDialog.h"
+#include "prefs/Registry.h"
 #include "projects/Project.h"
 #include "projects/ProjectsPane.h"
 #include "clips/ClipSession.h"
@@ -39,6 +42,7 @@
 #include <QDir>
 #include <QDragEnterEvent>
 #include <QDropEvent>
+#include <QPushButton>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFormLayout>
@@ -137,7 +141,7 @@ MainWindow::MainWindow(QWidget *parent)
     }
 
     QSettings &ini = Settings::ini();
-    m_recent.setMaxSize(ini.value(QStringLiteral("files/mru_size"), 4).toInt());
+    m_recent.setMaxSize(Prefs::number(QStringLiteral("general.mruSize")));
     m_recent.load(ini, QStringLiteral("files/recent"));
     m_recentProjects.setMaxSize(m_recent.maxSize());
     m_recentProjects.load(ini, QStringLiteral("files/recent_projects"));
@@ -150,6 +154,21 @@ MainWindow::MainWindow(QWidget *parent)
             qWarning("UserTools.xml: %s", qPrintable(error));
         updateToolActions(true);
     }
+    // Keyboard mapping: the shortcuts above are the defaults; saved changes apply now.
+    m_keymap = new Prefs::Keymap(this);
+    {
+        QList<QAction *> ordered;   // creation order (the menus' order)
+        for (QAction *a : actions())
+            if (!a->objectName().isEmpty() && m_commands.value(a->objectName()) == a)
+                ordered << a;
+        m_keymap->setCommands(ordered);
+        for (QAction *a : std::as_const(ordered))
+            updateToolTip(a);
+    }
+    connect(m_keymap, &Prefs::Keymap::changed, this, [this](const QString &id) {
+        if (QAction *a = command(id))
+            updateToolTip(a);
+    });
     createToolbar();
     createOverlayToolbar();
     createEditorContextMenu();
@@ -161,6 +180,7 @@ MainWindow::MainWindow(QWidget *parent)
         updateStatus();
     });
     updateTabBar();
+    connect(&Prefs::Registry::instance(), &Prefs::Registry::changed, this, &MainWindow::preferenceChanged);
     connect(&ThemeManager::instance(), &ThemeManager::themeChanged, this, [this] {
         updateNightModeActions();
         updateMdiBackground();
@@ -421,7 +441,9 @@ void MainWindow::createCommands()
     docCmd(QStringLiteral("edit.headerSwitch"), tr("Switch Header/Source"), K{keys(C | S | Qt::Key_H)},
            [this](EditorChild *e) { switchHeader(e); });
     docCmd(QStringLiteral("edit.autocomplete"), tr("&Autocomplete"), K{keys(C | Qt::Key_Space)},
-           [](EditorChild *e) { EditorCommands::autocomplete(e->editor(), *e->scheme()); });
+           [](EditorChild *e) {
+               EditorCommands::autocomplete(e->editor(), *e->scheme(), Prefs::flag(QStringLiteral("autocomplete.keywords")));
+           });
     docCmd(QStringLiteral("edit.insertClip"), tr("&Insert Text Clip"), K{keys(C | A | Qt::Key_Space)},
            [](EditorChild *e) { e->insertClipCommand(); })
         ->setProperty("pnqtDescription", tr("Insert the text clip whose shortcut is left of the caret, "
@@ -544,12 +566,10 @@ void MainWindow::createCommands()
            K{keys(C | A | Qt::Key_Plus), keys(C | A | Qt::KeypadModifier | Qt::Key_Plus)}, EditorCommands::expandAllFolds);
     // PN-Qt addition: minimap beside every editor view, for all windows.
     QAction *minimap = checkable(cmd(QStringLiteral("view.minimap"), tr("&Minimap"), {}, [this] {
-        const bool on = command(QStringLiteral("view.minimap"))->isChecked();
-        Settings::ini().setValue(QStringLiteral("view/minimap"), on);
-        for (EditorChild *e : editors())
-            e->setMinimapVisible(on);
+        Prefs::Registry::instance().setValue(QStringLiteral("view.minimap"),
+                                             command(QStringLiteral("view.minimap"))->isChecked());
     }));
-    minimap->setChecked(Settings::ini().value(QStringLiteral("view/minimap"), false).toBool());
+    minimap->setChecked(Prefs::flag(QStringLiteral("view.minimap")));
     minimap->setProperty("pnqtDescription", tr("Show an overview of the whole file beside each editor"));
     checkable(docCmd(QStringLiteral("view.individualOutput"), tr("&Individual Output"), K{keys(S | Qt::Key_F8)},
                      [](EditorChild *e) { e->setIndividualOutputVisible(!e->individualOutputVisible()); }))
@@ -598,7 +618,8 @@ void MainWindow::createCommands()
     later(QStringLiteral("tools.stopRecording"), tr("Stop R&ecording"), m3);
     later(QStringLiteral("tools.commandMode"), tr("Command &Mode"), laterStr, K{keys(A | Qt::Key_X)});
     later(QStringLiteral("tools.customizeToolbar"), tr("&Customize Toolbar"), m4);
-    later(QStringLiteral("tools.options"), tr("&Options"), m4);
+    cmd(QStringLiteral("tools.options"), tr("&Options"), {}, [this] { optionsDialog(); })
+        ->setProperty("pnqtDescription", tr("Change the settings (with a search box)"));
 
     // ---- Window
     cmd(QStringLiteral("window.cascade"), tr("&Cascade"), {}, [this] { m_mdi->cascadeSubWindows(); });
@@ -1187,10 +1208,9 @@ void MainWindow::updateTabBar()
 {
     // PN options (General page, milestone 4): show tabs, only when the
     // windows are maximised, tabs at the bottom.
-    QSettings &ini = Settings::ini();
-    const bool show = ini.value(QStringLiteral("window/tabs"), true).toBool();
-    const bool onlyMaximized = ini.value(QStringLiteral("window/tabs_only_maximized"), false).toBool();
-    const bool bottom = ini.value(QStringLiteral("window/tabs_bottom"), false).toBool();
+    const bool show = Prefs::flag(QStringLiteral("general.tabs"));
+    const bool onlyMaximized = Prefs::flag(QStringLiteral("general.tabsOnlyMaximized"));
+    const bool bottom = Prefs::flag(QStringLiteral("general.tabsBottom"));
     QMdiSubWindow *cur = m_mdi->currentSubWindow();
     m_tabs->setVisible(show && m_tabs->count() > 0 && (!onlyMaximized || (cur && cur->isMaximized())));
     m_tabs->setShape(bottom ? QTabBar::RoundedSouth : QTabBar::RoundedNorth);
@@ -1198,6 +1218,37 @@ void MainWindow::updateTabBar()
     if (m_centralLayout->indexOf(m_tabs) != wanted) {
         m_centralLayout->removeWidget(m_tabs);
         m_centralLayout->insertWidget(wanted, m_tabs);
+    }
+}
+
+void MainWindow::preferenceChanged(const QString &id)
+{
+    if (id.startsWith(QLatin1String("general.tabs"))) {
+        updateTabBar();
+    } else if (id == QLatin1String("general.mruSize")) {
+        const int n = Prefs::number(id);
+        m_recent.setMaxSize(n);
+        m_recent.save(Settings::ini(), QStringLiteral("files/recent"));
+        m_recentProjects.setMaxSize(n);
+        m_recentProjects.save(Settings::ini(), QStringLiteral("files/recent_projects"));
+        updateRecentMenu();
+        if (m_recentProjectsMenu)
+            updateRecentProjectsMenu();
+    } else if (id == QLatin1String("view.minimap")) {
+        const bool on = Prefs::flag(id);
+        command(QStringLiteral("view.minimap"))->setChecked(on);
+        for (EditorChild *e : editors())
+            e->setMinimapVisible(on);
+    } else if (id == QLatin1String("view.nightMode")) {
+        const QString m = Prefs::text(id);
+        ThemeManager::instance().setMode(m == QLatin1String("light")   ? ThemeManager::Mode::Light
+                                         : m == QLatin1String("night") ? ThemeManager::Mode::Night
+                                                                       : ThemeManager::Mode::FollowSystem);
+    } else if (id == QLatin1String("view.lightTheme") || id == QLatin1String("view.nightTheme")) {
+        ThemeManager::instance().setThemeNames(Prefs::text(QStringLiteral("view.lightTheme")),
+                                               Prefs::text(QStringLiteral("view.nightTheme")));
+    } else if (id.startsWith(QLatin1String("autocomplete."))) {
+        updateCommandStates();
     }
 }
 
@@ -1212,9 +1263,9 @@ void MainWindow::updateNightModeActions()
 
 EditorChild *MainWindow::addChild(EditorChild *child)
 {
-    // PN default: new windows open maximised, like the one they replace.
+    // As PN: like the window they replace; the first one as the option says.
     QMdiSubWindow *prev = m_mdi->currentSubWindow();
-    const bool maximize = !prev || prev->isMaximized();
+    const bool maximize = prev ? prev->isMaximized() : Prefs::flag(QStringLiteral("general.maximizeNew"));
     m_mdi->addSubWindow(child);
     m_tabs->addEditor(child);
     connect(child, &EditorChild::stateChanged, this, [this, child] {
@@ -1240,7 +1291,7 @@ EditorChild *MainWindow::addChild(EditorChild *child)
     for (ScintillaEditBase *view : child->views())
         connect(view, &ScintillaEditBase::uriDropped, this, [this](const QString &uri) {
             const QUrl url(uri);
-            openFiles({url.isLocalFile() ? url.toLocalFile() : uri});
+            openFilesAs({url.isLocalFile() ? url.toLocalFile() : uri}, true);
         });
     if (maximize)
         child->showMaximized();
@@ -1253,8 +1304,10 @@ EditorChild *MainWindow::addChild(EditorChild *child)
 EditorChild *MainWindow::newDocument(const QString &schemeName)
 {
     auto *child = new EditorChild;
-    if (!schemeName.isEmpty())
-        child->setScheme(schemeName);
+    // File > New > Default uses Options > Files > New Files.
+    const QString scheme = schemeName.isEmpty() ? Prefs::text(QStringLiteral("files.defaultScheme")) : schemeName;
+    if (SchemeRegistry::instance().scheme(scheme))
+        child->setScheme(scheme);
     return addChild(child);
 }
 
@@ -1269,6 +1322,40 @@ EditorChild *MainWindow::findEditor(const QString &path) const
 
 void MainWindow::openFiles(const QStringList &paths)
 {
+    openFilesAs(paths, false);
+}
+
+bool MainWindow::reopenExisting(EditorChild *existing, bool dropped)
+{
+    // Options > Confirmations: re-open, ask or just switch to it.
+    QString action = Prefs::text(dropped ? QStringLiteral("confirm.dropped") : QStringLiteral("confirm.reopen"));
+    m_mdi->setActiveSubWindow(existing);
+    if (action == QLatin1String("ask")) {
+        const auto answer = QMessageBox::question(
+            this, tr("Programmer's Notepad"),
+            tr("%1 is already open.\n\nRe-open it from disk?").arg(existing->displayName()),
+            QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+        action = answer == QMessageBox::Yes ? QStringLiteral("reopen") : QStringLiteral("switch");
+    }
+    if (action != QLatin1String("reopen"))
+        return false;
+    if (existing->isModified()
+        && QMessageBox::question(this, tr("Programmer's Notepad"),
+                                 tr("%1 has unsaved changes. Discard them and re-open the file?")
+                                     .arg(existing->displayName()),
+                                 QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
+               != QMessageBox::Yes)
+        return false;
+    QString error;
+    if (!existing->revert(&error)) {
+        QMessageBox::critical(this, tr("Open"), tr("Could not re-open %1:\n%2").arg(existing->displayName(), error));
+        return false;
+    }
+    return true;
+}
+
+void MainWindow::openFilesAs(const QStringList &paths, bool dropped)
+{
     for (const QString &path : paths) {
         // Projects and project groups open as such (as PN).
         const QString suffix = QFileInfo(path).suffix().toLower();
@@ -1277,7 +1364,7 @@ void MainWindow::openFiles(const QStringList &paths)
             continue;
         }
         if (EditorChild *existing = findEditor(path)) {
-            m_mdi->setActiveSubWindow(existing);
+            reopenExisting(existing, dropped);
             continue;
         }
         // Replace an untouched blank document, as PN does.
@@ -1305,7 +1392,8 @@ void MainWindow::openFiles(const QStringList &paths)
 void MainWindow::openDialog()
 {
     QString dir = m_lastDir;
-    if (EditorChild *e = activeEditor(); e && !e->isUntitled())
+    if (EditorChild *e = activeEditor();
+        e && !e->isUntitled() && Prefs::flag(QStringLiteral("interface.openInCurrentDir")))
         dir = QFileInfo(e->filePath()).absolutePath();
     const QStringList files = QFileDialog::getOpenFileNames(this, tr("Open"), dir);
     if (!files.isEmpty())
@@ -2068,6 +2156,9 @@ void MainWindow::updateCommandStates()
     }
     const int windows = int(m_mdi->subWindowList().size());
     setCommandEnabled(QStringLiteral("window.closeAllOther"), windows > 1, tr("There is no other window"));
+    if (e && !Prefs::flag(QStringLiteral("autocomplete.enabled")))
+        setCommandEnabled(QStringLiteral("edit.autocomplete"), false,
+                          tr("AutoComplete is turned off (Tools > Options > General > Autocomplete)"));
     setCommandEnabled(QStringLiteral("search.undoReplaceInFiles"), !m_lastReplace.isEmpty(),
                       tr("There is no Replace in Files to undo"));
     if (e) {
@@ -2278,6 +2369,81 @@ void MainWindow::updateToolActions(bool force)
         m_toolsMenu->insertAction(before, sep);
         m_toolActions << sep;
     }
+}
+
+void MainWindow::registerOptionPages()
+{
+    static bool done = false;
+    if (done)
+        return;
+    done = true;
+    // Pages that are not lists of options.
+    const auto note = [](QWidget *parent, const QString &text) {
+        auto *w = new QWidget(parent);
+        auto *l = new QVBoxLayout(w);
+        auto *label = new QLabel(text, w);
+        label->setWordWrap(true);
+        label->setTextFormat(Qt::RichText);
+        l->addWidget(label);
+        return std::pair{w, l};
+    };
+    Prefs::PreferencesDialog::setCustomPage(QStringLiteral("general.keyboard"),
+                                            Prefs::KeyboardPage::customPage(m_keymap));
+    Prefs::PreferencesDialog::setCustomPage(
+        QStringLiteral("tools"),
+        {[this, note](QWidget *parent) {
+             auto [w, l] = note(parent, tr("External tools appear in the Tools menu: global ones, the tools of the "
+                                           "active document's scheme, and project tools when a project is open. "
+                                           "They are stored in PN's <i>UserTools.xml</i> format."));
+             auto *edit = new QPushButton(tr("&Edit Tools..."), w);
+             edit->setObjectName(QStringLiteral("prefs.tools.edit"));
+             edit->setToolTip(tr("Add, edit or remove tools (same as Tools > Add Tools...)"));
+             connect(edit, &QPushButton::clicked, this, [this] { toolsDialog(); });
+             l->addWidget(edit, 0, Qt::AlignLeft);
+             l->addStretch();
+             return w;
+         },
+         [this] {
+             return QList<Prefs::SearchEntry>{
+                 {{}, QStringLiteral("prefs.tools.edit"), tr("Edit Tools"),
+                  tr("edit tools add tools external tools compiler build run project tools")}};
+         },
+         {}});
+    Prefs::PreferencesDialog::setCustomPage(
+        QStringLiteral("integration"),
+        {[note](QWidget *parent) {
+             auto [w, l] = note(parent, tr("<p>Making PN-Qt the default editor for file types (PN's File "
+                                           "Associations) is not available yet: it comes with the installers "
+                                           "(milestone 7).</p><p>On Linux, \"Open With\" in the file manager "
+                                           "works once a <i>.desktop</i> file is installed.</p>"));
+             l->addStretch();
+             return w;
+         },
+         {},
+         {}});
+    Prefs::PreferencesDialog::setCustomPage(
+        QStringLiteral("extensions"),
+        {[note](QWidget *parent) {
+             auto [w, l] = note(parent, tr("<p>PN-Qt has no extensions (PN's plugins and PyPN are not carried "
+                                           "over).</p><p>Instead: tools with text filters (Tools > Add Tools), "
+                                           "script hooks, and the built-in MCP server for AI assistants "
+                                           "(milestone 5).</p>"));
+             l->addStretch();
+             return w;
+         },
+         {},
+         {}});
+}
+
+void MainWindow::optionsDialog(const QString &optionId)
+{
+    registerOptionPages();
+    Prefs::PreferencesDialog dlg(this);
+    if (!optionId.isEmpty() && !dlg.showOption(optionId))
+        dlg.showPage(optionId);
+    m_optionsDialog = &dlg;
+    dlg.exec();
+    m_optionsDialog = nullptr;
 }
 
 void MainWindow::toolsDialog()
@@ -2787,7 +2953,7 @@ void MainWindow::saveProjectSession()
     // Reopened at the next start (PN: "Remember open files and projects").
     QSettings &ini = Settings::ini();
     ini.remove(QStringLiteral("projects"));
-    if (m_workspace->isEmpty())
+    if (m_workspace->isEmpty() || !Prefs::flag(QStringLiteral("general.rememberSession")))
         return;
     if (!m_workspace->fileName.isEmpty() && !m_workspace->modified) {
         ini.setValue(QStringLiteral("projects/group"), m_workspace->fileName);
@@ -2802,10 +2968,25 @@ void MainWindow::saveProjectSession()
         ini.setValue(QStringLiteral("projects/active"), p->fileName);
 }
 
+int MainWindow::restoreSession()
+{
+    if (!Prefs::flag(QStringLiteral("general.rememberSession")))
+        return 0;
+    QSettings &ini = Settings::ini();
+    QStringList files;
+    for (const QString &f : ini.value(QStringLiteral("session/files")).toStringList())
+        if (QFileInfo::exists(f))
+            files << f;
+    openFiles(files);
+    if (EditorChild *e = findEditor(ini.value(QStringLiteral("session/active")).toString()))
+        m_mdi->setActiveSubWindow(e);
+    return int(files.size());
+}
+
 void MainWindow::restoreProjectSession()
 {
     QSettings &ini = Settings::ini();
-    if (!m_workspace->isEmpty())
+    if (!m_workspace->isEmpty() || !Prefs::flag(QStringLiteral("general.rememberSession")))
         return;
     const QString group = ini.value(QStringLiteral("projects/group")).toString();
     if (!group.isEmpty()) {
@@ -2861,6 +3042,14 @@ void MainWindow::addRecentProject(const QString &path)
 
 void MainWindow::closeEvent(QCloseEvent *event)
 {
+    // Open files for the next start (PN: "Remember open files and projects").
+    QStringList openFiles;
+    QString activeFile;
+    for (QMdiSubWindow *w : m_mdi->subWindowList(QMdiArea::CreationOrder))
+        if (auto *e = qobject_cast<EditorChild *>(w); e && !e->isUntitled())
+            openFiles << e->filePath();
+    if (EditorChild *e = activeEditor(); e && !e->isUntitled())
+        activeFile = e->filePath();
     m_mdi->closeAllSubWindows();
     if (m_mdi->currentSubWindow()) {   // the user cancelled a save prompt
         event->ignore();
@@ -2872,6 +3061,11 @@ void MainWindow::closeEvent(QCloseEvent *event)
     }
     saveProjectSession();
     QSettings &ini = Settings::ini();
+    ini.remove(QStringLiteral("session"));
+    if (Prefs::flag(QStringLiteral("general.rememberSession"))) {
+        ini.setValue(QStringLiteral("session/files"), openFiles);
+        ini.setValue(QStringLiteral("session/active"), activeFile);
+    }
     ini.setValue(QStringLiteral("window/geometry"), saveGeometry());
     ini.setValue(QStringLiteral("window/state"), saveState());
     // Panes are created on first use: remember which ones to create next time.
@@ -2896,6 +3090,6 @@ void MainWindow::dropEvent(QDropEvent *event)
     for (const QUrl &url : event->mimeData()->urls())
         if (url.isLocalFile())
             paths << url.toLocalFile();
-    openFiles(paths);
+    openFilesAs(paths, true);
     event->acceptProposedAction();
 }

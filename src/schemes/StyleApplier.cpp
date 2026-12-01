@@ -121,6 +121,13 @@ void applyChrome(ScintillaEditBase *sci, const Theme &theme)
     sci->send(SCI_INDICSETALPHA, 8, 160);
     sci->send(SCI_INDICSETOUTLINEALPHA, 8, 255);
     sci->send(SCI_INDICSETUNDER, 8, 1);
+    // Selected-word highlight (EditorCommands::kWordIndicator = 10).
+    const QColor word = theme.editorColor("selected_word", theme.dark ? QColor(0x50, 0x60, 0x80) : QColor(0xb0, 0xd0, 0xff));
+    sci->send(SCI_INDICSETSTYLE, 10, INDIC_ROUNDBOX);
+    sci->send(SCI_INDICSETFORE, 10, rgb(word));
+    sci->send(SCI_INDICSETALPHA, 10, 110);
+    sci->send(SCI_INDICSETOUTLINEALPHA, 10, 200);
+    sci->send(SCI_INDICSETUNDER, 10, 1);
     const QColor bookmark = theme.editorColor("bookmark", QColor(0x30, 0x70, 0xd0));
     for (int m = 1; m <= 11; ++m) {   // EditorCommands bookmark markers
         sci->send(SCI_MARKERSETBACK, m, rgb(bookmark));
