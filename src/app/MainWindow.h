@@ -38,6 +38,7 @@ class QTimer;
 class OpenFilesPane;
 class ProjectsPane;
 namespace Projects { class Workspace; class Project; }
+namespace Mcp { class Server; class HttpTransport; }
 class ToolRun;
 namespace Prefs { class Keymap; }
 class OverlaySession;
@@ -217,6 +218,10 @@ public:
     // cancelled or not started).
     ToolRun *runTool(const Tools::Tool &tool);
     int runningTools() const;
+    // MCP server: started, stopped or changed after Options > MCP Server.
+    void updateMcp();
+    Mcp::Server *mcpServer() const { return m_mcp; }
+    QString mcpUrl() const;   // "" while not listening
 private:
     void updateToolActions(bool force = false);
     void toolsDialog();
@@ -244,6 +249,11 @@ private:
     FileBrowserPane *m_fileBrowser = nullptr;
     TagsPane *m_tagsPane = nullptr;
     class FocusMode *m_focusMode = nullptr;   // View > Focus Mode
+    // MCP server (Options > MCP Server), started after the first paint.
+    Mcp::Server *m_mcp = nullptr;
+    Mcp::HttpTransport *m_mcpHttp = nullptr;
+    QLabel *m_mcpLabel = nullptr;
+    QString m_mcpError;
     MdiBackground::Cache m_background;     // Options > Fonts and Colours > Window Background
     QTimer *m_backgroundTimer = nullptr;   // re-render after a resize (debounced)
     QString m_backgroundError;

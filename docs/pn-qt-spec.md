@@ -135,6 +135,7 @@ Tools:
 - **Settings**: get/set any option by registry ID; open Preferences at a given setting.
 - **Guidance ("show me how")**: `highlight_ui(element)`, `show_steps([...])`: draws an overlay that highlights the real menu item, toolbar button, dialog field or pane, with a numbered callout ("1. Click Window → Tile"). Every UI element and setting has a stable ID so the AI can point at it. The AI can either perform each step while the user watches, or only point and let the user click.
 - Safety: edits shown as undoable steps; optional confirm-before-write.
+- Implemented (M5 part 1, `src/mcp`): `Mcp::Server` (JSON-RPC 2.0, protocol versions 2025-06-18 / 2025-03-26 / 2024-11-05, tool table with read/write flag, async replies), `HttpTransport` (POST /mcp on 127.0.0.1, JSON replies, `Mcp-Session-Id`, 202 for notifications, Host/Origin check, GET 405), `pnqt --mcp` stdio bridge to the HTTP endpoint (starts the editor if nothing answers). Options > MCP Server: access Off / Read only (default Off), port (7591). Read tools in `McpTools.cpp`; write tools are hidden and refused below "Full control". Status bar "MCP" label flashes on tool calls. Details: `docs/mcp.md`.
 
 ## Startup budget
 Lazy-create docks, the Find dialog, the Diff window and the preferences dialog; build the search index on first open; compile schemes to a binary cache; load only the schemes for open files; no plugins loaded at start; MCP server starts after the first paint.

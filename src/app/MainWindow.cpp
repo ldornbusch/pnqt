@@ -3,6 +3,8 @@
 #include "clips/ClipsPane.h"
 #include "app/FileBrowserPane.h"
 #include "app/FocusMode.h"
+#include "mcp/McpServer.h"
+#include "mcp/McpTools.h"
 #include "app/OpenFilesPane.h"
 #include "prefs/KeyboardPage.h"
 #include "prefs/PreferencesDialog.h"
@@ -193,6 +195,9 @@ MainWindow::MainWindow(QWidget *parent)
 
     m_mdi->setActivationOrder(Prefs::flag(QStringLiteral("general.tabOrderRecent")) ? QMdiArea::ActivationHistoryOrder
                                                                                   : QMdiArea::CreationOrder);
+    // MCP server: after the first paint (startup budget).
+    QTimer::singleShot(200, this, &MainWindow::updateMcp);
+
     // The background picture follows the MDI area's size (debounced).
     m_backgroundTimer = new QTimer(this);
     m_backgroundTimer->setSingleShot(true);
@@ -1445,7 +1450,9 @@ void MainWindow::updateTabBar()
 
 void MainWindow::preferenceChanged(const QString &id)
 {
-    if (id.startsWith(QLatin1String("background."))) {
+    if (id.startsWith(QLatin1String("mcp."))) {
+        updateMcp();
+    } else if (id.startsWith(QLatin1String("background."))) {
         updateMdiBackground();
     } else if (id == QLatin1String("tags.ctags")) {
         Tags::resetCheck();
@@ -3953,4 +3960,66 @@ void MainWindow::dropEvent(QDropEvent *event)
             paths << url.toLocalFile();
     openFilesAs(paths, true);
     event->acceptProposedAction();
+}
+
+// ------------------------------------------------------------ MCP server
+
+QString MainWindow::mcpUrl() const
+{
+    return m_mcpHttp && m_mcpHttp->isListening() ? m_mcpHttp->url() : QString();
+}
+
+void MainWindow::updateMcp()
+{
+    const Mcp::Access access = Mcp::accessFromText(Prefs::text(QStringLiteral("mcp.access")));
+    const quint16 port = quint16(Prefs::number(QStringLiteral("mcp.port")));
+    if (access == Mcp::Access::Off) {
+        if (m_mcpHttp)
+            m_mcpHttp->close();
+        if (m_mcpLabel)
+            m_mcpLabel->hide();
+        return;
+    }
+    if (!m_mcp) {
+        m_mcp = new Mcp::Server(this);
+        m_mcp->setInstructions(tr(
+            "PN-Qt (Programmer's Notepad) is a text editor with document windows, projects and tools. "
+            "Documents are addressed by the id from list_documents (or a file path); lines and columns are 1-based. "
+            "Read tools see unsaved changes. Commands use stable ids (list_commands); settings use option ids "
+            "(list_settings)."));
+        Mcp::registerReadTools(*m_mcp, this);
+        m_mcpHttp = new Mcp::HttpTransport(m_mcp, this);
+        m_mcpLabel = new QLabel(this);
+        m_mcpLabel->setObjectName(QStringLiteral("status.mcp"));
+        statusBar()->addPermanentWidget(m_mcpLabel);
+        auto *flash = new QTimer(this);
+        flash->setSingleShot(true);
+        flash->setInterval(1500);
+        connect(flash, &QTimer::timeout, this, [this] { m_mcpLabel->setStyleSheet(QString()); });
+        connect(m_mcp, &Mcp::Server::toolCalled, this, [this, flash](const QString &name, bool ok) {
+            // A short highlight on every tool call, so the user sees the AI at work.
+            m_mcpLabel->setStyleSheet(ok ? QStringLiteral("color: palette(highlighted-text); background: palette(highlight);")
+                                         : QStringLiteral("color: white; background: #b03030;"));
+            m_mcpLabel->setProperty("lastTool", name);
+            flash->start();
+        });
+    }
+    m_mcp->setAccess(access);
+    m_mcpError.clear();
+    if (!m_mcpHttp->isListening() || m_mcpHttp->port() != port) {
+        QString error;
+        if (!m_mcpHttp->listen(port, &error)) {
+            m_mcpError = tr("MCP server: port %1 is not available (%2). Choose another port in Tools > Options > MCP Server.")
+                             .arg(port)
+                             .arg(error);
+            statusBar()->showMessage(m_mcpError, 10000);
+        }
+    }
+    m_mcpLabel->setText(m_mcpError.isEmpty() ? QStringLiteral(" MCP ") : QStringLiteral(" MCP ⚠ "));
+    m_mcpLabel->setToolTip(m_mcpError.isEmpty()
+                               ? tr("MCP server (%1) at %2\nAI clients that start a program: pnqt --mcp\n"
+                                    "Change in Tools > Options > MCP Server")
+                                     .arg(Mcp::accessText(access), m_mcpHttp->url())
+                               : m_mcpError);
+    m_mcpLabel->show();
 }

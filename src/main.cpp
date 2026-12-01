@@ -1,6 +1,7 @@
 #include "app/CommandLine.h"
 #include "app/MainWindow.h"
 #include "app/SingleInstance.h"
+#include "mcp/McpServer.h"
 #include "settings/Settings.h"
 #include "prefs/Registry.h"
 #include "schemes/PnSchemeImport.h"
@@ -70,6 +71,21 @@ int main(int argc, char *argv[])
 {
     if (isImport(argc, argv))
         return importSchemes(argc, argv);
+    // pnqt --mcp [--mcp-port N]: stdio bridge for AI clients that start the
+    // MCP server as a program; it talks to the running editor (started if
+    // needed) over its localhost HTTP endpoint. No display needed.
+    for (int i = 1; i < argc; ++i) {
+        if (qstrcmp(argv[i], "--mcp") != 0)
+            continue;
+        QCoreApplication app(argc, argv);
+        QCoreApplication::setApplicationName(QStringLiteral("pnqt"));
+        QCoreApplication::setOrganizationName(QStringLiteral("pnqt"));
+        int port = Prefs::number(QStringLiteral("mcp.port"));
+        for (int j = 1; j + 1 < argc; ++j)
+            if (qstrcmp(argv[j], "--mcp-port") == 0)
+                port = QByteArray(argv[j + 1]).toInt();
+        return Mcp::runStdioBridge(quint16(port), QCoreApplication::applicationFilePath());
+    }
 
     QElapsedTimer startup;
     startup.start();

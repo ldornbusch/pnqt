@@ -424,6 +424,28 @@ void declareOptions(Registry &r)
                 tr("Update tags while typing (when the Tags pane is open)"),
                 tr("Off: only when a document is opened, saved or activated"), {tr("refresh"), tr("ctags")});
     }
+    // PN-Qt addition: the built-in MCP server (Model Context Protocol), so an
+    // AI assistant can read (and, with full control, edit) what is open.
+    page("mcp", "", tr("MCP Server"),
+         {tr("ai"), tr("assistant"), tr("claude"), tr("llm"), tr("agent"), tr("model context protocol"), tr("automation")});
+    {
+        Decl d{r, QStringLiteral("mcp"), tr("AI assistants (Model Context Protocol)")};
+        const QStringList kw{tr("mcp"), tr("ai"), tr("assistant"), tr("server")};
+        Option &access = d.choice(QStringLiteral("mcp.access"), QStringLiteral("mcp/access"), QStringLiteral("off"),
+                                  tr("Access:"),
+                                  {{tr("Off"), QStringLiteral("off")},
+                                   {tr("Read only: documents, selection, search, diff, projects, settings"),
+                                    QStringLiteral("read")}},
+                                  tr("What an AI assistant connected over MCP may do. The server only accepts "
+                                     "connections from this computer."),
+                                  kw + QStringList{tr("permission"), tr("read only")});
+        access.radio = true;
+        d.number(QStringLiteral("mcp.port"), QStringLiteral("mcp/port"), 7591, 1024, 65535, tr("Port:"), QString(),
+                 tr("HTTP endpoint http://127.0.0.1:<port>/mcp. Clients that start programs use \"pnqt --mcp\" "
+                    "(stdio), which connects here."),
+                 kw + QStringList{tr("http"), tr("localhost"), tr("stdio")})
+            .enabledBy = QStringLiteral("mcp.access=read");
+    }
     page("extensions", "", tr("Extensions"), {tr("plugins"), tr("add-ins")});
 }
 

@@ -108,6 +108,7 @@ QString usage()
               "  --reset             move the settings aside (they are kept as <config>.bak-<time>) and quit\n"
               "  --exit              quit after handling the options\n"
               "  --startup-time      print the time to first paint and quit\n"
+              "  --mcp               MCP server on stdio for AI clients (connects to the running editor, starts it if needed)\n"
               "  --import-scheme F   convert a Programmer's Notepad .scheme file (with --output-dir, --force)\n"
               "  -h, --help          this text\n"
               "  -v, --version       the version\n"
