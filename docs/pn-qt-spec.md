@@ -43,6 +43,16 @@ third_party/  vendored Scintilla 5.6.9 (Qt port), Lexilla 5.5.5, toml++ 3.4.0
   - Up/Down moves between results, Enter jumps, Esc clears.
 - Implemented through one **settings registry**: every option is declared once (key, type, default, label, page, keywords). Pages are built from it, the search index comes from it, and the MCP server uses the same IDs to read, change or point at a setting.
 - Changes apply live where possible (themes, fonts, visual help), with Reset per page and Reset all.
+- **Done in M4** (`src/prefs/`):
+  - Tree as PN 2.4: General (Defaults, Editing, Visual Help, Confirmations, Interface, Keyboard, Autocomplete), Fonts and Colours (Styles), Files (New Files), Integration, Tools, Extensions. Tools > Options opens it.
+  - `Prefs::Registry` (`Options.cpp` declares every option: id, ini key, type, default, page, group, label, help, keywords, `enabledBy`, `unavailable`); values in `pnqt.ini` under the keys used before, so existing settings carry over. PN options that do not work yet are shown disabled with the reason as tooltip.
+  - Everything applies at once; Cancel restores the values from when the dialog opened (including shortcuts and theme files); Reset Page / Reset All.
+  - Search: all words must match (labels, help, groups, synonyms, choices, page titles); key-like words ("ctrl+d") match whole shortcuts; hits are bold in the link colour; the result line says "n of m". Custom pages add their own entries (every command with its shortcuts, every style role, Edit Tools).
+  - Keyboard page (`Keymap`, `KeyboardPage`): commands by menu, current shortcuts (Remove, Reset Command), a key field (Add; a key another command uses is named and moved), Reset All Shortcuts. Changes are saved as overrides in `[keys]` (`none` = no shortcut).
+  - Styles page (`StylesPage`): edits a theme (font, and per role text/background colour, bold/italic/underline, fill to end of line; unset values inherit). Saved as the user's copy `<config>/themes/<name>.toml`; Reset Style / Reset Theme.
+  - Wired options: maximize new windows, full path in titles, blank document on start, remember open files and projects, backups (`.bak`), editing read-only files, MRU size, tabs; defaults for new windows (line numbers, wrap, EOL/whitespace markers, tabs, tab width, line endings, encoding); caret scroll limits, block caret, multiple selections/typing, virtual space; indentation guides, folding, selected-word highlight, current-line highlight, line padding, long-line edge; minimap; re-open/dropped-file confirmations; open dialog folder; Find dialog hide/transparency; autocomplete (on/off, keywords, after N characters, closing HTML/XML tags); night mode and the light/night themes; strip trailing blanks / final newline on save; default scheme for new files.
+  - More schemes: Go (cpp lexer with Go words and raw strings), BASIC (FreeBASIC lexer, `.bas`/`.bi`), Visual Basic, VBScript, and Apache Velocity (`.vm`/`.vtl`) with our own lexer in `src/schemes/lexers/LexVelocity.cpp` (written against Lexilla's lexlib; `PnLexers::create` tries our lexers before Lexilla).
+  - Open: PN's File Types (extension → scheme), Alternate Files, SmartStart and per-scheme keyword/style pages; style presets.
 
 ## Replace in Files (new; PN only has Find in Files)
 Lives in the same Find dialog as a fourth tab: Find · Replace · Find in Files · **Replace in Files** (Search → Replace in Files, Ctrl+Shift+R; Ctrl+Shift+H is PN's Switch Header/Source).
@@ -99,7 +109,7 @@ A narrow overview of the whole file on the right edge of each editor window (lik
 - One file per language (`schemes/rust.toml`): lexer name, file extensions, keyword sets, style mapping, folding, comment tokens.
 - Theme files (`themes/light.toml`, `themes/night.toml`) map semantic roles (keyword, string, comment, number, type, function, diff added/removed/changed…) to colours/fonts, so every language gets night mode for free.
 - User overrides in the config dir; hot-reload on save.
-- `pnqt --import-scheme old.scheme` converts legacy XML.
+- `pnqt --import-scheme old.scheme [--output-dir DIR] [--force]` converts PN's XML schemes (done in M4, `src/schemes/PnSchemeImport`): one TOML per `<language>`, keyword classes (with `include-class` and `master.scheme`), base languages, properties, folding flags, comment tokens; PN style classes (or style names) map to roles, PN's own colours are dropped (the theme decides); extensions from PN's `extmap.dat` next to the file, else from a built-in scheme of the same name. Writes to `<config>/schemes` and keeps existing files unless `--force`. Runs without a display.
 
 ## MCP server
 Transport: stdio (when launched by an AI client) and local streamable HTTP on 127.0.0.1 (when the editor is already running). Off by default; enabled in Options.

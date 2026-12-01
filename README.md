@@ -4,7 +4,13 @@
 
 Programmer's Notepad 2.4 is a fast Windows-only editor built on Win32/WTL. It has not been developed since 2017. PN-Qt keeps PN's UI and feature set: the same menus, toolbars, shortcuts, docking panes and options tree. Under the hood it uses Qt 6 and current Scintilla/Lexilla, and it adds a few features PN never had.
 
-> **Status:** early development. Milestones 1 and 2 are done: an MDI editor with Scintilla/Lexilla, 24 TOML language schemes, light/night themes, encoding-preserving open/save, and PN's menus, toolbar, shortcuts, Find/Replace dialog, quick find, recent files and Window menu. The spec is in [`docs/pn-qt-spec.md`](docs/pn-qt-spec.md); see the [Roadmap](#roadmap).
+> **Status:** early development. Milestones 1–4 are done:
+> - an MDI editor with Scintilla/Lexilla, 29 TOML language schemes, light/night themes and encoding-preserving open/save;
+> - PN's menus, toolbar, shortcuts, Find/Replace dialog, quick find, recent files and Window menu;
+> - the Output, Find Results, Text Clips and Projects panes, user tools, Find/Replace in Files, the Diff Result window, the window overlay and the minimap;
+> - the Options dialog with quick search, keyboard mapping, a theme style editor and the PN `.scheme` importer.
+>
+> Next up is the MCP server. The spec is in [`docs/pn-qt-spec.md`](docs/pn-qt-spec.md); see the [Roadmap](#roadmap).
 
 | Light mode | Night mode |
 |---|---|
@@ -37,13 +43,16 @@ Everything listed in [`docs/pn-ui-inventory.md`](docs/pn-ui-inventory.md), which
 ### New
 | Feature | Summary |
 |---|---|
-| **TOML schemes** | One file per language (lexer, extensions, keywords, folding, comments). Theme files (`light`, `night`) map semantic roles to colours. Changes reload on save. `pnqt --import-scheme old.scheme` converts PN's XML schemes. |
+| **TOML schemes** | One file per language (lexer, extensions, keywords, folding, comments). Theme files (`light`, `night`) map semantic roles to colours. Changes reload on save. 29 built-in languages, including Go, BASIC (FreeBASIC/QBasic), Visual Basic, VBScript and Apache Velocity templates (with a lexer of PN-Qt's own, since Lexilla has none). |
+| **PN scheme importer** | `pnqt --import-scheme old.scheme [--output-dir DIR] [--force]` converts PN 2.4's XML schemes into TOML: keyword classes (including `master.scheme`), base languages, properties, folding and comment settings, extensions from `extmap.dat`. PN's style classes become theme roles. It runs without a display and explains anything it could not map. |
 | **Night mode** | Dark editor theme plus a dark Qt palette for the window chrome. Follows the OS setting or a manual toggle. |
-| **Preferences quick search** | A search box above the options tree filters pages, highlights matching controls and understands synonyms (`dark` → night mode, `eol` → line endings). It also finds keyboard shortcuts (`Ctrl+D`) and scheme names. |
+| **Preferences quick search** | A search box above the options tree filters pages, highlights matching controls and understands synonyms (`dark` → night mode, `eol` → line endings). It also finds keyboard shortcuts (`Ctrl+D`) and style names. Options apply immediately, and Cancel puts everything back. |
+| **Keyboard mapping and style editor** | *Tools → Options → Keyboard* assigns any number of shortcuts to every command and says which command already uses a key. *Fonts and Colours → Styles* edits a theme's font and, per style, its colours and bold/italic/underline; your changes are saved as your own copy of the theme. |
 | **Replace in Files** | Fourth tab of the Find dialog (Ctrl+Shift+R). Preview in Find Results, where you tick individual matches before replacing. Supports regex groups and case-preserving replace. Keeps each file's encoding and line endings, can write backups, undoes a whole batch in one step, and runs in a background thread. |
 | **File diff** | *Tools → Compare Files…* (Ctrl+Alt+D) opens a **Diff Result** MDI window: side-by-side or inline, synced scrolling, highlighting of changed lines and characters, F8/Shift+F8 to move between changes, copy changes left or right, ignore-whitespace/case options, and `.patch` export. You can compare two files, two windows, a buffer against its saved file, or a buffer against the clipboard. |
-| **Minimap** | A narrow overview of the whole file on the right of each editor, with syntax colours and the visible part shaded. Click or drag to scroll. *View → Minimap.* |
-| **MCP server** | Off by default. Runs over stdio or localhost HTTP. Tools cover documents, editing (including applying a unified diff), find/replace in files, diff, menu commands and PN tools, projects, settings, and a **"show me how" overlay** that highlights real UI elements with numbered steps. Every edit can be undone, and you can require confirmation before anything is written. |
+| **Window overlay** | *Window → Overlay on* lays one window transparently over another, with the same scrolling and zoom. Lines are aligned so changed lines stay on the same row: green lines exist only in your file, red only in the other, and changed lines blend to yellow. A toolbar has a transparency slider, swap, and next/previous difference (F7/Shift+F7). |
+| **Minimap** | A narrow overview of the whole file on the right of each editor, with syntax colours and the visible part shaded. Click or drag to scroll. *View → Minimap*, or as the default in *Options → Defaults*. |
+| **MCP server** *(planned, milestone 5)* | Off by default. Runs over stdio or localhost HTTP. Tools cover documents, editing (including applying a unified diff), find/replace in files, diff, menu commands and PN tools, projects, settings, and a **"show me how" overlay** that highlights real UI elements with numbered steps. Every edit can be undone, and you can require confirmation before anything is written. |
 
 ## Architecture
 
@@ -51,10 +60,14 @@ Everything listed in [`docs/pn-ui-inventory.md`](docs/pn-ui-inventory.md), which
 src/
   app/        main window (QMainWindow + QMdiArea), menus, toolbars, docks
   editor/     EditorChild (QMdiSubWindow wrapping Scintilla), file encodings, commands
-  schemes/    TOML schemes + themes, Lexilla binding, night mode, PN .scheme importer
-  features/   find/replace (+ in files), projects, text clips, tools + output, tags, autocomplete
+  schemes/    TOML schemes + themes, Lexilla binding, night mode, PN .scheme importer,
+              lexers/ for languages Lexilla lacks (Velocity)
+  features/   find/replace (+ in files), minimap, window overlay + LineDiff
+  clips/      text clips and the Text Clips pane
+  projects/   PN project files, project groups, the Projects pane
+  tools/      user tools and the Output pane
   diff/       Myers diff engine (background thread), Diff Result window
-  prefs/      settings registry, preferences dialog, quick search
+  prefs/      settings registry (Options.cpp), Options dialog + quick search, keyboard and styles pages
   mcp/        MCP server + "show me how" guidance overlay
   settings/   INI/TOML settings files (no registry), keyboard map
 data/
@@ -96,9 +109,9 @@ Windows builds will use MSVC or MinGW. You can also cross-compile from Linux wit
 
 1. ✅ **Skeleton.** CMake, main window, MDI, open/save, Scintilla + Lexilla, TOML schemes, night mode.
 2. ✅ **PN menus.** Menus, toolbars and shortcuts; find/replace; recent files; Window menu.
-3. Docks: output + tools, find in files, replace in files, text clips, projects; Diff Result window; minimap; window overlay (visual diff of two MDI windows). Done so far: window overlay, Find in Files, Replace in Files, Diff Result window. ← *in progress*
-4. Settings registry, preferences dialog with quick search, keyboard mapping, PN `.scheme` importer.
-5. MCP server: documents, editing, search/replace, diff, commands, projects, settings.
+3. ✅ **Docks and diff.** Output + user tools, Find in Files, Replace in Files, Text Clips, Projects; Diff Result window; minimap; window overlay (visual diff of two MDI windows). Still open: markers in the minimap; the File Browser, Open Files, Tags and Scripts panes; project templates.
+4. ✅ **Options.** Settings registry, Options dialog in PN's layout with quick search, keyboard mapping, theme style editor, PN `.scheme` importer, more schemes (Go, BASIC, VB, VBScript, Velocity). Still open: PN's File Types, Alternate Files and SmartStart pages; editing keywords per scheme; style presets.
+5. MCP server: documents, editing, search/replace, diff, commands, projects, settings. ← *next*
 6. Guidance overlay ("show me how").
 7. Packaging: AppImage/.deb for Linux, installer/zip for Windows.
 
