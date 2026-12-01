@@ -94,6 +94,73 @@ private slots:
         QCOMPARE(EditorCommands::text(&sci), QByteArray("a=1, b=22"));
     }
 
+    // PCRE: look-behind, named groups, \< \>, case conversion, non-ASCII
+    // text (UTF-8 byte positions vs. UTF-16 indexes), search up, Mark All.
+    void pcreFeatures()
+    {
+        Options o;
+        o.regex = true;
+        o.matchCase = true;
+        setText("price: $10, cost: 20, $30");
+        o.findText = QStringLiteral("(?<=\\$)\\d+");
+        QCOMPARE(Search::findNext(&sci, o), Result::Found);
+        QCOMPARE(selected(), QByteArray("10"));
+        QCOMPARE(Search::findNext(&sci, o), Result::Found);
+        QCOMPARE(selected(), QByteArray("30"));
+        QCOMPARE(Search::findNext(&sci, o), Result::FoundAfterWrap);
+        QCOMPARE(selected(), QByteArray("10"));
+
+        setText("key=value; other=thing");
+        o.findText = QStringLiteral("(?<k>\\w+)=(?<v>\\w+)");
+        o.replaceText = QStringLiteral("${v}=${k}");
+        QCOMPARE(Search::replaceAll(&sci, o), 2);
+        QCOMPARE(EditorCommands::text(&sci), QByteArray("value=key; thing=other"));
+
+        setText("cat concat cat_x cat");
+        o.findText = QStringLiteral("\\<cat\\>");
+        o.replaceText = QStringLiteral("\\U$&\\E!");
+        QCOMPARE(Search::replaceAll(&sci, o), 2);
+        QCOMPARE(EditorCommands::text(&sci), QByteArray("CAT! concat cat_x CAT!"));
+
+        setText("hello world");
+        o.findText = QStringLiteral("(\\w+)");
+        o.replaceText = QStringLiteral("\\u$1");
+        QCOMPARE(Search::replaceAll(&sci, o), 2);
+        QCOMPARE(EditorCommands::text(&sci), QByteArray("Hello World"));
+
+        // Non-ASCII before the match: positions must still line up.
+        setText("Grüße 😀 aus Köln");
+        o.findText = QStringLiteral("K\\w+");
+        QCOMPARE(Search::findNext(&sci, o), Result::Found);
+        QCOMPARE(selected(), QByteArray("Köln"));
+        o.findText = QStringLiteral("\\p{L}+");
+        o.searchUp = true;
+        QCOMPARE(Search::findNext(&sci, o), Result::Found);
+        QCOMPARE(selected(), QByteArray("aus"));
+        o.searchUp = false;
+        QCOMPARE(Search::markAll(&sci, o), 3);
+        o.replaceText = QStringLiteral("[$0]");
+        QCOMPARE(Search::replaceAll(&sci, o), 3);
+        QCOMPARE(EditorCommands::text(&sci), QByteArray("[Grüße] 😀 [aus] [Köln]"));
+
+        // ^ and $ per line; Replace replaces the selected match first.
+        setText("a\nb\nc");
+        o.findText = QStringLiteral("^");
+        o.replaceText = QStringLiteral("> ");
+        QCOMPARE(Search::replaceAll(&sci, o), 3);
+        QCOMPARE(EditorCommands::text(&sci), QByteArray("> a\n> b\n> c"));
+        setText("one two");
+        o.findText = QStringLiteral("t(\\w)o");
+        o.replaceText = QStringLiteral("T$1O");
+        sci.send(SCI_SETSEL, 4, 7);
+        QCOMPARE(Search::replace(&sci, o), Result::NotFound);   // replaced; no further match
+        QCOMPARE(EditorCommands::text(&sci), QByteArray("one TwO"));
+
+        o.findText = QStringLiteral("(?<=x");
+        QCOMPARE(Search::findNext(&sci, o), Result::BadPattern);
+        QVERIFY(!Search::patternError(o).isEmpty());
+    }
+
     void replaceAllLongerAndInSelection()
     {
         setText("aaa");

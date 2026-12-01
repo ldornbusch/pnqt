@@ -48,6 +48,7 @@ add_library(pnqt_core STATIC
     src/features/OverlaySession.cpp src/features/OverlaySession.h
     src/features/QuickFindBar.cpp   src/features/QuickFindBar.h
     src/features/Search.cpp         src/features/Search.h
+    src/features/Regex.cpp          src/features/Regex.h
     src/editor/EditorChild.cpp      src/editor/EditorChild.h
     src/editor/TextFile.cpp         src/editor/TextFile.h
     src/schemes/Scheme.cpp          src/schemes/Scheme.h

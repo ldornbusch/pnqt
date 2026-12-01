@@ -3,7 +3,11 @@
 #include <ScintillaEditBase.h>
 #include <Scintilla.h>
 
-#include <regex>
+#include "features/Regex.h"
+
+#include <QRegularExpression>
+
+#include <vector>
 
 
 namespace Search {
@@ -16,6 +20,8 @@ struct Pattern {
     int flags = 0;
     bool regex = false;
     bool bad = false;   // invalid regular expression
+    QRegularExpression re;
+    QString replaceTemplate;
 };
 
 Pattern compile(const Options &opt)
@@ -24,21 +30,12 @@ Pattern compile(const Options &opt)
     p.regex = opt.regex;
     if (opt.regex) {
         p.find = opt.findText.toUtf8();
-        // Scintilla reports an invalid pattern as "not found"; check it here.
-        try {
-            std::regex check(p.find.constData(), size_t(p.find.size()), std::regex::ECMAScript);
-        } catch (const std::regex_error &) {
-            p.bad = true;
-        }
-        // Accept $1..$9 as well as \1..\9 in the replacement.
-        const QByteArray rep = opt.replaceText.toUtf8();
-        for (int i = 0; i < rep.size(); ++i) {
-            if (rep[i] == '$' && i + 1 < rep.size() && rep[i + 1] >= '0' && rep[i + 1] <= '9')
-                p.replace += '\\';
-            else
-                p.replace += rep[i];
-        }
-    } else if (opt.backslashes) {
+        p.re = Regex::compile(opt.findText, opt.matchCase, opt.wholeWord);
+        p.bad = !p.re.isValid();
+        p.replaceTemplate = opt.replaceText;
+        return p;
+    }
+    if (opt.backslashes) {
         p.find = expandBackslashes(opt.findText);
         p.replace = expandBackslashes(opt.replaceText);
     } else {
@@ -49,10 +46,141 @@ Pattern compile(const Options &opt)
         p.flags |= SCFIND_MATCHCASE;
     if (opt.wholeWord)
         p.flags |= SCFIND_WHOLEWORD;
-    if (opt.regex)
-        p.flags |= SCFIND_REGEXP | SCFIND_CXX11REGEX;
     return p;
 }
+
+// ---- Regular expressions run on the document as UTF-16 text; Scintilla
+// positions are UTF-8 byte offsets.
+
+struct DocText {
+    QString text;
+    explicit DocText(ScintillaEditBase *sci)
+    {
+        const sptr_t len = sci->send(SCI_GETLENGTH);
+        const char *p = reinterpret_cast<const char *>(sci->send(SCI_GETCHARACTERPOINTER));
+        text = QString::fromUtf8(p, qsizetype(len));
+    }
+};
+
+// Converts between UTF-16 indexes and UTF-8 byte offsets by walking the
+// text; cheap for increasing positions (the walk continues), restarts when
+// asked for an earlier one.
+class OffsetMap {
+public:
+    explicit OffsetMap(const QString &t) : m_t(t) {}
+
+    sptr_t toByte(qsizetype index)
+    {
+        if (index < m_i)
+            reset();
+        while (m_i < index && m_i < m_t.size())
+            step();
+        return m_b;
+    }
+    qsizetype toIndex(sptr_t byte)
+    {
+        if (byte < m_b)
+            reset();
+        while (m_b < byte && m_i < m_t.size())
+            step();
+        return m_i;
+    }
+
+private:
+    void reset() { m_i = 0; m_b = 0; }
+    void step()
+    {
+        const char16_t c = m_t.at(m_i).unicode();
+        if (c < 0x80)
+            m_b += 1;
+        else if (c < 0x800)
+            m_b += 2;
+        else if (QChar::isHighSurrogate(c) && m_i + 1 < m_t.size() && QChar::isLowSurrogate(m_t.at(m_i + 1).unicode())) {
+            m_b += 4;
+            ++m_i;
+        } else
+            m_b += 3;
+        ++m_i;
+    }
+    const QString &m_t;
+    qsizetype m_i = 0;
+    sptr_t m_b = 0;
+};
+
+struct Hit {
+    sptr_t start;
+    sptr_t end;
+    QRegularExpressionMatch match;
+};
+
+// All matches starting in [start, end) and ending by `end` (byte offsets).
+std::vector<Hit> regexAll(const Pattern &p, const DocText &doc, sptr_t start, sptr_t end)
+{
+    std::vector<Hit> out;
+    OffsetMap map(doc.text);
+    const qsizetype from = map.toIndex(start);
+    const qsizetype to = map.toIndex(end);
+    OffsetMap pos(doc.text);
+    QRegularExpressionMatchIterator it = p.re.globalMatch(doc.text, from);
+    while (it.hasNext()) {
+        QRegularExpressionMatch m = it.next();
+        if (m.capturedEnd() > to)   // an empty match at the end (e.g. "$") still counts
+            break;
+        const sptr_t s = pos.toByte(m.capturedStart());
+        const sptr_t e = pos.toByte(m.capturedEnd());
+        out.push_back({s, e, std::move(m)});
+    }
+    return out;
+}
+
+void selectRange(ScintillaEditBase *sci, sptr_t s, sptr_t e);
+
+Result regexFindNext(ScintillaEditBase *sci, const Pattern &p, const Options &opt)
+{
+    const DocText doc(sci);
+    OffsetMap map(doc.text);
+    const sptr_t selStart = sci->send(SCI_GETSELECTIONSTART);
+    const sptr_t selEnd = sci->send(SCI_GETSELECTIONEND);
+    const qsizetype startIdx = map.toIndex(selStart);
+    const qsizetype endIdx = map.toIndex(selEnd);
+
+    auto found = [&](const QRegularExpressionMatch &m, Result r) {
+        OffsetMap pm(doc.text);
+        const sptr_t s = pm.toByte(m.capturedStart());
+        selectRange(sci, s, pm.toByte(m.capturedEnd()));
+        return r;
+    };
+    if (!opt.searchUp) {
+        QRegularExpressionMatch m = p.re.match(doc.text, endIdx);
+        // An empty match exactly at the caret would never move on.
+        if (m.hasMatch() && m.capturedLength() == 0 && m.capturedStart() == endIdx && endIdx == startIdx)
+            m = endIdx < doc.text.size() ? p.re.match(doc.text, endIdx + 1) : QRegularExpressionMatch();
+        if (m.hasMatch())
+            return found(m, Result::Found);
+        if (!opt.wrap)
+            return Result::NotFound;
+        m = p.re.match(doc.text, 0);
+        return m.hasMatch() ? found(m, Result::FoundAfterWrap) : Result::NotFound;
+    }
+    // Searching up: the last match that starts before the selection.
+    QRegularExpressionMatch last, lastAll;
+    QRegularExpressionMatchIterator it = p.re.globalMatch(doc.text);
+    while (it.hasNext()) {
+        QRegularExpressionMatch m = it.next();
+        if (m.capturedStart() < startIdx)
+            last = m;
+        lastAll = std::move(m);
+    }
+    if (last.hasMatch())
+        return found(last, Result::Found);
+    if (!opt.wrap || !lastAll.hasMatch())
+        return Result::NotFound;
+    return found(lastAll, Result::FoundAfterWrap);
+}
+
+} // namespace
+
+namespace {
 
 // Searches [start, end) (end < start searches backwards). Returns the match
 // start, -1 if none, -2 for a bad pattern. The match is left in the target.
@@ -72,13 +200,23 @@ void selectTarget(ScintillaEditBase *sci)
     sci->send(SCI_SCROLLRANGE, s, e);
 }
 
+void selectRange(ScintillaEditBase *sci, sptr_t s, sptr_t e)
+{
+    sci->send(SCI_SETTARGETRANGE, s, e);
+    selectTarget(sci);
+}
+
 sptr_t replaceTarget(ScintillaEditBase *sci, const Pattern &p)
 {
-    const unsigned msg = p.regex ? SCI_REPLACETARGETRE : SCI_REPLACETARGET;
-    return sci->send(msg, p.replace.size(), reinterpret_cast<sptr_t>(p.replace.constData()));
+    return sci->send(SCI_REPLACETARGET, p.replace.size(), reinterpret_cast<sptr_t>(p.replace.constData()));
 }
 
 } // namespace
+
+QString patternError(const Options &opt)
+{
+    return opt.regex ? Regex::errorText(Regex::compile(opt.findText, opt.matchCase, opt.wholeWord)) : QString();
+}
 
 QByteArray expandBackslashes(const QString &s)
 {
@@ -122,6 +260,8 @@ Result findNext(ScintillaEditBase *sci, const Options &opt)
         return Result::BadPattern;
     if (p.find.isEmpty())
         return Result::NotFound;
+    if (p.regex)
+        return regexFindNext(sci, p, opt);
     const sptr_t len = sci->send(SCI_GETLENGTH);
     const sptr_t selStart = sci->send(SCI_GETSELECTIONSTART);
     const sptr_t selEnd = sci->send(SCI_GETSELECTIONEND);
@@ -157,6 +297,23 @@ Result replace(ScintillaEditBase *sci, const Options &opt)
         return Result::BadPattern;
     const sptr_t selStart = sci->send(SCI_GETSELECTIONSTART);
     const sptr_t selEnd = sci->send(SCI_GETSELECTIONEND);
+    if (p.regex) {
+        // Is the selection itself a match? (Look-around sees the text around it.)
+        const DocText doc(sci);
+        OffsetMap map(doc.text);
+        const qsizetype s = map.toIndex(selStart);
+        const qsizetype e = map.toIndex(selEnd);
+        const QRegularExpressionMatch m = p.re.match(doc.text, s, QRegularExpression::NormalMatch,
+                                                     QRegularExpression::AnchorAtOffsetMatchOption);
+        if (selEnd > selStart && m.hasMatch() && m.capturedEnd() == e) {
+            const QByteArray rep = Regex::expand(m, p.replaceTemplate).toUtf8();
+            sci->send(SCI_SETTARGETRANGE, selStart, selEnd);
+            sci->send(SCI_REPLACETARGET, rep.size(), reinterpret_cast<sptr_t>(rep.constData()));
+            const sptr_t at = opt.searchUp ? selStart : selStart + rep.size();
+            sci->send(SCI_SETSEL, at, at);
+        }
+        return findNext(sci, opt);
+    }
     // Is the selection itself a match?
     const sptr_t r = searchIn(sci, p, selStart, selEnd);
     if (r == -2)
@@ -185,6 +342,25 @@ int replaceAll(ScintillaEditBase *sci, const Options &opt)
     if (opt.inSelection) {
         start = sci->send(SCI_GETSELECTIONSTART);
         end = sci->send(SCI_GETSELECTIONEND);
+    }
+
+    if (p.regex) {
+        // Matches and replacements come from the unchanged text; applied
+        // from the end so earlier positions stay valid.
+        const DocText doc(sci);
+        const std::vector<Hit> hits = regexAll(p, doc, start, end);
+        sci->send(SCI_BEGINUNDOACTION);
+        sptr_t delta = 0;
+        for (auto h = hits.rbegin(); h != hits.rend(); ++h) {
+            const QByteArray rep = Regex::expand(h->match, p.replaceTemplate).toUtf8();
+            sci->send(SCI_SETTARGETRANGE, h->start, h->end);
+            sci->send(SCI_REPLACETARGET, rep.size(), reinterpret_cast<sptr_t>(rep.constData()));
+            delta += rep.size() - (h->end - h->start);
+        }
+        sci->send(SCI_ENDUNDOACTION);
+        if (opt.inSelection && !hits.empty())
+            sci->send(SCI_SETSEL, start, end + delta);
+        return int(hits.size());
     }
 
     int count = 0;
@@ -231,6 +407,15 @@ int markAll(ScintillaEditBase *sci, const Options &opt)
     }
     sci->send(SCI_SETINDICATORCURRENT, kFindIndicator);
     int count = 0;
+    if (p.regex) {
+        const DocText doc(sci);
+        for (const Hit &h : regexAll(p, doc, start, end))
+            if (h.end > h.start) {
+                sci->send(SCI_INDICATORFILLRANGE, h.start, h.end - h.start);
+                ++count;
+            }
+        return count;
+    }
     sptr_t pos = start;
     while (pos < end) {
         const sptr_t r = searchIn(sci, p, pos, end);

@@ -24,6 +24,7 @@
 #include "features/FindResultsPane.h"
 #include "features/OverlaySession.h"
 #include "features/QuickFindBar.h"
+#include "features/Regex.h"
 #include "schemes/SchemeRegistry.h"
 #include "schemes/ThemeManager.h"
 #include "settings/Settings.h"
@@ -2024,7 +2025,7 @@ void MainWindow::reportFind(Search::Result r, const QString &text)
         QApplication::beep();
         break;
     case Search::Result::BadPattern:
-        msg = tr("Invalid regular expression: %1").arg(text);
+        msg = tr("Invalid regular expression \"%1\": %2").arg(text, Regex::errorText(Regex::compile(text, true, false)));
         error = true;
         break;
     }
