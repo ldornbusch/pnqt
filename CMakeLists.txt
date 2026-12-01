@@ -51,6 +51,8 @@ add_library(pnqt_core STATIC
     src/schemes/Scheme.cpp          src/schemes/Scheme.h
     src/schemes/Theme.cpp           src/schemes/Theme.h
     src/schemes/PnSchemeImport.cpp  src/schemes/PnSchemeImport.h
+    src/schemes/lexers/Lexers.cpp   src/schemes/lexers/Lexers.h
+    src/schemes/lexers/LexVelocity.cpp
     src/schemes/SchemeRegistry.cpp  src/schemes/SchemeRegistry.h
     src/schemes/StyleApplier.cpp    src/schemes/StyleApplier.h
     src/schemes/ThemeManager.cpp    src/schemes/ThemeManager.h
@@ -70,6 +72,8 @@ file(GLOB PNQT_DATA CONFIGURE_DEPENDS
 qt_add_resources(pnqt_core pnqt_data PREFIX / BASE ${CMAKE_CURRENT_SOURCE_DIR}/data
     FILES ${PNQT_DATA})
 target_include_directories(pnqt_core PUBLIC src)
+# Our own lexers (src/schemes/lexers) use Lexilla's lexlib.
+target_include_directories(pnqt_core PRIVATE third_party/lexilla/lexlib)
 target_compile_definitions(pnqt_core PUBLIC PNQT_VERSION="${PROJECT_VERSION}")
 target_link_libraries(pnqt_core PUBLIC Qt6::Widgets scintilla lexilla PRIVATE tomlplusplus)
 if(LINUX)

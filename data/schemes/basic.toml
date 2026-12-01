@@ -1,0 +1,76 @@
+[scheme]
+name = "basic"
+title = "BASIC (FreeBASIC, QBasic)"
+lexer = "freebasic"
+extensions = ["bas", "bi", "bb"]
+
+[comments]
+line = "'"
+block = ["/'", "'/"]
+
+[keywords]   # Scintilla keyword sets, numbered as the lexer expects (lower case)
+0 = """
+abs abstract access alias allocate and andalso any append as asc asm assert base beep
+bin binary bit bitreset bitset bload bsave byref byte byval call callocate case cast
+cbyte cdbl cdecl chain chdir chr cint circle class clear clng clngint close cls color
+command common condbroadcast condcreate conddestroy condsignal condwait const
+constructor continue cos cptr cshort csign csng csrlin cubyte cuint culng culngint
+cunsg curdir cushort custom cvd cvi cvl cvlongint cvs cvshort data date dateadd
+datediff datepart dateserial datevalue day deallocate declare defbyte defdbl defint
+deflng deflongint defshort defsng defstr defubyte defuint defulongint defushort delete
+destructor dim dir do double draw dylibfree dylibload dylibsymbol dynamic else elseif
+encoding end enum environ eof eqv erase erfn erl ermn err error exec exepath exit exp
+explicit export extends extern false field fileattr filecopy filedatetime fileexists
+filelen fix flip for format frac fre freefile function get getjoystick getkey getmouse
+gosub goto hex hibyte hiword hour if iif imageconvertrow imagecreate imagedestroy
+imageinfo imp implements import inkey inp input instr instrrev int integer is isdate
+kill lbound lcase left len let lib line lobyte loc local locate lock lof log long
+longint loop loword lpos lprint lset ltrim mid minute mkd mkdir mki mkl mklongint mks
+mkshort mod month monthname multikey mutexcreate mutexdestroy mutexlock mutexunlock
+name namespace next new not now object oct offsetof on once open operator option or
+orelse out output overload override paint palette pascal pcopy peek pmap point pointer
+poke pos preserve preset print private procptr property protected pset ptr public put
+random randomize read reallocate redim rem reset restore resume return rgb rgba right
+rmdir rnd rset rtrim run sadd scope screen screencopy screencontrol screenevent
+screeninfo screenglproc screenlist screenlock screenptr screenres screenset
+screensync screenunlock second seek select setdate setenviron setmouse settime sgn
+shared shell shl short shr sin single sizeof sleep space spc sqr static stdcall step
+stick stop str strig string strptr sub swap system tab tan then this threadcall
+threadcreate threadwait time timer timeserial timevalue to trans trim true type
+typeof ubound ubyte ucase uinteger ulong ulongint union unlock unsigned until ushort
+using va_arg va_first va_next val valint vallng valuint valulng var varptr view
+virtual wait wbin wchr weekday weekdayname wend while whex width window windowtitle
+winput with woct write wspace wstr wstring xor year zstring
+"""
+1 = """
+#define #else #elseif #endif #endmacro #error #if #ifdef #ifndef #inclib #include
+#lang #libpath #line #macro #pragma #print #undef defined
+"""
+
+[properties]
+fold = "1"
+"fold.compact" = "0"
+
+[styles]   # SCE_B_*
+1 = "comment"
+2 = "number"
+3 = "keyword"
+4 = "string"
+5 = "preprocessor"
+6 = "operator"
+7 = "identifier"
+8 = "constant"       # #date#
+9 = "string"         # unclosed string
+10 = "type"          # user keywords 1
+11 = "keyword"
+12 = "keyword"
+13 = "constant"
+14 = "code"          # inline asm
+15 = "label"
+16 = "error"
+17 = "number"         # &h hex
+18 = "number"         # &b binary
+19 = "comment"        # /' block comment '/
+20 = "comment.doc"
+21 = "comment.doc"
+22 = "comment.doc"

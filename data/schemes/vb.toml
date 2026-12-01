@@ -1,0 +1,45 @@
+[scheme]
+name = "vb"
+title = "Visual Basic"
+lexer = "vb"
+extensions = ["vb", "vba", "frm", "cls", "ctl", "dsr", "pag"]
+
+[comments]
+line = "'"
+
+[keywords]   # Scintilla keyword sets, numbered as the lexer expects (lower case)
+0 = """
+addhandler addressof alias and andalso as boolean byref byte byval call case catch
+cbool cbyte cchar cdate cdbl cdec char cint class clng cobj const continue csbyte
+cshort csng cstr ctype cuint culng cushort date decimal declare default delegate dim
+directcast do double each else elseif end endif enum erase error event exit false
+finally for friend function get gettype getxmlnamespace global gosub goto handles if
+implements imports in inherits integer interface is isnot let lib like long loop me mod
+module mustinherit mustoverride mybase myclass namespace narrowing new next not nothing
+notinheritable notoverridable object of on operator option optional or orelse overloads
+overridable overrides paramarray partial private property protected public raiseevent
+readonly redim rem removehandler resume return sbyte select set shadows shared short
+single static step stop string structure sub synclock then throw to true try trycast
+typeof uinteger ulong ushort using variant wend when while widening with withevents
+writeonly xor async await iterator yield nameof
+"""
+1 = """
+boolean byte char date decimal double integer long object sbyte short single string uinteger ulong ushort variant currency
+"""
+
+[properties]
+fold = "1"
+
+[styles]   # SCE_B_*
+1 = "comment"
+2 = "number"
+3 = "keyword"
+4 = "string"
+5 = "preprocessor"
+6 = "operator"
+7 = "identifier"
+8 = "constant"       # #date#
+9 = "string"         # unclosed string
+10 = "type"
+11 = "keyword"
+12 = "keyword"
