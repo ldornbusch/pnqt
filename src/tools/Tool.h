@@ -84,6 +84,10 @@ struct Context {
     QString groupName;
     // %? : asks for parameters; false = cancelled (the tool is not run).
     std::function<bool(QString *)> askParameters;
+    // $(ProjectProp:g.c.n) / $(FileProp:g.c.n): project template settings
+    // of the active project / of the current file in it. `known` false:
+    // no such setting (reported like an unknown variable).
+    std::function<QString(bool file, const QString &key, bool *known)> templateProperty;
 };
 
 // Expands PN's tool variables in a command, parameter or folder string:
@@ -91,7 +95,8 @@ struct Context {
 //   extension  %l line  %c column  %w word  %p project file  %g project group
 //   file  %? ask  %% percent  %(ENV) environment variable
 //   $(ProjectPath) $(ProjectGroupPath) $(ProjectName) $(ProjectGroupName)
-//   $(PNPath) $$ dollar
+//   $(PNPath) $(ProjectProp:group.category.name) $(FileProp:group.category.name)
+//   $$ dollar
 // Returns false if the user cancelled %?. Unknown $(...) names are left out
 // and listed in `unknown`.
 bool expand(const QString &text, const Context &ctx, bool reverseSlashes, QString *out,

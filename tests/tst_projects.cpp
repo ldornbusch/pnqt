@@ -1,7 +1,15 @@
 #include "testconfig.h"
 #include "projects/Project.h"
+#include "projects/ProjectTemplate.h"
+#include "projects/ProjectsPane.h"
+#include "tools/Tool.h"
 
 #include <QDir>
+#include <QTabWidget>
+#include <QSpinBox>
+#include <QLineEdit>
+#include <QComboBox>
+#include <QCheckBox>
 #include <QFile>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -20,6 +28,144 @@ class TstProjects : public QObject {
     }
 
 private slots:
+    // PN 2.4's sample template (pnwtl/bin/projects/test.pnpt), shortened.
+    void templateParse()
+    {
+        const QByteArray pnpt = R"pnpt(<?xml version="1.0"?>
+<projectConfig name="test" id="{087F8071-E230-4d0f-9B49-4C29BBE2D7A8}" ns="urn:test" icon="test.ico">
+  <set type="project">
+    <group name="test" description="Project Options">
+      <category name="general" description="General Options">
+        <folderPath name="outputdir" description="Output Directory" helpid="1023" />
+        <option name="cheese" description="Consume Cheese?" default="true"/>
+      </category>
+    </group>
+    <group name="test2" description="Defaults">
+      <category name="defaults" description="Project Defaults">
+        <optionlist name="configtype" description="Configuration Type">
+          <value description="Makefile" value="1" />
+          <value description="Application (.exe)" value="2" />
+        </optionlist>
+        <text name="testname" description="Project Name" default="some text here"/>
+      </category>
+    </group>
+  </set>
+  <set type="file">
+    <group name="filetest" description="File Props">
+      <category name="general" description="General Options">
+        <int name="priority" description="Compile Priority" default="5"/>
+      </category>
+    </group>
+  </set>
+</projectConfig>)pnpt";
+        Projects::ProjectTemplate t;
+        QString error;
+        QVERIFY2(Projects::parseTemplate(pnpt, &t, &error), qPrintable(error));
+        QCOMPARE(t.ns, QStringLiteral("urn:test"));
+        QCOMPARE(t.projectSet.size(), 2);
+        QCOMPARE(t.fileSet.size(), 1);
+        const auto *choice = t.find(false, "test2", "defaults", "configtype");
+        QVERIFY(choice);
+        QCOMPARE(choice->type, Projects::TemplateProperty::Type::Choice);
+        QCOMPARE(choice->choices.size(), 2);
+        QCOMPARE(choice->defaultValue, QStringLiteral("1"));
+        QCOMPARE(t.find(false, "test", "general", "outputdir")->type, Projects::TemplateProperty::Type::Folder);
+        QCOMPARE(t.find(true, "filetest", "general", "priority")->defaultValue, QStringLiteral("5"));
+        QVERIFY(!Projects::parseTemplate("<projectConfig name='x'/>", &t, &error));   // no id / ns
+        // The built-in template is there.
+        QVERIFY(Projects::templateById("{6A0D6E43-8B0C-4C4E-9F1B-5C2D7E1A9B30}"));
+    }
+
+    // Values are stored like PN does (namespaced XML under the node) and
+    // survive saving; PN's prefixed form is read too.
+    void templateValues()
+    {
+        QTemporaryDir dir;
+        const QString file = dir.filePath("app.pnproj");
+        const QByteArray pn = R"(<?xml version="1.0"?>
+<Project name="App" typeId="{6A0D6E43-8B0C-4C4E-9F1B-5C2D7E1A9B30}">
+  <g1:build xmlns:g1="urn:pnqt:build"><g1:general><g1:target>app.bin</g1:target></g1:general></g1:build>
+  <File path="main.c"><g1:compile xmlns:g1="urn:pnqt:build"><g1:general><g1:flags>-O2</g1:flags></g1:general></g1:compile></File>
+</Project>)";
+        QFile f(file);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write(pn);
+        f.close();
+        Projects::Project p;
+        QVERIFY(p.load(file));
+        const Projects::ProjectTemplate *t = Projects::templateById(p.typeId);
+        QVERIFY(t);
+        QCOMPARE(Projects::propertyValue(p, *t, false, "build.general.target"), QStringLiteral("app.bin"));
+        QCOMPARE(Projects::propertyValue(p, *t, false, "build.general.command"), QStringLiteral("make"));   // default
+        bool known = true;
+        Projects::propertyValue(p, *t, false, "build.general.nope", &known);
+        QVERIFY(!known);
+        Projects::Node *mainC = Projects::findFile(&p, dir.filePath("main.c"));
+        QVERIFY(mainC);
+        QCOMPARE(Projects::propertyValue(*mainC, *t, true, "compile.general.flags"), QStringLiteral("-O2"));
+
+        Projects::setUserData(p, t->ns, "build", "run", "args", "--fast");
+        Projects::setUserData(p, t->ns, "build", "general", "target", "other");
+        QVERIFY(p.save());
+        Projects::Project back;
+        QVERIFY(back.load(file));
+        QCOMPARE(Projects::propertyValue(back, *t, false, "build.general.target"), QStringLiteral("other"));
+        QCOMPARE(Projects::propertyValue(back, *t, false, "build.run.args"), QStringLiteral("--fast"));
+        Projects::Node *mainBack = Projects::findFile(&back, dir.filePath("main.c"));
+        QCOMPARE(Projects::propertyValue(*mainBack, *t, true, "compile.general.flags"), QStringLiteral("-O2"));
+
+        // Tools: $(ProjectProp:...) and $(FileProp:...)
+        Tools::Context ctx;
+        ctx.templateProperty = [&](bool fileProp, const QString &key, bool *k) {
+            return Projects::propertyValue(fileProp ? *mainBack : static_cast<Projects::Node &>(back), *t, fileProp, key, k);
+        };
+        QString out;
+        QStringList unknown;
+        QVERIFY(Tools::expand("$(ProjectProp:build.general.target) $(FileProp:compile.general.flags) $(ProjectProp:x.y.z)",
+                              ctx, false, &out, &unknown));
+        QCOMPARE(out, QStringLiteral("other -O2 "));
+        QCOMPARE(unknown, QStringList{"ProjectProp:x.y.z"});
+    }
+
+    // The Properties dialog: template choice and generated fields.
+    void templateDialog()
+    {
+        QTemporaryDir dir;
+        Projects::Project p;
+        p.name = "P";
+        p.fileName = dir.filePath("p.pnproj");
+        NodePropertiesDialog none(&p);
+        QCOMPARE(none.tabs()->count(), 1);   // General only
+        auto *combo = none.findChild<QComboBox *>("props.template");
+        QVERIFY(combo);
+        combo->setCurrentIndex(combo->findData("{6A0D6E43-8B0C-4C4E-9F1B-5C2D7E1A9B30}"));
+        QCOMPARE(none.tabs()->count(), 2);   // + Build
+        none.findChild<QLineEdit *>("prop.build.general.target")->setText("hello");
+        none.findChild<QCheckBox *>("prop.build.run.console")->setChecked(true);
+        auto *config = none.findChild<QComboBox *>("prop.build.general.config");
+        config->setCurrentIndex(config->findData("release"));
+        QVERIFY(none.apply(&p));
+        QCOMPARE(p.typeId, QStringLiteral("{6A0D6E43-8B0C-4C4E-9F1B-5C2D7E1A9B30}"));
+        const Projects::ProjectTemplate *t = Projects::templateById(p.typeId);
+        QCOMPARE(Projects::propertyValue(p, *t, false, "build.general.target"), QStringLiteral("hello"));
+        QCOMPARE(Projects::propertyValue(p, *t, false, "build.run.console"), QStringLiteral("true"));
+        QCOMPARE(Projects::propertyValue(p, *t, false, "build.general.config"), QStringLiteral("release"));
+        bool found = true;
+        Projects::userData(p, t->ns, "build", "general", "command", &found);
+        QVERIFY(!found);   // unchanged defaults are not stored
+
+        // A file of the project: the file settings.
+        auto file = std::make_unique<Projects::Node>();
+        file->kind = Projects::Node::FileNode;
+        file->path = dir.filePath("a.c");
+        Projects::Node *fn = p.add(std::move(file));
+        NodePropertiesDialog fileDlg(fn);
+        QCOMPARE(fileDlg.tabs()->count(), 2);
+        fileDlg.findChild<QSpinBox *>("prop.compile.general.priority")->setValue(1);
+        QVERIFY(fileDlg.apply(fn));
+        QCOMPARE(Projects::propertyValue(*fn, *t, true, "compile.general.priority"), QStringLiteral("1"));
+    }
+
     void pnProjectRoundTrip()
     {
         QTemporaryDir dir;

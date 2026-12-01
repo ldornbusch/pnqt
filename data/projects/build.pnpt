@@ -1,0 +1,34 @@
+<?xml version="1.0"?>
+<!-- PN-Qt project template (PN 2.4 .pnpt format). Copy it to
+     <config>/projects/ and change it, or add your own *.pnpt there.
+     Tools use the values as $(ProjectProp:build.general.target) and
+     $(FileProp:compile.general.flags). -->
+<projectConfig name="Build Settings" id="{6A0D6E43-8B0C-4C4E-9F1B-5C2D7E1A9B30}" ns="urn:pnqt:build">
+	<set type="project">
+		<group name="build" description="Build">
+			<category name="general" description="Build">
+				<text name="command" description="Build command" default="make" />
+				<optionlist name="config" description="Configuration">
+					<value description="Debug" value="debug" />
+					<value description="Release" value="release" />
+				</optionlist>
+				<folderPath name="outputdir" description="Output folder" default="build" />
+				<text name="target" description="Program to run" default="" />
+			</category>
+			<category name="run" description="Run">
+				<text name="args" description="Arguments" default="" />
+				<folderPath name="workdir" description="Working folder" default="" />
+				<option name="console" description="Run in a terminal" default="false" />
+			</category>
+		</group>
+	</set>
+	<set type="file">
+		<group name="compile" description="Compile">
+			<category name="general" description="This file">
+				<option name="exclude" description="Exclude from build" default="false" />
+				<text name="flags" description="Extra compiler flags" default="" />
+				<int name="priority" description="Build order (lower first)" default="5" />
+			</category>
+		</group>
+	</set>
+</projectConfig>

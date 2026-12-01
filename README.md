@@ -110,7 +110,7 @@ Windows builds will use MSVC or MinGW. You can also cross-compile from Linux wit
 
 1. ✅ **Skeleton.** CMake, main window, MDI, open/save, Scintilla + Lexilla, TOML schemes, night mode.
 2. ✅ **PN menus.** Menus, toolbars and shortcuts; find/replace; recent files; Window menu.
-3. ✅ **Docks and diff.** Output + user tools, Find in Files, Replace in Files, Text Clips, Projects; Diff Result window; minimap; window overlay (visual diff of two MDI windows). File Browser, Open Files, Tags (universal-ctags; Jump To, Go to Definition) and Scripts panes (stdin/stdout filter scripts, recorded macros). Still open: markers in the minimap; project templates.
+3. ✅ **Docks and diff.** Output + user tools, Find in Files, Replace in Files, Text Clips, Projects; Diff Result window; minimap; window overlay (visual diff of two MDI windows). File Browser, Open Files, Tags (universal-ctags; Jump To, Go to Definition) and Scripts panes (stdin/stdout filter scripts, recorded macros); project templates (PN .pnpt). Still open: markers in the minimap.
 4. ✅ **Options.** Settings registry, Options dialog in PN's layout with quick search, keyboard mapping, theme style editor, PN `.scheme` importer, 53 schemes (PN's full set plus Go, BASIC, Inno Setup, Velocity), transparency slider for any window. Still open: PN's File Types, Alternate Files and SmartStart pages; editing keywords per scheme; style presets.
 5. MCP server: documents, editing, search/replace, diff, commands, projects, settings. ← *next*
 6. Guidance overlay ("show me how").
