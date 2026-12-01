@@ -43,6 +43,7 @@ namespace Guidance { class Guide; }
 class ToolRun;
 namespace Prefs { class Keymap; }
 class OverlaySession;
+class SessionManager;
 class QuickFindBar;
 class QSlider;
 class QToolBar;
@@ -57,6 +58,7 @@ struct Scheme;
 // server address commands by these ids.
 class MainWindow : public QMainWindow {
     Q_OBJECT
+    friend class SessionManager;   // session/SessionManager: captures and restores the window
 public:
     explicit MainWindow(QWidget *parent = nullptr);
     ~MainWindow() override;
@@ -77,6 +79,7 @@ public:
     Prefs::Keymap *keymap() const { return m_keymap; }
     EditorChild *activeEditor() const;
     QList<EditorChild *> editors() const;
+    EditorChild *findEditor(const QString &path) const;   // the open document of a file
     DiffWindow *activeDiff() const;
     DiffWindow *openDiff(const DiffWindow::Source &left, const DiffWindow::Source &right);
 
@@ -111,7 +114,6 @@ private:
     void updateOverlayToolbar();
 
     EditorChild *addChild(EditorChild *child);
-    EditorChild *findEditor(const QString &path) const;
     void updateStatus();
     void updateCommandStates();
     void setCommandEnabled(const QString &id, bool enabled, const QString &reason);
@@ -171,6 +173,7 @@ private:
     void tile(Qt::Orientation orientation);
     void arrangeIcons();
     void arrangeNaturally();   // Window > Arrange Naturally (WindowArranger)
+    void createPanes(const QStringList &docks);   // panes by dock object name
     void closeAllOther();
     void about();
     // Tools (user tools, Output pane)
@@ -243,6 +246,8 @@ private:
     void exportPatch(DiffWindow *d);
 
     QMdiArea *m_mdi;
+    QStringList m_startPanes;   // panes to create after the first paint
+    SessionManager *m_session = nullptr;
     QuickFindBar *m_quickFind;
     DocumentTabBar *m_tabs;
     QVBoxLayout *m_centralLayout = nullptr;
@@ -289,8 +294,6 @@ private:
     void newProjectGroup();
     void openProjectDialog(bool workspaceOnly);
     bool askSaveProjects();
-    void saveProjectSession();
-    void restoreProjectSession();
     void filesRenamed(const QString &from, const QString &to);
     QList<EditorChild *> projectEditors() const;   // open documents of the active project
     Tools::Store m_tools;

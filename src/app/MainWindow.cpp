@@ -1,6 +1,7 @@
 #include "app/MainWindow.h"
 #include "app/AboutDialog.h"
 #include "app/WindowArranger.h"
+#include "session/SessionManager.h"
 
 #include "clips/ClipsPane.h"
 #include "app/FileBrowserPane.h"
@@ -288,28 +289,31 @@ MainWindow::MainWindow(QWidget *parent)
         resize(1000, 700);
     restoreState(ini.value(QStringLiteral("window/state")).toByteArray());
     updateStatus();
-    QTimer::singleShot(0, this, &MainWindow::restoreProjectSession);
-    // Panes that were open last time come back after the first paint.
-    const QStringList docks = ini.value(QStringLiteral("window/docks")).toStringList();
-    if (!docks.isEmpty())
-        QTimer::singleShot(0, this, [this, docks] {
-            if (docks.contains(QStringLiteral("dock.textClips")))
-                clipsPane();
-            if (docks.contains(QStringLiteral("dock.projects")))
-                projectsPane();
-            if (docks.contains(QStringLiteral("dock.output")))
-                outputPane();
-            if (docks.contains(QStringLiteral("dock.findResults")))
-                findResultsPane();
-            if (docks.contains(QStringLiteral("dock.openFiles")))
-                openFilesPane();
-            if (docks.contains(QStringLiteral("dock.fileBrowser")))
-                fileBrowserPane();
-            if (docks.contains(QStringLiteral("dock.tags")))
-                tagsPane();
-            if (docks.contains(QStringLiteral("dock.scripts")))
-                scriptsPane();
-        });
+    m_session = new SessionManager(this);
+    // Panes that were open last time come back after the first paint (a
+    // restored session may replace the list before that).
+    m_startPanes = ini.value(QStringLiteral("window/docks")).toStringList();
+    QTimer::singleShot(0, this, [this] { createPanes(m_startPanes); });
+}
+
+void MainWindow::createPanes(const QStringList &docks)
+{
+    if (docks.contains(QStringLiteral("dock.textClips")))
+        clipsPane();
+    if (docks.contains(QStringLiteral("dock.projects")))
+        projectsPane();
+    if (docks.contains(QStringLiteral("dock.output")))
+        outputPane();
+    if (docks.contains(QStringLiteral("dock.findResults")))
+        findResultsPane();
+    if (docks.contains(QStringLiteral("dock.openFiles")))
+        openFilesPane();
+    if (docks.contains(QStringLiteral("dock.fileBrowser")))
+        fileBrowserPane();
+    if (docks.contains(QStringLiteral("dock.tags")))
+        tagsPane();
+    if (docks.contains(QStringLiteral("dock.scripts")))
+        scriptsPane();
 }
 
 MainWindow::~MainWindow()
@@ -3887,62 +3891,12 @@ bool MainWindow::closeProjects()
     return true;
 }
 
-void MainWindow::saveProjectSession()
-{
-    // Reopened at the next start (PN: "Remember open files and projects").
-    QSettings &ini = Settings::ini();
-    ini.remove(QStringLiteral("projects"));
-    if (m_workspace->isEmpty() || !Prefs::flag(QStringLiteral("general.rememberSession")))
-        return;
-    if (!m_workspace->fileName.isEmpty() && !m_workspace->modified) {
-        ini.setValue(QStringLiteral("projects/group"), m_workspace->fileName);
-    } else {
-        QStringList files;
-        for (const auto &p : m_workspace->projects())
-            files << p->fileName;
-        ini.setValue(QStringLiteral("projects/open"), files);
-        ini.setValue(QStringLiteral("projects/name"), m_workspace->name);
-    }
-    if (Projects::Project *p = m_workspace->activeProject())
-        ini.setValue(QStringLiteral("projects/active"), p->fileName);
-}
-
 int MainWindow::restoreSession()
 {
+    // The last session (docs/session-restore.md): windows, layout, documents.
     if (!Prefs::flag(QStringLiteral("general.rememberSession")))
         return 0;
-    QSettings &ini = Settings::ini();
-    QStringList files;
-    for (const QString &f : ini.value(QStringLiteral("session/files")).toStringList())
-        if (QFileInfo::exists(f))
-            files << f;
-    openFiles(files);
-    if (EditorChild *e = findEditor(ini.value(QStringLiteral("session/active")).toString()))
-        m_mdi->setActiveSubWindow(e);
-    return int(files.size());
-}
-
-void MainWindow::restoreProjectSession()
-{
-    QSettings &ini = Settings::ini();
-    if (!m_workspace->isEmpty() || !Prefs::flag(QStringLiteral("general.rememberSession")))
-        return;
-    const QString group = ini.value(QStringLiteral("projects/group")).toString();
-    if (!group.isEmpty()) {
-        m_workspace->load(group);
-    } else {
-        const QStringList files = ini.value(QStringLiteral("projects/open")).toStringList();
-        for (const QString &f : files)
-            m_workspace->openProject(f);
-        m_workspace->name = ini.value(QStringLiteral("projects/name")).toString();
-        m_workspace->modified = false;
-    }
-    const QString active = ini.value(QStringLiteral("projects/active")).toString();
-    for (const auto &p : m_workspace->projects())
-        if (p->fileName == active)
-            m_workspace->setActiveProject(p.get());
-    if (!m_workspace->isEmpty())
-        m_workspace->notifyChanged();
+    return m_session->load(m_session->name());
 }
 
 void MainWindow::updateRecentProjectsMenu()
@@ -3981,14 +3935,11 @@ void MainWindow::addRecentProject(const QString &path)
 
 void MainWindow::closeEvent(QCloseEvent *event)
 {
-    // Open files for the next start (PN: "Remember open files and projects").
-    QStringList openFiles;
-    QString activeFile;
-    for (QMdiSubWindow *w : m_mdi->subWindowList(QMdiArea::CreationOrder))
-        if (auto *e = qobject_cast<EditorChild *>(w); e && !e->isUntitled())
-            openFiles << e->filePath();
-    if (EditorChild *e = activeEditor(); e && !e->isUntitled())
-        activeFile = e->filePath();
+    // The session for the next start (Options > General > Session).
+    if (m_focusMode->isActive())
+        m_focusMode->leave();   // save the normal layout, not the focus one
+    if (Prefs::flag(QStringLiteral("general.rememberSession")))
+        m_session->save();
     m_mdi->closeAllSubWindows();
     if (m_mdi->currentSubWindow()) {   // the user cancelled a save prompt
         event->ignore();
@@ -3998,15 +3949,10 @@ void MainWindow::closeEvent(QCloseEvent *event)
         event->ignore();
         return;
     }
-    saveProjectSession();
-    if (m_focusMode->isActive())
-        m_focusMode->leave();   // save the normal layout, not the focus one
     QSettings &ini = Settings::ini();
+    // Version 0 of the session lived here; it is in sessions/ now.
     ini.remove(QStringLiteral("session"));
-    if (Prefs::flag(QStringLiteral("general.rememberSession"))) {
-        ini.setValue(QStringLiteral("session/files"), openFiles);
-        ini.setValue(QStringLiteral("session/active"), activeFile);
-    }
+    ini.remove(QStringLiteral("projects"));
     ini.setValue(QStringLiteral("window/geometry"), saveGeometry());
     ini.setValue(QStringLiteral("window/state"), saveState());
     // Panes are created on first use: remember which ones to create next time.

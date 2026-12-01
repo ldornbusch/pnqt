@@ -26,6 +26,8 @@ add_library(pnqt_core STATIC
     src/app/FocusMode.cpp           src/app/FocusMode.h
     src/app/WindowArranger.cpp      src/app/WindowArranger.h
     src/app/AboutDialog.cpp         src/app/AboutDialog.h
+    src/session/SessionStore.cpp    src/session/SessionStore.h
+    src/session/SessionManager.cpp  src/session/SessionManager.h
     src/mcp/McpServer.cpp           src/mcp/McpServer.h
     src/mcp/McpTools.cpp            src/mcp/McpTools.h
     src/mcp/McpWriteTools.cpp

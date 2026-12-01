@@ -1,5 +1,9 @@
 # Session Restore ("Hot Exit")
 
+## Status
+- Stage 1 done: `src/session/` (SessionStore: files, atomic writes, .bak, lock; SessionManager: capture/restore), `EditorChild::sessionState()`. Main window geometry and panes, MDI geometry/state/z-order/tab order/active window, splits, per-document scheme, encoding, line endings, read-only, view options, minimap, transparency, individual output, caret/selections (multiple, rectangular), first line, horizontal scroll, zoom, folds, bookmarks; Diff Result windows (recomputed); projects. Migrates the old pnqt.ini lists.
+- Find history, File Browser folder and night mode were already kept in pnqt.ini/options and stay there (they are per user, not per session).
+
 ## Purpose
 Quitting PN-Qt never asks "Save changes?" and never loses anything. On the next start the app comes back exactly as it was left: same windows, same layout, same text, including unsaved and untitled buffers. This replaces PN's *Remember open files/projects* option (General page) with a superset.
 
