@@ -2,6 +2,9 @@
 
 #include "prefs/PreferencesDialog.h"
 #include "prefs/Registry.h"
+#include "prefs/StylesPage.h"
+#include "schemes/Theme.h"
+#include "schemes/ThemeManager.h"
 #include "schemes/SchemeRegistry.h"
 #include "settings/Settings.h"
 
@@ -235,6 +238,65 @@ private slots:
         dlg.reject();
     }
 
+    void styles()
+    {
+        ThemeManager::instance().init();
+        const QString file = StylesPage::userFile(QStringLiteral("light"));
+        QFile::remove(file);
+        SchemeRegistry::instance().load();
+        const QColor original = *SchemeRegistry::instance().theme("light")->resolve("keyword").fg;
+        {
+            StylesPage page;
+            page.setTheme(QStringLiteral("light"));
+            QVERIFY(page.selectRole(QStringLiteral("keyword")));
+            page.setRoleValue(QStringLiteral("fg"), QColor(0x12, 0x34, 0x56));
+            QVERIFY(QFile::exists(file));
+            const Theme *t = SchemeRegistry::instance().theme("light");
+            QCOMPARE(*t->resolve("keyword").fg, QColor(0x12, 0x34, 0x56));
+            QCOMPARE(page.selectedRole(), QStringLiteral("keyword"));   // kept after the reload
+            page.setRoleValue(QStringLiteral("bold"), false);
+            QCOMPARE(*SchemeRegistry::instance().theme("light")->resolve("keyword").bold, false);
+            page.setRoleValue(QStringLiteral("bold"), true);
+            QCOMPARE(*SchemeRegistry::instance().theme("light")->resolve("keyword").bold, true);
+            page.setRoleValue(QStringLiteral("bold"), QVariant());   // inherit: from "default"
+            QVERIFY(!SchemeRegistry::instance().theme("light")->roles.value("keyword").bold.has_value());
+            // Other roles and sections survive the rewrite.
+            QCOMPARE(*SchemeRegistry::instance().theme("light")->resolve("comment").fg, QColor("#008000"));
+            QVERIFY(SchemeRegistry::instance().theme("light")->editor.contains("caret"));
+            page.setFont(QString(), 14);
+            QCOMPARE(SchemeRegistry::instance().theme("light")->fontSize, 14);
+            page.resetRole();
+            QCOMPARE(*SchemeRegistry::instance().theme("light")->resolve("keyword").fg, original);
+            page.resetTheme();
+            QVERIFY(!QFile::exists(file));
+            QCOMPARE(SchemeRegistry::instance().theme("light")->fontSize, 10);
+        }
+        // Cancel in the dialog puts the files back.
+        PreferencesDialog::setCustomPage(QStringLiteral("styles.edit"), StylesPage::customPage());
+        {
+            PreferencesDialog dlg;
+            auto *page = dlg.pageWidget(QStringLiteral("styles.edit"))->findChild<StylesPage *>();
+            QVERIFY(page);
+            page->setTheme(QStringLiteral("light"));
+            page->setFont(QString(), 15);
+            QVERIFY(QFile::exists(file));
+            if (qEnvironmentVariableIsSet("PNQT_SHOTS")) {
+                dlg.show();
+                dlg.showPage(QStringLiteral("styles.edit"));
+                page->selectRole(QStringLiteral("comment.doc"));
+                QTest::qWait(50);
+                dlg.grab().save(qEnvironmentVariable("PNQT_SHOTS") + QStringLiteral("/prefs-styles.png"));
+            }
+            // The search finds styles and selects them.
+            dlg.setSearchText(QStringLiteral("string escape"));
+            QVERIFY(!dlg.results().isEmpty());
+            QCOMPARE(dlg.currentPage(), QStringLiteral("styles.edit"));
+            QCOMPARE(page->selectedRole(), QStringLiteral("string.escape"));
+            dlg.reject();
+        }
+        QVERIFY(!QFile::exists(file));
+        QCOMPARE(SchemeRegistry::instance().theme("light")->fontSize, 10);
+    }
 };
 
 QTEST_MAIN(TestPrefs)

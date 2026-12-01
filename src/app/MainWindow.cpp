@@ -3,6 +3,7 @@
 #include "clips/ClipsPane.h"
 #include "prefs/KeyboardPage.h"
 #include "prefs/PreferencesDialog.h"
+#include "prefs/StylesPage.h"
 #include "prefs/Registry.h"
 #include "projects/Project.h"
 #include "projects/ProjectsPane.h"
@@ -2389,6 +2390,7 @@ void MainWindow::registerOptionPages()
     };
     Prefs::PreferencesDialog::setCustomPage(QStringLiteral("general.keyboard"),
                                             Prefs::KeyboardPage::customPage(m_keymap));
+    Prefs::PreferencesDialog::setCustomPage(QStringLiteral("styles.edit"), Prefs::StylesPage::customPage());
     Prefs::PreferencesDialog::setCustomPage(
         QStringLiteral("tools"),
         {[this, note](QWidget *parent) {

@@ -329,6 +329,9 @@ void declareOptions(Registry &r)
         night.dynamicChoices = themeChoices;
     }
 
+    page("styles.edit", "styles", tr("Styles"),
+         {tr("font"), tr("colour"), tr("color"), tr("bold"), tr("italic"), tr("syntax highlighting")});
+
     // ------------------------------------------------------------ Files
     page("files", "", tr("Files"));
     {
