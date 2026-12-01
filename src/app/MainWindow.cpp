@@ -192,6 +192,13 @@ MainWindow::MainWindow(QWidget *parent)
 
     m_mdi->setActivationOrder(Prefs::flag(QStringLiteral("general.tabOrderRecent")) ? QMdiArea::ActivationHistoryOrder
                                                                                   : QMdiArea::CreationOrder);
+    // The background picture follows the MDI area's size (debounced).
+    m_backgroundTimer = new QTimer(this);
+    m_backgroundTimer->setSingleShot(true);
+    m_backgroundTimer->setInterval(60);
+    connect(m_backgroundTimer, &QTimer::timeout, this, &MainWindow::updateMdiBackground);
+    m_mdi->viewport()->installEventFilter(this);
+
     // Tags (ctags): results per document; the pane follows the active one.
     m_tagsManager = new Tags::Manager(this);
     m_tagsTimer = new QTimer(this);
@@ -1392,8 +1399,18 @@ void MainWindow::addRecent(const QString &path)
 void MainWindow::updateMdiBackground()
 {
     // QMdiArea copies its background from the palette only once, when it is
-    // created, so it has to be set again on every theme change.
-    m_mdi->setBackground(QApplication::palette().brush(QPalette::Dark));
+    // created, so it has to be set again on every theme change. The picture
+    // is rendered once per size and settings (MdiBackground::Cache).
+    const QPalette pal = QApplication::palette();
+    const MdiBackground::Settings s = MdiBackground::fromOptions(ThemeManager::instance().isNight(),
+                                                                 pal.color(QPalette::Dark), pal.color(QPalette::Highlight));
+    bool tiled = false;
+    QString error;
+    const QPixmap px = m_background.get(s, m_mdi->viewport()->size(), &tiled, &error);
+    m_mdi->setBackground(QBrush(px));
+    if (!error.isEmpty() && error != m_backgroundError)
+        statusBar()->showMessage(error, 8000);
+    m_backgroundError = error;
 }
 
 void MainWindow::updateTabBar()
@@ -1415,7 +1432,9 @@ void MainWindow::updateTabBar()
 
 void MainWindow::preferenceChanged(const QString &id)
 {
-    if (id == QLatin1String("tags.ctags")) {
+    if (id.startsWith(QLatin1String("background."))) {
+        updateMdiBackground();
+    } else if (id == QLatin1String("tags.ctags")) {
         Tags::resetCheck();
         m_tagsUnavailable = Tags::unavailableReason();
         m_tagsSeen.clear();
@@ -3525,6 +3544,8 @@ void MainWindow::about()
 
 bool MainWindow::eventFilter(QObject *watched, QEvent *event)
 {
+    if (watched == m_mdi->viewport() && event->type() == QEvent::Resize && m_backgroundTimer)
+        m_backgroundTimer->start();
     // Menus: the shortcut is already shown next to each item, so only
     // disabled items get a tooltip, saying why they are disabled.
     if (event->type() == QEvent::ToolTip) {

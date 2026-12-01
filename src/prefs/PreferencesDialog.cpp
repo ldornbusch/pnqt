@@ -7,6 +7,10 @@
 #include <QButtonGroup>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDir>
+#include <QToolButton>
+#include <QFileDialog>
+#include <QColorDialog>
 #include <QDialogButtonBox>
 #include <QFormLayout>
 #include <QGroupBox>
@@ -349,6 +353,52 @@ QWidget *PreferencesDialog::createControl(const Option &o, QWidget *parent, QLab
         connect(e, &QLineEdit::editingFinished, this, [changed, e] { changed(e->text()); });
         w = e;
         *label = new QLabel(o.label, parent);
+        if (o.editor.isEmpty())
+            break;
+        // A picker next to the text: colour or image file.
+        auto *box = new QWidget(parent);
+        auto *h = new QHBoxLayout(box);
+        h->setContentsMargins(0, 0, 0, 0);
+        e->setParent(box);
+        auto *pick = new QToolButton(box);
+        pick->setObjectName(id + QStringLiteral(".pick"));
+        h->addWidget(e, 1);
+        h->addWidget(pick);
+        box->setFocusProxy(e);
+        if (o.editor == QLatin1String("color")) {
+            e->setPlaceholderText(tr("from the theme"));
+            pick->setToolTip(tr("Choose a colour"));
+            auto swatch = [pick, e] {
+                const QColor c(e->text().trimmed());
+                QPixmap px(16, 16);
+                px.fill(c.isValid() ? c : Qt::transparent);
+                pick->setIcon(QIcon(px));
+                pick->setText(c.isValid() ? QString() : QStringLiteral("..."));
+            };
+            swatch();
+            connect(e, &QLineEdit::textChanged, pick, swatch);
+            connect(pick, &QToolButton::clicked, this, [this, e, changed] {
+                const QColor start(e->text().trimmed());
+                const QColor c = QColorDialog::getColor(start.isValid() ? start : Qt::gray, this, tr("Choose a Colour"));
+                if (!c.isValid())
+                    return;
+                e->setText(c.name());
+                changed(c.name());
+            });
+        } else {
+            e->setPlaceholderText(tr("no image"));
+            pick->setText(QStringLiteral("..."));
+            pick->setToolTip(tr("Choose an image file"));
+            connect(pick, &QToolButton::clicked, this, [this, e, changed] {
+                const QString f = QFileDialog::getOpenFileName(this, tr("Choose an Image"), e->text(),
+                                                               tr("Images (*.png *.jpg *.jpeg *.webp *.bmp *.gif *.svg);;All Files (*)"));
+                if (f.isEmpty())
+                    return;
+                e->setText(QDir::toNativeSeparators(f));
+                changed(e->text());
+            });
+        }
+        w = box;
         break;
     }
     case Type::Choice: {
@@ -412,6 +462,8 @@ void PreferencesDialog::updateControl(const QString &id)
         e->setText(v.toString());
     } else if (auto *combo = qobject_cast<QComboBox *>(w)) {
         combo->setCurrentIndex(combo->findData(v));
+    } else if (auto *le = w->findChild<QLineEdit *>()) {   // text with a picker
+        le->setText(v.toString());
     } else {
         for (QRadioButton *r : w->findChildren<QRadioButton *>())
             r->setChecked(r->property("pnqtValue") == v);
@@ -427,9 +479,25 @@ void PreferencesDialog::updateEnabled()
         if (!w || !o)
             continue;
         QString reason = o->unavailable;
-        if (reason.isEmpty() && !o->enabledBy.isEmpty() && !Registry::instance().flag(o->enabledBy)) {
-            const Option *by = Registry::instance().option(o->enabledBy);
-            reason = tr("Turn on \"%1\" first").arg(by ? by->plainLabel() : o->enabledBy);
+        if (reason.isEmpty() && !o->enabledBy.isEmpty()) {
+            const int eq = int(o->enabledBy.indexOf(QLatin1Char('=')));
+            if (eq > 0) {
+                // "id=value|value": enabled while that choice has one of the values.
+                const QString byId = o->enabledBy.left(eq);
+                const QStringList values = o->enabledBy.mid(eq + 1).split(QLatin1Char('|'));
+                if (!values.contains(Registry::instance().text(byId))) {
+                    const Option *by = Registry::instance().option(byId);
+                    QStringList labels;
+                    for (const Choice &c : by ? by->allChoices() : QList<Choice>())
+                        if (values.contains(c.value.toString()))
+                            labels << c.label;
+                    reason = tr("Used when \"%1\" is %2").arg(by ? by->plainLabel() : byId,
+                                                               labels.isEmpty() ? values.join(QLatin1Char('/')) : labels.join(tr(" or ")));
+                }
+            } else if (!Registry::instance().flag(o->enabledBy)) {
+                const Option *by = Registry::instance().option(o->enabledBy);
+                reason = tr("Turn on \"%1\" first").arg(by ? by->plainLabel() : o->enabledBy);
+            }
         }
         w->setEnabled(reason.isEmpty());
         const QString tip = reason.isEmpty() ? o->help : reason;

@@ -40,6 +40,7 @@
 #include "prefs/Keymap.h"
 #include "prefs/PreferencesDialog.h"
 #include "prefs/Registry.h"
+#include "app/MdiBackground.h"
 #include "tools/ScriptsPane.h"
 #include "features/JumpToDialog.h"
 #include "features/TagsPane.h"
@@ -196,6 +197,85 @@ private slots:
         QCOMPARE(EditorCommands::text(e->editor()), QByteArray("// int a;\n"));
         e->editor()->send(SCI_SETSAVEPOINT);
         e->close();
+    }
+
+    // MDI background: theme gradient, plain, own gradient, image modes, cache.
+    void mdiBackground()
+    {
+        using namespace MdiBackground;
+        MdiBackground::Settings s;
+        s.base = QColor("#808080");
+        s.accent = QColor("#0000ff");
+        const QSize size(200, 100);
+        const QImage theme = render(s, size).toImage();
+        QVERIFY(theme.pixelColor(0, 0) != theme.pixelColor(199, 99));          // a gradient
+        QVERIFY(theme.pixelColor(199, 99).blue() > theme.pixelColor(199, 99).red());   // tinted toward the accent
+        s.mode = "plain";
+        QCOMPARE(render(s, size).toImage().pixelColor(150, 70), s.base);
+        s.mode = "gradient";
+        s.color1 = QColor("#ff0000");
+        s.color2 = QColor("#00ff00");
+        s.direction = "horizontal";
+        const QImage own = render(s, size).toImage();
+        QVERIFY(own.pixelColor(0, 50).red() > 240 && own.pixelColor(199, 50).green() > 240);
+
+        // Image: left half red, right half blue.
+        QTemporaryDir dir;
+        QImage src(20, 10, QImage::Format_RGB32);
+        src.fill(Qt::red);
+        for (int y = 0; y < 10; ++y)
+            for (int x = 10; x < 20; ++x)
+                src.setPixelColor(x, y, Qt::blue);
+        QVERIFY(src.save(dir.filePath("bg.png")));
+        s.mode = "image";
+        s.image = dir.filePath("bg.png");
+        s.imageMode = "stretch";
+        s.dim = 0;
+        QImage img = render(s, size).toImage();
+        QCOMPARE(img.pixelColor(10, 50), QColor(Qt::red));
+        QCOMPARE(img.pixelColor(190, 50), QColor(Qt::blue));
+        s.dim = 50;
+        img = render(s, size).toImage();
+        QVERIFY(qAbs(img.pixelColor(10, 50).red() - (255 + 128) / 2) <= 2);   // half way to the base grey
+        s.dim = 0;
+        s.imageMode = "center";
+        img = render(s, size).toImage();
+        QCOMPARE(img.pixelColor(0, 0), s.base);                               // outside the image
+        QCOMPARE(img.pixelColor(95, 50), QColor(Qt::red));
+        s.imageMode = "fill";
+        img = render(s, QSize(100, 100)).toImage();                            // square: crops left/right
+        QCOMPARE(img.pixelColor(30, 50), QColor(Qt::red));
+        s.imageMode = "tile";
+        bool tiled = false;
+        QCOMPARE(render(s, size, &tiled).size(), QSize(20, 10));
+        QVERIFY(tiled);
+        s.image = dir.filePath("missing.png");
+        QString error;
+        render(s, size, nullptr, &error);
+        QVERIFY(error.contains("missing.png"));
+
+        // Cache: one render per settings + size.
+        Cache cache;
+        s.mode = "theme";
+        cache.get(s, size, &tiled);
+        cache.get(s, size, &tiled);
+        QCOMPARE(cache.renders(), 1);
+        cache.get(s, QSize(300, 100), &tiled);
+        QCOMPARE(cache.renders(), 2);
+
+        // The window follows the options.
+        auto &reg = Prefs::Registry::instance();
+        const QString night = ThemeManager::instance().isNight() ? "night" : "light";
+        reg.setValue("background." + night + ".mode", "plain");
+        const QColor dark = QApplication::palette().color(QPalette::Dark);
+        auto *mdi = w->findChild<QMdiArea *>();
+        QCOMPARE(mdi->background().textureImage().pixelColor(5, 5).rgb(), dark.rgb());
+        reg.setValue("background." + night + ".mode", "gradient");
+        reg.setValue("background." + night + ".color1", "#ff0000");
+        reg.setValue("background." + night + ".color2", "#ff0000");
+        QCOMPARE(mdi->background().textureImage().pixelColor(5, 5).rgb(), QColor("#ff0000").rgb());
+        for (const char *k : {"mode", "color1", "color2"})
+            reg.reset("background." + night + "." + k);
     }
 
     // Filter scripts, Record Script / replay, Use As Script.

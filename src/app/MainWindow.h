@@ -1,6 +1,7 @@
 #pragma once
 
 #include "app/CommandLine.h"
+#include "app/MdiBackground.h"
 #include "app/RecentFiles.h"
 #include "diff/DiffWindow.h"
 #include "tools/Output.h"
@@ -242,6 +243,9 @@ private:
     OpenFilesPane *m_openFiles = nullptr;
     FileBrowserPane *m_fileBrowser = nullptr;
     TagsPane *m_tagsPane = nullptr;
+    MdiBackground::Cache m_background;     // Options > Fonts and Colours > Window Background
+    QTimer *m_backgroundTimer = nullptr;   // re-render after a resize (debounced)
+    QString m_backgroundError;
     ScriptsPane *m_scriptsPane = nullptr;
     Scripts::Runner *m_scriptRunner = nullptr;
     bool m_recording = false;

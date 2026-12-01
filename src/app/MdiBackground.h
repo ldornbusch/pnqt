@@ -1,0 +1,64 @@
+#pragma once
+
+#include <QColor>
+#include <QDateTime>
+#include <QImage>
+#include <QPixmap>
+#include <QSize>
+#include <QString>
+
+// The background behind the document windows (Options > Fonts and Colours >
+// Window Background), separately for light and night mode: a gradient from
+// the theme (default), the plain theme colour, an own gradient, or an image
+// (fill, stretch, centre, tile) blended toward the theme colour by `dim`.
+//
+// Rendered once per size and settings into a pixmap (cached), so painting
+// the MDI area costs nothing.
+namespace MdiBackground {
+
+struct Settings {
+    QString mode = QStringLiteral("theme");      // theme, plain, gradient, image
+    QColor color1, color2;                       // invalid: from the theme
+    QString direction = QStringLiteral("diagonal");   // vertical, horizontal, diagonal, radial
+    QString image;
+    QString imageMode = QStringLiteral("fill");  // fill, stretch, center, tile
+    int dim = 0;                                 // 0..90 %
+    // From the theme / palette:
+    QColor base;                                 // the plain background (palette Dark)
+    QColor accent;                               // tint of the theme gradient (palette Highlight)
+
+    bool operator==(const Settings &o) const;
+};
+
+// Reads the options for light (`night` false) or night mode; `base` and
+// `accent` come from the current palette.
+Settings fromOptions(bool night, const QColor &base, const QColor &accent);
+
+// The background for an area of `size`. Tiled images return the (dimmed)
+// tile itself; `tiled` tells the caller to use it as a repeating brush.
+// `image`: the decoded image if the caller has it (else it is read).
+QPixmap render(const Settings &s, const QSize &size, bool *tiled = nullptr, QString *error = nullptr,
+               const QImage *image = nullptr);
+
+// Cache: renders only when settings or size changed.
+class Cache {
+public:
+    QPixmap get(const Settings &s, const QSize &size, bool *tiled, QString *error = nullptr);
+    void clear() { m_pixmap = {}; }
+    int renders() const { return m_renders; }   // for tests
+
+private:
+    Settings m_settings;
+    QSize m_size;
+    QPixmap m_pixmap;
+    bool m_tiled = false;
+    QString m_error;
+    int m_renders = 0;
+    // The decoded image, read once per file (and again when it changes).
+    QString m_imagePath;
+    QDateTime m_imageTime;
+    QImage m_image;
+    QString m_imageError;
+};
+
+} // namespace MdiBackground
