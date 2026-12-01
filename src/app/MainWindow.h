@@ -243,6 +243,7 @@ private:
     OpenFilesPane *m_openFiles = nullptr;
     FileBrowserPane *m_fileBrowser = nullptr;
     TagsPane *m_tagsPane = nullptr;
+    class FocusMode *m_focusMode = nullptr;   // View > Focus Mode
     MdiBackground::Cache m_background;     // Options > Fonts and Colours > Window Background
     QTimer *m_backgroundTimer = nullptr;   // re-render after a resize (debounced)
     QString m_backgroundError;

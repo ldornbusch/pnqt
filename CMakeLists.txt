@@ -23,6 +23,7 @@ add_library(pnqt_core STATIC
     src/app/OpenFilesPane.cpp       src/app/OpenFilesPane.h
     src/app/CommandLine.cpp         src/app/CommandLine.h
     src/app/MdiBackground.cpp       src/app/MdiBackground.h
+    src/app/FocusMode.cpp           src/app/FocusMode.h
     src/app/SingleInstance.cpp      src/app/SingleInstance.h
     src/app/FileBrowserPane.cpp     src/app/FileBrowserPane.h
     src/app/DocumentTabBar.cpp      src/app/DocumentTabBar.h

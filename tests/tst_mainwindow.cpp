@@ -40,6 +40,9 @@
 #include "prefs/Keymap.h"
 #include "prefs/PreferencesDialog.h"
 #include "prefs/Registry.h"
+#include <QStatusBar>
+#include <QDockWidget>
+#include "app/FocusMode.h"
 #include "app/MdiBackground.h"
 #include "tools/ScriptsPane.h"
 #include "features/JumpToDialog.h"
@@ -197,6 +200,59 @@ private slots:
         QCOMPARE(EditorCommands::text(e->editor()), QByteArray("// int a;\n"));
         e->editor()->send(SCI_SETSAVEPOINT);
         e->close();
+    }
+
+    // Focus mode: full screen, panes/toolbars as panels, menu on demand, exact restore.
+    void focusMode()
+    {
+        w->show();
+        QVERIFY(QTest::qWaitForWindowExposed(w));
+        w->command("view.windows.openFiles")->trigger();
+        auto *dock = w->findChild<QDockWidget *>("openFilesDock");
+        if (!dock)
+            for (QDockWidget *d : w->findChildren<QDockWidget *>())
+                if (d->isVisible())
+                    dock = d;
+        QVERIFY(dock && dock->isVisible());
+        QWidget *content = dock->widget();
+        const QByteArray state = w->saveState();
+        auto *focus = w->findChild<FocusMode *>();
+        QVERIFY(focus);
+        w->command("view.focusMode")->trigger();
+        QVERIFY(focus->isActive());
+        QVERIFY(w->command("view.focusMode")->isChecked());
+        QVERIFY(!w->menuBar()->isVisible());
+        QVERIFY(!w->statusBar()->isVisible());
+        QVERIFY(!dock->isVisible());
+        bool hasPane = false, hasToolbar = false;
+        for (FocusPanel *p : focus->panels()) {
+            QVERIFY(p->isVisible());
+            QVERIFY(w->centralWidget()->rect().contains(p->geometry()));
+            hasPane = hasPane || p->content() == content;
+            hasToolbar = hasToolbar || qobject_cast<QToolBar *>(p->content());
+        }
+        QVERIFY(hasPane);
+        QVERIFY(hasToolbar);
+        // Top edge shows the menu bar, moving away hides it.
+        focus->track(QPoint(50, 0));
+        QVERIFY(w->menuBar()->isVisible());
+        focus->track(QPoint(50, 400));
+        QVERIFY(!w->menuBar()->isVisible());
+        // Esc in the editor leaves; the layout comes back.
+        EditorChild *e = w->newDocument();
+        e->editor()->setFocus();
+        QTest::keyClick(e->editor(), Qt::Key_Escape);
+        QVERIFY(!focus->isActive());
+        QVERIFY(!w->command("view.focusMode")->isChecked());
+        QVERIFY(w->menuBar()->isVisible());
+        QVERIFY(focus->panels().isEmpty());
+        QCOMPARE(dock->widget(), content);
+        QVERIFY(dock->isVisible());
+        for (QToolBar *t : w->findChildren<QToolBar *>())
+            QCOMPARE(t->parentWidget(), w);
+        QCOMPARE(w->saveState(), state);
+        e->close();
+        dock->hide();
     }
 
     // MDI background: theme gradient, plain, own gradient, image modes, cache.
