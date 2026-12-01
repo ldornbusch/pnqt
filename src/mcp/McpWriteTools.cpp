@@ -291,7 +291,10 @@ void registerWriteTools(Server &server, MainWindow *w)
              if (!(ok[0] && ok[1] && ok[2] && ok[3]))
                  return reply({}, tr("Sizes and positions are pixels (400) or percent (\"30%\")."));
              const QString state = a.value(QStringLiteral("state")).toString();
-             if (state == QLatin1String("maximized")) {
+             const bool change = x >= 0 || y >= 0 || width >= 0 || height >= 0 || !state.isEmpty();
+             if (!change) {
+                 // Only asks: report without bringing the window to the front.
+             } else if (state == QLatin1String("maximized")) {
                  e->showMaximized();
              } else if (state == QLatin1String("minimized")) {
                  e->showMinimized();
@@ -309,7 +312,8 @@ void registerWriteTools(Server &server, MainWindow *w)
                      g.setHeight(qMax(height, e->minimumSizeHint().height()));
                  e->setGeometry(g);
              }
-             activate(w, e);
+             if (change)
+                 activate(w, e);
              QJsonObject j = describeDocument(w, e);
              const QRect g = e->geometry();
              j.insert(QStringLiteral("geometry"), QJsonObject{{QStringLiteral("x"), g.x()}, {QStringLiteral("y"), g.y()},

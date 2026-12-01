@@ -170,6 +170,7 @@ private:
     // Window
     void tile(Qt::Orientation orientation);
     void arrangeIcons();
+    void arrangeNaturally();   // Window > Arrange Naturally (WindowArranger)
     void closeAllOther();
     void about();
     // Tools (user tools, Output pane)

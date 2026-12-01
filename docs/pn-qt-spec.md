@@ -3,7 +3,7 @@
 A cross-platform rewrite of Programmer's Notepad (simonsteele/pn) that keeps PN's exact UI and feature set, built on Qt 6 + current Scintilla/Lexilla. Full parity checklist: `docs/pn-ui-inventory.md`.
 
 ## Goals
-- **Same UI as PN 2.4**: MDI child windows (tile/cascade/Window menu), docking panes (Projects, Output, Find Results, Tags, Text Clips, Scripts, File Browser, Open Files), same menus, context menus, toolbars, shortcuts and options-dialog tree.
+- **Same UI as PN 2.4**: MDI child windows (tile/cascade/Window menu, plus *Arrange Naturally*: windows sized by their content, as many as possible complete, the rest sharing the space; columns and rows tried, the better kept; `src/app/WindowArranger`), docking panes (Projects, Output, Find Results, Tags, Text Clips, Scripts, File Browser, Open Files), same menus, context menus, toolbars, shortcuts and options-dialog tree.
 - **One codebase**: native builds for Linux and Windows (CMake; MSVC or MinGW on Windows, GCC/Clang on Linux; cross-compile Windows from Linux via MinGW + Qt).
 - **Modern highlighting**: Lexilla lexers; many more languages out of the box.
 - **New scheme format**: TOML; importer for old PN `.scheme` XML.

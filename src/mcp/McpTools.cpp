@@ -231,6 +231,14 @@ QJsonObject describeDocument(MainWindow *window, EditorChild *e)
                   {QStringLiteral("lineEndings"), TextFile::eolName(e->eol())}};
     if (!e->isUntitled())
         j.insert(QStringLiteral("path"), QDir::toNativeSeparators(e->filePath()));
+    // Where the window is (in the window area; see set_window_geometry).
+    const QRect g = e->geometry();
+    j.insert(QStringLiteral("window"),
+             QJsonObject{{QStringLiteral("x"), g.x()}, {QStringLiteral("y"), g.y()},
+                         {QStringLiteral("width"), g.width()}, {QStringLiteral("height"), g.height()},
+                         {QStringLiteral("state"), e->isMaximized()   ? QStringLiteral("maximized")
+                                                   : e->isMinimized() ? QStringLiteral("minimized")
+                                                                      : QStringLiteral("normal")}});
     return j;
 }
 

@@ -13,7 +13,7 @@ Source of truth for feature parity. Extracted from `pnwtl/pn.rc` and the `Option
 
 **Tools**: Line Endings (CRLF, LF, CR, Convert Automatically) · Use Tabs · user tools (per scheme) · Add Tools · Stop Tools · Record Script · Stop Recording · Command Mode · Customize Toolbar · Options
 
-**Window**: Cascade · Tile Horizontal · Tile Vertical · Arrange Icons · Split Horizontal · Split Vertical · Close View · Close All Other Windows · window list
+**Window**: Cascade · Tile Horizontal · Tile Vertical · Arrange Icons · *(PN-Qt: Arrange Naturally)* · Split Horizontal · Split Vertical · Close View · Close All Other Windows · window list
 
 **Help**: Contents · Home Page · GitHub · Online Help · Check for Updates · Report a Bug · About
 
