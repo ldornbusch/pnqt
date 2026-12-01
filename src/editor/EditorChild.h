@@ -130,6 +130,10 @@ public:
     static void setClipContextHook(std::function<void(ClipContext *)> hook);
     // Extra autocomplete words for this document (tag names); MainWindow sets it.
     static void setAutocompleteWordsHook(std::function<QStringList(const EditorChild *)> hook);
+    // Tools > Record Script: Scintilla records editing in every view and
+    // reports it through macroRecorded().
+    void setRecording(bool on);
+    bool isRecording() const { return m_recording; }
     // Edit > Autocomplete with the Options > Autocomplete settings.
     bool showAutocomplete(ScintillaEditBase *sci);
 
@@ -143,6 +147,9 @@ signals:
     void saved(const QString &path);
     // Right-click in a view; global position.
     void contextMenuRequested(const QPoint &globalPos);
+    // A recordable Scintilla message while recording (lParam may point to
+    // text that is only valid during the call).
+    void macroRecorded(int message, qint64 wParam, qint64 lParam);
     // A file position clicked in the individual output.
     void outputErrorActivated(const Output::ErrorRef &ref);
 
@@ -176,6 +183,7 @@ private:
     ScintillaEditBase *m_active = nullptr;
     QString m_path;
     QString m_schemeName;
+    bool m_recording = false;
     TextFile::Encoding m_encoding = TextFile::Encoding::Utf8;
     TextFile::Eol m_eol = TextFile::platformEol();
     ViewOptions m_viewOptions;

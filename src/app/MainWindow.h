@@ -9,6 +9,7 @@
 #include "features/FindDialog.h"
 #include "features/Search.h"
 #include "features/Tags.h"
+#include "tools/Scripts.h"
 
 #include <QHash>
 #include <QMainWindow>
@@ -29,6 +30,8 @@ class FindResultsPane;
 class ClipsPane;
 class FileBrowserPane;
 class TagsPane;
+class ScriptsPane;
+class QLabel;
 class QTimer;
 class OpenFilesPane;
 class ProjectsPane;
@@ -168,6 +171,18 @@ public:
     OpenFilesPane *openFilesPane();       // created on first use
     FileBrowserPane *fileBrowserPane();   // created on first use
     TagsPane *tagsPane();                 // created on first use
+    ScriptsPane *scriptsPane();           // created on first use
+    // Scripts (tools/Scripts.h): filters run in the background; macros replay.
+    void runScript(const Scripts::Script &script);
+    void runMacro(const Scripts::Macro &macro);
+    bool isScriptRunning() const;
+    // Tools > Record Script / Stop Recording; finishRecording saves the
+    // macro as <scripts>/Recorded/<name>.pnmacro and returns the path.
+    void startRecording();
+    QString finishRecording(const QString &name);
+    bool isRecording() const { return m_recording; }
+    // Edit > Use As Script: saves the document as a script; returns the path.
+    QString useAsScript(EditorChild *e, const QString &name);
     Tags::Manager *tagsManager() const { return m_tagsManager; }
     // Runs ctags on `e` if its text or scheme changed (or `force`).
     void refreshTags(EditorChild *e, bool force = false);
@@ -222,6 +237,15 @@ private:
     OpenFilesPane *m_openFiles = nullptr;
     FileBrowserPane *m_fileBrowser = nullptr;
     TagsPane *m_tagsPane = nullptr;
+    ScriptsPane *m_scriptsPane = nullptr;
+    Scripts::Runner *m_scriptRunner = nullptr;
+    bool m_recording = false;
+    Scripts::Macro m_macro;
+    QPointer<EditorChild> m_recordingEditor;
+    QLabel *m_recLabel = nullptr;
+    void recordInto(EditorChild *e);
+    void updateRecordingState();
+    void newScript();
     Tags::Manager *m_tagsManager = nullptr;
     QTimer *m_tagsTimer = nullptr;
     QString m_tagsUnavailable;              // why ctags cannot be used ("" = fine / not checked)
