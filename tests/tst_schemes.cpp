@@ -60,8 +60,9 @@ private slots:
             Scintilla::ILexer5 *lexer = PnLexers::create(s->lexer.toUtf8().constData());
             QVERIFY2(lexer, qPrintable(where + ": unknown lexer " + s->lexer));
 
+            // (Some lexers, e.g. verilog, use keyword sets without describing them.)
             const int wordSets = int(splitNames(lexer->DescribeWordListSets()).size());
-            QVERIFY2(s->keywords.size() <= std::max(wordSets, 0) || s->keywords.isEmpty(),
+            QVERIFY2(s->keywords.size() <= std::max(wordSets, 0) || s->keywords.isEmpty() || wordSets == 0,
                      qPrintable(QStringLiteral("%1: %2 keyword sets, lexer has %3")
                                     .arg(where).arg(s->keywords.size()).arg(wordSets)));
 
@@ -108,6 +109,30 @@ private slots:
         QTest::newRow("vb") << "Form1.vb" << "vb";
         QTest::newRow("vbscript") << "logon.vbs" << "vbscript";
         QTest::newRow("velocity") << "templates/page.vm" << "velocity";
+        QTest::newRow("ruby") << "lib/a.rb" << "ruby";
+        QTest::newRow("rakefile") << "Rakefile" << "ruby";
+        QTest::newRow("php") << "index.php" << "php";
+        QTest::newRow("pascal") << "unit1.pas" << "pascal";
+        QTest::newRow("fortran") << "solver.f90" << "fortran";
+        QTest::newRow("f77") << "old.f" << "fortran77";
+        QTest::newRow("ada") << "main.adb" << "ada";
+        QTest::newRow("d") << "app.d" << "d";
+        QTest::newRow("asm") << "boot.asm" << "asm";
+        QTest::newRow("latex") << "paper.tex" << "latex";
+        QTest::newRow("latex cls") << "thesis.cls" << "latex";
+        QTest::newRow("lisp") << "init.el" << "lisp";
+        QTest::newRow("scheme") << "sicp.scm" << "scheme";
+        QTest::newRow("modula") << "Hello.mod" << "modula2";
+        QTest::newRow("nsis") << "setup.nsi" << "nsis";
+        QTest::newRow("plsql") << "pkg.pkb" << "plsql";
+        QTest::newRow("tcl") << "x.tcl" << "tcl";
+        QTest::newRow("verilog") << "top.sv" << "verilog";
+        QTest::newRow("vhdl") << "alu.vhd" << "vhdl";
+        QTest::newRow("inno") << "setup.iss" << "inno";
+        QTest::newRow("log") << "build.log" << "output";
+        QTest::newRow("idl") << "api.idl" << "idl";
+        QTest::newRow("docbook") << "book.dbk" << "docbook";
+        QTest::newRow("specman") << "test.e" << "specman";
         QTest::newRow("unknown") << "file.unknownext" << "text";
         QTest::newRow("no ext") << "LICENSE" << "text";
     }

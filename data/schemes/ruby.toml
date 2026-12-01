@@ -1,0 +1,61 @@
+[scheme]
+name = "ruby"
+title = "Ruby"
+lexer = "ruby"
+extensions = ["rb", "rbw", "rake", "gemspec", "ru"]
+filenames = ["Rakefile", "Gemfile", "Guardfile", "Vagrantfile", "Podfile", "Fastfile"]
+
+[comments]
+line = "#"
+block = ["=begin", "=end"]
+
+[keywords]   # Scintilla keyword sets, numbered as the lexer expects
+0 = """
+__ENCODING__ __LINE__ __FILE__ BEGIN END alias and begin break case class def defined?
+do else elsif end ensure false for if in module next nil not or redo rescue retry return
+self super then true undef unless until when while yield require require_relative
+include extend prepend attr_reader attr_writer attr_accessor private protected public
+raise loop lambda proc puts print p
+"""
+
+[properties]
+fold = "1"
+"fold.compact" = "0"
+
+[styles]
+1 = "error"           # SCE_RB_ERROR
+2 = "comment"         # SCE_RB_COMMENTLINE
+3 = "comment.doc"     # SCE_RB_POD
+4 = "number"          # SCE_RB_NUMBER
+5 = "keyword"         # SCE_RB_WORD
+6 = "string"          # SCE_RB_STRING
+7 = "string"          # SCE_RB_CHARACTER
+8 = "class"           # SCE_RB_CLASSNAME
+9 = "function"        # SCE_RB_DEFNAME
+10 = "operator"       # SCE_RB_OPERATOR
+11 = "identifier"     # SCE_RB_IDENTIFIER
+12 = "regex"          # SCE_RB_REGEX
+13 = "variable"       # SCE_RB_GLOBAL
+14 = "constant"       # SCE_RB_SYMBOL
+15 = "class"          # SCE_RB_MODULE_NAME
+16 = "variable"       # SCE_RB_INSTANCE_VAR
+17 = "variable"       # SCE_RB_CLASS_VAR
+18 = "string"         # SCE_RB_BACKTICKS
+19 = "code"           # SCE_RB_DATASECTION
+20 = "string"         # SCE_RB_HERE_DELIM
+21 = "string"         # SCE_RB_HERE_Q
+22 = "string"         # SCE_RB_HERE_QQ
+23 = "string"         # SCE_RB_HERE_QX
+24 = "string"         # SCE_RB_STRING_Q
+25 = "string"         # SCE_RB_STRING_QQ
+26 = "string"         # SCE_RB_STRING_QX
+27 = "regex"          # SCE_RB_STRING_QR
+28 = "string"         # SCE_RB_STRING_QW
+29 = "keyword"        # SCE_RB_WORD_DEMOTED
+30 = "constant"       # SCE_RB_STDIN
+31 = "constant"       # SCE_RB_STDOUT
+40 = "constant"       # SCE_RB_STDERR
+41 = "string"         # SCE_RB_STRING_W
+42 = "string"         # SCE_RB_STRING_I
+43 = "string"         # SCE_RB_STRING_QI
+44 = "string"         # SCE_RB_STRING_QS

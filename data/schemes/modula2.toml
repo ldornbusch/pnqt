@@ -1,0 +1,41 @@
+[scheme]
+name = "modula2"
+title = "Modula-2"
+lexer = "modula"
+extensions = ["mod", "def", "mi", "m2"]
+
+[comments]
+block = ["(*", "*)"]
+
+[keywords]   # Scintilla keyword sets, numbered as the lexer expects
+0 = """
+and array begin by case const definition div do else elsif end exit except export
+finally for forward from if implementation import in loop mod module not of or packedset
+pointer procedure qualified record rem retry repeat return set then to type until var
+while with abs bitset boolean cardinal cap chr char complex cmplx dec dispose excl false
+float halt high im inc incl int interruptible integer length lfloat longcomplex longreal
+max min new nil odd ord proc protection re real size true trunc uninterruptible val
+"""
+
+[properties]
+fold = "1"
+"fold.compact" = "0"
+
+[styles]
+1 = "comment"         # SCE_MODULA_COMMENT
+2 = "comment.doc"     # SCE_MODULA_DOXYCOMM
+3 = "comment.doc"     # SCE_MODULA_DOXYKEY
+4 = "keyword"         # SCE_MODULA_KEYWORD
+5 = "keyword"         # SCE_MODULA_RESERVED
+6 = "number"          # SCE_MODULA_NUMBER
+7 = "number"          # SCE_MODULA_BASENUM
+8 = "number"          # SCE_MODULA_FLOAT
+9 = "string"          # SCE_MODULA_STRING
+10 = "string.escape"  # SCE_MODULA_STRSPEC
+11 = "string"         # SCE_MODULA_CHAR
+12 = "string.escape"  # SCE_MODULA_CHARSPEC
+13 = "function"       # SCE_MODULA_PROC
+14 = "preprocessor"   # SCE_MODULA_PRAGMA
+15 = "preprocessor"   # SCE_MODULA_PRGKEY
+16 = "operator"       # SCE_MODULA_OPERATOR
+17 = "error"          # SCE_MODULA_BADSTR

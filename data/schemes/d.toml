@@ -1,0 +1,61 @@
+[scheme]
+name = "d"
+title = "D"
+lexer = "d"
+extensions = ["d", "di"]
+
+[comments]
+line = "//"
+block = ["/+", "+/"]
+
+[keywords]   # Scintilla keyword sets, numbered as the lexer expects
+0 = """
+#line __traits __FILE__ __LINE__ __DATE__ __TIME__ __TIMESTAMP__ __VENDOR__ __VERSION__
+abstract alias align asm assert auto body bool break byte case cast catch cdouble cent
+cfloat char class const continue creal dchar debug default delegate delete deprecated do
+double else enum export extern false final finally float for foreach foreach_reverse
+function goto idouble if ifloat import in inout int immutable interface invariant ireal
+is lazy long mixin module new nothrow null out override package pragma private protected
+public pure real ref return scope short static struct super switch synchronized template
+this throw true try typedef typeid typeof ubyte ucent uint ulong union unittest ushort
+version void volatile wchar while with shared nogc safe trusted system
+"""
+2 = """
+a addindex addtogroup anchor arg attention author b brief bug c class code date def
+defgroup deprecated dontinclude e em endcode endhtmlonly endif endlatexonly endlink
+endverbatim enum example exception f$ f[ f] file fn hideinitializer htmlinclude htmlonly
+if image include ingroup internal invariant interface latexonly li line link mainpage
+name namespace nosubgrouping note overload p page par param post pre ref relates remarks
+return retval sa section see showinitializer since skip skipline struct subsection test
+throw todo typedef union until var verbatim verbinclude version warning weakgroup $ @ &
+< > # { }
+"""
+
+[properties]
+fold = "1"
+"fold.compact" = "0"
+"fold.comment" = "1"
+
+[styles]
+1 = "comment"         # SCE_D_COMMENT
+2 = "comment"         # SCE_D_COMMENTLINE
+3 = "comment.doc"     # SCE_D_COMMENTDOC
+4 = "comment"         # SCE_D_COMMENTNESTED
+5 = "number"          # SCE_D_NUMBER
+6 = "keyword"         # SCE_D_WORD
+7 = "type"            # SCE_D_WORD2
+8 = "keyword"         # SCE_D_WORD3
+9 = "type"            # SCE_D_TYPEDEF
+10 = "string"         # SCE_D_STRING
+11 = "error"          # SCE_D_STRINGEOL
+12 = "string"         # SCE_D_CHARACTER
+13 = "operator"       # SCE_D_OPERATOR
+14 = "identifier"     # SCE_D_IDENTIFIER
+15 = "comment.doc"    # SCE_D_COMMENTLINEDOC
+16 = "comment.doc"    # SCE_D_COMMENTDOCKEYWORD
+17 = "error"          # SCE_D_COMMENTDOCKEYWORDERROR
+18 = "string"         # SCE_D_STRINGB
+19 = "string"         # SCE_D_STRINGR
+20 = "keyword"        # SCE_D_WORD5
+21 = "keyword"        # SCE_D_WORD6
+22 = "keyword"        # SCE_D_WORD7

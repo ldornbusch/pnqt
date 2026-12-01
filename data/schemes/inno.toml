@@ -1,0 +1,53 @@
+[scheme]
+name = "inno"
+title = "Inno Setup"
+lexer = "inno"
+extensions = ["iss", "isl"]
+
+[comments]
+line = ";"
+block = ["{", "}"]
+
+[keywords]   # Scintilla keyword sets, numbered as the lexer expects
+0 = """
+code components custommessages dirs files icons ini installdelete langoptions languages
+messages registry run setup tasks types uninstalldelete uninstallrun
+"""
+1 = """
+appname appversion appverName appid apppublisher appcopyright defaultdirname
+defaultgroupname outputdir outputbasefilename compression solidcompression
+privilegesrequired architecturesallowed architecturesinstallin64bitmode wizardstyle
+setupiconfile licensefile uninstalldisplayicon disableprogramgroupPage minversion
+"""
+2 = """
+name filename source destdir destname flags parameters workingdir description components
+tasks types languages check beforeinstall afterinstall root subkey valuetype valuename
+valuedata iconfilename comment
+"""
+3 = """
+#define #include #if #ifdef #ifndef #else #elif #endif #emit #expr #insert #append
+#undef #pragma #sub #endsub #for
+"""
+4 = """
+begin end function procedure var const type if then else while do for to downto repeat
+until case of with try except finally raise exit and or not div mod true false nil
+result
+"""
+
+[properties]
+fold = "1"
+"fold.compact" = "0"
+
+[styles]
+1 = "comment"         # SCE_INNO_COMMENT
+2 = "keyword"         # SCE_INNO_KEYWORD
+3 = "attribute"       # SCE_INNO_PARAMETER
+4 = "heading"         # SCE_INNO_SECTION
+5 = "preprocessor"    # SCE_INNO_PREPROC
+6 = "variable"        # SCE_INNO_INLINE_EXPANSION
+7 = "comment"         # SCE_INNO_COMMENT_PASCAL
+8 = "keyword"         # SCE_INNO_KEYWORD_PASCAL
+9 = "function"        # SCE_INNO_KEYWORD_USER
+10 = "string"         # SCE_INNO_STRING_DOUBLE
+11 = "string"         # SCE_INNO_STRING_SINGLE
+12 = "identifier"     # SCE_INNO_IDENTIFIER

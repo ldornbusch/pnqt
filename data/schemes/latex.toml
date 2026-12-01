@@ -1,0 +1,26 @@
+[scheme]
+name = "latex"
+title = "LaTeX"
+lexer = "latex"
+extensions = ["tex", "sty", "cls", "ltx", "dtx", "ins"]
+
+[comments]
+line = "%"
+
+[properties]
+fold = "1"
+"fold.compact" = "0"
+
+[styles]
+1 = "keyword"         # SCE_L_COMMAND
+2 = "tag"             # SCE_L_TAG
+3 = "constant"        # SCE_L_MATH
+4 = "comment"         # SCE_L_COMMENT
+5 = "tag"             # SCE_L_TAG2
+6 = "constant"        # SCE_L_MATH2
+7 = "comment"         # SCE_L_COMMENT2
+8 = "code"            # SCE_L_VERBATIM
+9 = "keyword"         # SCE_L_SHORTCMD
+10 = "operator"       # SCE_L_SPECIAL
+11 = "attribute"      # SCE_L_CMDOPT
+12 = "error"          # SCE_L_ERROR

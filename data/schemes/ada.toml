@@ -1,0 +1,34 @@
+[scheme]
+name = "ada"
+title = "Ada"
+lexer = "ada"
+extensions = ["adb", "ads", "ada"]
+
+[comments]
+line = "--"
+
+[keywords]   # Scintilla keyword sets, numbered as the lexer expects
+0 = """
+abort abstract accept access aliased all array at begin body case constant declare delay
+delta digits do else elsif end entry exception exit for function generic goto if in is
+limited loop new null of others out package pragma private procedure protected raise
+range record renames requeue return reverse select separate subtype tagged task
+terminate then type until use when while with abs and mod not or rem xor
+"""
+
+[properties]
+fold = "1"
+"fold.compact" = "0"
+
+[styles]
+1 = "keyword"         # SCE_ADA_WORD
+2 = "identifier"      # SCE_ADA_IDENTIFIER
+3 = "number"          # SCE_ADA_NUMBER
+4 = "operator"        # SCE_ADA_DELIMITER
+5 = "string"          # SCE_ADA_CHARACTER
+6 = "error"           # SCE_ADA_CHARACTEREOL
+7 = "string"          # SCE_ADA_STRING
+8 = "error"           # SCE_ADA_STRINGEOL
+9 = "label"           # SCE_ADA_LABEL
+10 = "comment"        # SCE_ADA_COMMENTLINE
+11 = "error"          # SCE_ADA_ILLEGAL

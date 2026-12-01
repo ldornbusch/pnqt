@@ -1,0 +1,53 @@
+[scheme]
+name = "specman"
+title = "Specman E"
+lexer = "specman"
+extensions = ["e"]
+
+[comments]
+line = "//"
+
+[keywords]   # Scintilla keyword sets, numbered as the lexer expects
+0 = """
+struct unit integer real bool int long uint nibble byte bits bytes bit time string var
+instance event verilog vhdl on compute start expect check that routine specman is also
+first only with like list of all radix hex dec bin ignore illegal traceable untraceable
+cover using count_only trace_only at_least transition item ranges cross text call task
+within packing low high locker address body code vec chars byte_array external_pointer
+choose matches if then else when try case casex casez default and or not xor until
+repeat while for from to step each do break continue before next always -kind network
+index it me in new return result select cycle sample events forever wait change negedge
+rise fall delay sync sim true detach eventually emit gen keep keeping soft define as
+computed type extend variable global sys import untyped symtab ECHO DOECHO initialize
+non_terminal testgroup delayed exit finish out append print outf appendf post_generate
+pre_generate setup_test finalize_test extract_test init run copy as_a a set_config
+dut_error add clear lock quit unlock release swap to_string value stop_run crc_8 crc_32
+crc_32_flip get_config add0 all_indices and_all apply average count delete exists
+first_index get_indices has insert is_a_permutation is_empty key key_exists key_index
+last last_index max max_index max_value min min_index min_value or_all pop pop0 push
+push0 product resize reverse sort split sum top top0 unique is_all_iterations
+get_enclosing_unit hdl_path exec deep_compare deep_compare_physical pack unpack warning
+error fatal size files load module ntv source_ref script read write initial idle others
+posedge clock cycles statement action command member exp block num file
+"""
+1 = "TRUE FALSE MAX_INT MIN_INT NULL UNDEF"
+
+[properties]
+fold = "1"
+"fold.compact" = "0"
+
+[styles]
+2 = "comment"         # SCE_SN_COMMENTLINE
+3 = "comment"         # SCE_SN_COMMENTLINEBANG
+4 = "number"          # SCE_SN_NUMBER
+5 = "keyword"         # SCE_SN_WORD
+6 = "string"          # SCE_SN_STRING
+7 = "type"            # SCE_SN_WORD2
+8 = "function"        # SCE_SN_WORD3
+9 = "preprocessor"    # SCE_SN_PREPROCESSOR
+10 = "operator"       # SCE_SN_OPERATOR
+11 = "identifier"     # SCE_SN_IDENTIFIER
+12 = "error"          # SCE_SN_STRINGEOL
+13 = "regex"          # SCE_SN_REGEXTAG
+14 = "variable"       # SCE_SN_SIGNAL
+19 = "function"       # SCE_SN_USER

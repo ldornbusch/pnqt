@@ -2,7 +2,7 @@
 name = "html"
 title = "HTML"
 lexer = "hypertext"
-extensions = ["html", "htm", "xhtml", "shtml", "php", "php3", "phtml", "asp", "aspx", "jsp", "vue", "svelte"]
+extensions = ["html", "htm", "xhtml", "shtml", "asp", "aspx", "jsp", "vue", "svelte"]
 
 [comments]
 block = ["<!--", "-->"]
