@@ -40,6 +40,7 @@ struct Theme {
     QHash<QString, RoleStyle> roles;
     QHash<QString, QColor> editor;
     std::optional<QPalette> palette;   // unset: keep the platform palette
+    QColor separator;                  // [palette] separator: menu/toolbar separator lines (unset: derived)
     QString sourcePath;
 
     // Fully resolved style for a role: every field set.

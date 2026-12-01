@@ -7,6 +7,9 @@
 #include "settings/Settings.h"
 
 #include <QApplication>
+#include <QPainter>
+#include <QProxyStyle>
+#include <QStyleOption>
 #include <QEvent>
 #include <QWidget>
 #include <QStyle>
@@ -188,15 +191,84 @@ void ThemeManager::setSystemPrefersDark(bool dark)
     }
 }
 
+namespace {
+
+// Fusion with separators that can be seen on a dark palette: Fusion mixes
+// them from 90 % window colour, which nearly vanishes at night. Only the
+// separator lines change; everything else is Fusion.
+class ChromeStyle : public QProxyStyle {
+public:
+    explicit ChromeStyle(const QColor &separator)
+        : QProxyStyle(QStyleFactory::create(QStringLiteral("Fusion"))), m_separator(separator)
+    {
+    }
+    void setSeparator(const QColor &c) { m_separator = c; }
+
+    void drawControl(ControlElement element, const QStyleOption *option, QPainter *painter,
+                     const QWidget *widget) const override
+    {
+        QProxyStyle::drawControl(element, option, painter, widget);
+        const auto *item = qstyleoption_cast<const QStyleOptionMenuItem *>(option);
+        if (element == CE_MenuItem && item && item->menuItemType == QStyleOptionMenuItem::Separator
+            && item->text.isEmpty()) {
+            // Over Fusion's own line (same place: 5 px margins, centre row).
+            const int margin = 5;
+            const QRect r = item->rect;
+            painter->save();
+            painter->setPen(colour(option));
+            painter->drawLine(r.left() + margin, r.center().y(), r.right() - margin, r.center().y());
+            painter->restore();
+        }
+    }
+
+    void drawPrimitive(PrimitiveElement element, const QStyleOption *option, QPainter *painter,
+                       const QWidget *widget) const override
+    {
+        if (element != PE_IndicatorToolBarSeparator)
+            return QProxyStyle::drawPrimitive(element, option, painter, widget);
+        // One line instead of Fusion's dark/light pair.
+        const int margin = 6;
+        const QRect r = option->rect;
+        painter->save();
+        painter->setPen(colour(option));
+        if (option->state & State_Horizontal) {
+            const int x = r.left() + r.width() / 2;
+            painter->drawLine(x, r.top() + margin, x, r.bottom() - margin);
+        } else {
+            const int y = r.top() + r.height() / 2;
+            painter->drawLine(r.left() + margin, y, r.right() - margin, y);
+        }
+        painter->restore();
+    }
+
+private:
+    QColor colour(const QStyleOption *option) const
+    {
+        if (m_separator.isValid())
+            return m_separator;
+        // No colour in the theme: a third of the way from window to text.
+        const QColor w = option->palette.color(QPalette::Window);
+        const QColor t = option->palette.color(QPalette::WindowText);
+        return QColor((w.red() * 2 + t.red()) / 3, (w.green() * 2 + t.green()) / 3, (w.blue() * 2 + t.blue()) / 3);
+    }
+
+    QColor m_separator;
+};
+
+} // namespace
+
 void ThemeManager::applyChrome()
 {
     if (!m_initialised)
         return;
     const Theme *theme = currentTheme();
     if (theme->palette) {
-        // A themed palette needs Fusion: native styles ignore most palette roles.
-        if (QApplication::style()->name().compare(QLatin1String("fusion"), Qt::CaseInsensitive) != 0)
-            QApplication::setStyle(QStyleFactory::create(QStringLiteral("Fusion")));
+        // A themed palette needs Fusion: native styles ignore most palette
+        // roles (ChromeStyle: Fusion with visible separators).
+        if (auto *chrome = dynamic_cast<ChromeStyle *>(QApplication::style()))
+            chrome->setSeparator(theme->separator);
+        else
+            QApplication::setStyle(new ChromeStyle(theme->separator));
         QApplication::setPalette(*theme->palette);
     } else {
         if (QApplication::style()->name() != m_originalStyle)
