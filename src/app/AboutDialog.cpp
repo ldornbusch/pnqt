@@ -26,9 +26,8 @@
 namespace {
 
 constexpr qreal kCurve = 16;     // amplitude of the sheet's curve (pixels)
-constexpr int kTopRoll = 22;     // thickness of the top roll
+constexpr int kTopRoll = 40;     // thickness of the top roll (the sheet curls back over it)
 constexpr int kBottomRoll = 42;  // thickness of the bottom roll
-constexpr int kBend = 30;        // rows where the paper bends back into the top roll
 constexpr qreal kTextInset = 0.10;   // text inset from the sheet's edges (of its width)
 
 } // namespace
@@ -138,10 +137,31 @@ LegendScroll::Layout LegendScroll::geometry() const
     l.bottomRoll = QRectF(left - 10, height() - 4 - kBottomRoll, sheetWidth + 20, kBottomRoll);
     l.sheet = QRectF(left, l.topRoll.center().y(), sheetWidth, l.bottomRoll.center().y() - l.topRoll.center().y());
     const int inset = int(sheetWidth * kTextInset);
-    l.text = QRect(int(left) + inset, int(l.topRoll.bottom()), int(sheetWidth) - 2 * inset,
-                   int(l.bottomRoll.center().y() - l.topRoll.bottom()));
-    l.bend = kBend;
+    // The text starts at the top roll's upper edge: there it disappears
+    // over the roll.
+    l.text = QRect(int(left) + inset, int(l.topRoll.top()), int(sheetWidth) - 2 * inset,
+                   int(l.bottomRoll.center().y() - l.topRoll.top()));
+    l.radius = kTopRoll / 2.0;
+    l.axis = l.topRoll.center().y();
+    l.arc = l.radius * M_PI / 2;
     return l;
+}
+
+qreal LegendScroll::surfaceRow(const Layout &l, qreal y, qreal *step, qreal *angle)
+{
+    // The sheet seen from the front: flat below the top roll's axis; above
+    // it, the paper runs over the front quarter of the roll (radius R) and
+    // turns away: screen y = axis - R sin(phi), arc length R phi. Returns
+    // the arc length from the roll's top edge (0) down to row y.
+    if (y >= l.axis) {
+        *step = 1;
+        *angle = 0;
+        return l.arc + (y - l.axis);
+    }
+    const qreal phi = std::asin(qBound<qreal>(0, (l.axis - y) / l.radius, 1));
+    *angle = phi;
+    *step = 1 / qMax<qreal>(0.12, std::cos(phi));
+    return l.arc - l.radius * phi;
 }
 
 qreal LegendScroll::curve(qreal y) const
@@ -248,25 +268,7 @@ void LegendScroll::paintSpiral(QPainter &p, const QPointF &c, qreal rx, qreal ry
     face.setColorAt(0, m_paper.lighter(108));
     face.setColorAt(0.7, m_paperEdge);
     face.setColorAt(1, m_paperBurnt);
-    // The outer layer leaving the roll at the back, straight down (top
-    // roll) or up (bottom roll) towards the sheet: drawn first, the disc
-    // covers its root.
-    const qreal back = c.x() - rx;
-    const qreal dir = tailTo > c.y() ? 1 : -1;
-    QPainterPath layer;
-    layer.moveTo(back, c.y());
-    layer.lineTo(back, tailTo);
-    layer.lineTo(back + rx * 0.9, tailTo);
-    layer.lineTo(c.x(), c.y() + dir * ry);
-    layer.closeSubpath();
-    QLinearGradient lg(back, 0, c.x(), 0);
-    lg.setColorAt(0, m_paperBurnt);
-    lg.setColorAt(1, m_paperEdge);
     p.setPen(Qt::NoPen);
-    if (!qFuzzyCompare(tailTo, c.y())) {
-        p.setBrush(lg);
-        p.drawPath(layer);
-    }
     p.setBrush(face);
     p.drawEllipse(c, rx, ry);
     QPainterPath spiral;
@@ -292,36 +294,30 @@ void LegendScroll::paintSpiral(QPainter &p, const QPointF &c, qreal rx, qreal ry
 
 void LegendScroll::paintTopRoll(QPainter &p, const QRectF &r) const
 {
-    // A thin roll, the paper curling backward over itself; the right end
-    // tapers and curls down a little, the left end shows the spiral.
+    // The top roll is the sheet curling backward over itself (drawn with
+    // the sheet). Here only its ends: at the left the rolled paper seen
+    // end-on, its outer layer leaving at the front and going straight down
+    // as the sheet; at the right the paper tapers and curls down a little.
     const qreal rad = r.height() / 2;
-    const qreal taper = r.width() * 0.12;
-    QPainterPath body;
-    body.moveTo(r.left(), r.top());
-    body.lineTo(r.right() - taper, r.top());
-    body.cubicTo(r.right() - taper * 0.4, r.top() + rad * 0.2, r.right(), r.center().y(), r.right() - 2, r.bottom() + 3);
-    body.cubicTo(r.right() - taper * 0.5, r.bottom(), r.right() - taper, r.bottom(), r.right() - taper * 1.2, r.bottom());
-    body.lineTo(r.left(), r.bottom());
-    body.closeSubpath();
-    QLinearGradient g(r.topLeft(), r.bottomLeft());
-    g.setColorAt(0, m_paper.lighter(112));
-    g.setColorAt(0.35, m_paper);
-    g.setColorAt(0.8, m_paperEdge);
+    // The disc's topmost point sits on the sheet's edge (1.5 px in over
+    // the roll, paintSheet); its right half lies in front of the paper.
+    const QPointF centre(r.left() + 1.5, r.center().y());
+    paintSpiral(p, centre, rad * 0.5, rad, 2.0, true, centre.y());
+    // Right: the edge itself (5.5 px in at the top, 1.5 at the axis)
+    // bending down a little at the corner.
+    QPainterPath tip;
+    const qreal top = r.right() - 5.5, axis = r.right() - 1.5;
+    tip.moveTo(top - 1, r.top() + 1);
+    tip.quadTo(r.right() + 4, r.top() + 2, r.right() + 3, r.center().y() - 3);
+    tip.quadTo(r.right() + 2, r.center().y() + 4, axis - 1, r.center().y() + 3);
+    tip.lineTo(axis - 1, r.center().y());
+    tip.closeSubpath();
+    QLinearGradient g(top, 0, r.right() + 4, 0);
+    g.setColorAt(0, m_paperEdge);
     g.setColorAt(1, m_paperBurnt);
     p.setPen(Qt::NoPen);
     p.setBrush(g);
-    p.drawPath(body);
-    // Light from the left, the far end in shade.
-    QLinearGradient side(r.topLeft(), r.topRight());
-    side.setColorAt(0, QColor(255, 255, 255, 26));
-    side.setColorAt(0.5, QColor(255, 255, 255, 0));
-    side.setColorAt(1, QColor(0, 0, 0, 40));
-    p.setBrush(side);
-    p.drawPath(body);
-    // The sheet hangs from the back of this roll: seen end-on, the spiral
-    // winds the other way than the bottom roll's and the paper leaves it
-    // at the back, straight down.
-    paintSpiral(p, QPointF(r.left(), r.center().y()), rad * 0.5, rad, 2.5, false, r.bottom() + rad * 0.6);
+    p.drawPath(tip);
 }
 
 void LegendScroll::paintBottomRoll(QPainter &p, const QRectF &r) const
@@ -333,9 +329,16 @@ void LegendScroll::paintBottomRoll(QPainter &p, const QRectF &r) const
     for (int i = 1; i <= 4; ++i) {   // soft drop shadow
         p.setPen(Qt::NoPen);
         p.setBrush(QColor(0, 0, 0, 14));
-        p.drawRoundedRect(r.translated(2 + i, 2 + i).adjusted(4, rad * 0.6, -2, 0), rad, rad);
+        p.drawRoundedRect(r.translated(1 + i, 2 + i).adjusted(4, rad * 0.6, 0, 0), rad * 0.5, rad);
     }
+    // Body and rounded right end are one shape, so every shading covers
+    // both and there is no seam where they meet.
     const QRectF body = r.adjusted(0, 0, -rad * 0.5, 0);
+    const QPointF endCentre(body.right(), r.center().y());
+    QPainterPath shape, end;
+    shape.addRect(body);
+    end.addEllipse(endCentre, rad * 0.5, rad);
+    shape = shape.united(end);
     QLinearGradient g(r.topLeft(), r.bottomLeft());
     g.setColorAt(0, m_paper.lighter(110));
     g.setColorAt(0.25, m_paper.lighter(104));
@@ -344,24 +347,35 @@ void LegendScroll::paintBottomRoll(QPainter &p, const QRectF &r) const
     g.setColorAt(1, m_paperBurnt.darker(110));
     p.setPen(Qt::NoPen);
     p.setBrush(g);
-    p.drawRect(body);
-    p.drawEllipse(QPointF(body.right(), r.center().y()), rad * 0.5, rad);   // the plain right end
+    p.drawPath(shape);
+    // Light from the left, over the whole length including the end.
     QLinearGradient side(r.topLeft(), r.topRight());
     side.setColorAt(0, QColor(255, 255, 255, 24));
     side.setColorAt(0.45, QColor(255, 255, 255, 0));
     side.setColorAt(1, QColor(0, 0, 0, 36));
     p.setBrush(side);
-    p.drawRect(body);
-    // The outer layer's edge where the sheet goes in.
+    p.drawPath(shape);
+    // The end curves away: darker towards its outline, starting from
+    // nothing where the body ends (no jump).
+    QLinearGradient round(body.right(), 0, r.right(), 0);
+    round.setColorAt(0, QColor(0, 0, 0, 0));
+    round.setColorAt(1, QColor(0, 0, 0, 45));
+    p.setBrush(round);
+    p.drawPath(shape);
+    // The outer layer's edge where the sheet goes in, running to the
+    // outline of the rounded end.
     QColor seam = m_paperBurnt;
     seam.setAlpha(110);
     p.setPen(QPen(seam, 1.2));
-    p.drawLine(QPointF(r.left() + rad, r.top() + rad * 0.35), QPointF(body.right(), r.top() + rad * 0.35));
+    const qreal seamY = r.top() + rad * 0.35;
+    const qreal dy = (seamY - endCentre.y()) / rad;
+    const qreal seamEnd = body.right() + rad * 0.5 * std::sqrt(qMax<qreal>(0, 1 - dy * dy)) - 1;
+    p.drawLine(QPointF(r.left() + rad, seamY), QPointF(seamEnd, seamY));
     // The sheet goes in at the back, then forward and under (no flap).
     paintSpiral(p, QPointF(r.left(), r.center().y()), rad * 0.52, rad, 3.5, true, r.center().y());
 }
 
-void LegendScroll::paintSheet(QPainter &p, const QRectF &r) const
+void LegendScroll::paintSheet(QPainter &p, const QRectF &r, qreal smoothTop) const
 {
     // The sheet (straight; curved when it is copied): torn, burnt edges
     // with nicks and cracks, stains and fibres, darker towards the edges.
@@ -374,6 +388,13 @@ void LegendScroll::paintSheet(QPainter &p, const QRectF &r) const
             qreal depth = off;
             if (rng.bounded(100) < 4)   // a nick
                 depth += 3 + rng.bounded(6);
+            // Over the top roll (the first `smoothTop` rows) the edge is not
+            // torn: a clean edge the end spiral can sit on; the right one
+            // narrows a little towards the top. The tearing fades in below.
+            const qreal along = y - r.top();
+            const qreal smooth = 1.5 + (right ? 4 * qMax<qreal>(0, 1 - along / qMax<qreal>(1, smoothTop)) : 0);
+            const qreal w = qBound<qreal>(0, (along - smoothTop) / 14, 1);
+            depth = smooth * (1 - w) + depth * w;
             pts << QPointF(right ? r.right() - depth : r.left() + depth, y);
         }
         return pts;
@@ -398,13 +419,13 @@ void LegendScroll::paintSheet(QPainter &p, const QRectF &r) const
     p.save();
     p.setClipPath(edge);
     QLinearGradient across(r.topLeft(), r.topRight());
-    across.setColorAt(0, m_paperBurnt);
-    across.setColorAt(0.05, m_paperEdge);
-    across.setColorAt(0.22, m_paper.darker(103));
+    // Only a gentle darkening across: the dark, burnt edges follow the
+    // torn outline (the strokes below), never straight columns.
+    across.setColorAt(0, m_paper.darker(110));
+    across.setColorAt(0.25, m_paper.darker(102));
     across.setColorAt(0.5, m_paper.lighter(104));
-    across.setColorAt(0.78, m_paper.darker(103));
-    across.setColorAt(0.95, m_paperEdge);
-    across.setColorAt(1, m_paperBurnt);
+    across.setColorAt(0.75, m_paper.darker(102));
+    across.setColorAt(1, m_paper.darker(110));
     p.setPen(Qt::NoPen);
     p.setBrush(across);
     p.drawRect(r);
@@ -436,7 +457,7 @@ void LegendScroll::paintSheet(QPainter &p, const QRectF &r) const
     }
     // Burnt edges: dark strokes along the torn outline, fading inwards.
     QColor burn = m_paperBurnt.darker(120);
-    for (const auto &[width, alpha] : {std::pair{18.0, 26}, {10.0, 40}, {5.0, 70}, {2.0, 130}}) {
+    for (const auto &[width, alpha] : {std::pair{34.0, 22}, {20.0, 30}, {11.0, 44}, {5.0, 70}, {2.0, 130}}) {
         burn.setAlpha(alpha);
         p.setPen(QPen(burn, width));
         p.setBrush(Qt::NoBrush);
@@ -446,7 +467,9 @@ void LegendScroll::paintSheet(QPainter &p, const QRectF &r) const
     for (int i = 0; i < 7; ++i) {
         const bool fromRight = rng.bounded(2);
         const QVector<QPointF> &side = fromRight ? right : left;
-        QPointF pt = side.at(rng.bounded(int(side.size())));
+        // Not over the top roll, where the edge is clean.
+        const int first = qMin(int(side.size()) - 1, int(smoothTop / 3) + 6);
+        QPointF pt = side.at(first + rng.bounded(qMax(1, int(side.size()) - first)));
         QPainterPath crack(pt);
         const int length = 8 + rng.bounded(22);
         for (int k = 0; k < length; k += 4) {
@@ -457,19 +480,8 @@ void LegendScroll::paintSheet(QPainter &p, const QRectF &r) const
         p.setPen(QPen(burn, 0.9));
         p.drawPath(crack);
     }
-    // Shading: where the paper bends back into the top roll, and the
-    // shadow of the bottom roll.
-    p.setPen(Qt::NoPen);
-    QLinearGradient top(0, r.top(), 0, r.top() + kTopRoll / 2.0 + kBend);
-    top.setColorAt(0, QColor(0, 0, 0, 110));
-    top.setColorAt(1, QColor(0, 0, 0, 0));
-    p.setBrush(top);
-    p.drawRect(r);
-    QLinearGradient bottom(0, r.bottom() - kBottomRoll / 2.0 - 16, 0, r.bottom() - kBottomRoll / 2.0);
-    bottom.setColorAt(0, QColor(0, 0, 0, 0));
-    bottom.setColorAt(1, QColor(0, 0, 0, 90));
-    p.setBrush(bottom);
-    p.drawRect(r);
+    // No shadow band above the bottom roll; the top roll is the sheet
+    // itself, lit where it turns towards the light (buildLayers).
     p.restore();
 }
 
@@ -477,18 +489,18 @@ void LegendScroll::buildLayers()
 {
     const qreal dpr = devicePixelRatioF();
     const Layout l = geometry();
-    // The sheet, drawn straight with a margin, then copied row by row
-    // shifted along the curve.
+    // The sheet drawn flat (by arc length, including the part over the top
+    // roll), then copied row by row: shifted along the curve, and over the
+    // roll squeezed as the paper turns away.
     const int pad = 14;
-    const QRectF straight(pad, 0, l.sheet.width(), l.sheet.height());
-    QImage flat((QSizeF(l.sheet.width() + 2 * pad, l.sheet.height() + pad) * dpr).toSize(),
-                QImage::Format_ARGB32_Premultiplied);
+    const qreal length = l.arc + l.sheet.height();
+    QImage flat((QSizeF(l.sheet.width() + 2 * pad, length + pad) * dpr).toSize(), QImage::Format_ARGB32_Premultiplied);
     flat.setDevicePixelRatio(dpr);
     flat.fill(Qt::transparent);
     {
         QPainter fp(&flat);
         fp.setRenderHint(QPainter::Antialiasing);
-        paintSheet(fp, straight);
+        paintSheet(fp, QRectF(pad, 0, l.sheet.width(), length), l.arc);
     }
     m_back = QPixmap(size() * dpr);
     m_back.setDevicePixelRatio(dpr);
@@ -496,11 +508,25 @@ void LegendScroll::buildLayers()
     {
         QPainter bp(&m_back);
         bp.setRenderHint(QPainter::SmoothPixmapTransform);
-        const int rows = flat.height();
+        const qreal top = l.axis - l.radius;
+        const int rows = int((l.sheet.bottom() + pad - top) * dpr);
         for (int row = 0; row < rows; ++row) {
-            const qreal y = l.sheet.top() + row / dpr;
-            bp.drawImage(QRectF(l.sheet.left() - pad + curve(y), y, flat.width() / dpr, 1 / dpr), flat,
-                         QRectF(0, row, flat.width(), 1));
+            const qreal y = top + row / dpr;
+            qreal step, phi;
+            const qreal source = surfaceRow(l, y, &step, &phi);
+            const QRectF target(l.sheet.left() - pad + curve(y), y, flat.width() / dpr, 1 / dpr);
+            bp.drawImage(target, flat, QRectF(0, source * dpr, flat.width(), step));
+            if (phi > 0) {
+                // Over the roll: lighter as the paper turns up towards the
+                // light, darker right at the edge where it goes behind.
+                bp.setCompositionMode(QPainter::CompositionMode_SourceAtop);
+                const qreal rim = 0.95;
+                if (phi < rim)
+                    bp.fillRect(target, QColor(255, 250, 235, int(95 * std::sin(phi / rim * M_PI))));
+                else
+                    bp.fillRect(target, QColor(40, 25, 10, int(170 * std::pow((phi - rim) / (M_PI / 2 - rim), 1.3))));
+                bp.setCompositionMode(QPainter::CompositionMode_SourceOver);
+            }
         }
     }
     m_front = QPixmap(size() * dpr);
@@ -509,7 +535,8 @@ void LegendScroll::buildLayers()
     {
         QPainter fp(&m_front);
         fp.setRenderHint(QPainter::Antialiasing);
-        paintTopRoll(fp, l.topRoll.translated(curve(l.sheet.top()), 0));
+        const qreal shift = curve(l.axis);
+        paintTopRoll(fp, QRectF(l.sheet.left() + shift, l.axis - l.radius, l.sheet.width(), 2 * l.radius));
         paintBottomRoll(fp, l.bottomRoll.translated(curve(l.sheet.bottom()), 0));
     }
 }
@@ -521,15 +548,16 @@ void LegendScroll::paintEvent(QPaintEvent *)
         buildLayers();
     p.drawPixmap(0, 0, m_back);
 
-    // The text: drawn straight into an image (from `bend` rows above the
-    // text area, for the part bending away), then row by row along the
-    // curve. Near the top roll the rows are squeezed and fade, as the paper
-    // turns away; at the bottom the roll covers them.
+    // The text: drawn flat into an image by arc length (row 0 = the top
+    // roll's upper edge), then row by row like the sheet: along the curve,
+    // and over the roll squeezed and dimmed until it disappears at its top
+    // edge. At the bottom the roll covers it.
     const Layout l = geometry();
     const QRect tr = l.text;
     const qreal dpr = devicePixelRatioF();
-    const int bend = l.bend;
-    QImage text((QSizeF(tr.width(), tr.height() + bend) * dpr).toSize(), QImage::Format_ARGB32_Premultiplied);
+    const qreal bend = l.arc;
+    const qreal length = bend + (tr.bottom() - l.axis);
+    QImage text((QSizeF(tr.width(), length) * dpr).toSize(), QImage::Format_ARGB32_Premultiplied);
     text.setDevicePixelRatio(dpr);
     text.fill(Qt::transparent);
     {
@@ -538,29 +566,17 @@ void LegendScroll::paintEvent(QPaintEvent *)
         tp.translate(0, -(m_offset - bend));
         QAbstractTextDocumentLayout::PaintContext ctx;
         ctx.palette.setColor(QPalette::Text, m_ink);
-        ctx.clip = QRectF(0, m_offset - bend, tr.width(), tr.height() + bend);
+        ctx.clip = QRectF(0, m_offset - bend, tr.width(), length);
         m_doc.documentLayout()->draw(&tp, ctx);
     }
     p.setRenderHint(QPainter::SmoothPixmapTransform);
     const int rows = int(tr.height() * dpr);
     for (int row = 0; row < rows; ++row) {
-        const qreal y = tr.top() + row / dpr;   // screen row
-        // Source row in the text image (row 0 = `bend` rows above the text
-        // area): 1:1 below the bend, squeezed up to 3:1 at the top roll
-        // (s = 2B - B(d + d^2), d = 1 at the roll).
-        qreal source = y - tr.top() + bend;
-        qreal step = 1;
-        qreal opacity = 1;
-        if (y < tr.top() + bend) {
-            const qreal d = 1 - (y - tr.top()) / bend;
-            source = 2 * bend - bend * (d + d * d);
-            step = 1 + 2 * d;
-            opacity = std::pow(1 - d, 1.4);
-        }
-        p.setOpacity(opacity);
-        // Image rows in device pixels; `step` source pixels per screen pixel.
-        p.drawImage(QRectF(tr.left() + curve(y), y, tr.width(), 1 / dpr), text,
-                    QRectF(0, source * dpr, text.width(), step));
+        const qreal y = tr.top() + row / dpr;
+        qreal step, phi;
+        const qreal source = surfaceRow(l, y, &step, &phi);
+        p.setOpacity(std::sqrt(std::cos(phi)));
+        p.drawImage(QRectF(tr.left() + curve(y), y, tr.width(), 1 / dpr), text, QRectF(0, source * dpr, text.width(), step));
     }
     p.setOpacity(1);
     p.drawPixmap(0, 0, m_front);
