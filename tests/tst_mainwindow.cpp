@@ -40,6 +40,9 @@
 #include "prefs/Keymap.h"
 #include "prefs/PreferencesDialog.h"
 #include "prefs/Registry.h"
+#include <QFileSystemModel>
+#include "app/FileBrowserPane.h"
+#include "app/OpenFilesPane.h"
 #include "editor/EditorView.h"
 #include <QMessageBox>
 #include <QTimer>
@@ -190,6 +193,75 @@ private slots:
         QCOMPARE(EditorCommands::text(e->editor()), QByteArray("// int a;\n"));
         e->editor()->send(SCI_SETSAVEPOINT);
         e->close();
+    }
+
+    // Open Files: newest first, modified marker, click switches, close removes.
+    void openFilesPane()
+    {
+        EditorChild *a = w->newDocument();
+        EditorChild *b = w->newDocument();
+        w->command("view.windows.openFiles")->trigger();
+        OpenFilesPane *pane = w->openFilesPane();
+        QVERIFY(pane->isVisible());
+        QVERIFY(w->command("view.windows.openFiles")->isChecked());
+        QListWidget *list = pane->list();
+        const int base = list->count();
+        QVERIFY(base >= 2);
+        QCOMPARE(pane->windowAt(0), b);                  // newest first
+        QCOMPARE(list->currentRow(), 0);                 // follows the active window
+        EditorChild *c = w->newDocument();               // added while the pane exists
+        QCOMPARE(pane->windowAt(0), c);
+        c->editor()->sends(SCI_SETTEXT, 0, "x");
+        QVERIFY(list->item(0)->text().endsWith('*'));
+        QVERIFY(list->item(0)->toolTip().contains("Modified"));
+        emit list->itemClicked(list->item(2));           // a
+        QCOMPARE(w->activeEditor(), a);
+        QCOMPARE(list->currentRow(), 2);
+        c->editor()->send(SCI_SETSAVEPOINT);
+        c->close();
+        QTRY_COMPARE(list->count(), base);
+        a->close();
+        b->close();
+        QTRY_COMPARE(list->count(), base - 2);
+        w->command("view.windows.openFiles")->trigger();
+        QVERIFY(!pane->isVisible());
+    }
+
+    // File Browser: a folder, double-click opens, reveal, hidden files.
+    void fileBrowserPane()
+    {
+        QTemporaryDir dir;
+        QFile f(dir.filePath("browse.txt"));
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write("hello");
+        f.close();
+        QDir(dir.path()).mkdir("sub");
+        QFile hidden(dir.filePath(".secret"));
+        QVERIFY(hidden.open(QIODevice::WriteOnly));
+        hidden.close();
+        w->command("view.windows.fileBrowser")->trigger();
+        FileBrowserPane *pane = w->fileBrowserPane();
+        QVERIFY(pane->isVisible());
+        pane->setShowHidden(false);
+        pane->setRootPath(dir.path());
+        QCOMPARE(pane->rootPath(), QDir(dir.path()).absolutePath());
+        QFileSystemModel *model = pane->model();
+        const QModelIndex root = pane->tree()->rootIndex();
+        QTRY_COMPARE(model->rowCount(root), 2);           // sub, browse.txt (not .secret)
+        pane->setShowHidden(true);
+        QTRY_COMPARE(model->rowCount(root), 3);
+        pane->setShowHidden(false);
+        const QModelIndex file = model->index(dir.filePath("browse.txt"));
+        emit pane->tree()->activated(file);
+        QTRY_VERIFY(w->activeEditor() && w->activeEditor()->filePath() == QFileInfo(f).absoluteFilePath());
+        EditorChild *opened = w->activeEditor();
+        // "Go to current file" shows the active document's folder.
+        pane->setRootPath(QDir::homePath());
+        pane->findChild<QToolButton *>("fileBrowser.current")->click();
+        QCOMPARE(pane->rootPath(), QDir(dir.path()).absolutePath());
+        QCOMPARE(model->filePath(pane->tree()->currentIndex()), QFileInfo(f).absoluteFilePath());
+        opened->close();
+        w->command("view.windows.fileBrowser")->trigger();
     }
 
     // Enter keeps the indentation (keep) or also indents after "{" and lines

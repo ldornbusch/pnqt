@@ -20,6 +20,8 @@ add_subdirectory(third_party)
 add_library(pnqt_core STATIC
     src/app/MainWindow.cpp          src/app/MainWindow.h
     src/app/WindowFrame.cpp         src/app/WindowFrame.h
+    src/app/OpenFilesPane.cpp       src/app/OpenFilesPane.h
+    src/app/FileBrowserPane.cpp     src/app/FileBrowserPane.h
     src/app/DocumentTabBar.cpp      src/app/DocumentTabBar.h
     src/app/RecentFiles.cpp         src/app/RecentFiles.h
     src/editor/EditorCommands.cpp   src/editor/EditorCommands.h
