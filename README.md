@@ -57,7 +57,7 @@ Everything listed in [`docs/pn-ui-inventory.md`](docs/pn-ui-inventory.md), which
 | **Window background** | A gradient from the theme (default), your own gradient (straight or radial) or an image (fill, stretch, centre, tile, dimmed) behind the document windows, separately for light and night mode: *Options → Fonts and Colours → Window Background*. |
 | **Single instance and command line** | Opening a file while PN-Qt runs sends it to the running window (as in PN; `--allowmulti` starts another). PN's switches work: `-l/--line`, `-c/--col`, `-s/--scheme`, `--readonly`, `--reset`; also `file:line:col`. A `portable` file next to the program keeps the settings beside it. |
 | **Scripts without an interpreter** | Any program or script in the scripts folder is a filter: the selection goes to stdin and stdout replaces it (or goes to a new document or the Output pane). Recorded macros (*Tools → Record Script*) replay commands and typing. |
-| **MCP server** *(planned, milestone 5)* | Off by default. Runs over stdio or localhost HTTP. Tools cover documents, editing (including applying a unified diff), find/replace in files, diff, menu commands and PN tools, projects, settings, and a **"show me how" overlay** that highlights real UI elements with numbered steps. Every edit can be undone, and you can require confirmation before anything is written. |
+| **MCP server** | Off by default (*Options → MCP Server*). An AI assistant connects over localhost HTTP or `pnqt --mcp` (stdio) and can read documents (with unsaved changes), selections, search documents and files, diff, and list commands, projects, settings and symbols. Full control (editing, commands, settings) and a **"show me how" overlay** come next. See [`docs/mcp.md`](docs/mcp.md). |
 
 ## Architecture
 

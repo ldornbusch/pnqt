@@ -1,0 +1,656 @@
+#include "mcp/McpTools.h"
+
+#include "app/MainWindow.h"
+#include "editor/EditorChild.h"
+#include "editor/TextFile.h"
+#include "features/FileSearch.h"
+#include "features/LineDiff.h"
+#include "features/Tags.h"
+#include "mcp/McpServer.h"
+#include "prefs/Registry.h"
+#include "projects/Project.h"
+#include "schemes/Scheme.h"
+#include "schemes/SchemeRegistry.h"
+#include "schemes/ThemeManager.h"
+#include "settings/Settings.h"
+#include "tools/Output.h"
+
+#include <ScintillaEditBase.h>
+#include <Scintilla.h>
+
+#include <QAction>
+#include <QCoreApplication>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QRegularExpression>
+#include <QPointer>
+
+namespace Mcp {
+
+namespace {
+
+QString tr(const char *text)
+{
+    return QCoreApplication::translate("Mcp", text);
+}
+
+QByteArray documentText(ScintillaEditBase *sci)
+{
+    const auto length = sci->send(SCI_GETLENGTH);
+    const auto *p = reinterpret_cast<const char *>(sci->send(SCI_GETCHARACTERPOINTER));
+    return QByteArray(p, int(length));
+}
+
+QString rangeText(ScintillaEditBase *sci, sptr_t start, sptr_t end)
+{
+    if (end <= start)
+        return QString();
+    QByteArray buf(int(end - start) + 1, '\0');
+    Sci_TextRangeFull r{{start, end}, buf.data()};
+    sci->send(SCI_GETTEXTRANGEFULL, 0, reinterpret_cast<sptr_t>(&r));
+    return QString::fromUtf8(buf.constData(), int(end - start));
+}
+
+// 1-based line and column (UTF-16 units) of a byte position.
+QJsonObject location(ScintillaEditBase *sci, sptr_t pos)
+{
+    const sptr_t line = sci->send(SCI_LINEFROMPOSITION, uptr_t(pos));
+    const sptr_t start = sci->send(SCI_POSITIONFROMLINE, uptr_t(line));
+    return QJsonObject{{QStringLiteral("line"), int(line) + 1},
+                       {QStringLiteral("column"), int(rangeText(sci, start, pos).size()) + 1}};
+}
+
+QString optionType(Prefs::Type t)
+{
+    switch (t) {
+    case Prefs::Type::Bool:
+        return QStringLiteral("boolean");
+    case Prefs::Type::Int:
+        return QStringLiteral("integer");
+    case Prefs::Type::String:
+        return QStringLiteral("string");
+    case Prefs::Type::Choice:
+        return QStringLiteral("choice");
+    }
+    return QString();
+}
+
+QJsonObject describeOption(const Prefs::Option &o)
+{
+    auto &reg = Prefs::Registry::instance();
+    QJsonObject j{{QStringLiteral("id"), o.id},
+                  {QStringLiteral("label"), o.plainLabel()},
+                  {QStringLiteral("type"), optionType(o.type)},
+                  {QStringLiteral("value"), QJsonValue::fromVariant(reg.value(o.id))},
+                  {QStringLiteral("default"), QJsonValue::fromVariant(o.def)},
+                  {QStringLiteral("page"), o.page}};
+    if (const Prefs::Page *p = reg.page(o.page))
+        j.insert(QStringLiteral("pageTitle"), p->title);
+    if (!o.group.isEmpty())
+        j.insert(QStringLiteral("group"), QString(o.group).remove(QLatin1Char('&')));
+    if (!o.help.isEmpty())
+        j.insert(QStringLiteral("help"), o.help);
+    if (o.type == Prefs::Type::Int) {
+        j.insert(QStringLiteral("min"), o.min);
+        j.insert(QStringLiteral("max"), o.max);
+    }
+    if (o.type == Prefs::Type::Choice) {
+        QJsonArray choices;
+        for (const Prefs::Choice &c : o.allChoices())
+            choices.append(QJsonObject{{QStringLiteral("value"), QJsonValue::fromVariant(c.value)},
+                                       {QStringLiteral("label"), QString(c.label).remove(QLatin1Char('&'))}});
+        j.insert(QStringLiteral("choices"), choices);
+    }
+    if (!o.unavailable.isEmpty())
+        j.insert(QStringLiteral("unavailable"), o.unavailable);
+    return j;
+}
+
+QJsonObject describeNode(Projects::Node *n, int depth)
+{
+    static const char *kinds[] = {"project", "folder", "magicFolder", "file"};
+    QJsonObject j{{QStringLiteral("type"), QString::fromLatin1(kinds[n->kind])},
+                  {QStringLiteral("name"), n->displayName()}};
+    if (!n->path.isEmpty())
+        j.insert(QStringLiteral("path"), QDir::toNativeSeparators(n->path));
+    if (n->kind == Projects::Node::MagicFolderNode && !n->filter.isEmpty())
+        j.insert(QStringLiteral("filter"), n->filter);
+    if (n->isFolder()) {
+        if (n->kind == Projects::Node::MagicFolderNode && !n->scanned)
+            Projects::scan(n);
+        if (depth <= 0) {
+            j.insert(QStringLiteral("children"), int(n->children.size()));
+        } else {
+            QJsonArray children;
+            for (const auto &c : n->children)
+                children.append(describeNode(c.get(), depth - 1));
+            j.insert(QStringLiteral("children"), children);
+        }
+    }
+    return j;
+}
+
+// Lines of a document or file for the diff tool.
+bool sideLines(MainWindow *w, const QJsonValue &v, QList<QByteArray> *lines, QString *name, QString *error)
+{
+    QByteArray text;
+    if (v.isDouble() || (v.isString() && !QFileInfo::exists(v.toString()))) {
+        EditorChild *e = findDocument(w, v, error);
+        if (!e)
+            return false;
+        text = documentText(e->editor());
+        *name = e->isUntitled() ? e->displayName() : e->filePath();
+    } else {
+        const QString path = v.toString();
+        bool ok = false;
+        // An open document wins: its text as edited.
+        for (EditorChild *e : w->editors())
+            if (!e->isUntitled() && QFileInfo(e->filePath()) == QFileInfo(path)) {
+                text = documentText(e->editor());
+                ok = true;
+            }
+        if (!ok) {
+            QFile f(path);
+            if (!f.open(QIODevice::ReadOnly)) {
+                *error = tr("Cannot read %1: %2").arg(path, f.errorString());
+                return false;
+            }
+            text = f.readAll();
+        }
+        *name = path;
+    }
+    *lines = text.split('\n');
+    if (!lines->isEmpty() && lines->last().isEmpty())
+        lines->removeLast();
+    for (QByteArray &l : *lines)
+        if (l.endsWith('\r'))
+            l.chop(1);
+    return true;
+}
+
+} // namespace
+
+int documentId(EditorChild *e)
+{
+    static int next = 1;
+    QVariant v = e->property("pnqtMcpId");
+    if (!v.isValid()) {
+        v = next++;
+        e->setProperty("pnqtMcpId", v);
+    }
+    return v.toInt();
+}
+
+EditorChild *findDocument(MainWindow *window, const QJsonValue &value, QString *error)
+{
+    if (value.isUndefined() || value.isNull() || (value.isString() && value.toString().isEmpty())) {
+        EditorChild *e = window->activeEditor();
+        if (!e && error)
+            *error = tr("No document is open.");
+        return e;
+    }
+    const QList<EditorChild *> all = window->editors();
+    if (value.isDouble() || (value.isString() && value.toString().toInt() > 0)) {
+        const int id = value.isDouble() ? value.toInt() : value.toString().toInt();
+        for (EditorChild *e : all)
+            if (documentId(e) == id)
+                return e;
+    }
+    if (value.isString()) {
+        const QString s = value.toString();
+        for (EditorChild *e : all)
+            if (!e->isUntitled() && QFileInfo(e->filePath()) == QFileInfo(s))
+                return e;
+        for (EditorChild *e : all)
+            if (e->displayName() == s)
+                return e;
+    }
+    if (error)
+        *error = tr("No open document %1 (use list_documents for ids).")
+                     .arg(QString::fromUtf8(QJsonDocument(QJsonArray{value}).toJson(QJsonDocument::Compact)).mid(1).chopped(1));
+    return nullptr;
+}
+
+QJsonObject describeDocument(MainWindow *window, EditorChild *e)
+{
+    ScintillaEditBase *sci = e->editor();
+    QJsonObject j{{QStringLiteral("id"), documentId(e)},
+                  {QStringLiteral("title"), e->displayName()},
+                  {QStringLiteral("language"), e->schemeName()},
+                  {QStringLiteral("modified"), e->isModified()},
+                  {QStringLiteral("readOnly"), e->isReadOnly()},
+                  {QStringLiteral("active"), window->activeEditor() == e},
+                  {QStringLiteral("lines"), int(sci->send(SCI_GETLINECOUNT))},
+                  {QStringLiteral("bytes"), int(sci->send(SCI_GETLENGTH))},
+                  {QStringLiteral("encoding"), TextFile::encodingName(e->encoding())},
+                  {QStringLiteral("lineEndings"), TextFile::eolName(e->eol())}};
+    if (!e->isUntitled())
+        j.insert(QStringLiteral("path"), QDir::toNativeSeparators(e->filePath()));
+    return j;
+}
+
+void registerReadTools(Server &server, MainWindow *w)
+{
+    const QJsonObject docProp = QJsonObject{
+        {QStringLiteral("type"), QJsonArray{QStringLiteral("integer"), QStringLiteral("string")}},
+        {QStringLiteral("description"), tr("Document id from list_documents, a file path or a title; default: the active document")}};
+
+    server.addTool({QStringLiteral("get_editor_info"), tr("Editor info"),
+                    tr("PN-Qt version, MCP access level, active document, night/focus mode, config folder and project group."),
+                    schema(), false, [w, &server](const QJsonObject &, const Reply &reply) {
+                        QJsonObject j{{QStringLiteral("application"), QStringLiteral("PN-Qt")},
+                                      {QStringLiteral("version"), QCoreApplication::applicationVersion()},
+                                      {QStringLiteral("access"), server.access() == Access::Full ? QStringLiteral("full")
+                                                                                                 : QStringLiteral("read")},
+                                      {QStringLiteral("nightMode"), ThemeManager::instance().isNight()},
+                                      {QStringLiteral("focusMode"), w->command(QStringLiteral("view.focusMode"))
+                                                                        && w->command(QStringLiteral("view.focusMode"))->isChecked()},
+                                      {QStringLiteral("configDir"), QDir::toNativeSeparators(Settings::configDir())},
+                                      {QStringLiteral("documents"), int(w->editors().size())}};
+                        if (EditorChild *e = w->activeEditor())
+                            j.insert(QStringLiteral("activeDocument"), describeDocument(w, e));
+                        if (!w->workspace()->fileName.isEmpty())
+                            j.insert(QStringLiteral("projectGroup"), QDir::toNativeSeparators(w->workspace()->fileName));
+                        reply(j, {});
+                    }});
+
+    server.addTool({QStringLiteral("list_documents"), tr("List documents"),
+                    tr("The open document windows: id, title, path, language (scheme), modified, read-only, "
+                       "active, size, encoding, line endings."),
+                    schema(), false, [w](const QJsonObject &, const Reply &reply) {
+                        QJsonArray docs;
+                        for (EditorChild *e : w->editors())
+                            docs.append(describeDocument(w, e));
+                        reply(QJsonObject{{QStringLiteral("documents"), docs}}, {});
+                    }});
+
+    server.addTool(
+        {QStringLiteral("read_document"), tr("Read document"),
+         tr("Text of an open document as currently edited (unsaved changes included), optionally only lines "
+            "startLine..endLine (1-based, inclusive). With lineNumbers each line starts with its number and a tab."),
+         schema({{QStringLiteral("document"), docProp},
+                 {QStringLiteral("startLine"), prop(QStringLiteral("integer"), tr("First line (1-based)"))},
+                 {QStringLiteral("endLine"), prop(QStringLiteral("integer"), tr("Last line (inclusive)"))},
+                 {QStringLiteral("lineNumbers"), prop(QStringLiteral("boolean"), tr("Prefix lines with their numbers"))}}),
+         false, [w](const QJsonObject &a, const Reply &reply) {
+             QString error;
+             EditorChild *e = findDocument(w, a.value(QStringLiteral("document")), &error);
+             if (!e)
+                 return reply({}, error);
+             ScintillaEditBase *sci = e->editor();
+             const int total = int(sci->send(SCI_GETLINECOUNT));
+             const int first = std::clamp(a.value(QStringLiteral("startLine")).toInt(1), 1, total);
+             const int last = std::clamp(a.value(QStringLiteral("endLine")).toInt(total), first, total);
+             const sptr_t start = sci->send(SCI_POSITIONFROMLINE, uptr_t(first - 1));
+             const sptr_t end = sci->send(SCI_GETLINEENDPOSITION, uptr_t(last - 1));
+             QString text = rangeText(sci, start, end);
+             if (a.value(QStringLiteral("lineNumbers")).toBool()) {
+                 QStringList lines = text.split(QRegularExpression(QStringLiteral("\r\n|\n|\r")));
+                 for (int i = 0; i < lines.size(); ++i)
+                     lines[i] = QString::number(first + i) + QLatin1Char('\t') + lines[i];
+                 text = lines.join(QLatin1Char('\n'));
+             }
+             QJsonObject j = describeDocument(w, e);
+             j.insert(QStringLiteral("startLine"), first);
+             j.insert(QStringLiteral("endLine"), last);
+             j.insert(QStringLiteral("text"), text);
+             reply(j, {});
+         }});
+
+    server.addTool(
+        {QStringLiteral("get_selection"), tr("Get selection"),
+         tr("Caret and selections of a document: selected text, start and end (1-based line, 1-based column in "
+            "characters), and the visible lines."),
+         schema({{QStringLiteral("document"), docProp}}), false, [w](const QJsonObject &a, const Reply &reply) {
+             QString error;
+             EditorChild *e = findDocument(w, a.value(QStringLiteral("document")), &error);
+             if (!e)
+                 return reply({}, error);
+             ScintillaEditBase *sci = e->editor();
+             QJsonArray sels;
+             const int n = int(sci->send(SCI_GETSELECTIONS));
+             for (int i = 0; i < n; ++i) {
+                 const sptr_t s = sci->send(SCI_GETSELECTIONNSTART, uptr_t(i));
+                 const sptr_t t = sci->send(SCI_GETSELECTIONNEND, uptr_t(i));
+                 sels.append(QJsonObject{{QStringLiteral("start"), location(sci, s)},
+                                         {QStringLiteral("end"), location(sci, t)},
+                                         {QStringLiteral("text"), rangeText(sci, s, t)}});
+             }
+             const int firstVisible = int(sci->send(SCI_DOCLINEFROMVISIBLE, uptr_t(sci->send(SCI_GETFIRSTVISIBLELINE))));
+             const int lastVisible = int(sci->send(SCI_DOCLINEFROMVISIBLE,
+                                                   uptr_t(sci->send(SCI_GETFIRSTVISIBLELINE) + sci->send(SCI_LINESONSCREEN) - 1)));
+             reply(QJsonObject{{QStringLiteral("id"), documentId(e)},
+                               {QStringLiteral("caret"), location(sci, sci->send(SCI_GETCURRENTPOS))},
+                               {QStringLiteral("selections"), sels},
+                               {QStringLiteral("rectangular"), sci->send(SCI_SELECTIONISRECTANGLE) != 0},
+                               {QStringLiteral("visibleLines"),
+                                QJsonObject{{QStringLiteral("first"), firstVisible + 1}, {QStringLiteral("last"), lastVisible + 1}}}},
+                   {});
+         }});
+
+    const QJsonObject searchProps{
+        {QStringLiteral("pattern"), prop(QStringLiteral("string"), tr("Text or regular expression (PCRE) to find"))},
+        {QStringLiteral("regex"), prop(QStringLiteral("boolean"), tr("pattern is a regular expression"))},
+        {QStringLiteral("matchCase"), prop(QStringLiteral("boolean"), tr("Case-sensitive"))},
+        {QStringLiteral("wholeWord"), prop(QStringLiteral("boolean"), tr("Whole words only"))},
+        {QStringLiteral("maxResults"), prop(QStringLiteral("integer"), tr("Stop after this many lines (default 500)"))}};
+    auto request = [](const QJsonObject &a) {
+        FileSearch::Request r;
+        r.findText = a.value(QStringLiteral("pattern")).toString();
+        r.regex = a.value(QStringLiteral("regex")).toBool();
+        r.matchCase = a.value(QStringLiteral("matchCase")).toBool();
+        r.wholeWord = a.value(QStringLiteral("wholeWord")).toBool();
+        return r;
+    };
+    auto matchJson = [](const FileSearch::Match &m, bool withFile) {
+        QJsonArray ranges;
+        for (const auto &r : m.ranges)
+            ranges.append(QJsonArray{r.first + 1, r.second});
+        QJsonObject j{{QStringLiteral("line"), m.line}, {QStringLiteral("text"), m.text},
+                      {QStringLiteral("column"), m.ranges.isEmpty() ? 1 : m.ranges.first().first + 1},
+                      {QStringLiteral("ranges"), ranges}};
+        if (withFile)
+            j.insert(QStringLiteral("file"), QDir::toNativeSeparators(m.file));
+        return j;
+    };
+
+    QJsonObject docSearchProps = searchProps;
+    docSearchProps.insert(QStringLiteral("document"), docProp);
+    server.addTool(
+        {QStringLiteral("search_document"), tr("Search document"),
+         tr("Finds text or a regular expression in an open document. Returns matching lines with 1-based line, "
+            "column and [column, length] ranges."),
+         schema(docSearchProps, {QStringLiteral("pattern")}), false,
+         [w, request, matchJson](const QJsonObject &a, const Reply &reply) {
+             QString error;
+             EditorChild *e = findDocument(w, a.value(QStringLiteral("document")), &error);
+             if (!e)
+                 return reply({}, error);
+             const FileSearch::Request r = request(a);
+             if (r.findText.isEmpty())
+                 return reply({}, tr("pattern is empty."));
+             if (const QString bad = FileSearch::validate(r); !bad.isEmpty())
+                 return reply({}, bad);
+             const int max = a.value(QStringLiteral("maxResults")).toInt(500);
+             const QVector<FileSearch::Match> found = FileSearch::searchText(r, e->filePath(), documentText(e->editor()));
+             QJsonArray out;
+             for (const FileSearch::Match &m : found) {
+                 if (out.size() >= max)
+                     break;
+                 out.append(matchJson(m, false));
+             }
+             reply(QJsonObject{{QStringLiteral("id"), documentId(e)},
+                               {QStringLiteral("matches"), out},
+                               {QStringLiteral("total"), int(found.size())},
+                               {QStringLiteral("truncated"), found.size() > max}},
+                   {});
+         }});
+
+    QJsonObject filesProps = searchProps;
+    filesProps.insert(QStringLiteral("folder"), prop(QStringLiteral("string"),
+                                                     tr("Folder to search; default: the active project's folder, else "
+                                                        "the active document's folder")));
+    filesProps.insert(QStringLiteral("files"), QJsonObject{{QStringLiteral("type"), QStringLiteral("array")},
+                                                          {QStringLiteral("items"), QJsonObject{{QStringLiteral("type"), QStringLiteral("string")}}},
+                                                          {QStringLiteral("description"), tr("Search these files instead of a folder")}});
+    filesProps.insert(QStringLiteral("masks"), prop(QStringLiteral("string"), tr("File masks, e.g. \"*.cpp;*.h\" (default: all files)")));
+    filesProps.insert(QStringLiteral("subfolders"), prop(QStringLiteral("boolean"), tr("Include subfolders (default true)")));
+    filesProps.insert(QStringLiteral("includeHidden"), prop(QStringLiteral("boolean"), tr("Include hidden files and folders")));
+    server.addTool(
+        {QStringLiteral("find_in_files"), tr("Find in files"),
+         tr("Searches files on disk (open documents as edited) like Search > Find in Files. Binary and very large "
+            "files are skipped. Does not change the Find Results pane."),
+         schema(filesProps, {QStringLiteral("pattern")}), false,
+         [w, request, matchJson](const QJsonObject &a, const Reply &reply) {
+             FileSearch::Request r = request(a);
+             if (r.findText.isEmpty())
+                 return reply({}, tr("pattern is empty."));
+             if (const QString bad = FileSearch::validate(r); !bad.isEmpty())
+                 return reply({}, bad);
+             for (const QJsonValue &f : a.value(QStringLiteral("files")).toArray())
+                 r.files << QDir::fromNativeSeparators(f.toString());
+             QString folder = QDir::fromNativeSeparators(a.value(QStringLiteral("folder")).toString());
+             if (folder.isEmpty() && r.files.isEmpty()) {
+                 if (Projects::Project *p = w->workspace()->activeProject(); p && !p->fileName.isEmpty())
+                     folder = QFileInfo(p->fileName).absolutePath();
+                 else if (EditorChild *e = w->activeEditor(); e && !e->isUntitled())
+                     folder = QFileInfo(e->filePath()).absolutePath();
+             }
+             if (folder.isEmpty() && r.files.isEmpty())
+                 return reply({}, tr("No folder given, and there is no project or saved document to take it from."));
+             if (!folder.isEmpty()) {
+                 if (!QFileInfo(folder).isDir())
+                     return reply({}, tr("Not a folder: %1").arg(folder));
+                 r.folders << folder;
+             }
+             r.masks = a.value(QStringLiteral("masks")).toString();
+             r.subfolders = a.value(QStringLiteral("subfolders")).toBool(true);
+             r.includeHidden = a.value(QStringLiteral("includeHidden")).toBool();
+             for (EditorChild *e : w->editors())
+                 if (!e->isUntitled())
+                     r.openDocuments.insert(e->filePath(), documentText(e->editor()));
+             const int max = a.value(QStringLiteral("maxResults")).toInt(500);
+             auto *searcher = new FileSearch::Searcher(w);
+             auto out = std::make_shared<QJsonArray>();
+             auto total = std::make_shared<int>(0);
+             QObject::connect(searcher, &FileSearch::Searcher::matchesFound, searcher,
+                              [out, total, max, matchJson](const QVector<FileSearch::Match> &ms) {
+                                  for (const FileSearch::Match &m : ms) {
+                                      ++*total;
+                                      if (out->size() < max)
+                                          out->append(matchJson(m, true));
+                                  }
+                              });
+             QObject::connect(searcher, &FileSearch::Searcher::finished, searcher,
+                              [searcher, out, total, max, reply, folder](const FileSearch::Summary &s) {
+                                  QJsonObject j{{QStringLiteral("matches"), *out},
+                                                {QStringLiteral("total"), *total},
+                                                {QStringLiteral("truncated"), *total > max},
+                                                {QStringLiteral("files"), s.files},
+                                                {QStringLiteral("searched"), s.searched},
+                                                {QStringLiteral("milliseconds"), qint64(s.milliseconds)}};
+                                  if (!folder.isEmpty())
+                                      j.insert(QStringLiteral("folder"), QDir::toNativeSeparators(folder));
+                                  if (!s.skipped.isEmpty())
+                                      j.insert(QStringLiteral("skipped"), QJsonArray::fromStringList(s.skipped.mid(0, 50)));
+                                  reply(j, {});
+                                  searcher->deleteLater();
+                              });
+             searcher->start(r);
+         }});
+
+    server.addTool(
+        {QStringLiteral("diff"), tr("Diff"),
+         tr("Unified diff (diff -u) between two documents or files. a and b: document id, file path (an open file "
+            "is compared as edited) or title. Read-only: does not open the Diff window."),
+         schema({{QStringLiteral("a"), QJsonObject{{QStringLiteral("type"), QJsonArray{QStringLiteral("integer"), QStringLiteral("string")}},
+                                                   {QStringLiteral("description"), tr("Old side")}}},
+                 {QStringLiteral("b"), QJsonObject{{QStringLiteral("type"), QJsonArray{QStringLiteral("integer"), QStringLiteral("string")}},
+                                                   {QStringLiteral("description"), tr("New side")}}},
+                 {QStringLiteral("context"), prop(QStringLiteral("integer"), tr("Context lines (default 3)"))},
+                 {QStringLiteral("ignoreWhitespace"), prop(QStringLiteral("boolean"), tr("Ignore changes in spaces and tabs"))},
+                 {QStringLiteral("ignoreCase"), prop(QStringLiteral("boolean"), tr("Ignore case"))}},
+                {QStringLiteral("a"), QStringLiteral("b")}),
+         false, [w](const QJsonObject &a, const Reply &reply) {
+             QList<QByteArray> la, lb;
+             QString na, nb, error;
+             if (!sideLines(w, a.value(QStringLiteral("a")), &la, &na, &error)
+                 || !sideLines(w, a.value(QStringLiteral("b")), &lb, &nb, &error))
+                 return reply({}, error);
+             auto norm = [&a](QList<QByteArray> l) {
+                 const bool ws = a.value(QStringLiteral("ignoreWhitespace")).toBool();
+                 const bool cs = a.value(QStringLiteral("ignoreCase")).toBool();
+                 for (QByteArray &s : l) {
+                     if (ws)
+                         s = s.simplified().replace(' ', QByteArray());
+                     if (cs)
+                         s = s.toLower();
+                 }
+                 return l;
+             };
+             const std::vector<LineDiff::Row> rows = LineDiff::align(norm(la), norm(lb));
+             const QByteArray diff = LineDiff::unified(la, lb, rows, na, nb, a.value(QStringLiteral("context")).toInt(3));
+             reply(QJsonObject{{QStringLiteral("identical"), diff.isEmpty()},
+                               {QStringLiteral("hunks"), LineDiff::hunkCount(rows)},
+                               {QStringLiteral("diff"), QString::fromUtf8(diff)}},
+                   {});
+         }});
+
+    server.addTool(
+        {QStringLiteral("list_commands"), tr("List commands"),
+         tr("Menu commands with their stable ids (for run_command), text, shortcuts, and whether they are enabled "
+            "(with the reason when not)."),
+         schema({{QStringLiteral("filter"), prop(QStringLiteral("string"), tr("Only ids or texts containing this"))}}), false,
+         [w](const QJsonObject &a, const Reply &reply) {
+             const QString filter = a.value(QStringLiteral("filter")).toString();
+             QList<QAction *> actions = w->commands();
+             std::sort(actions.begin(), actions.end(),
+                       [](QAction *x, QAction *y) { return x->objectName() < y->objectName(); });
+             QJsonArray out;
+             for (QAction *act : actions) {
+                 const QString text = act->text().remove(QLatin1Char('&')).remove(QStringLiteral("..."));
+                 if (!filter.isEmpty() && !act->objectName().contains(filter, Qt::CaseInsensitive)
+                     && !text.contains(filter, Qt::CaseInsensitive))
+                     continue;
+                 QJsonObject j{{QStringLiteral("id"), act->objectName()}, {QStringLiteral("text"), text},
+                               {QStringLiteral("enabled"), act->isEnabled()}};
+                 QStringList keys;
+                 for (const QKeySequence &k : act->shortcuts())
+                     keys << k.toString(QKeySequence::PortableText);
+                 if (!keys.isEmpty())
+                     j.insert(QStringLiteral("shortcuts"), QJsonArray::fromStringList(keys));
+                 if (act->isCheckable())
+                     j.insert(QStringLiteral("checked"), act->isChecked());
+                 if (!act->isEnabled() && !act->property("pnqtReason").toString().isEmpty())
+                     j.insert(QStringLiteral("disabledReason"), act->property("pnqtReason").toString());
+                 const QString desc = act->property("pnqtDescription").toString();
+                 if (!desc.isEmpty())
+                     j.insert(QStringLiteral("description"), desc);
+                 out.append(j);
+             }
+             reply(QJsonObject{{QStringLiteral("commands"), out}}, {});
+         }});
+
+    server.addTool({QStringLiteral("read_output"), tr("Read output"),
+                    tr("Text of the Output pane (tool and script output), the last maxChars characters."),
+                    schema({{QStringLiteral("maxChars"), prop(QStringLiteral("integer"), tr("Default 20000"))}}), false,
+                    [w](const QJsonObject &a, const Reply &reply) {
+                        const QString text = w->outputPane()->view()->text();
+                        const int max = a.value(QStringLiteral("maxChars")).toInt(20000);
+                        reply(QJsonObject{{QStringLiteral("text"), text.right(max)},
+                                          {QStringLiteral("truncated"), text.size() > max}},
+                              {});
+                    }});
+
+    server.addTool(
+        {QStringLiteral("list_projects"), tr("List projects"),
+         tr("The project group: projects with their folders and files (magic folders are read from disk). depth "
+            "limits nesting (default 8)."),
+         schema({{QStringLiteral("depth"), prop(QStringLiteral("integer"), tr("Levels below each project (default 8)"))}}),
+         false, [w](const QJsonObject &a, const Reply &reply) {
+             Projects::Workspace *ws = w->workspace();
+             QJsonArray projects;
+             for (const auto &p : ws->projects()) {
+                 QJsonObject j = describeNode(p.get(), a.value(QStringLiteral("depth")).toInt(8));
+                 j.insert(QStringLiteral("file"), QDir::toNativeSeparators(p->fileName));
+                 j.insert(QStringLiteral("active"), ws->activeProject() == p.get());
+                 j.insert(QStringLiteral("modified"), p->modified);
+                 if (p->missing)
+                     j.insert(QStringLiteral("loadError"), p->loadError);
+                 projects.append(j);
+             }
+             QJsonObject j{{QStringLiteral("name"), ws->name}, {QStringLiteral("projects"), projects}};
+             if (!ws->fileName.isEmpty())
+                 j.insert(QStringLiteral("file"), QDir::toNativeSeparators(ws->fileName));
+             reply(j, {});
+         }});
+
+    server.addTool(
+        {QStringLiteral("list_settings"), tr("List settings"),
+         tr("Options (Tools > Options) with ids, labels, current and default values, choices. filter matches id, "
+            "label, help and search keywords; page limits to one page id."),
+         schema({{QStringLiteral("filter"), prop(QStringLiteral("string"), tr("Text to look for"))},
+                 {QStringLiteral("page"), prop(QStringLiteral("string"), tr("Page id, e.g. editor"))}}),
+         false, [](const QJsonObject &a, const Reply &reply) {
+             const QString filter = a.value(QStringLiteral("filter")).toString();
+             const QString page = a.value(QStringLiteral("page")).toString();
+             QJsonArray out;
+             for (const Prefs::Option &o : Prefs::Registry::instance().options()) {
+                 if (!page.isEmpty() && o.page != page && !o.page.startsWith(page + QLatin1Char('.')))
+                     continue;
+                 if (!filter.isEmpty()) {
+                     bool hit = o.id.contains(filter, Qt::CaseInsensitive) || o.plainLabel().contains(filter, Qt::CaseInsensitive)
+                                || o.help.contains(filter, Qt::CaseInsensitive);
+                     for (const QString &k : o.keywords)
+                         hit = hit || k.contains(filter, Qt::CaseInsensitive);
+                     if (!hit)
+                         continue;
+                 }
+                 out.append(describeOption(o));
+             }
+             QJsonArray pages;
+             if (filter.isEmpty() && page.isEmpty())
+                 for (const Prefs::Page &p : Prefs::Registry::instance().pages())
+                     pages.append(QJsonObject{{QStringLiteral("id"), p.id}, {QStringLiteral("title"), p.title},
+                                              {QStringLiteral("parent"), p.parent}});
+             QJsonObject j{{QStringLiteral("settings"), out}};
+             if (!pages.isEmpty())
+                 j.insert(QStringLiteral("pages"), pages);
+             reply(j, {});
+         }});
+
+    server.addTool({QStringLiteral("get_setting"), tr("Get setting"), tr("One option by id (see list_settings)."),
+                    schema({{QStringLiteral("id"), prop(QStringLiteral("string"), tr("Option id, e.g. editor.tabWidth"))}},
+                           {QStringLiteral("id")}),
+                    false, [](const QJsonObject &a, const Reply &reply) {
+                        const Prefs::Option *o = Prefs::Registry::instance().option(a.value(QStringLiteral("id")).toString());
+                        if (!o)
+                            return reply({}, tr("Unknown setting %1 (see list_settings).").arg(a.value(QStringLiteral("id")).toString()));
+                        reply(describeOption(*o), {});
+                    }});
+
+    server.addTool({QStringLiteral("list_languages"), tr("List languages"),
+                    tr("Syntax highlighting schemes: name (for documents' language), title, file extensions and names."),
+                    schema(), false, [](const QJsonObject &, const Reply &reply) {
+                        QJsonArray out;
+                        for (const Scheme *s : SchemeRegistry::instance().schemes())
+                            out.append(QJsonObject{{QStringLiteral("name"), s->name},
+                                                   {QStringLiteral("title"), s->title},
+                                                   {QStringLiteral("extensions"), QJsonArray::fromStringList(s->extensions)},
+                                                   {QStringLiteral("filenames"), QJsonArray::fromStringList(s->filenames)}});
+                        reply(QJsonObject{{QStringLiteral("languages"), out}}, {});
+                    }});
+
+    server.addTool(
+        {QStringLiteral("list_symbols"), tr("List symbols"),
+         tr("Functions, classes, variables, ... of a document (universal-ctags): name, kind, 1-based line, scope, "
+            "signature."),
+         schema({{QStringLiteral("document"), docProp}}), false, [w](const QJsonObject &a, const Reply &reply) {
+             QString error;
+             EditorChild *e = findDocument(w, a.value(QStringLiteral("document")), &error);
+             if (!e)
+                 return reply({}, error);
+             if (const QString why = Tags::unavailableReason(); !why.isEmpty())
+                 return reply({}, why);
+             QJsonArray out;
+             for (const Tags::Tag &t : w->currentTags(e)) {
+                 QJsonObject j{{QStringLiteral("name"), t.name}, {QStringLiteral("kind"), t.kind},
+                               {QStringLiteral("line"), t.line}};
+                 if (t.end > 0)
+                     j.insert(QStringLiteral("endLine"), t.end);
+                 if (!t.scope.isEmpty())
+                     j.insert(QStringLiteral("scope"), t.scope);
+                 if (!t.signature.isEmpty())
+                     j.insert(QStringLiteral("signature"), t.signature);
+                 if (!t.typeRef.isEmpty())
+                     j.insert(QStringLiteral("type"), t.typeRef);
+                 out.append(j);
+             }
+             reply(QJsonObject{{QStringLiteral("id"), documentId(e)}, {QStringLiteral("symbols"), out}}, {});
+         }});
+}
+
+} // namespace Mcp
