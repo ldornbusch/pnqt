@@ -6,6 +6,7 @@
 
 #include <ILexer.h>
 #include <Lexilla.h>
+#include "schemes/lexers/Lexers.h"
 
 #include <QDir>
 #include <QFile>
@@ -304,7 +305,7 @@ QList<Converted> convert(const QByteArray &xml, const QByteArray &master, const 
 
         QString lexer = lang.lexer.isEmpty() ? QStringLiteral("null") : lang.lexer;
         if (lexer != QLatin1String("null")) {
-            Scintilla::ILexer5 *lx = CreateLexer(lexer.toUtf8().constData());
+            Scintilla::ILexer5 *lx = PnLexers::create(lexer.toUtf8().constData());
             if (!lx) {
                 conv.warnings << QStringLiteral("Lexilla has no lexer \"%1\"; the scheme uses plain text").arg(lexer);
                 lexer = QStringLiteral("null");

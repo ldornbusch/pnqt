@@ -1,0 +1,27 @@
+[scheme]
+name = "velocity"
+title = "Velocity Template"
+lexer = "velocity"   # our own lexer: src/schemes/lexers/LexVelocity.cpp
+extensions = ["vm", "vtl", "vsl"]
+
+[comments]
+line = "##"
+block = ["#*", "*#"]
+
+[keywords]
+0 = "if elseif else end foreach set macro parse include stop break define evaluate"
+1 = "true false null and or not eq ne lt gt le ge in"
+2 = ""   # more directives, e.g. ones registered in velocity.properties
+
+[properties]
+fold = "1"
+"fold.compact" = "0"
+
+[styles]   # (the lexer's own tags give the same roles; listed for clarity)
+2 = "comment"         # #* block *#
+3 = "comment.doc"     # #** doc *#
+4 = "keyword"         # #directive
+5 = "function"        # #macroCall(...)
+6 = "variable"        # $reference
+10 = "constant"       # true false null and eq ...
+12 = "code"           # #[[ unparsed ]]#

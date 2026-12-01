@@ -1,0 +1,37 @@
+[scheme]
+name = "go"
+title = "Go"
+lexer = "cpp"   # Lexilla has no Go lexer; the C lexer with Go's words and `raw strings`
+extensions = ["go"]
+filenames = ["go.mod", "go.work"]
+
+[comments]
+line = "//"
+block = ["/*", "*/"]
+
+[keywords]   # Scintilla keyword sets, numbered as the lexer expects
+0 = """
+break case chan const continue default defer else fallthrough for func go goto if
+import interface map package range return select struct switch type var
+true false nil iota
+"""
+1 = """
+any bool byte comparable complex64 complex128 error float32 float64 int int8 int16
+int32 int64 rune string uint uint8 uint16 uint32 uint64 uintptr
+append cap clear close complex copy delete imag len make max min new panic print
+println real recover
+"""
+5 = "TODO FIXME XXX"
+
+[properties]
+fold = "1"
+"fold.compact" = "0"
+"fold.comment" = "1"
+"lexer.cpp.backquoted.strings" = "1"
+"lexer.cpp.escape.sequence" = "1"
+"lexer.cpp.track.preprocessor" = "0"
+"styling.within.preprocessor" = "0"
+
+[styles]
+16 = "type"         # SCE_C_WORD2 (builtin types and functions)
+20 = "string"       # SCE_C_STRINGRAW (`raw strings`)

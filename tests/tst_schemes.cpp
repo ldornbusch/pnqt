@@ -1,4 +1,5 @@
 #include "testconfig.h"
+#include "schemes/lexers/Lexers.h"
 #include "schemes/Scheme.h"
 #include "schemes/SchemeRegistry.h"
 #include "schemes/StyleApplier.h"
@@ -56,7 +57,7 @@ private slots:
         const Theme *night = SchemeRegistry::instance().theme(QStringLiteral("night"));
         for (const Scheme *s : SchemeRegistry::instance().schemes()) {
             const QString where = s->name;
-            Scintilla::ILexer5 *lexer = CreateLexer(s->lexer.toUtf8().constData());
+            Scintilla::ILexer5 *lexer = PnLexers::create(s->lexer.toUtf8().constData());
             QVERIFY2(lexer, qPrintable(where + ": unknown lexer " + s->lexer));
 
             const int wordSets = int(splitNames(lexer->DescribeWordListSets()).size());
@@ -101,6 +102,12 @@ private slots:
         QTest::newRow("markdown") << "README.md" << "markdown";
         QTest::newRow("python") << "a/b/c.py" << "python";
         QTest::newRow("toml") << "light.toml" << "toml";
+        QTest::newRow("go") << "cmd/main.go" << "go";
+        QTest::newRow("go.mod") << "/src/go.mod" << "go";
+        QTest::newRow("basic") << "GAME.BAS" << "basic";
+        QTest::newRow("vb") << "Form1.vb" << "vb";
+        QTest::newRow("vbscript") << "logon.vbs" << "vbscript";
+        QTest::newRow("velocity") << "templates/page.vm" << "velocity";
         QTest::newRow("unknown") << "file.unknownext" << "text";
         QTest::newRow("no ext") << "LICENSE" << "text";
     }
@@ -172,6 +179,74 @@ private slots:
         const int commentStyle = int(sci.send(SCI_GETSTYLEAT, 26));
         const sptr_t fg = sci.send(SCI_STYLEGETFORE, commentStyle);
         QCOMPARE(QColor(int(fg & 0xff), int((fg >> 8) & 0xff), int((fg >> 16) & 0xff)), commentFg);
+    }
+
+    // Our own Velocity lexer: one sample with every kind of token.
+    void velocityLexer()
+    {
+        const Scheme *scheme = SchemeRegistry::instance().scheme(QStringLiteral("velocity"));
+        const Theme *theme = SchemeRegistry::instance().theme(QStringLiteral("light"));
+        QVERIFY(scheme && theme);
+        ScintillaEditBase sci;
+        StyleApplier::apply(&sci, *scheme, *theme);
+        const QByteArray text =
+            "## line comment\n"                                   // 0
+            "<p class=\"x\">Hi $user.name, $!{price} \\$no #ff0000</p>\n"
+            "#if($a == 1 && \"s $b\" != 'c')\n"
+            "  #foreach( $i in $list )#myMacro($i, true)#end\n"
+            "#{else}\n"
+            "#* block\ncomment *# #[[ #if raw ]]#\n"
+            "#end\n";
+        sci.send(SCI_SETTEXT, 0, reinterpret_cast<sptr_t>(text.constData()));
+        sci.send(SCI_COLOURISE, 0, -1);
+        auto styleAt = [&](const char *needle, int offset = 0) {
+            const int pos = text.indexOf(needle);
+            Q_ASSERT(pos >= 0);
+            return int(sci.send(SCI_GETSTYLEAT, pos + offset));
+        };
+        enum { Def, Line, Block, Doc, Dir, Macro, Ref, Str, Num, Op, Kw, Id, Raw, Tag, Attr, HtmlComment };
+        QCOMPARE(styleAt("line comment"), int(Line));
+        QCOMPARE(styleAt("<p"), int(Tag));
+        QCOMPARE(styleAt("class"), int(Attr));
+        QCOMPARE(styleAt("\"x\""), int(Str));
+        QCOMPARE(styleAt("Hi"), int(Def));
+        QCOMPARE(styleAt("$user"), int(Ref));
+        QCOMPARE(styleAt(".name"), int(Ref));
+        QCOMPARE(styleAt(", $!{"), int(Def));
+        QCOMPARE(styleAt("$!{price}", 8), int(Ref));            // closing brace
+        QCOMPARE(styleAt("$no"), int(Def));                     // escaped
+        QCOMPARE(styleAt("#ff0000"), int(Def));                 // not a directive
+        QCOMPARE(styleAt("</p>"), int(Tag));
+        QCOMPARE(styleAt("#if("), int(Dir));
+        QCOMPARE(styleAt("#if(", 3), int(Op));
+        QCOMPARE(styleAt("$a =="), int(Ref));
+        QCOMPARE(styleAt("== 1"), int(Op));
+        QCOMPARE(styleAt("1 &&"), int(Num));
+        QCOMPARE(styleAt("\"s $b"), int(Str));
+        QCOMPARE(styleAt("$b\""), int(Ref));                     // interpolated
+        QCOMPARE(styleAt("$b\"", 2), int(Str));                  // the closing quote
+        QCOMPARE(styleAt("'c'"), int(Str));
+        QCOMPARE(styleAt("')\n", 1), int(Op));
+        QCOMPARE(styleAt("#foreach"), int(Dir));
+        QCOMPARE(styleAt("in $list", 0), int(Kw));
+        QCOMPARE(styleAt("#myMacro"), int(Macro));
+        QCOMPARE(styleAt("true)"), int(Kw));
+        QCOMPARE(styleAt("#end\n"), int(Dir));
+        QCOMPARE(styleAt("#{else}"), int(Dir));
+        QCOMPARE(styleAt("#{else}", 6), int(Dir));
+        QCOMPARE(styleAt("block"), int(Block));
+        QCOMPARE(styleAt("comment *#"), int(Block));
+        QCOMPARE(styleAt("#[["), int(Raw));
+        QCOMPARE(styleAt("#if raw"), int(Raw));
+        QCOMPARE(styleAt("#end\n", 0), int(Dir));
+
+        // Folding: #if ... #end is one block, the block comment another.
+        const auto level = [&](int line) { return int(sci.send(SCI_GETFOLDLEVEL, line)); };
+        QVERIFY(level(2) & SC_FOLDLEVELHEADERFLAG);             // #if
+        QVERIFY(!(level(3) & SC_FOLDLEVELHEADERFLAG));          // #foreach ... #end on one line
+        QVERIFY(level(5) & SC_FOLDLEVELHEADERFLAG);             // #* block
+        QCOMPARE(level(7) & SC_FOLDLEVELNUMBERMASK, SC_FOLDLEVELBASE + 1);   // #end: still inside
+        QCOMPARE(level(8) & SC_FOLDLEVELNUMBERMASK, SC_FOLDLEVELBASE);       // after it
     }
 };
 

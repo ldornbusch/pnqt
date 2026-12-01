@@ -6,6 +6,7 @@
 #include <ScintillaEditBase.h>
 #include <ILexer.h>
 #include <Lexilla.h>
+#include "schemes/lexers/Lexers.h"
 #include <Scintilla.h>
 
 #include <algorithm>
@@ -147,7 +148,7 @@ QString roleForStyle(const Scheme &scheme, int style, const QString &lexerTags)
 
 void apply(ScintillaEditBase *sci, const Scheme &scheme, const Theme &theme)
 {
-    Scintilla::ILexer5 *lexer = CreateLexer(scheme.lexer.toUtf8().constData());
+    Scintilla::ILexer5 *lexer = PnLexers::create(scheme.lexer.toUtf8().constData());
     if (!lexer)
         lexer = CreateLexer("null");
     sci->send(SCI_SETILEXER, 0, reinterpret_cast<sptr_t>(lexer));
