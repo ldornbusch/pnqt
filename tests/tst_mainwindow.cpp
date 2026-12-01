@@ -40,6 +40,7 @@
 #include "prefs/Keymap.h"
 #include "prefs/PreferencesDialog.h"
 #include "prefs/Registry.h"
+#include "tools/ScriptsPane.h"
 #include "features/JumpToDialog.h"
 #include "features/TagsPane.h"
 #include <QFileSystemModel>
@@ -195,6 +196,78 @@ private slots:
         QCOMPARE(EditorCommands::text(e->editor()), QByteArray("// int a;\n"));
         e->editor()->send(SCI_SETSAVEPOINT);
         e->close();
+    }
+
+    // Filter scripts, Record Script / replay, Use As Script.
+    void scriptsAndMacros()
+    {
+        const QString dir = Scripts::directory();
+        QFile f(dir + "/upper.sh");
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write("#!/bin/sh\n# pnqt-name: Upper\ntr a-z A-Z\n");
+        f.close();
+        f.setPermissions(f.permissions() | QFileDevice::ExeOwner);
+        QFile bad(dir + "/bad.sh");
+        QVERIFY(bad.open(QIODevice::WriteOnly));
+        bad.write("#!/bin/sh\necho broken >&2\nexit 1\n");
+        bad.close();
+        bad.setPermissions(bad.permissions() | QFileDevice::ExeOwner);
+
+        w->command("view.windows.scripts")->trigger();
+        ScriptsPane *pane = w->scriptsPane();
+        QVERIFY(pane->isVisible());
+        QVERIFY(!pane->tree()->findItems("Upper", Qt::MatchExactly | Qt::MatchRecursive).isEmpty());
+
+        EditorChild *e = w->newDocument();
+        auto *sci = e->editor();
+        sci->sends(SCI_SETTEXT, 0, "hello world");
+        sci->send(SCI_SETSEL, 0, 5);
+        w->runScript(Scripts::read(dir + "/upper.sh"));
+        QTRY_VERIFY(!w->isScriptRunning());
+        QCOMPARE(EditorCommands::text(sci), QByteArray("HELLO world"));   // only the selection, no extra newline
+        sci->send(SCI_UNDO);
+        QCOMPARE(EditorCommands::text(sci), QByteArray("hello world"));
+        w->runScript(Scripts::read(dir + "/bad.sh"));
+        QTRY_VERIFY(!w->isScriptRunning());
+        QCOMPARE(EditorCommands::text(sci), QByteArray("hello world"));   // unchanged on failure
+        QVERIFY(w->outputPane()->view()->text().contains("broken"));
+
+        // Record: typing + a command; replay on an empty document.
+        QVERIFY(!w->command("tools.stopRecording")->isEnabled());
+        sci->send(SCI_CLEARALL);
+        sci->setFocus();
+        w->command("tools.recordScript")->trigger();
+        QVERIFY(w->isRecording());
+        QVERIFY(!w->command("tools.recordScript")->isEnabled());
+        QVERIFY(w->command("tools.stopRecording")->isEnabled());
+        QTest::keyClicks(sci, "abc");
+        w->command("edit.line.duplicate")->trigger();
+        QTest::keyClick(sci, Qt::Key_Return);
+        QTest::keyClicks(sci, "x");
+        const QByteArray recorded = EditorCommands::text(sci);
+        QCOMPARE(recorded, QByteArray("abc\nx\nabc"));   // duplicate keeps the caret on the first line
+        const QString path = w->finishRecording("Test macro");
+        QVERIFY(QFileInfo::exists(path));
+        QVERIFY(!w->isRecording());
+        QTRY_VERIFY(!pane->tree()->findItems("Test macro", Qt::MatchExactly | Qt::MatchRecursive).isEmpty());
+        sci->send(SCI_CLEARALL);
+        w->runScript(Scripts::read(path));
+        QCOMPARE(EditorCommands::text(sci), recorded);
+        sci->send(SCI_UNDO);   // one undo step for the whole macro
+        QCOMPARE(EditorCommands::text(sci), QByteArray());
+
+        // Use As Script
+        sci->sends(SCI_SETTEXT, 0, "#!/bin/sh\nrev\n");
+        const QString saved = w->useAsScript(e, "reverse");
+        QVERIFY(saved.endsWith("reverse"));
+        QVERIFY(QFileInfo(saved).isExecutable());
+        sci->sends(SCI_SETTEXT, 0, "abc");
+        w->runScript(Scripts::read(saved));
+        QTRY_VERIFY(!w->isScriptRunning());
+        QCOMPARE(EditorCommands::text(sci), QByteArray("cba"));
+        sci->send(SCI_SETSAVEPOINT);
+        e->close();
+        w->command("view.windows.scripts")->trigger();
     }
 
     // Tags pane, Go to Definition (other documents too), Jump To, autocomplete.

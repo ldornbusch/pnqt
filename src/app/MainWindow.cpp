@@ -27,6 +27,7 @@
 #include "features/Regex.h"
 #include "features/JumpToDialog.h"
 #include "features/TagsPane.h"
+#include "tools/ScriptsPane.h"
 #include "schemes/SchemeRegistry.h"
 #include "schemes/ThemeManager.h"
 #include "settings/Settings.h"
@@ -142,6 +143,12 @@ MainWindow::MainWindow(QWidget *parent)
     m_schemeLabel = new QLabel(this);
     m_encodingLabel = new QLabel(this);
     m_eolLabel = new QLabel(this);
+    m_recLabel = new QLabel(tr("● REC"), this);
+    m_recLabel->setObjectName(QStringLiteral("status.recording"));
+    m_recLabel->setStyleSheet(QStringLiteral("color: #d03030; font-weight: bold"));
+    m_recLabel->setToolTip(tr("Recording a macro: Tools > Stop Recording saves it"));
+    m_recLabel->hide();
+    statusBar()->addPermanentWidget(m_recLabel);
     for (QLabel *l : {m_posLabel, m_schemeLabel, m_encodingLabel, m_eolLabel}) {
         l->setContentsMargins(6, 0, 6, 0);
         statusBar()->addPermanentWidget(l);
@@ -214,6 +221,8 @@ MainWindow::MainWindow(QWidget *parent)
         updateCommandStates();
     });
     connect(m_mdi, &QMdiArea::subWindowActivated, this, [this] {
+        if (m_recording)
+            recordInto(activeEditor());
         showActiveTags();
         m_tabs->setCurrentEditor(m_mdi->currentSubWindow());
         updateTabBar();
@@ -276,6 +285,8 @@ MainWindow::MainWindow(QWidget *parent)
                 fileBrowserPane();
             if (docks.contains(QStringLiteral("dock.tags")))
                 tagsPane();
+            if (docks.contains(QStringLiteral("dock.scripts")))
+                scriptsPane();
         });
 }
 
@@ -303,7 +314,25 @@ QAction *MainWindow::cmd(const QString &id, const QString &text, const QList<QKe
     a->setObjectName(id);
     a->setShortcuts(shortcuts);
     if (fn)
-        connect(a, &QAction::triggered, this, [fn = std::move(fn)] { fn(); });
+        connect(a, &QAction::triggered, this, [this, id, fn = std::move(fn)] {
+            // Record Script: the command id goes into the macro; the editing
+            // it does itself is not recorded (it happens again on replay).
+            const bool record = m_recording && !id.startsWith(QLatin1String("tools.recordScript"))
+                                && id != QLatin1String("tools.stopRecording");
+            if (!record) {
+                fn();
+                return;
+            }
+            Scripts::Step step;
+            step.command = id;
+            m_macro.steps << step;
+            QPointer<EditorChild> e = m_recordingEditor;
+            if (e)
+                e->setRecording(false);
+            fn();
+            if (e && m_recording)
+                e->setRecording(true);
+        });
     addAction(a);   // shortcuts work even when the action is in no visible menu
     m_commands.insert(id, a);
     return a;
@@ -353,7 +382,6 @@ void MainWindow::createCommands()
     using K = QList<QKeySequence>;
     const int C = Qt::CTRL, S = Qt::SHIFT, A = Qt::ALT;
     // Milestones 3 and 4 are done; these are what is left of them.
-    const QString scriptsLater = tr("the Scripts pane");
     const QString laterStr = tr("a later version");
 
     // ---- File
@@ -498,7 +526,15 @@ void MainWindow::createCommands()
     docCmd(QStringLiteral("edit.gotoDefinition"), tr("Go to Definition"), K{keys(Qt::Key_F12)},
            [this](EditorChild *e) { gotoDefinition(e); })
         ->setProperty("pnqtDescription", tr("Jump to where the word at the caret is defined (ctags, open documents)"));
-    later(QStringLiteral("edit.useAsScript"), tr("Use As &Script"), scriptsLater);
+    docCmd(QStringLiteral("edit.useAsScript"), tr("Use As &Script"), {}, [this](EditorChild *e) {
+        bool ok = false;
+        const QString suggested = e->isUntitled() ? QString() : QFileInfo(e->filePath()).completeBaseName();
+        const QString name = QInputDialog::getText(this, tr("Use As Script"),
+                                                   tr("Script name (it reads the selection on stdin; its output replaces it):"),
+                                                   QLineEdit::Normal, suggested, &ok);
+        if (ok && !name.trimmed().isEmpty())
+            useAsScript(e, name.trimmed());
+    })->setProperty("pnqtDescription", tr("Save this document as a script in the Scripts pane"));
     sciCmd(QStringLiteral("edit.openUrl"), tr("Open URL in Default Browser"), {}, [this](ScintillaEditBase *sci) {
         const QString url = EditorCommands::urlAtCaret(sci);
         if (url.isEmpty())
@@ -535,7 +571,6 @@ void MainWindow::createCommands()
     });
 
     // ---- View
-    later(QStringLiteral("view.windows.scripts"), tr("&Scripts"), scriptsLater);
     // Panes created on first use; the toggle shows or hides them.
     auto paneToggle = [this](const char *id, const QString &text, const QString &what, std::function<QDockWidget *()> pane) {
         QAction *a = checkable(cmd(QString::fromLatin1(id), text, {}, {}));
@@ -549,6 +584,7 @@ void MainWindow::createCommands()
     };
     paneToggle("view.windows.tags", tr("T&ags"), tr("Show or hide the Tags pane (functions, classes, ... from ctags)"),
                [this] { return tagsPane(); });
+    paneToggle("view.windows.scripts", tr("&Scripts"), tr("Show or hide the Scripts pane"), [this] { return scriptsPane(); });
     paneToggle("view.windows.fileBrowser", tr("File &Browser"), tr("Show or hide the File Browser pane"),
                [this] { return fileBrowserPane(); });
     paneToggle("view.windows.openFiles", tr("Open Fi&les"), tr("Show or hide the Open Files pane"),
@@ -674,8 +710,24 @@ void MainWindow::createCommands()
         ->setProperty("pnqtDescription", tr("Add, edit or remove the external tools of the Tools menu"));
     cmd(QStringLiteral("tools.stopTools"), tr("&Stop Tools"), K{keys(C | S | Qt::Key_K)}, [this] { stopTools(); })
         ->setProperty("pnqtDescription", tr("Stop all running tools"));
-    later(QStringLiteral("tools.recordScript"), tr("&Record Script"), scriptsLater);
-    later(QStringLiteral("tools.stopRecording"), tr("Stop R&ecording"), scriptsLater);
+    docCmd(QStringLiteral("tools.recordScript"), tr("&Record Script"), {}, [this](EditorChild *) { startRecording(); })
+        ->setProperty("pnqtDescription", tr("Record commands and typing as a replayable macro (Scripts pane)"));
+    cmd(QStringLiteral("tools.stopRecording"), tr("Stop R&ecording"), {}, [this] {
+        bool ok = false;
+        const QString name = QInputDialog::getText(this, tr("Stop Recording"), tr("Save the macro as:"), QLineEdit::Normal,
+                                                   tr("Macro %1").arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd hh-mm"))),
+                                                   &ok);
+        if (ok && !name.trimmed().isEmpty()) {
+            finishRecording(name.trimmed());
+        } else {
+            m_recording = false;
+            if (m_recordingEditor)
+                m_recordingEditor->setRecording(false);
+            m_macro = {};
+            updateRecordingState();
+            statusBar()->showMessage(tr("Recording discarded"), 4000);
+        }
+    })->setProperty("pnqtDescription", tr("Stop recording and save the macro"));
     later(QStringLiteral("tools.commandMode"), tr("Command &Mode"), laterStr, K{keys(A | Qt::Key_X)});
     later(QStringLiteral("tools.customizeToolbar"), tr("&Customize Toolbar"), laterStr);
     cmd(QStringLiteral("tools.options"), tr("&Options"), {}, [this] { optionsDialog(); })
@@ -927,7 +979,28 @@ void MainWindow::createMenus()
     m_docActions << eol->menuAction();
     addAll(eol, {"tools.lineEndings.crlf", "tools.lineEndings.lf", "tools.lineEndings.cr", "", "tools.lineEndings.convert"});
     addAll(tools, {"tools.useTabs", "", "tools.addTools", "tools.stopTools", "", "tools.recordScript",
-                   "tools.stopRecording", "", "tools.commandMode", ""});
+                   "tools.stopRecording"});
+    // Scripts from <config>/scripts, read when the menu opens.
+    QMenu *scriptsMenu = menu(tools, tr("Scri&pts"));
+    scriptsMenu->setObjectName(QStringLiteral("menu.scripts"));
+    m_docActions << scriptsMenu->menuAction();
+    connect(scriptsMenu, &QMenu::aboutToShow, this, [this, scriptsMenu] {
+        scriptsMenu->clear();
+        QString group;
+        const QVector<Scripts::Script> scripts = Scripts::scan();
+        for (const Scripts::Script &s : scripts) {
+            if (s.group != group) {
+                scriptsMenu->addSection(s.group);
+                group = s.group;
+            }
+            scriptsMenu->addAction(s.name, this, [this, s] { runScript(s); })->setToolTip(QDir::toNativeSeparators(s.path));
+        }
+        if (scripts.isEmpty())
+            scriptsMenu->addAction(tr("(no scripts: see the Scripts pane)"))->setEnabled(false);
+        scriptsMenu->addSeparator();
+        scriptsMenu->addAction(command(QStringLiteral("view.windows.scripts")));
+    });
+    addAll(tools, {"", "tools.commandMode", ""});
     // PN-Qt addition: file diff.
     addAll(tools, {"tools.compareFiles", "tools.compareSaved", "tools.compareClipboard"});
     QMenu *diffMenu = menu(tools, tr("&Diff"));
@@ -1744,6 +1817,315 @@ FileBrowserPane *MainWindow::fileBrowserPane()
     return m_fileBrowser;
 }
 
+ScriptsPane *MainWindow::scriptsPane()
+{
+    if (!m_scriptsPane) {
+        m_scriptsPane = new ScriptsPane(this);
+        placeDock(this, m_scriptsPane, Qt::LeftDockWidgetArea, 240);
+        QAction *toggle = command(QStringLiteral("view.windows.scripts"));
+        connect(m_scriptsPane, &QDockWidget::visibilityChanged, toggle,
+                [this, toggle] { toggle->setChecked(m_scriptsPane->isVisible()); });
+        connect(m_scriptsPane, &ScriptsPane::runRequested, this, &MainWindow::runScript);
+        connect(m_scriptsPane, &ScriptsPane::editRequested, this, [this](const QString &path) { openFiles({path}); });
+        connect(m_scriptsPane, &ScriptsPane::newScriptRequested, this, &MainWindow::newScript);
+    }
+    return m_scriptsPane;
+}
+
+bool MainWindow::isScriptRunning() const
+{
+    return m_scriptRunner && m_scriptRunner->isRunning();
+}
+
+void MainWindow::runScript(const Scripts::Script &script)
+{
+    EditorChild *e = activeEditor();
+    if (script.kind == Scripts::Script::Kind::Macro) {
+        QFile f(script.path);
+        Scripts::Macro m;
+        QString error;
+        if (!f.open(QIODevice::ReadOnly) || !Scripts::fromJson(f.readAll(), &m, &error)) {
+            QMessageBox::warning(this, tr("Run Script"), tr("Cannot read %1: %2").arg(script.path, error.isEmpty() ? f.errorString() : error));
+            return;
+        }
+        runMacro(m);
+        return;
+    }
+    if (!e && script.input != QLatin1String("none") && script.output != QLatin1String("new")
+        && script.output != QLatin1String("output")) {
+        statusBar()->showMessage(tr("Open a document to run \"%1\" on").arg(script.name), 4000);
+        return;
+    }
+    if (!m_scriptRunner)
+        m_scriptRunner = new Scripts::Runner(this);
+    // Input: the selection (the whole document if nothing is selected).
+    sptr_t from = 0, to = 0;
+    QByteArray input;
+    if (e) {
+        ScintillaEditBase *sci = e->editor();
+        from = sci->send(SCI_GETSELECTIONSTART);
+        to = sci->send(SCI_GETSELECTIONEND);
+        if (script.input == QLatin1String("document") || from == to) {
+            from = 0;
+            to = sci->send(SCI_GETLENGTH);
+        }
+        if (script.input != QLatin1String("none"))
+            input = QByteArray(reinterpret_cast<const char *>(sci->send(SCI_GETRANGEPOINTER, from, to - from)), int(to - from));
+    }
+    const QByteArray before = e ? EditorCommands::text(e->editor()) : QByteArray();
+    QString error;
+    const QString dir = e && !e->isUntitled() ? QFileInfo(e->filePath()).absolutePath() : QDir::homePath();
+    connect(m_scriptRunner, &Scripts::Runner::finished, this,
+            [this, script, doc = QPointer<EditorChild>(e), from, to, before, input](int code, const QByteArray &out, const QByteArray &err) {
+                m_scriptRunner->disconnect(this);
+                if (!err.isEmpty() || code != 0) {
+                    OutputView *view = outputPane()->view();
+                    outputPane()->show();
+                    view->appendInfo(tr("> %1").arg(script.name));
+                    view->append(QString::fromUtf8(err));
+                    if (code != 0)
+                        view->appendInfo(tr("> Exit code: %1").arg(code));
+                }
+                if (code != 0) {
+                    statusBar()->showMessage(tr("Script \"%1\" failed (exit code %2); the document is unchanged")
+                                                 .arg(script.name).arg(code), 6000);
+                    return;
+                }
+                QByteArray result = out;
+                // `sort`, `tr` & co. add a final newline the selection did not have.
+                if (!input.isEmpty() && !input.endsWith('\n') && result.endsWith('\n'))
+                    result.chop(result.endsWith("\r\n") ? 2 : 1);
+                const QString mode = script.output;
+                if (mode == QLatin1String("none"))
+                    return;
+                if (mode == QLatin1String("output")) {
+                    outputPane()->show();
+                    outputPane()->view()->appendInfo(tr("> %1").arg(script.name));
+                    outputPane()->view()->append(QString::fromUtf8(out));
+                    return;
+                }
+                if (mode == QLatin1String("new")) {
+                    EditorChild *n = newDocument(doc ? doc->schemeName() : QString());
+                    n->editor()->sends(SCI_SETTEXT, 0, result.constData());
+                    return;
+                }
+                if (!doc) {
+                    statusBar()->showMessage(tr("The document of script \"%1\" was closed").arg(script.name), 5000);
+                    return;
+                }
+                ScintillaEditBase *sci = doc->editor();
+                if (EditorCommands::text(sci) != before) {
+                    statusBar()->showMessage(tr("The document changed while \"%1\" ran; its output was not applied")
+                                                 .arg(script.name), 6000);
+                    return;
+                }
+                // Keep the document's line endings.
+                const int eolMode = int(sci->send(SCI_GETEOLMODE));
+                const QByteArray eol = eolMode == SC_EOL_CRLF ? "\r\n" : eolMode == SC_EOL_CR ? "\r" : "\n";
+                result.replace("\r\n", "\n");
+                if (eol != "\n")
+                    result.replace("\n", eol);
+                sci->send(SCI_BEGINUNDOACTION);
+                if (mode == QLatin1String("insert")) {
+                    const sptr_t pos = sci->send(SCI_GETCURRENTPOS);
+                    sci->send(SCI_INSERTTEXT, pos, reinterpret_cast<sptr_t>(result.constData()));
+                    sci->send(SCI_GOTOPOS, pos + result.size());
+                } else {
+                    sci->send(SCI_SETTARGETRANGE, from, to);
+                    sci->send(SCI_REPLACETARGET, result.size(), reinterpret_cast<sptr_t>(result.constData()));
+                    sci->send(SCI_SETSEL, from, from + result.size());
+                }
+                sci->send(SCI_ENDUNDOACTION);
+                statusBar()->showMessage(tr("Ran \"%1\"").arg(script.name), 3000);
+            });
+    if (!m_scriptRunner->start(script, input, dir, &error)) {
+        m_scriptRunner->disconnect(this);
+        statusBar()->showMessage(tr("Cannot run \"%1\": %2").arg(script.name, error), 6000);
+    }
+}
+
+void MainWindow::runMacro(const Scripts::Macro &macro)
+{
+    if (m_recording) {
+        statusBar()->showMessage(tr("Stop recording before running a macro"), 4000);
+        return;
+    }
+    EditorChild *start = activeEditor();
+    if (start)
+        start->editor()->send(SCI_BEGINUNDOACTION);
+    int skipped = 0;
+    for (const Scripts::Step &s : macro.steps) {
+        if (!s.command.isEmpty()) {
+            QAction *a = command(s.command);
+            if (a && a->isEnabled())
+                a->trigger();
+            else
+                ++skipped;
+            continue;
+        }
+        EditorChild *e = activeEditor();
+        if (!e) {
+            ++skipped;
+            continue;
+        }
+        ScintillaEditBase *sci = e->editor();
+        if (s.hasText) {
+            const QByteArray text = s.text;
+            const sptr_t w = s.message == SCI_ADDTEXT || s.message == SCI_APPENDTEXT ? text.size() : s.wParam;
+            sci->send(s.message, w, reinterpret_cast<sptr_t>(text.constData()));
+        } else {
+            sci->send(s.message, s.wParam, s.lParam);
+        }
+    }
+    if (start)
+        start->editor()->send(SCI_ENDUNDOACTION);
+    statusBar()->showMessage(skipped ? tr("Ran \"%1\" (%2 steps skipped: command unknown or disabled)").arg(macro.name).arg(skipped)
+                                     : tr("Ran \"%1\"").arg(macro.name),
+                             4000);
+}
+
+void MainWindow::recordInto(EditorChild *e)
+{
+    if (m_recordingEditor == e)
+        return;
+    if (m_recordingEditor) {
+        m_recordingEditor->setRecording(false);
+        m_recordingEditor->disconnect(this, nullptr);
+        disconnect(m_recordingEditor, &EditorChild::macroRecorded, this, nullptr);
+    }
+    m_recordingEditor = e;
+    if (!e)
+        return;
+    connect(e, &EditorChild::macroRecorded, this, [this](int message, qint64 w, qint64 l) {
+        if (m_recording)
+            Scripts::appendMessage(m_macro, message, w, l,
+                                   Scripts::messageHasText(message) ? reinterpret_cast<const char *>(l) : nullptr);
+    });
+    e->setRecording(true);
+}
+
+void MainWindow::startRecording()
+{
+    if (m_recording)
+        return;
+    m_macro = {};
+    m_recording = true;
+    recordInto(activeEditor());
+    updateRecordingState();
+    statusBar()->showMessage(tr("Recording: type and use commands, then Tools > Stop Recording"), 5000);
+}
+
+void MainWindow::updateRecordingState()
+{
+    m_recLabel->setVisible(m_recording);
+    updateCommandStates();
+}
+
+QString MainWindow::finishRecording(const QString &name)
+{
+    if (!m_recording)
+        return {};
+    m_recording = false;
+    if (m_recordingEditor) {
+        m_recordingEditor->setRecording(false);
+        disconnect(m_recordingEditor, &EditorChild::macroRecorded, this, nullptr);
+    }
+    m_recordingEditor = nullptr;
+    m_macro.name = name;
+    QString file = name;
+    file.replace(QRegularExpression(QStringLiteral("[\\\\/:*?\"<>|]")), QStringLiteral("_"));
+    const QString dir = Scripts::directory() + QStringLiteral("/Recorded");
+    QDir().mkpath(dir);
+    const QString path = dir + QLatin1Char('/') + file + QStringLiteral(".pnmacro");
+    QFile f(path);
+    if (!f.open(QIODevice::WriteOnly) || f.write(Scripts::toJson(m_macro)) < 0) {
+        QMessageBox::warning(this, tr("Stop Recording"), tr("Cannot save %1: %2").arg(path, f.errorString()));
+        updateRecordingState();
+        return {};
+    }
+    f.close();
+    statusBar()->showMessage(tr("Saved macro \"%1\" (%2 steps) in the Scripts pane").arg(name).arg(m_macro.steps.size()), 5000);
+    m_macro = {};
+    updateRecordingState();
+    if (m_scriptsPane)
+        m_scriptsPane->refresh();
+    return path;
+}
+
+QString MainWindow::useAsScript(EditorChild *e, const QString &name)
+{
+    const QByteArray text = EditorCommands::text(e->editor());
+    // The file's extension, or the scheme's; a #! line needs none.
+    QString suffix = e->isUntitled() ? QString() : QFileInfo(e->filePath()).suffix();
+    if (suffix.isEmpty() && !text.startsWith("#!") && e->scheme() && !e->scheme()->extensions.isEmpty())
+        suffix = e->scheme()->extensions.first();
+    QString file = name;
+    file.replace(QRegularExpression(QStringLiteral("[\\\\/:*?\"<>|]")), QStringLiteral("_"));
+    if (!suffix.isEmpty() && !file.endsWith(QLatin1Char('.') + suffix))
+        file += QLatin1Char('.') + suffix;
+    const QString path = Scripts::directory() + QLatin1Char('/') + file;
+    if (QFileInfo::exists(path)
+        && QMessageBox::question(this, tr("Use As Script"), tr("%1 exists. Replace it?").arg(QDir::toNativeSeparators(path)))
+               != QMessageBox::Yes)
+        return {};
+    QFile f(path);
+    if (!f.open(QIODevice::WriteOnly) || f.write(text) < 0) {
+        QMessageBox::warning(this, tr("Use As Script"), tr("Cannot save %1: %2").arg(path, f.errorString()));
+        return {};
+    }
+    f.close();
+    if (text.startsWith("#!"))
+        f.setPermissions(f.permissions() | QFileDevice::ExeOwner | QFileDevice::ExeUser);
+    QString why;
+    QStringList args;
+    if (Scripts::program(path, &args, &why).isEmpty())
+        statusBar()->showMessage(tr("Saved as script, but: %1").arg(why), 8000);
+    else
+        statusBar()->showMessage(tr("Saved as script \"%1\" (Scripts pane, Tools > Scripts)").arg(name), 5000);
+    if (m_scriptsPane)
+        m_scriptsPane->refresh();
+    return path;
+}
+
+void MainWindow::newScript()
+{
+    bool ok = false;
+    QString name = QInputDialog::getText(this, tr("New Script"),
+                                         tr("File name (.py, .sh, .pl, .rb, .js, .lua; a subfolder/ makes a group):"),
+                                         QLineEdit::Normal, QStringLiteral("my-filter.py"), &ok)
+                       .trimmed();
+    if (!ok || name.isEmpty())
+        return;
+    if (QFileInfo(name).suffix().isEmpty())
+        name += QStringLiteral(".py");
+    const QString path = Scripts::directory() + QLatin1Char('/') + name;
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    if (!QFileInfo::exists(path)) {
+        const QString base = QFileInfo(path).completeBaseName();
+        const QString ext = QFileInfo(path).suffix().toLower();
+        QString body;
+        const QString header = QStringLiteral("pnqt-name: %1\n%2 pnqt-input: selection\n%2 pnqt-output: replace\n");
+        if (ext == QLatin1String("sh") || ext == QLatin1String("bash"))
+            body = QStringLiteral("#!/bin/sh\n# ") + header.arg(base, QStringLiteral("#"))
+                   + QStringLiteral("# The selection (or the document) is on stdin; stdout replaces it.\ntr '[:lower:]' '[:upper:]'\n");
+        else if (ext == QLatin1String("py"))
+            body = QStringLiteral("#!/usr/bin/env python3\n# ") + header.arg(base, QStringLiteral("#"))
+                   + QStringLiteral("# The selection (or the document) is on stdin; stdout replaces it.\nimport sys\n\n"
+                                    "text = sys.stdin.read()\nsys.stdout.write(text.upper())\n");
+        else
+            body = QStringLiteral("# ") + header.arg(base, QStringLiteral("#"));
+        QFile f(path);
+        if (f.open(QIODevice::WriteOnly)) {
+            f.write(body.toUtf8());
+            f.close();
+            f.setPermissions(f.permissions() | QFileDevice::ExeOwner | QFileDevice::ExeUser);
+        }
+    }
+    openFiles({path});
+    if (m_scriptsPane)
+        m_scriptsPane->refresh();
+}
+
 TagsPane *MainWindow::tagsPane()
 {
     if (!m_tagsPane) {
@@ -2516,6 +2898,11 @@ void MainWindow::updateCommandStates()
     if (e && !Prefs::flag(QStringLiteral("autocomplete.enabled")))
         setCommandEnabled(QStringLiteral("edit.autocomplete"), false,
                           tr("AutoComplete is turned off (Tools > Options > General > Autocomplete)"));
+    if (e) {
+        setCommandEnabled(QStringLiteral("tools.recordScript"), !m_recording, tr("Already recording"));
+    }
+    setCommandEnabled(QStringLiteral("tools.stopRecording"), m_recording,
+                      tr("Nothing is being recorded (start with Tools > Record Script)"));
     if (e && !m_tagsUnavailable.isEmpty())
         for (const char *id : {"edit.jumpTo", "edit.gotoDefinition"})
             setCommandEnabled(QString::fromLatin1(id), false, tr("Tags %1").arg(m_tagsUnavailable));

@@ -37,6 +37,8 @@ add_library(pnqt_core STATIC
     src/tools/Tool.cpp              src/tools/Tool.h
     src/tools/ToolDialogs.cpp       src/tools/ToolDialogs.h
     src/tools/ToolRunner.cpp        src/tools/ToolRunner.h
+    src/tools/Scripts.cpp           src/tools/Scripts.h
+    src/tools/ScriptsPane.cpp       src/tools/ScriptsPane.h
     src/diff/CompareDialog.cpp      src/diff/CompareDialog.h
     src/diff/DiffLayout.cpp         src/diff/DiffLayout.h
     src/diff/OverviewBar.cpp        src/diff/OverviewBar.h

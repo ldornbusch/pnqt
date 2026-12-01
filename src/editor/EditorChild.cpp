@@ -304,7 +304,21 @@ ScintillaEditBase *EditorChild::createView()
                 if (m_session && (int(type) & (SC_MOD_INSERTTEXT | SC_MOD_DELETETEXT)))
                     m_session->scheduleRediff();
             });
-    connect(sci, &ScintillaEditBase::charAdded, this, [this, sci](int ch) { charAdded(sci, ch); });
+    connect(sci, &ScintillaEditBase::charAdded, this, [this, sci](int ch) {
+        // What charAdded does (indent, close tags) happens again on replay:
+        // keep it out of a recorded macro.
+        if (m_recording)
+            sci->send(SCI_STOPRECORD);
+        charAdded(sci, ch);
+        if (m_recording)
+            sci->send(SCI_STARTRECORD);
+    });
+    connect(sci, &ScintillaEditBase::macroRecord, this,
+            [this](Scintilla::Message m, Scintilla::uptr_t w, Scintilla::sptr_t l) {
+                emit macroRecorded(int(m), qint64(w), qint64(l));
+            });
+    if (m_recording)
+        sci->send(SCI_STARTRECORD);
     connect(sci, &ScintillaEditBase::zoom, this, [this, sci](int zoom) {
         updateMargins(sci, true);
         if (m_session && sci == m_active)
@@ -467,6 +481,13 @@ bool EditorChild::showAutocomplete(ScintillaEditBase *sci)
     const QStringList extra = Prefs::flag(QStringLiteral("autocomplete.tags")) && wordsHook() ? wordsHook()(this)
                                                                                                 : QStringList();
     return EditorCommands::autocomplete(sci, *scheme(), Prefs::flag(QStringLiteral("autocomplete.keywords")), extra);
+}
+
+void EditorChild::setRecording(bool on)
+{
+    m_recording = on;
+    for (ScintillaEditBase *v : views())
+        v->send(on ? SCI_STARTRECORD : SCI_STOPRECORD);
 }
 
 void EditorChild::setClipContextHook(std::function<void(ClipContext *)> hook)
