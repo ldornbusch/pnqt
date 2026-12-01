@@ -138,6 +138,9 @@ FindDialog::FindDialog(QWidget *parent) : QDialog(parent)
     m_wholeWord->setObjectName(QStringLiteral("find.wholeWord"));
     m_matchCase->setObjectName(QStringLiteral("find.matchCase"));
     m_regex->setObjectName(QStringLiteral("find.regex"));
+    m_regex->setToolTip(tr("Perl-compatible regular expressions (PCRE): \\d \\w \\s \\b, look-ahead and look-behind, "
+                           "named groups (?<name>...), \\< \\> word start/end.\n"
+                           "Replace with: \\1 or $1, ${name}, $& (whole match), \\n \\t, \\U...\\E / \\L...\\E change case"));
     m_backslashes->setObjectName(QStringLiteral("find.backslashes"));
     m_searchUp->setObjectName(QStringLiteral("find.searchUp"));
     m_subfolders = new QCheckBox(tr("Search sub&directories"), this);

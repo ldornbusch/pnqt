@@ -13,7 +13,7 @@ struct Options {
     QString replaceText;
     bool matchCase = false;
     bool wholeWord = false;
-    bool regex = false;            // ECMAScript syntax (std::regex); \1 or $1 in replacements
+    bool regex = false;            // PCRE (features/Regex.h): look-behind, named groups, \< \>; $1, ${name}, \U in replacements
     bool backslashes = false;      // \n \t \r \\ \xHH in plain-text find/replace
     bool searchUp = false;
     bool wrap = true;
@@ -45,6 +45,9 @@ void clearMarks(ScintillaEditBase *sci);
 
 // Word at the caret, or the selection if there is one (single line only).
 QString wordAtCaret(ScintillaEditBase *sci);
+
+// Why a regular expression is invalid ("" if it is valid or not a regex).
+QString patternError(const Options &opt);
 
 // Expands \n \t \r \0 \\ \xHH; exposed for tests.
 QByteArray expandBackslashes(const QString &s);

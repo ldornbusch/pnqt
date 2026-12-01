@@ -18,8 +18,7 @@ class QThread;
 // whole file is searched and \n matches any line ending (CRLF, LF, CR).
 //
 // Plain text, whole word, match case, or a regular expression
-// (QRegularExpression, i.e. PCRE; the usual ECMAScript syntax of the
-// in-document search works the same).
+// (PCRE via features/Regex.h, the same dialect as the in-document search).
 namespace FileSearch {
 
 struct Request {

@@ -1,4 +1,5 @@
 #include "features/FileSearch.h"
+#include "features/Regex.h"
 
 #include "editor/TextFile.h"
 #include "features/Search.h"
@@ -42,15 +43,7 @@ public:
                 pattern.replace(QLatin1String("\r\n"), QLatin1String("\n"));
                 pattern.replace(QLatin1Char('\r'), QLatin1Char('\n'));
             }
-            if (r.wholeWord)
-                pattern = QStringLiteral("\\b(?:%1)\\b").arg(pattern);
-            // ^ and $ at line starts/ends also when searching a whole file.
-            QRegularExpression::PatternOptions opt = QRegularExpression::UseUnicodePropertiesOption
-                                                     | QRegularExpression::MultilineOption;
-            if (!r.matchCase)
-                opt |= QRegularExpression::CaseInsensitiveOption;
-            m_regex = QRegularExpression(pattern, opt);
-            m_regex.optimize();
+            m_regex = Regex::compile(pattern, r.matchCase, r.wholeWord);
             m_useRegex = true;
             m_template = r.replaceText;
         } else {
@@ -69,7 +62,7 @@ public:
 
     bool isValid() const { return m_useRegex ? m_regex.isValid() : !m_needle.isEmpty(); }
     bool multiLine() const { return m_multiLine; }
-    QString error() const { return m_useRegex ? m_regex.errorString() : QString(); }
+    QString error() const { return m_useRegex ? Regex::errorText(m_regex) : QString(); }
 
     // Matches in `text`; positions are relative to it, `offset` is added.
     void find(const QString &text, int offset, QVector<Hit> &out) const
@@ -104,34 +97,7 @@ public:
     }
 
 private:
-    // Regex replacement: \0..\9 and $0..$9 groups, $$, \n, \t, \\.
-    QString expand(const QRegularExpressionMatch &m) const
-    {
-        QString out;
-        const QString &t = m_template;
-        for (int i = 0; i < t.size(); ++i) {
-            const QChar c = t.at(i);
-            const QChar next = i + 1 < t.size() ? t.at(i + 1) : QChar();
-            if ((c == QLatin1Char('\\') || c == QLatin1Char('$')) && next.isDigit()) {
-                out += m.captured(next.digitValue());
-                ++i;
-            } else if (c == QLatin1Char('$') && next == QLatin1Char('$')) {
-                out += QLatin1Char('$');
-                ++i;
-            } else if (c == QLatin1Char('\\') && !next.isNull()) {
-                ++i;
-                if (next == QLatin1Char('n') || next == QLatin1Char('r'))
-                    out += QLatin1Char('\n');
-                else if (next == QLatin1Char('t'))
-                    out += QLatin1Char('\t');
-                else
-                    out += next;   // \\ and anything else: the character itself
-            } else {
-                out += c;
-            }
-        }
-        return out;
-    }
+    QString expand(const QRegularExpressionMatch &m) const { return Regex::expand(m, m_template, QStringLiteral("\n")); }
 
     bool m_useRegex = false;
     bool m_wholeWord = false;
