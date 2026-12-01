@@ -2,6 +2,7 @@
 
 #include "clips/ClipsPane.h"
 #include "app/FileBrowserPane.h"
+#include "app/FocusMode.h"
 #include "app/OpenFilesPane.h"
 #include "prefs/KeyboardPage.h"
 #include "prefs/PreferencesDialog.h"
@@ -301,6 +302,11 @@ MainWindow::MainWindow(QWidget *parent)
 
 MainWindow::~MainWindow()
 {
+    // Give panes and toolbars back to their docks while the window is whole.
+    if (m_focusMode && m_focusMode->isActive())
+        m_focusMode->leave();
+    delete m_focusMode;
+    m_focusMode = nullptr;
     // Windows still open (destroyed without closeEvent): their teardown
     // must not call back into this half-destroyed main window.
     m_mdi->disconnect(this);
@@ -622,6 +628,13 @@ void MainWindow::createCommands()
     command(QStringLiteral("view.windows.scripts"))->setShortcut(keys(A | Qt::Key_F10));
     docCmd(QStringLiteral("view.currentEditor"), tr("Current &Editor"), K{keys(S | Qt::Key_Escape)},
            [](EditorChild *e) { e->editor()->setFocus(); });
+    // Focus mode: frameless full screen, panes and toolbars as panels.
+    m_focusMode = new FocusMode(this);
+    QAction *focusAct = checkable(cmd(QStringLiteral("view.focusMode"), tr("&Focus Mode"), K{keys(C | S | Qt::Key_F11)},
+                                      [this] { m_focusMode->toggle(); }));
+    focusAct->setProperty("pnqtDescription",
+                          tr("Full screen without frame, menus and bars; Alt or the top edge shows the menu, Esc leaves"));
+    connect(m_focusMode, &FocusMode::activeChanged, focusAct, &QAction::setChecked);
     QAction *statusAct = checkable(cmd(QStringLiteral("view.statusBar"), tr("&Status Bar"), {}, {}));
     statusAct->setChecked(Settings::ini().value(QStringLiteral("window/statusbar"), true).toBool());
     statusBar()->setVisible(statusAct->isChecked());
@@ -947,7 +960,7 @@ void MainWindow::createMenus()
     addAll(panes, {"view.windows.project", "view.windows.textClips", "view.windows.findResults", "view.windows.tags",
                    "view.windows.scripts", "view.windows.fileBrowser", "view.windows.openFiles", "",
                    "view.currentEditor"});
-    addAll(view, {"view.statusBar", "", "view.eolMarkers", "view.lineNumbers", "view.whitespace",
+    addAll(view, {"view.statusBar", "view.focusMode", "", "view.eolMarkers", "view.lineNumbers", "view.whitespace",
                   "view.syntaxHighlighting", "view.wordWrap", "view.minimap", "", "view.bookmarks.toggle", "view.bookmarks.next",
                   "view.bookmarks.previous", "view.bookmarks.clear", "", "view.zoomIn", "view.zoomOut"});
     QMenu *folding = menu(view, tr("&Folding"));
@@ -3906,6 +3919,8 @@ void MainWindow::closeEvent(QCloseEvent *event)
         return;
     }
     saveProjectSession();
+    if (m_focusMode->isActive())
+        m_focusMode->leave();   // save the normal layout, not the focus one
     QSettings &ini = Settings::ini();
     ini.remove(QStringLiteral("session"));
     if (Prefs::flag(QStringLiteral("general.rememberSession"))) {
