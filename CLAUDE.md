@@ -38,6 +38,7 @@ The original source can be cloned for reference: `git clone --depth 1 https://gi
 - `data/schemes/*.toml`, `data/themes/*.toml` are compiled in as `:/schemes`, `:/themes`; files in `<config>/schemes|themes` override by name and hot-reload.
 - Scheme TOML: `[scheme]` (name, title, lexer, extensions, filenames), `[comments]`, `[keywords]` (`0 = "..."`), `[properties]`, `[styles]` (`style number = "role"`). Everything after a `[table]` header belongs to it, so top-level keys are not used.
 - Styling: each Lexilla style gets a semantic role (explicit `[styles]` entry, else derived from the lexer's style tags); themes map roles to colours with fallback `a.b.c → a.b → a → default`.
+- **Options** are declared once in `src/prefs/Options.cpp` (`Prefs::Registry`); read them with `Prefs::flag/number/text("id")` and react to `Registry::changed(id)`. A new option = one declaration (+ wiring); the Preferences dialog page and the search come from it. Pages that are not option lists are registered with `PreferencesDialog::setCustomPage` (Keyboard, Styles, Tools, ...).
 - `tests/tst_schemes` checks every built-in scheme against Lexilla (lexer names, keyword sets, property names, roles present in both themes). Run it after editing schemes.
 - Vendored code in `third_party/` is unmodified; build glue is in `third_party/CMakeLists.txt`.
 - Commands are QActions with stable string ids as objectName (`edit.line.duplicate`); keyboard mapping, macros and MCP address them by id. Register them through `MainWindow::cmd/docCmd/sciCmd/later`.
@@ -47,7 +48,7 @@ The original source can be cloned for reference: `git clone --depth 1 https://gi
 1. CMake skeleton, main window, MDI, open/save, Scintilla + Lexilla, TOML schemes, night mode.  ✅ done
 2. PN menus/toolbars/shortcuts, find/replace, recent files, Window menu.  ✅ done
 3. Docks: output + tools, find in files, replace in files, text clips, projects; Diff Result window; minimap; window overlay.  ✅ done (open: minimap markers; File Browser / Open Files / Tags / Scripts panes are still placeholders)
-4. Settings registry, preferences dialog with quick search, keyboard mapping, PN .scheme importer.
+4. Settings registry, preferences dialog with quick search, keyboard mapping, PN .scheme importer.  ✅ done (open: PN's File Types / Alternate Files / SmartStart pages, per-scheme keyword editing, style presets)
 5. MCP server: documents, editing, search/replace, diff, commands, projects, settings.
 6. Guidance overlay ("show me how").
 7. Packaging: AppImage/.deb, Windows installer/zip (MinGW cross-compile).
