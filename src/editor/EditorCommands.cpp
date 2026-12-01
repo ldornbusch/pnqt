@@ -496,7 +496,7 @@ void indentLines(ScintillaEditBase *sci, bool unindent)
                   sci->send(SCI_GETLINEENDPOSITION, r.last));
 }
 
-bool autocomplete(ScintillaEditBase *sci, const Scheme &scheme, bool keywords)
+bool autocomplete(ScintillaEditBase *sci, const Scheme &scheme, bool keywords, const QStringList &extra)
 {
     const sptr_t pos = sci->send(SCI_GETCURRENTPOS);
     const sptr_t start = sci->send(SCI_WORDSTARTPOSITION, pos, 1);
@@ -511,6 +511,11 @@ bool autocomplete(ScintillaEditBase *sci, const Scheme &scheme, bool keywords)
             if (b.startsWith(prefix) && b != prefix)
                 words.insert(b);
         }
+    for (const QString &w : extra) {
+        const QByteArray b = w.toUtf8();
+        if (b.startsWith(prefix) && b != prefix && !b.contains(' '))
+            words.insert(b);
+    }
     // Words in the document: search for the prefix at word starts.
     const QByteArray doc = text(sci);
     sci->send(SCI_SETSEARCHFLAGS, SCFIND_WORDSTART | SCFIND_MATCHCASE);

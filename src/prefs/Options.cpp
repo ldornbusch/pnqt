@@ -299,8 +299,9 @@ void declareOptions(Registry &r)
         d.check(QStringLiteral("autocomplete.keywords"), QStringLiteral("autocomplete/keywords"), true,
                 tr("Include Scheme Keywords"), tr("Off: only words from the document"), {tr("completion")})
             .enabledBy = QStringLiteral("autocomplete.enabled");
-        d.check(QStringLiteral("autocomplete.tags"), QStringLiteral("autocomplete/tags"), true, tr("Include Tags"))
-            .unavailable = notYet("the Tags pane (ctags) comes later");
+        d.check(QStringLiteral("autocomplete.tags"), QStringLiteral("autocomplete/tags"), true, tr("Include Tags"),
+                tr("Names of functions, classes, ... from ctags (open documents)"), {tr("ctags"), tr("completion")})
+            .enabledBy = QStringLiteral("autocomplete.enabled");
         Option &when = d.choice(QStringLiteral("autocomplete.when"), QStringLiteral("autocomplete/when"),
                                 QStringLiteral("manual"), {},
                                 {{tr("AutoComplete when asked"), QStringLiteral("manual")},
@@ -362,6 +363,17 @@ void declareOptions(Registry &r)
 
     // ------------------------------------------------------------ Tools
     page("tools", "", tr("Tools"), {tr("external tools"), tr("compiler"), tr("run")});
+    page("tools.tags", "tools", tr("Tags"), {tr("ctags"), tr("jump to"), tr("go to definition"), tr("outline")});
+    {
+        Decl d{r, QStringLiteral("tools.tags"), tr("Tags (universal-ctags)")};
+        d.add(QStringLiteral("tags.ctags"), QStringLiteral("tags/ctags"), Type::String, QString(), tr("ctags program:"),
+              tr("Empty: universal-ctags from the PATH. Used by the Tags pane, Jump To, Go to Definition "
+                 "and tags in autocomplete"),
+              {tr("ctags"), tr("universal-ctags"), tr("tags")});
+        d.check(QStringLiteral("tags.whileTyping"), QStringLiteral("tags/while_typing"), true,
+                tr("Update tags while typing (when the Tags pane is open)"),
+                tr("Off: only when a document is opened, saved or activated"), {tr("refresh"), tr("ctags")});
+    }
     page("extensions", "", tr("Extensions"), {tr("plugins"), tr("add-ins")});
 }
 
