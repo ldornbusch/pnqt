@@ -102,8 +102,8 @@ public:
     bool individualOutputVisible() const;
     void setIndividualOutputVisible(bool on);
 
-    // View > Minimap (PN-Qt addition): a minimap beside every view. New
-    // windows follow the "view/minimap" setting.
+    // View > Minimap (PN-Qt addition): a minimap beside every view of this
+    // window. New windows follow the "view/minimap" setting.
     bool minimapVisible() const { return m_minimap; }
     void setMinimapVisible(bool on);
 

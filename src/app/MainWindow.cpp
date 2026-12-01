@@ -688,13 +688,11 @@ void MainWindow::createCommands()
            K{keys(C | A | Qt::Key_Minus), keys(C | A | Qt::KeypadModifier | Qt::Key_Minus)}, EditorCommands::collapseAllFolds);
     sciCmd(QStringLiteral("view.folding.expandAll"), tr("Expand All Folds"),
            K{keys(C | A | Qt::Key_Plus), keys(C | A | Qt::KeypadModifier | Qt::Key_Plus)}, EditorCommands::expandAllFolds);
-    // PN-Qt addition: minimap beside every editor view, for all windows.
-    QAction *minimap = checkable(cmd(QStringLiteral("view.minimap"), tr("&Minimap"), {}, [this] {
-        Prefs::Registry::instance().setValue(QStringLiteral("view.minimap"),
-                                             command(QStringLiteral("view.minimap"))->isChecked());
-    }));
-    minimap->setChecked(Prefs::flag(QStringLiteral("view.minimap")));
-    minimap->setProperty("pnqtDescription", tr("Show an overview of the whole file beside each editor"));
+    // PN-Qt addition: minimap beside the views of the active window (like
+    // Line Numbers; Options > Minimap is the default for new windows).
+    checkable(docCmd(QStringLiteral("view.minimap"), tr("&Minimap"), {},
+                     [](EditorChild *e) { e->setMinimapVisible(!e->minimapVisible()); }))
+        ->setProperty("pnqtDescription", tr("Show an overview of the whole file beside this window's text"));
     checkable(docCmd(QStringLiteral("view.individualOutput"), tr("&Individual Output"), K{keys(S | Qt::Key_F8)},
                      [](EditorChild *e) { e->setIndividualOutputVisible(!e->individualOutputVisible()); }))
         ->setProperty("pnqtDescription", tr("Show this window's own tool output below the text"));
@@ -1478,11 +1476,6 @@ void MainWindow::preferenceChanged(const QString &id)
         updateRecentMenu();
         if (m_recentProjectsMenu)
             updateRecentProjectsMenu();
-    } else if (id == QLatin1String("view.minimap")) {
-        const bool on = Prefs::flag(id);
-        command(QStringLiteral("view.minimap"))->setChecked(on);
-        for (EditorChild *e : editors())
-            e->setMinimapVisible(on);
     } else if (id == QLatin1String("view.nightMode")) {
         const QString m = Prefs::text(id);
         ThemeManager::instance().setMode(m == QLatin1String("light")   ? ThemeManager::Mode::Light
@@ -3020,6 +3013,7 @@ void MainWindow::updateCommandStates()
         command(QStringLiteral("view.whitespace"))->setChecked(vo.whitespace);
         command(QStringLiteral("view.syntaxHighlighting"))->setChecked(vo.highlighting);
         command(QStringLiteral("view.wordWrap"))->setChecked(vo.wordWrap);
+        command(QStringLiteral("view.minimap"))->setChecked(e->minimapVisible());
         command(QStringLiteral("file.writeProtect"))->setChecked(e->isReadOnly());
         command(QStringLiteral("tools.useTabs"))->setChecked(e->useTabs());
         for (QAction *a : m_encodingGroup->actions())

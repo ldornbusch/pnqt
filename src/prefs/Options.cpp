@@ -179,7 +179,7 @@ void declareOptions(Registry &r)
             .unavailable = notYet("ANSI files are read as Latin-1");
         d.group = tr("Minimap");
         d.check(QStringLiteral("view.minimap"), QStringLiteral("view/minimap"), false,
-                tr("Show the minimap beside each editor"), tr("For all editors; View > Minimap switches it at any time"), {tr("overview")});
+                tr("Show the minimap in new windows"), tr("Default for new windows; View > Minimap switches it for the active window"), {tr("overview")});
         d.number(QStringLiteral("view.minimapWidth"), QStringLiteral("minimap/width"), 110, 40, 400, tr("Width:"),
                  tr(" pixels"), {}, {tr("overview")})
             .enabledBy = QStringLiteral("view.minimap");
