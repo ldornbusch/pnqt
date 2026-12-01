@@ -58,6 +58,7 @@ add_library(pnqt_core STATIC
     src/prefs/PreferencesDialog.cpp src/prefs/PreferencesDialog.h
     src/prefs/Keymap.cpp            src/prefs/Keymap.h
     src/prefs/KeyboardPage.cpp      src/prefs/KeyboardPage.h
+    src/prefs/StylesPage.cpp        src/prefs/StylesPage.h
     src/settings/Settings.cpp       src/settings/Settings.h)
 set_target_properties(pnqt_core PROPERTIES AUTOMOC ON)
 
