@@ -246,6 +246,80 @@ void registerWriteTools(Server &server, MainWindow *w)
              reply(describeDocument(w, e), {});
          }});
 
+    add({QStringLiteral("set_window_geometry"), tr("Set window geometry"),
+         tr("Moves or resizes a document window inside the window area, or maximises/minimises it. Sizes are "
+            "pixels (400) or percent of the window area (\"30%\"); omitted values stay as they are."),
+         schema({{QStringLiteral("document"), doc},
+                 {QStringLiteral("x"), prop(QStringLiteral("string"), tr("Left edge: pixels or percent"))},
+                 {QStringLiteral("y"), prop(QStringLiteral("string"), tr("Top edge: pixels or percent"))},
+                 {QStringLiteral("width"), prop(QStringLiteral("string"), tr("Width: pixels or percent"))},
+                 {QStringLiteral("height"), prop(QStringLiteral("string"), tr("Height: pixels or percent"))},
+                 {QStringLiteral("state"),
+                  enumProp({QStringLiteral("normal"), QStringLiteral("maximized"), QStringLiteral("minimized")},
+                           tr("Window state (default: normal when a size or position is given)"))}}),
+         true, [w](const QJsonObject &a, const Reply &reply) {
+             QString error;
+             EditorChild *e = findDocument(w, a.value(QStringLiteral("document")), &error);
+             if (!e)
+                 return reply({}, error);
+             auto *mdi = w->findChild<QMdiArea *>();
+             if (!mdi)
+                 return reply({}, tr("No window area."));
+             const QSize area = mdi->viewport()->size();
+             // "30%" of the area, or pixels; -1 when absent.
+             auto value = [&](const char *key, int total, bool *ok) {
+                 const QJsonValue v = a.value(QLatin1String(key));
+                 *ok = true;
+                 if (v.isUndefined() || v.isNull())
+                     return -1;
+                 if (v.isDouble())
+                     return int(v.toDouble());
+                 QString s = v.toString().trimmed();
+                 const bool percent = s.endsWith('%');
+                 if (percent)
+                     s.chop(1);
+                 const double n = s.trimmed().toDouble(ok);
+                 if (!*ok || n < 0)
+                     return *ok = false, -1;
+                 return percent ? int(total * n / 100.0 + 0.5) : int(n);
+             };
+             bool ok[4];
+             const int x = value("x", area.width(), &ok[0]);
+             const int y = value("y", area.height(), &ok[1]);
+             const int width = value("width", area.width(), &ok[2]);
+             const int height = value("height", area.height(), &ok[3]);
+             if (!(ok[0] && ok[1] && ok[2] && ok[3]))
+                 return reply({}, tr("Sizes and positions are pixels (400) or percent (\"30%\")."));
+             const QString state = a.value(QStringLiteral("state")).toString();
+             if (state == QLatin1String("maximized")) {
+                 e->showMaximized();
+             } else if (state == QLatin1String("minimized")) {
+                 e->showMinimized();
+             } else {
+                 if (e->isMaximized() || e->isMinimized())
+                     e->showNormal();
+                 QRect g = e->geometry();
+                 if (x >= 0)
+                     g.moveLeft(x);
+                 if (y >= 0)
+                     g.moveTop(y);
+                 if (width >= 0)
+                     g.setWidth(qMax(width, e->minimumSizeHint().width()));
+                 if (height >= 0)
+                     g.setHeight(qMax(height, e->minimumSizeHint().height()));
+                 e->setGeometry(g);
+             }
+             activate(w, e);
+             QJsonObject j = describeDocument(w, e);
+             const QRect g = e->geometry();
+             j.insert(QStringLiteral("geometry"), QJsonObject{{QStringLiteral("x"), g.x()}, {QStringLiteral("y"), g.y()},
+                                                              {QStringLiteral("width"), g.width()},
+                                                              {QStringLiteral("height"), g.height()}});
+             j.insert(QStringLiteral("area"), QJsonObject{{QStringLiteral("width"), area.width()},
+                                                          {QStringLiteral("height"), area.height()}});
+             reply(j, {});
+         }});
+
     add({QStringLiteral("save_document"), tr("Save document"),
          tr("Saves a document (keeping its encoding and line endings), or saves it under a new path. Unsaved new "
             "documents need a path."),

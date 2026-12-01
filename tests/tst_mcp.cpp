@@ -318,6 +318,18 @@ private slots:
         QCOMPARE(text(), QString("// top\nshort int a;\nshort c;\n"));
         r = call("apply_patch", {{"document", id}, {"diff", "@@ -3,1 +3,2 @@\n short c;\n+short d;\n"}});
         QVERIFY2(r.value("hunks").toInt() == 1, qPrintable(error));
+
+        // Window geometry: percent of the window area or pixels.
+        r = call("set_window_geometry", {{"document", id}, {"x", 0}, {"y", "0"}, {"width", "30%"}, {"height", "100%"}});
+        const QJsonObject area = r.value("area").toObject();
+        const QJsonObject geo = r.value("geometry").toObject();
+        QCOMPARE(geo.value("x").toInt(), 0);
+        QCOMPARE(geo.value("height").toInt(), area.value("height").toInt());
+        QVERIFY(qAbs(geo.value("width").toInt() - area.value("width").toInt() * 3 / 10) <= 1);
+        call("set_window_geometry", {{"document", id}, {"width", "abc"}}, &error);
+        QVERIFY(error.contains("percent"));
+        call("set_window_geometry", {{"document", id}, {"state", "maximized"}});
+        call("set_window_geometry", {{"document", id}, {"state", "normal"}});
         QCOMPARE(text(), QString("// top\nshort int a;\nshort c;\nshort d;\n"));
         call("apply_patch", {{"document", id}, {"diff", "@@ -1 +1 @@\n-nope\n+x\n"}}, &error);
         QVERIFY(error.contains("nope"));
