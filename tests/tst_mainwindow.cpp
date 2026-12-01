@@ -15,6 +15,7 @@
 #include <QMenuBar>
 #include <QSet>
 #include <QListWidget>
+#include <QGraphicsOpacityEffect>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QToolBar>
@@ -188,6 +189,28 @@ private slots:
         w->command("edit.comments.line")->trigger();
         QCOMPARE(EditorCommands::text(e->editor()), QByteArray("// int a;\n"));
         e->editor()->send(SCI_SETSAVEPOINT);
+        e->close();
+    }
+
+    // Window icon menu: a transparency slider for any window.
+    void transparencySlider()
+    {
+        EditorChild *e = w->newDocument();
+        e->showNormal();
+        QMenu *menu = e->systemMenu();
+        QVERIFY(menu);
+        auto *slider = menu->findChild<QSlider *>(QStringLiteral("window.transparency.slider"));
+        QVERIFY(slider);
+        QVERIFY(!slider->toolTip().isEmpty());
+        QMetaObject::invokeMethod(menu, "aboutToShow");
+        QCOMPARE(slider->value(), 0);
+        slider->setValue(20);
+        QCOMPARE(e->transparency(), 20);
+        auto *effect = qobject_cast<QGraphicsOpacityEffect *>(e->graphicsEffect());
+        QVERIFY(effect);
+        QCOMPARE(effect->opacity(), 0.8);
+        slider->setValue(0);
+        QVERIFY(!e->graphicsEffect());
         e->close();
     }
 
