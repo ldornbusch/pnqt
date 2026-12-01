@@ -157,6 +157,10 @@ bool Theme::parse(const QByteArray &toml, const QString &fallbackName, Theme *ou
             }
         }
         t.palette = p;
+        if (const toml::node *n = pal->get("separator")) {
+            if (!parseColor(*n, &t.separator))
+                return fail(QStringLiteral("[palette] separator: bad colour"));
+        }
     }
 
     *out = std::move(t);
