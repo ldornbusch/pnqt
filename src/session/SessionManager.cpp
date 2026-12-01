@@ -12,7 +12,9 @@
 #include <ScintillaEditBase.h>
 #include <Scintilla.h>
 
+#include <QDir>
 #include <QDockWidget>
+#include <QFileDialog>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -113,6 +115,7 @@ SessionManager::SessionManager(MainWindow *window)
     : QObject(window), m_window(window), m_name(QStringLiteral("default")), m_autosaveTimer(new QTimer(this))
 {
     connect(m_autosaveTimer, &QTimer::timeout, this, &SessionManager::autosave);
+    connect(window->m_mdi, &QMdiArea::subWindowActivated, this, &SessionManager::retryMissing);
     connect(&Prefs::Registry::instance(), &Prefs::Registry::changed, this, [this](const QString &id) {
         if (id == QLatin1String("general.autosaveSeconds"))
             updateAutosaveInterval();
@@ -197,7 +200,10 @@ QJsonObject SessionManager::captureWindow(QMdiSubWindow *w)
                 }
             }
         }
-        j.insert(QStringLiteral("document"), e->sessionState());
+        // A placeholder keeps the state it was restored with.
+        j.insert(QStringLiteral("document"), e->isMissing()
+                                                 ? QJsonObject::fromVariantMap(e->property("pnqtPendingState").toMap())
+                                                 : e->sessionState());
     } else if (auto *d = qobject_cast<DiffWindow *>(w)) {
         // Diff Result: the two sources, recomputed on restore.
         j.insert(QStringLiteral("kind"), QStringLiteral("diff"));
@@ -414,8 +420,13 @@ EditorChild *SessionManager::restoreDocument(const QJsonObject &j)
     const bool onDisk = !path.isEmpty() && QFileInfo(path).isFile();
     if (!onDisk && !haveBuffer && path.isEmpty() && !j.contains(QStringLiteral("untitled")))
         return nullptr;
-    if (!onDisk && !haveBuffer && !path.isEmpty())
-        return nullptr;   // gone, nothing unsaved to bring back
+    if (!onDisk && !haveBuffer && !path.isEmpty()) {
+        // Gone (or on a mount that is not there): a placeholder, unless
+        // Options > General > Session says to leave such files out.
+        if (Prefs::text(QStringLiteral("general.missingFiles")) == QLatin1String("drop"))
+            return nullptr;
+        return restoreMissing(path, j.value(QStringLiteral("document")).toObject());
+    }
 
     auto *e = new EditorChild;
     QString error;
@@ -445,9 +456,108 @@ EditorChild *SessionManager::restoreDocument(const QJsonObject &j)
             e->setDiskState(base);
         if (e->isModified())
             ++m_restoredUnsaved;
+        if (onDisk && base.isValid() && EditorChild::diskStateOf(path).sha1 != base.sha1 && e->isModified())
+            offerConflict(e);
+        else if (!onDisk && !path.isEmpty())
+            e->showInfoBar(tr("%1 no longer exists on disk. Your unsaved text is kept; saving writes the file again.")
+                               .arg(QDir::toNativeSeparators(path)),
+                           {{tr("Save"), tr("Write the file again"), [e] { if (e->save()) e->hideInfoBar(); }},
+                            {tr("Save As..."), tr("Save the text under another name"),
+                             [e] { if (e->saveAs()) e->hideInfoBar(); }}});
     }
     e->applySessionState(state);
     return e;
+}
+
+void SessionManager::offerConflict(EditorChild *e)
+{
+    // The file changed on disk since the unsaved edits started.
+    e->setProperty("pnqtDiskWarning", true);
+    QPointer<EditorChild> doc(e);
+    MainWindow *w = m_window;
+    auto done = [doc] {
+        if (!doc)
+            return;
+        doc->setProperty("pnqtDiskWarning", false);
+        doc->hideInfoBar();
+        emit doc->stateChanged();
+    };
+    e->showInfoBar(
+        tr("File changed on disk since your edits."),
+        {{tr("Compare"), tr("Show your text and the file on disk side by side (Diff Result)"),
+          [w, doc] {
+              if (!doc)
+                  return;
+              QString error;
+              const DiffWindow::Source disk = DiffWindow::fromSavedVersion(doc, &error);
+              if (error.isEmpty())
+                  w->openDiff(DiffWindow::fromEditor(doc), disk);
+          }},
+         {tr("Keep Mine"), tr("Keep your text; saving will overwrite the file on disk"),
+          [doc, done] {
+              if (doc)
+                  doc->setDiskState(EditorChild::diskStateOf(doc->filePath()));
+              done();
+          }},
+         {tr("Load Disk Version"), tr("Replace your text with the file on disk (Undo brings your text back)"),
+          [doc, done] {
+              QString error;
+              if (doc && doc->loadDiskVersion(&error))
+                  done();
+          }}});
+    emit e->stateChanged();
+}
+
+EditorChild *SessionManager::restoreMissing(const QString &path, const QJsonObject &state)
+{
+    // A placeholder: no text, greyed tab; Locate... picks the file, Close
+    // closes it. Activating the window tries the path again (network or
+    // removable drives that come back).
+    auto *e = new EditorChild;
+    e->setFilePath(path);
+    e->setMissing(true);
+    e->setProperty("pnqtPendingState", state.toVariantMap());
+    m_window->addChild(e);
+    QPointer<EditorChild> doc(e);
+    e->showInfoBar(tr("File not found: %1").arg(QDir::toNativeSeparators(path)),
+                   {{tr("Locate..."), tr("Choose where the file is now"),
+                     [this, doc] {
+                         if (!doc)
+                             return;
+                         const QString found = QFileDialog::getOpenFileName(
+                             m_window, tr("Locate %1").arg(QFileInfo(doc->filePath()).fileName()),
+                             QFileInfo(doc->filePath()).absolutePath());
+                         if (!found.isEmpty())
+                             loadMissing(doc, found);
+                     }},
+                    {tr("Close"), tr("Close this window"), [doc] {
+                         if (doc)
+                             doc->close();
+                     }}});
+    return e;
+}
+
+bool SessionManager::loadMissing(EditorChild *e, const QString &path)
+{
+    if (!e || !e->isMissing() || !QFileInfo(path).isFile())
+        return false;
+    e->setMissing(false);
+    e->setReadOnly(false);
+    QString error;
+    if (!e->load(path, &error)) {
+        e->setMissing(true);
+        return false;
+    }
+    e->hideInfoBar();
+    e->applySessionState(QJsonObject::fromVariantMap(e->property("pnqtPendingState").toMap()));
+    e->setProperty("pnqtPendingState", QVariant());
+    return true;
+}
+
+void SessionManager::retryMissing(QMdiSubWindow *w)
+{
+    if (auto *e = qobject_cast<EditorChild *>(w); e && e->isMissing())
+        loadMissing(e, e->filePath());
 }
 
 QMdiSubWindow *SessionManager::restoreWindow(const QJsonObject &j, const QHash<QString, EditorChild *> &documents)

@@ -36,6 +36,9 @@
 #include <QSplitter>
 #include <QGraphicsOpacityEffect>
 #include <QHBoxLayout>
+#include <QVBoxLayout>
+#include <QPushButton>
+#include <QToolButton>
 #include <QLabel>
 #include <QSlider>
 #include <QStyle>
@@ -74,7 +77,13 @@ EditorChild::EditorChild(QWidget *parent)
     m_splitter->setChildrenCollapsible(false);
     m_outer->setChildrenCollapsible(false);
     m_outer->addWidget(m_splitter);
-    setWidget(m_outer);
+    // The info bar (session restore) goes above the text when needed.
+    m_box = new QWidget(this);
+    auto *boxLayout = new QVBoxLayout(m_box);
+    boxLayout->setContentsMargins(0, 0, 0, 0);
+    boxLayout->setSpacing(0);
+    boxLayout->addWidget(m_outer);
+    setWidget(m_box);
     m_untitledNumber = ++s_untitledCounter;
     // New windows start with the Options > Defaults.
     m_viewOptions.lineNumbers = Prefs::flag(QStringLiteral("editor.lineNumbers"));
@@ -1160,7 +1169,9 @@ void EditorChild::updateTitle()
     QString title = !isUntitled() && Prefs::flag(QStringLiteral("general.fullPath"))
                         ? QDir::toNativeSeparators(m_path)
                         : displayName();
-    if (m_active && isReadOnly())
+    if (m_missing)
+        title += tr(" [not found]");
+    else if (m_active && isReadOnly())
         title += tr(" [read only]");
     if (isModified())
         title += QStringLiteral(" *");
@@ -1417,6 +1428,97 @@ void EditorChild::restoreUnsavedText(const QByteArray &utf8)
     sci->send(SCI_SETREADONLY, ro);
     for (ScintillaEditBase *v : m_views)
         v->send(SCI_GOTOPOS, 0);
+    updateTitle();
+    emit stateChanged();
+}
+
+// ------------------------------------------------------------ Info bar
+
+void EditorChild::showInfoBar(const QString &text, const QList<InfoAction> &actions)
+{
+    hideInfoBar();
+    auto *bar = new QFrame(m_box);
+    bar->setObjectName(QStringLiteral("editor.infoBar"));
+    bar->setFrameShape(QFrame::StyledPanel);
+    bar->setAutoFillBackground(true);
+    QPalette pal = bar->palette();
+    const bool night = palette().color(QPalette::Window).lightness() < 128;
+    pal.setColor(QPalette::Window, night ? QColor(0x5a, 0x4a, 0x1e) : QColor(0xff, 0xf3, 0xc4));
+    pal.setColor(QPalette::WindowText, night ? QColor(0xf5, 0xe6, 0xb8) : QColor(0x4a, 0x3a, 0x08));
+    bar->setPalette(pal);
+    auto *layout = new QHBoxLayout(bar);
+    layout->setContentsMargins(8, 4, 4, 4);
+    auto *icon = new QLabel(bar);
+    icon->setPixmap(style()->standardIcon(QStyle::SP_MessageBoxWarning).pixmap(16, 16));
+    layout->addWidget(icon);
+    auto *label = new QLabel(text, bar);
+    label->setObjectName(QStringLiteral("editor.infoBar.text"));
+    label->setWordWrap(true);
+    layout->addWidget(label, 1);
+    for (const InfoAction &a : actions) {
+        auto *b = new QPushButton(a.text, bar);
+        b->setToolTip(a.toolTip);
+        const auto run = a.run;
+        connect(b, &QPushButton::clicked, this, [run] { run(); });
+        layout->addWidget(b);
+    }
+    auto *close = new QToolButton(bar);
+    close->setAutoRaise(true);
+    close->setText(QStringLiteral("\u2715"));
+    close->setToolTip(tr("Hide this message"));
+    connect(close, &QToolButton::clicked, this, &EditorChild::hideInfoBar);
+    layout->addWidget(close);
+    static_cast<QVBoxLayout *>(m_box->layout())->insertWidget(0, bar);
+    m_infoBar = bar;
+}
+
+void EditorChild::hideInfoBar()
+{
+    if (m_infoBar) {
+        m_infoBar->hide();
+        m_infoBar->deleteLater();
+        m_infoBar = nullptr;
+    }
+}
+
+bool EditorChild::infoBarVisible() const
+{
+    return m_infoBar != nullptr;
+}
+
+QString EditorChild::infoBarText() const
+{
+    auto *label = m_infoBar ? m_infoBar->findChild<QLabel *>(QStringLiteral("editor.infoBar.text")) : nullptr;
+    return label ? label->text() : QString();
+}
+
+bool EditorChild::loadDiskVersion(QString *error)
+{
+    QFile f(m_path);
+    if (isUntitled() || !f.open(QIODevice::ReadOnly)) {
+        if (error)
+            *error = isUntitled() ? tr("The document has no file") : f.errorString();
+        return false;
+    }
+    const QByteArray raw = f.readAll();
+    const TextFile::Decoded d = TextFile::decode(raw, m_eol);
+    m_encoding = d.encoding;
+    m_eol = d.eol;
+    restoreUnsavedText(d.utf8);   // one undo step
+    m_active->send(SCI_SETSAVEPOINT);
+    m_diskState = {raw.size(), QFileInfo(m_path).lastModified().toMSecsSinceEpoch(),
+                   QCryptographicHash::hash(raw, QCryptographicHash::Sha1).toHex()};
+    updateTitle();
+    emit stateChanged();
+    return true;
+}
+
+void EditorChild::setMissing(bool on)
+{
+    m_missing = on;
+    setProperty("pnqtMissing", on);
+    if (on)
+        setReadOnly(true);
     updateTitle();
     emit stateChanged();
 }

@@ -1,5 +1,7 @@
 #include "app/DocumentTabBar.h"
 
+#include <QStyle>
+
 #include <QMdiSubWindow>
 
 #include <QContextMenuEvent>
@@ -50,6 +52,12 @@ void DocumentTabBar::updateEditor(QMdiSubWindow *e)
     if (tabText(i) != e->windowTitle())
         setTabText(i, e->windowTitle());
     setTabToolTip(i, e->toolTip());
+    // Session restore: a warning icon when the file changed on disk since
+    // the unsaved edits; greyed when the file is missing.
+    const bool warning = e->property("pnqtDiskWarning").toBool();
+    setTabIcon(i, warning ? style()->standardIcon(QStyle::SP_MessageBoxWarning) : QIcon());
+    setTabTextColor(i, e->property("pnqtMissing").toBool() ? palette().color(QPalette::Disabled, QPalette::WindowText)
+                                                           : QColor());
 }
 
 void DocumentTabBar::setCurrentEditor(QMdiSubWindow *e)

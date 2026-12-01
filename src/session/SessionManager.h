@@ -62,7 +62,14 @@ public:
     // A stable id for a window within the session.
     static QString windowId(QMdiSubWindow *w);
 
+    // A placeholder for a missing file: loads it from `path` (Locate...,
+    // or the same path once it is back) with the saved window state.
+    bool loadMissing(EditorChild *e, const QString &path);
+
 private:
+    void offerConflict(EditorChild *e);
+    EditorChild *restoreMissing(const QString &path, const QJsonObject &state);
+    void retryMissing(QMdiSubWindow *w);
     QJsonObject captureWindow(QMdiSubWindow *w);
     QMdiSubWindow *restoreWindow(const QJsonObject &w, const QHash<QString, EditorChild *> &documents);
     EditorChild *restoreDocument(const QJsonObject &w);
