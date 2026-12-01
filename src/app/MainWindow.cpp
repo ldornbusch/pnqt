@@ -1,6 +1,8 @@
 #include "app/MainWindow.h"
 
 #include "clips/ClipsPane.h"
+#include "app/FileBrowserPane.h"
+#include "app/OpenFilesPane.h"
 #include "prefs/KeyboardPage.h"
 #include "prefs/PreferencesDialog.h"
 #include "prefs/StylesPage.h"
@@ -234,6 +236,10 @@ MainWindow::MainWindow(QWidget *parent)
                 outputPane();
             if (docks.contains(QStringLiteral("dock.findResults")))
                 findResultsPane();
+            if (docks.contains(QStringLiteral("dock.openFiles")))
+                openFilesPane();
+            if (docks.contains(QStringLiteral("dock.fileBrowser")))
+                fileBrowserPane();
         });
 }
 
@@ -493,11 +499,24 @@ void MainWindow::createCommands()
     });
 
     // ---- View
-    for (const auto &[id, text] : {std::pair{"view.windows.tags", tr("T&ags")},
-                                   std::pair{"view.windows.scripts", tr("&Scripts")},
-                                   std::pair{"view.windows.fileBrowser", tr("File &Browser")},
-                                   std::pair{"view.windows.openFiles", tr("Open Fi&les")}})
-        later(QString::fromLatin1(id), text, laterStr);
+    for (const auto &[id, text, when] : {std::tuple{"view.windows.tags", tr("T&ags"), tagsLater},
+                                         std::tuple{"view.windows.scripts", tr("&Scripts"), scriptsLater}})
+        later(QString::fromLatin1(id), text, when);
+    // Panes created on first use; the toggle shows or hides them.
+    auto paneToggle = [this](const char *id, const QString &text, const QString &what, std::function<QDockWidget *()> pane) {
+        QAction *a = checkable(cmd(QString::fromLatin1(id), text, {}, {}));
+        a->setProperty("pnqtDescription", what);
+        connect(a, &QAction::triggered, this, [pane](bool on) {
+            QDockWidget *d = pane();
+            d->setVisible(on);
+            if (on)
+                d->raise();
+        });
+    };
+    paneToggle("view.windows.fileBrowser", tr("File &Browser"), tr("Show or hide the File Browser pane"),
+               [this] { return fileBrowserPane(); });
+    paneToggle("view.windows.openFiles", tr("Open Fi&les"), tr("Show or hide the Open Files pane"),
+               [this] { return openFilesPane(); });
     QAction *projectsToggle = checkable(cmd(QStringLiteral("view.windows.project"), tr("&Project"),
                                             K{keys(A | Qt::Key_F6)}, {}));
     projectsToggle->setProperty("pnqtDescription", tr("Show or hide the Projects pane"));
@@ -1332,6 +1351,8 @@ EditorChild *MainWindow::addChild(EditorChild *child)
     const bool maximize = prev ? prev->isMaximized() : Prefs::flag(QStringLiteral("general.maximizeNew"));
     m_mdi->addSubWindow(child);
     m_tabs->addEditor(child);
+    if (m_openFiles)
+        m_openFiles->addWindow(child);
     connect(child, &EditorChild::stateChanged, this, [this, child] {
         m_tabs->updateEditor(child);
         if (child == activeEditor())
@@ -1621,6 +1642,60 @@ ClipsPane *MainWindow::clipsPane()
             m_clips->setScheme(e->schemeName());
     }
     return m_clips;
+}
+
+// PN docks the File Browser on the left (with Projects and Text Clips) and
+// Open Files on the right; both hidden until asked for.
+namespace {
+void placeDock(QMainWindow *mw, QDockWidget *dock, Qt::DockWidgetArea area, int width)
+{
+    QDockWidget *buddy = nullptr;
+    for (QDockWidget *d : mw->findChildren<QDockWidget *>(Qt::FindDirectChildrenOnly))
+        if (d != dock && !d->isFloating() && mw->dockWidgetArea(d) == area && d->isVisible())
+            buddy = d;
+    mw->addDockWidget(area, dock);
+    if (mw->restoreDockWidget(dock))
+        return;
+    if (buddy)
+        mw->tabifyDockWidget(buddy, dock);
+    else
+        mw->resizeDocks({dock}, {width}, Qt::Horizontal);
+}
+} // namespace
+
+OpenFilesPane *MainWindow::openFilesPane()
+{
+    if (!m_openFiles) {
+        m_openFiles = new OpenFilesPane(m_mdi, this);
+        placeDock(this, m_openFiles, Qt::RightDockWidgetArea, 200);
+        QAction *toggle = command(QStringLiteral("view.windows.openFiles"));
+        connect(m_openFiles, &QDockWidget::visibilityChanged, toggle,
+                [this, toggle] { toggle->setChecked(m_openFiles->isVisible()); });
+        connect(m_openFiles, &OpenFilesPane::contextMenuRequested, this, [this](QMdiSubWindow *, const QPoint &pos) {
+            updateCommandStates();
+            m_tabMenu->exec(pos);
+        });
+    }
+    return m_openFiles;
+}
+
+FileBrowserPane *MainWindow::fileBrowserPane()
+{
+    if (!m_fileBrowser) {
+        m_fileBrowser = new FileBrowserPane(this);
+        placeDock(this, m_fileBrowser, Qt::LeftDockWidgetArea, 260);
+        QAction *toggle = command(QStringLiteral("view.windows.fileBrowser"));
+        connect(m_fileBrowser, &QDockWidget::visibilityChanged, toggle,
+                [this, toggle] { toggle->setChecked(m_fileBrowser->isVisible()); });
+        connect(m_fileBrowser, &FileBrowserPane::openRequested, this, &MainWindow::openFiles);
+        connect(m_fileBrowser, &FileBrowserPane::currentFileRequested, this, [this] {
+            if (EditorChild *e = activeEditor(); e && !e->filePath().isEmpty())
+                m_fileBrowser->reveal(e->filePath());
+            else
+                statusBar()->showMessage(tr("The active document has not been saved to a file yet"), 4000);
+        });
+    }
+    return m_fileBrowser;
 }
 
 FindResultsPane *MainWindow::findResultsPane()
@@ -2351,6 +2426,8 @@ DiffWindow *MainWindow::openDiff(const DiffWindow::Source &left, const DiffWindo
     d->addTransparencyControl();
     m_mdi->addSubWindow(d);
     m_tabs->addEditor(d);
+    if (m_openFiles)
+        m_openFiles->addWindow(d);
     connect(d, &DiffWindow::stateChanged, this, [this, d] {
         m_tabs->updateEditor(d);
         if (d == activeDiff())

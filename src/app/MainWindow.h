@@ -26,6 +26,8 @@ class QVBoxLayout;
 class DocumentTabBar;
 class FindResultsPane;
 class ClipsPane;
+class FileBrowserPane;
+class OpenFilesPane;
 class ProjectsPane;
 namespace Projects { class Workspace; class Project; }
 class ToolRun;
@@ -160,6 +162,8 @@ private:
 public:
     OutputPane *outputPane();             // created on first use
     ClipsPane *clipsPane();               // created on first use
+    OpenFilesPane *openFilesPane();       // created on first use
+    FileBrowserPane *fileBrowserPane();   // created on first use
     ProjectsPane *projectsPane();         // created on first use
 
     // Projects (PN's project groups / workspaces).
@@ -203,6 +207,8 @@ private:
     QPointer<QDialog> m_optionsDialog;
     Prefs::Keymap *m_keymap = nullptr;
     ClipsPane *m_clips = nullptr;
+    OpenFilesPane *m_openFiles = nullptr;
+    FileBrowserPane *m_fileBrowser = nullptr;
     ProjectsPane *m_projects = nullptr;
     Projects::Workspace *m_workspace = nullptr;
     QMenu *m_recentProjectsMenu = nullptr;
