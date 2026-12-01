@@ -50,6 +50,7 @@ add_library(pnqt_core STATIC
     src/editor/TextFile.cpp         src/editor/TextFile.h
     src/schemes/Scheme.cpp          src/schemes/Scheme.h
     src/schemes/Theme.cpp           src/schemes/Theme.h
+    src/schemes/PnSchemeImport.cpp  src/schemes/PnSchemeImport.h
     src/schemes/SchemeRegistry.cpp  src/schemes/SchemeRegistry.h
     src/schemes/StyleApplier.cpp    src/schemes/StyleApplier.h
     src/schemes/ThemeManager.cpp    src/schemes/ThemeManager.h
