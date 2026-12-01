@@ -25,6 +25,7 @@ add_library(pnqt_core STATIC
     src/app/MdiBackground.cpp       src/app/MdiBackground.h
     src/app/FocusMode.cpp           src/app/FocusMode.h
     src/app/WindowArranger.cpp      src/app/WindowArranger.h
+    src/app/AboutDialog.cpp         src/app/AboutDialog.h
     src/mcp/McpServer.cpp           src/mcp/McpServer.h
     src/mcp/McpTools.cpp            src/mcp/McpTools.h
     src/mcp/McpWriteTools.cpp
@@ -90,6 +91,9 @@ file(GLOB PNQT_DATA CONFIGURE_DEPENDS
     data/schemes/*.toml data/themes/*.toml data/clips/*/*.clips data/projects/*.pnpt)
 qt_add_resources(pnqt_core pnqt_data PREFIX / BASE ${CMAKE_CURRENT_SOURCE_DIR}/data
     FILES ${PNQT_DATA})
+# Help > About: the legend on the scroll (:/about/the-legend-of-mdi.md).
+qt_add_resources(pnqt_core pnqt_about PREFIX /about BASE ${CMAKE_CURRENT_SOURCE_DIR}/docs/images
+    FILES docs/images/the-legend-of-mdi.md)
 target_include_directories(pnqt_core PUBLIC src)
 # Our own lexers (src/schemes/lexers) use Lexilla's lexlib.
 target_include_directories(pnqt_core PRIVATE third_party/lexilla/lexlib)

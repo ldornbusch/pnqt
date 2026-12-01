@@ -1,4 +1,5 @@
 #include "app/MainWindow.h"
+#include "app/AboutDialog.h"
 #include "app/WindowArranger.h"
 
 #include "clips/ClipsPane.h"
@@ -3629,13 +3630,9 @@ void MainWindow::updateStatus()
 
 void MainWindow::about()
 {
-    QMessageBox::about(
-        this, tr("About Programmer's Notepad"),
-        tr("<h3>Programmer's Notepad (PN-Qt) %1</h3>"
-           "<p>A cross-platform rewrite of Programmer's Notepad 2.4 by Simon Steele.</p>"
-           "<p>Built with Qt %2, Scintilla and Lexilla.</p>"
-           "<p>BSD-3-Clause License.</p>")
-            .arg(QStringLiteral(PNQT_VERSION), QString::fromLatin1(qVersion())));
+    // The legend scrolls on a parchment above the version information.
+    AboutDialog dlg(this);
+    dlg.exec();
 }
 
 bool MainWindow::eventFilter(QObject *watched, QEvent *event)
