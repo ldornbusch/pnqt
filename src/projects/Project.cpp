@@ -35,6 +35,21 @@ QString relative(const QString &base, const QString &path)
 }
 
 // Copies the current element (reader at its StartElement) verbatim.
+// Copies the reader's start element with its attributes and namespace
+// declarations (PN's template settings live in the template's namespace;
+// the reader does not report xmlns as attributes).
+void copyStartElement(const QXmlStreamReader &r, QXmlStreamWriter &w)
+{
+    w.writeStartElement(r.qualifiedName().toString());
+    for (const QXmlStreamNamespaceDeclaration &d : r.namespaceDeclarations()) {
+        if (d.prefix().isEmpty())
+            w.writeAttribute(QStringLiteral("xmlns"), d.namespaceUri().toString());
+        else
+            w.writeAttribute(QStringLiteral("xmlns:") + d.prefix().toString(), d.namespaceUri().toString());
+    }
+    w.writeAttributes(r.attributes());
+}
+
 QString captureElement(QXmlStreamReader &r)
 {
     QString out;
@@ -44,8 +59,7 @@ QString captureElement(QXmlStreamReader &r)
         switch (r.tokenType()) {
         case QXmlStreamReader::StartElement:
             ++depth;
-            w.writeStartElement(r.qualifiedName().toString());
-            w.writeAttributes(r.attributes());
+            copyStartElement(r, w);
             break;
         case QXmlStreamReader::EndElement:
             --depth;
@@ -74,8 +88,7 @@ void writeExtra(QXmlStreamWriter &w, const QStringList &extra)
             r.readNext();
             switch (r.tokenType()) {
             case QXmlStreamReader::StartElement:
-                w.writeStartElement(r.qualifiedName().toString());
-                w.writeAttributes(r.attributes());
+                copyStartElement(r, w);
                 break;
             case QXmlStreamReader::EndElement:
                 w.writeEndElement();

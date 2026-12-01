@@ -18,6 +18,9 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
+#include <QTabWidget>
+#include <QSpinBox>
+#include <QGroupBox>
 #include <QMessageBox>
 #include <QMimeData>
 #include <QPushButton>
@@ -67,6 +70,14 @@ NewProjectDialog::NewProjectDialog(const QString &folder, QWidget *parent) : QDi
     m_magic->setObjectName(QStringLiteral("newProject.magic"));
     m_magic->setChecked(true);
     m_magic->setToolTip(tr("The project starts with a Magic Folder that always shows the files in its folder"));
+    m_template = new QComboBox;
+    m_template->setObjectName(QStringLiteral("newProject.template"));
+    m_template->addItem(tr("(none)"), QString());
+    for (const ProjectTemplate &t : templates())
+        m_template->addItem(t.name, t.id);
+    m_template->setToolTip(tr("Settings the project and its files get (Properties), for tools as $(ProjectProp:...). "
+                              "Add your own .pnpt files to %1")
+                               .arg(QDir::toNativeSeparators(Settings::configDir() + QStringLiteral("/projects"))));
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     m_ok = buttons->button(QDialogButtonBox::Ok);
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
@@ -78,6 +89,7 @@ NewProjectDialog::NewProjectDialog(const QString &folder, QWidget *parent) : QDi
     form->addRow(tr("&Name:"), m_name);
     form->addRow(tr("&Folder:"), folderRow);
     form->addRow(QString(), m_magic);
+    form->addRow(tr("&Template:"), m_template);
     auto *layout = new QVBoxLayout(this);
     layout->addLayout(form);
     layout->addWidget(buttons);
@@ -88,6 +100,7 @@ NewProjectDialog::NewProjectDialog(const QString &folder, QWidget *parent) : QDi
 }
 
 QString NewProjectDialog::name() const { return m_name->text().trimmed(); }
+QString NewProjectDialog::templateId() const { return m_template->currentData().toString(); }
 QString NewProjectDialog::folder() const { return QDir::fromNativeSeparators(m_folder->currentText().trimmed()); }
 QString NewProjectDialog::fileName() const { return QDir(folder()).absoluteFilePath(name() + QStringLiteral(".pnproj")); }
 bool NewProjectDialog::magicFolder() const { return m_magic->isChecked(); }
@@ -108,7 +121,7 @@ void NewProjectDialog::validate()
     m_ok->setToolTip(why);
 }
 
-NodePropertiesDialog::NodePropertiesDialog(Node *node, QWidget *parent) : QDialog(parent)
+NodePropertiesDialog::NodePropertiesDialog(Node *node, QWidget *parent) : QDialog(parent), m_node(node)
 {
     setObjectName(QStringLiteral("dialog.projectProperties"));
     setWindowTitle(tr("%1 Properties").arg(node->displayName()));
@@ -158,13 +171,160 @@ NodePropertiesDialog::NodePropertiesDialog(Node *node, QWidget *parent) : QDialo
         form->addRow(tr("&Exclude files:"), m_excludeFiles);
         form->addRow(tr("Exclude fol&ders:"), m_excludeFolders);
     }
+    // Project templates (PN's project/file properties).
+    Project *project = node->project();
+    if (node->kind == Node::ProjectNode) {
+        m_template = new QComboBox;
+        m_template->setObjectName(QStringLiteral("props.template"));
+        m_template->addItem(tr("(none)"), QString());
+        for (const ProjectTemplate &t : templates())
+            m_template->addItem(t.name, t.id);
+        const int at = m_template->findData(project->typeId, Qt::UserRole, Qt::MatchFixedString);
+        if (at >= 0) {
+            m_template->setCurrentIndex(at);
+        } else if (!project->typeId.isEmpty()) {
+            m_template->addItem(tr("Unknown template %1").arg(project->typeId), project->typeId);
+            m_template->setCurrentIndex(m_template->count() - 1);
+        }
+        m_template->setToolTip(tr("Which settings the project and its files have (tabs); "
+                                  "templates are .pnpt files in %1")
+                                   .arg(QDir::toNativeSeparators(Settings::configDir() + QStringLiteral("/projects"))));
+        form->addRow(tr("&Template:"), m_template);
+    } else if (node->kind == Node::FileNode && project && templateById(project->typeId) && node->generated) {
+        form->addRow(tr("Settings:"), readOnly(tr("Files in a Magic Folder have no template settings: "
+                                                   "add the file to the project to give it some")));
+    }
+    auto *general = new QWidget;
+    general->setLayout(form);
+    m_tabs = new QTabWidget;
+    m_tabs->setObjectName(QStringLiteral("props.tabs"));
+    m_tabs->addTab(general, tr("General"));
+    if (m_template) {
+        buildTemplateTabs(templateById(project->typeId));
+        connect(m_template, &QComboBox::currentIndexChanged, this,
+                [this] { buildTemplateTabs(templateById(m_template->currentData().toString())); });
+    } else if (node->kind == Node::FileNode && !node->generated && project) {
+        buildTemplateTabs(templateById(project->typeId));
+    }
+
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     auto *layout = new QVBoxLayout(this);
-    layout->addLayout(form);
+    layout->addWidget(m_tabs);
     layout->addWidget(buttons);
-    resize(440, sizeHint().height());
+    resize(480, sizeHint().height());
+}
+
+void NodePropertiesDialog::buildTemplateTabs(const ProjectTemplate *t)
+{
+    while (m_tabs->count() > 1) {
+        QWidget *w = m_tabs->widget(1);
+        m_tabs->removeTab(1);
+        w->deleteLater();
+    }
+    m_fields.clear();
+    m_ns.clear();
+    if (!t)
+        return;
+    m_ns = t->ns;
+    const bool fileSet = m_node->kind != Node::ProjectNode;
+    using Type = TemplateProperty::Type;
+    for (const TemplateGroup &g : fileSet ? t->fileSet : t->projectSet) {
+        auto *page = new QWidget;
+        auto *v = new QVBoxLayout(page);
+        for (const TemplateCategory &c : g.categories) {
+            auto *box = new QGroupBox(c.description.isEmpty() ? c.name : c.description);
+            auto *f = new QFormLayout(box);
+            for (const TemplateProperty &p : c.properties) {
+                bool found = false;
+                const QString stored = userData(*m_node, t->ns, g.name, c.name, p.name, &found);
+                const QString value = found ? stored : p.defaultValue;
+                const QString label = p.description.isEmpty() ? p.name : p.description;
+                const QString objectName = QStringLiteral("prop.%1.%2.%3").arg(g.name, c.name, p.name);
+                const QString tip = tr("$(%1:%2.%3.%4)").arg(fileSet ? QStringLiteral("FileProp") : QStringLiteral("ProjectProp"),
+                                                              g.name, c.name, p.name);
+                QWidget *w = nullptr;
+                switch (p.type) {
+                case Type::Bool: {
+                    auto *cb = new QCheckBox(label);
+                    cb->setChecked(value.compare(QLatin1String("true"), Qt::CaseInsensitive) == 0);
+                    w = cb;
+                    break;
+                }
+                case Type::Int: {
+                    auto *sb = new QSpinBox;
+                    sb->setRange(-1000000000, 1000000000);
+                    sb->setValue(value.toInt());
+                    w = sb;
+                    break;
+                }
+                case Type::Choice: {
+                    auto *combo = new QComboBox;
+                    for (const auto &[desc, val] : p.choices)
+                        combo->addItem(desc, val);
+                    combo->setCurrentIndex(std::max(0, combo->findData(value)));
+                    w = combo;
+                    break;
+                }
+                case Type::Text:
+                case Type::File:
+                case Type::Folder: {
+                    auto *edit = new QLineEdit(value);
+                    w = edit;
+                    if (p.type != Type::Text) {
+                        auto *row = new QWidget;
+                        auto *h = new QHBoxLayout(row);
+                        h->setContentsMargins(0, 0, 0, 0);
+                        auto *browse = new QToolButton;
+                        browse->setText(QStringLiteral("..."));
+                        browse->setToolTip(p.type == Type::File ? tr("Choose a file") : tr("Choose a folder"));
+                        const QString base = m_node->project() ? m_node->project()->baseDir() : QString();
+                        const bool folder = p.type == Type::Folder;
+                        connect(browse, &QToolButton::clicked, this, [this, edit, base, folder] {
+                            const QString start = edit->text().isEmpty() ? base : QDir(base).absoluteFilePath(edit->text());
+                            const QString chosen = folder ? QFileDialog::getExistingDirectory(this, tr("Choose a Folder"), start)
+                                                          : QFileDialog::getOpenFileName(this, tr("Choose a File"), start);
+                            if (!chosen.isEmpty())
+                                edit->setText(QDir::toNativeSeparators(chosen));
+                        });
+                        h->addWidget(edit, 1);
+                        h->addWidget(browse);
+                        edit->setObjectName(objectName);
+                        edit->setToolTip(tip);
+                        f->addRow(label + QLatin1Char(':'), row);
+                        m_fields.append({g.name, c.name, p.name, p.type, edit, QString()});
+                        m_fields.last().initial = fieldValue(m_fields.last());
+                        continue;
+                    }
+                    break;
+                }
+                }
+                w->setObjectName(objectName);
+                w->setToolTip(tip);
+                if (p.type == Type::Bool)
+                    f->addRow(w);
+                else
+                    f->addRow(label + QLatin1Char(':'), w);
+                m_fields.append({g.name, c.name, p.name, p.type, w, QString()});
+                m_fields.last().initial = fieldValue(m_fields.last());
+            }
+            v->addWidget(box);
+        }
+        v->addStretch(1);
+        m_tabs->addTab(page, g.description.isEmpty() ? g.name : g.description);
+    }
+}
+
+QString NodePropertiesDialog::fieldValue(const Field &f)
+{
+    using Type = TemplateProperty::Type;
+    switch (f.type) {
+    case Type::Bool: return static_cast<QCheckBox *>(f.widget)->isChecked() ? QStringLiteral("true") : QStringLiteral("false");
+    case Type::Int: return QString::number(static_cast<QSpinBox *>(f.widget)->value());
+    case Type::Choice: return static_cast<QComboBox *>(f.widget)->currentData().toString();
+    default: return static_cast<QLineEdit *>(f.widget)->text();
+    }
 }
 
 bool NodePropertiesDialog::apply(Node *node) const
@@ -181,6 +341,23 @@ bool NodePropertiesDialog::apply(Node *node) const
     set(node->filter, m_filter);
     set(node->excludeFiles, m_excludeFiles);
     set(node->excludeFolders, m_excludeFolders);
+    if (m_template && node->kind == Node::ProjectNode) {
+        auto *p = static_cast<Project *>(node);
+        const QString id = m_template->currentData().toString();
+        if (id != p->typeId) {
+            p->typeId = id;
+            changed = true;
+        }
+    }
+    // Template values: only what the user changed is stored (defaults stay
+    // defaults, so a newer template's defaults apply).
+    for (const Field &f : m_fields) {
+        const QString v = fieldValue(f);
+        if (v != f.initial) {
+            setUserData(*node, m_ns, f.group, f.category, f.name, v);
+            changed = true;
+        }
+    }
     return changed;
 }
 

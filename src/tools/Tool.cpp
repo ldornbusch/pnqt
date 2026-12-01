@@ -277,6 +277,15 @@ bool expand(const QString &text, const Context &ctx, bool reverseSlashes, QStrin
                 r += ctx.groupName;
             else if (key == QLatin1String("PNPath"))
                 r += dirOf(QCoreApplication::applicationFilePath());
+            else if (key.startsWith(QLatin1String("ProjectProp:")) || key.startsWith(QLatin1String("FileProp:"))) {
+                const bool file = key.startsWith(QLatin1String("FileProp:"));
+                bool known = false;
+                const QString value = ctx.templateProperty ? ctx.templateProperty(file, key.mid(key.indexOf(QLatin1Char(':')) + 1), &known)
+                                                           : QString();
+                r += value;
+                if (!known && unknown)
+                    unknown->append(key);
+            }
             else if (unknown)
                 unknown->append(key);
             i = close;
@@ -365,6 +374,8 @@ QList<QPair<QString, QString>> symbols()
         {QStringLiteral("$(ProjectGroupPath)"), tr("Folder of the project group")},
         {QStringLiteral("$(ProjectGroupName)"), tr("Name of the project group")},
         {QStringLiteral("$(PNPath)"), tr("Folder of PN-Qt itself")},
+        {QStringLiteral("$(ProjectProp:group.category.name)"), tr("A setting of the active project (project template)")},
+        {QStringLiteral("$(FileProp:group.category.name)"), tr("A setting of the current file in the active project (project template)")},
         {QStringLiteral("$$"), tr("A $ sign")},
     };
 }

@@ -25,6 +25,7 @@
 #include "features/OverlaySession.h"
 #include "features/QuickFindBar.h"
 #include "features/Regex.h"
+#include "projects/ProjectTemplate.h"
 #include "features/JumpToDialog.h"
 #include "features/TagsPane.h"
 #include "tools/ScriptsPane.h"
@@ -3274,6 +3275,25 @@ Tools::Context MainWindow::toolContext() const
     if (Projects::Project *p = m_workspace ? m_workspace->activeProject() : nullptr) {
         ctx.projectFile = p->fileName;
         ctx.projectName = p->name;
+        const QString file = ctx.filePath;
+        ctx.templateProperty = [p, file](bool fileProp, const QString &key, bool *known) -> QString {
+            *known = false;
+            const Projects::ProjectTemplate *t = Projects::templateById(p->typeId);
+            if (!t)
+                return {};
+            if (!fileProp)
+                return Projects::propertyValue(*p, *t, false, key, known);
+            Projects::Node *n = file.isEmpty() ? nullptr : Projects::findFile(p, file);
+            if (!n) {
+                // Not in the project: the template's default.
+                bool k = false;
+                Projects::Node empty;
+                const QString v = Projects::propertyValue(empty, *t, true, key, &k);
+                *known = k;
+                return v;
+            }
+            return Projects::propertyValue(*n, *t, true, key, known);
+        };
     }
     if (m_workspace && !m_workspace->fileName.isEmpty()) {
         ctx.groupFile = m_workspace->fileName;
@@ -3649,7 +3669,13 @@ void MainWindow::newProjectDialog()
     NewProjectDialog dlg(folder, this);
     if (dlg.exec() != QDialog::Accepted)
         return;
-    if (createProject(dlg.name(), dlg.folder(), dlg.magicFolder())) {
+    if (Projects::Project *p = createProject(dlg.name(), dlg.folder(), dlg.magicFolder())) {
+        if (!dlg.templateId().isEmpty()) {
+            p->typeId = dlg.templateId();
+            QString error;
+            if (!p->save(&error))
+                QMessageBox::warning(this, tr("New Project"), error);
+        }
         projectsPane()->show();
         projectsPane()->raise();
     }
