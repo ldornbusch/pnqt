@@ -41,6 +41,8 @@
 #include <QMdiArea>
 #include <QMenu>
 #include <QScrollBar>
+#include <QJsonArray>
+#include <QJsonObject>
 
 namespace {
 
@@ -1163,4 +1165,219 @@ void EditorChild::closeEvent(QCloseEvent *event)
     }   // detaches from the MDI area
     else
         event->ignore();
+}
+
+// ------------------------------------------------------------ Session state
+
+namespace {
+
+QString encodingKey(TextFile::Encoding e)
+{
+    switch (e) {
+    case TextFile::Encoding::Ansi:    return QStringLiteral("ansi");
+    case TextFile::Encoding::Utf8Bom: return QStringLiteral("utf8bom");
+    case TextFile::Encoding::Utf16BE: return QStringLiteral("utf16be");
+    case TextFile::Encoding::Utf16LE: return QStringLiteral("utf16le");
+    case TextFile::Encoding::Utf8:    break;
+    }
+    return QStringLiteral("utf8");
+}
+
+QString eolKey(TextFile::Eol e)
+{
+    switch (e) {
+    case TextFile::Eol::CrLf: return QStringLiteral("crlf");
+    case TextFile::Eol::Cr:   return QStringLiteral("cr");
+    case TextFile::Eol::Lf:   break;
+    }
+    return QStringLiteral("lf");
+}
+
+QJsonObject viewState(ScintillaEditBase *sci)
+{
+    QJsonObject v;
+    QJsonArray sels;
+    if (sci->send(SCI_SELECTIONISRECTANGLE)) {
+        v.insert(QStringLiteral("rectangular"),
+                 QJsonObject{{QStringLiteral("caret"), double(sci->send(SCI_GETRECTANGULARSELECTIONCARET))},
+                             {QStringLiteral("anchor"), double(sci->send(SCI_GETRECTANGULARSELECTIONANCHOR))},
+                             {QStringLiteral("caretVirtual"), double(sci->send(SCI_GETRECTANGULARSELECTIONCARETVIRTUALSPACE))},
+                             {QStringLiteral("anchorVirtual"), double(sci->send(SCI_GETRECTANGULARSELECTIONANCHORVIRTUALSPACE))}});
+    } else {
+        const sptr_t n = sci->send(SCI_GETSELECTIONS);
+        for (sptr_t i = 0; i < n; ++i)
+            sels.append(QJsonObject{{QStringLiteral("caret"), double(sci->send(SCI_GETSELECTIONNCARET, i))},
+                                    {QStringLiteral("anchor"), double(sci->send(SCI_GETSELECTIONNANCHOR, i))}});
+        v.insert(QStringLiteral("selections"), sels);
+        v.insert(QStringLiteral("main"), double(sci->send(SCI_GETMAINSELECTION)));
+    }
+    v.insert(QStringLiteral("firstLine"), double(sci->send(SCI_DOCLINEFROMVISIBLE, sci->send(SCI_GETFIRSTVISIBLELINE))));
+    v.insert(QStringLiteral("xOffset"), double(sci->send(SCI_GETXOFFSET)));
+    v.insert(QStringLiteral("zoom"), double(sci->send(SCI_GETZOOM)));
+    return v;
+}
+
+void applyViewState(ScintillaEditBase *sci, const QJsonObject &v)
+{
+    const sptr_t length = sci->send(SCI_GETLENGTH);
+    auto pos = [length](const QJsonValue &x) { return qBound<sptr_t>(0, sptr_t(x.toDouble()), length); };
+    sci->send(SCI_SETZOOM, v.value(QStringLiteral("zoom")).toInt());
+    const QJsonObject rect = v.value(QStringLiteral("rectangular")).toObject();
+    if (!rect.isEmpty()) {
+        sci->send(SCI_SETRECTANGULARSELECTIONANCHOR, pos(rect.value(QStringLiteral("anchor"))));
+        sci->send(SCI_SETRECTANGULARSELECTIONCARET, pos(rect.value(QStringLiteral("caret"))));
+        sci->send(SCI_SETRECTANGULARSELECTIONANCHORVIRTUALSPACE, rect.value(QStringLiteral("anchorVirtual")).toInt());
+        sci->send(SCI_SETRECTANGULARSELECTIONCARETVIRTUALSPACE, rect.value(QStringLiteral("caretVirtual")).toInt());
+    } else {
+        const QJsonArray sels = v.value(QStringLiteral("selections")).toArray();
+        for (int i = 0; i < sels.size(); ++i) {
+            const QJsonObject s = sels[i].toObject();
+            const sptr_t caret = pos(s.value(QStringLiteral("caret"))), anchor = pos(s.value(QStringLiteral("anchor")));
+            sci->send(i == 0 ? SCI_SETSELECTION : SCI_ADDSELECTION, caret, anchor);
+        }
+        if (sels.size() > 1)
+            sci->send(SCI_SETMAINSELECTION, qBound(0, v.value(QStringLiteral("main")).toInt(), int(sels.size()) - 1));
+    }
+    const sptr_t line = qBound<sptr_t>(0, sptr_t(v.value(QStringLiteral("firstLine")).toDouble()), sci->send(SCI_GETLINECOUNT) - 1);
+    sci->send(SCI_SETFIRSTVISIBLELINE, sci->send(SCI_VISIBLEFROMDOCLINE, line));
+    sci->send(SCI_SETXOFFSET, v.value(QStringLiteral("xOffset")).toInt());
+}
+
+} // namespace
+
+void EditorChild::setUntitledNumber(int n)
+{
+    m_untitledNumber = n;
+    s_untitledCounter = std::max(s_untitledCounter, n);
+    updateTitle();
+    emit stateChanged();
+}
+
+QJsonObject EditorChild::sessionState() const
+{
+    ScintillaEditBase *sci = m_views.first();
+    QJsonObject j;
+    j.insert(QStringLiteral("scheme"), m_schemeName);
+    j.insert(QStringLiteral("encoding"), encodingKey(m_encoding));
+    j.insert(QStringLiteral("eol"), eolKey(m_eol));
+    j.insert(QStringLiteral("readOnly"), isReadOnly());
+    j.insert(QStringLiteral("useTabs"), useTabs());
+    j.insert(QStringLiteral("view"), QJsonObject{{QStringLiteral("lineNumbers"), m_viewOptions.lineNumbers},
+                                                 {QStringLiteral("whitespace"), m_viewOptions.whitespace},
+                                                 {QStringLiteral("eolMarkers"), m_viewOptions.eolMarkers},
+                                                 {QStringLiteral("wordWrap"), m_viewOptions.wordWrap},
+                                                 {QStringLiteral("highlighting"), m_viewOptions.highlighting}});
+    j.insert(QStringLiteral("minimap"), m_minimap);
+    j.insert(QStringLiteral("transparency"), m_transparency);
+    j.insert(QStringLiteral("individualOutput"), individualOutputVisible());
+    QJsonArray views;
+    for (ScintillaEditBase *v : m_views)
+        views.append(viewState(v));
+    j.insert(QStringLiteral("views"), views);
+    j.insert(QStringLiteral("activeView"), int(m_views.indexOf(m_active)));
+    if (m_views.size() > 1) {
+        j.insert(QStringLiteral("split"), m_splitter->orientation() == Qt::Vertical ? QStringLiteral("horizontal")
+                                                                                 : QStringLiteral("vertical"));
+        QJsonArray sizes;
+        for (int s : m_splitter->sizes())
+            sizes.append(s);
+        j.insert(QStringLiteral("splitSizes"), sizes);
+    }
+    // Folds: the contracted fold headers. Bookmarks: plain and numbered.
+    QJsonArray folds;
+    const sptr_t lines = sci->send(SCI_GETLINECOUNT);
+    for (sptr_t l = 0; l < lines; ++l)
+        if ((sci->send(SCI_GETFOLDLEVEL, l) & SC_FOLDLEVELHEADERFLAG) && !sci->send(SCI_GETFOLDEXPANDED, l))
+            folds.append(double(l));
+    if (!folds.isEmpty())
+        j.insert(QStringLiteral("folds"), folds);
+    QJsonArray marks;
+    for (sptr_t l = sci->send(SCI_MARKERNEXT, 0, 1 << EditorCommands::kBookmarkMarker); l >= 0;
+         l = sci->send(SCI_MARKERNEXT, l + 1, 1 << EditorCommands::kBookmarkMarker))
+        marks.append(double(l));
+    if (!marks.isEmpty())
+        j.insert(QStringLiteral("bookmarks"), marks);
+    QJsonObject numbered;
+    for (int n = 0; n < 10; ++n) {
+        const sptr_t l = sci->send(SCI_MARKERNEXT, 0, 1 << (EditorCommands::kNumberedBookmarkFirst + n));
+        if (l >= 0)
+            numbered.insert(QString::number(n), double(l));
+    }
+    if (!numbered.isEmpty())
+        j.insert(QStringLiteral("numberedBookmarks"), numbered);
+    return j;
+}
+
+void EditorChild::applySessionState(const QJsonObject &j)
+{
+    const QString scheme = j.value(QStringLiteral("scheme")).toString();
+    if (!scheme.isEmpty() && SchemeRegistry::instance().scheme(scheme))
+        setScheme(scheme);
+    if (j.contains(QStringLiteral("encoding")))
+        m_encoding = TextFile::encodingFromName(j.value(QStringLiteral("encoding")).toString());
+    if (j.contains(QStringLiteral("eol"))) {
+        m_eol = TextFile::eolFromName(j.value(QStringLiteral("eol")).toString());
+        for (ScintillaEditBase *v : m_views)
+            v->send(SCI_SETEOLMODE, toSciEol(m_eol));
+    }
+    if (j.contains(QStringLiteral("useTabs")))
+        setUseTabs(j.value(QStringLiteral("useTabs")).toBool());
+    const QJsonObject vo = j.value(QStringLiteral("view")).toObject();
+    if (!vo.isEmpty()) {
+        ViewOptions o = m_viewOptions;
+        o.lineNumbers = vo.value(QStringLiteral("lineNumbers")).toBool(o.lineNumbers);
+        o.whitespace = vo.value(QStringLiteral("whitespace")).toBool(o.whitespace);
+        o.eolMarkers = vo.value(QStringLiteral("eolMarkers")).toBool(o.eolMarkers);
+        o.wordWrap = vo.value(QStringLiteral("wordWrap")).toBool(o.wordWrap);
+        o.highlighting = vo.value(QStringLiteral("highlighting")).toBool(o.highlighting);
+        setViewOptions(o);
+    }
+    if (j.contains(QStringLiteral("minimap")))
+        setMinimapVisible(j.value(QStringLiteral("minimap")).toBool());
+    if (j.contains(QStringLiteral("transparency")))
+        setTransparency(j.value(QStringLiteral("transparency")).toInt());
+    if (j.value(QStringLiteral("individualOutput")).toBool())
+        setIndividualOutputVisible(true);
+
+    ScintillaEditBase *sci = m_views.first();
+    const sptr_t lines = sci->send(SCI_GETLINECOUNT);
+    for (const QJsonValue &l : j.value(QStringLiteral("bookmarks")).toArray())
+        if (sptr_t(l.toDouble()) < lines)
+            sci->send(SCI_MARKERADD, sptr_t(l.toDouble()), EditorCommands::kBookmarkMarker);
+    const QJsonObject numbered = j.value(QStringLiteral("numberedBookmarks")).toObject();
+    for (auto it = numbered.begin(); it != numbered.end(); ++it) {
+        const int n = it.key().toInt();
+        const sptr_t l = sptr_t(it.value().toDouble());
+        if (n >= 0 && n < 10 && l < lines)
+            sci->send(SCI_MARKERADD, l, EditorCommands::kNumberedBookmarkFirst + n);
+    }
+    const QJsonArray folds = j.value(QStringLiteral("folds")).toArray();
+    if (!folds.isEmpty()) {
+        sci->send(SCI_COLOURISE, 0, -1);   // fold levels come from the lexer
+        for (const QJsonValue &l : folds)
+            if (sptr_t(l.toDouble()) < lines)
+                sci->send(SCI_FOLDLINE, sptr_t(l.toDouble()), SC_FOLDACTION_CONTRACT);
+    }
+
+    const QJsonArray views = j.value(QStringLiteral("views")).toArray();
+    const QString split = j.value(QStringLiteral("split")).toString();
+    if (views.size() > 1 && !split.isEmpty() && m_views.size() == 1) {
+        this->split(split == QLatin1String("horizontal") ? Qt::Horizontal : Qt::Vertical);
+        QList<int> sizes;
+        for (const QJsonValue &s : j.value(QStringLiteral("splitSizes")).toArray())
+            sizes << s.toInt();
+        if (sizes.size() == m_splitter->count())
+            m_splitter->setSizes(sizes);
+    }
+    for (int i = 0; i < views.size() && i < m_views.size(); ++i)
+        applyViewState(m_views[i], views[i].toObject());
+    const int active = j.value(QStringLiteral("activeView")).toInt();
+    if (active >= 0 && active < m_views.size())
+        setActiveView(m_views[active]);
+    // Read-only last: the steps above may need to write (folds don't, but
+    // a future one might).
+    if (j.contains(QStringLiteral("readOnly")))
+        setReadOnly(j.value(QStringLiteral("readOnly")).toBool());
+    updateTitle();
+    emit stateChanged();
 }

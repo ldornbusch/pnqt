@@ -14,6 +14,7 @@ struct ClipContext;
 namespace TextClips { struct Clip; }
 class OutputView;
 class OverlaySession;
+class QJsonObject;
 class QMenu;
 class QSplitter;
 class ScintillaEditBase;
@@ -106,6 +107,17 @@ public:
     // window. New windows follow the "view/minimap" setting.
     bool minimapVisible() const { return m_minimap; }
     void setMinimapVisible(bool on);
+
+    // Session restore (docs/session-restore.md): everything about the
+    // window except its text: scheme, encoding, line endings, read-only,
+    // view options, minimap, transparency, splits, and per view caret,
+    // selections, scroll position and zoom; folds and bookmarks.
+    QJsonObject sessionState() const;
+    // Applies a state from sessionState() after the text is in place.
+    // Positions beyond the end of the text are clamped.
+    void applySessionState(const QJsonObject &state);
+    int untitledNumber() const { return m_untitledNumber; }
+    void setUntitledNumber(int n);   // "<new n>"; later new windows count on from it
 
     // Re-applies scheme and theme; recomputes margin widths.
     void applyStyles();
