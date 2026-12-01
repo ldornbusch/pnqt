@@ -49,7 +49,7 @@ The original source can be cloned for reference: `git clone --depth 1 https://gi
 2. PN menus/toolbars/shortcuts, find/replace, recent files, Window menu.  ✅ done
 3. Docks: output + tools, find in files, replace in files, text clips, projects; Diff Result window; minimap; window overlay.  ✅ done (open: minimap markers)
 4. Settings registry, preferences dialog with quick search, keyboard mapping, PN .scheme importer.  ✅ done (open: PN's File Types / Alternate Files / SmartStart pages, per-scheme keyword editing, style presets)
-5. MCP server: documents, editing, search/replace, diff, commands, projects, settings.  🟡 read-only part done (`src/mcp`, `docs/mcp.md`); full control next
+5. MCP server: documents, editing, search/replace, diff, commands, projects, settings.  ✅ done (`src/mcp`, `docs/mcp.md`): Read only / Full control, ask-before-changes
 6. Guidance overlay ("show me how").
 7. Packaging: AppImage/.deb, Windows installer/zip (MinGW cross-compile).
 

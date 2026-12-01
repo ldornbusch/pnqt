@@ -435,7 +435,9 @@ void declareOptions(Registry &r)
                                   tr("Access:"),
                                   {{tr("Off"), QStringLiteral("off")},
                                    {tr("Read only: documents, selection, search, diff, projects, settings"),
-                                    QStringLiteral("read")}},
+                                    QStringLiteral("read")},
+                                   {tr("Full control: also edit, save, run commands and tools, change settings"),
+                                    QStringLiteral("full")}},
                                   tr("What an AI assistant connected over MCP may do. The server only accepts "
                                      "connections from this computer."),
                                   kw + QStringList{tr("permission"), tr("read only")});
@@ -444,7 +446,12 @@ void declareOptions(Registry &r)
                  tr("HTTP endpoint http://127.0.0.1:<port>/mcp. Clients that start programs use \"pnqt --mcp\" "
                     "(stdio), which connects here."),
                  kw + QStringList{tr("http"), tr("localhost"), tr("stdio")})
-            .enabledBy = QStringLiteral("mcp.access=read");
+            .enabledBy = QStringLiteral("mcp.access=read|full");
+        d.check(QStringLiteral("mcp.confirmWrites"), QStringLiteral("mcp/confirm_writes"), false,
+                tr("Ask before each change"),
+                tr("Full control: every edit, save, command or setting change waits for your Allow"),
+                kw + QStringList{tr("confirm"), tr("approve"), tr("permission"), tr("safety")})
+            .enabledBy = QStringLiteral("mcp.access=full");
     }
     page("extensions", "", tr("Extensions"), {tr("plugins"), tr("add-ins")});
 }

@@ -7,7 +7,10 @@ It is **off by default**. Turn it on in *Tools → Options → MCP Server*:
 | Access | What the assistant can do |
 |---|---|
 | Off | Nothing; no port is opened. |
-| Read only | Read documents (with unsaved changes), selections, search documents and files, diff, list commands, projects, settings, languages, symbols, read the Output pane. |
+| Read only | Read documents (with unsaved changes), selections, search documents and files, diff, list commands, tools, projects, settings, languages, symbols, read the Output pane. |
+| Full control | Also: open, create, edit, save and close documents, apply patches, run commands and user tools, Replace in Files, change settings, open Options or the Diff window, add files to projects. |
+
+With full control, **Ask before each change** makes every write wait for your answer: *Allow*, *Allow Until Restart* or *Deny*. Each edit is one undo step in the editor, and edits are not saved until the assistant calls `save_document`. The assistant cannot change the MCP settings.
 
 While the server runs, an **MCP** label sits in the status bar. Its tooltip shows the address, and it lights up briefly on every tool call.
 
@@ -38,5 +41,23 @@ The server listens on `http://127.0.0.1:7591/mcp` (the port is an option) and ac
 | `list_settings`, `get_setting` | Options by id, with values, defaults and choices |
 | `list_languages` | Schemes and their extensions |
 | `list_symbols` | ctags symbols of a document |
+| `list_tools` | User tools of the Tools menu for the active document |
+
+## Tools (full control)
+
+| Tool | Purpose |
+|---|---|
+| `open_file`, `new_document`, `activate_document` | Open (at a line, with a language, write protected), create, bring to front |
+| `save_document`, `close_document` | Save (or save as); closing a modified document needs `discardChanges` |
+| `replace_text` | Find and replace in a document (plain or regex with groups); the match must be unique unless `all` is set |
+| `replace_lines`, `insert_text`, `set_text` | Line-based and position-based edits |
+| `apply_patch` | Apply a unified diff to a document; hunks are found near their stated line numbers, so small offsets do not matter; all or nothing |
+| `select`, `undo` | Show a place to the user; undo the last change |
+| `run_command` | Any menu command by id (a disabled one says why) |
+| `run_tool` | Run a user tool and return its exit code and output |
+| `replace_in_files` | Preview, then apply with `apply: true`; *Search → Undo Replace in Files* restores everything |
+| `set_setting`, `open_options` | Change an option (`null` resets it), open *Tools → Options* at an option |
+| `show_diff` | Open the Diff Result window for two files |
+| `add_to_project`, `remove_from_project` | Change project files (into folders such as `src/ui`); the project is saved |
 
 Documents are addressed by the `id` from `list_documents`, a file path or a title; the default is the active document. Lines and columns are 1-based, and columns count characters.

@@ -175,7 +175,7 @@ void Server::handle(const QJsonObject &message, const std::function<void(const Q
             respond(result(id, toolResult({}, QCoreApplication::translate("Mcp",
                                                                           "%1 changes documents or settings, but MCP access "
                                                                           "is \"%2\". The user can choose \"Full control\" "
-                                                                          "in Tools > Options > MCP.")
+                                                                          "in Tools > Options > MCP Server.")
                                                       .arg(name, accessText(m_access)))));
             emit toolCalled(name, false);
             return;

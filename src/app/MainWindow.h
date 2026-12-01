@@ -222,6 +222,10 @@ public:
     void updateMcp();
     Mcp::Server *mcpServer() const { return m_mcp; }
     QString mcpUrl() const;   // "" while not listening
+    // A Replace in Files done elsewhere (MCP): Search > Undo Replace in Files restores it.
+    void recordReplaceInFiles(const FileReplace::Batch &batch);
+    // The editor of an open file (path) or unsaved document (title), for Replace in Files.
+    ScintillaEditBase *openDocumentEditor(const QString &file) const;
 private:
     void updateToolActions(bool force = false);
     void toolsDialog();

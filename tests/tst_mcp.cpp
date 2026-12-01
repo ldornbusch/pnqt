@@ -4,6 +4,8 @@
 #include "editor/EditorChild.h"
 #include "mcp/McpServer.h"
 #include "mcp/McpTools.h"
+#include "mcp/Patch.h"
+#include "projects/Project.h"
 #include "prefs/Registry.h"
 #include "schemes/SchemeRegistry.h"
 #include "schemes/ThemeManager.h"
@@ -11,7 +13,11 @@
 #include <ScintillaEditBase.h>
 #include <Scintilla.h>
 
+#include <QAbstractButton>
+#include <QApplication>
 #include <QJsonArray>
+#include <QMessageBox>
+#include <QTimer>
 #include <QJsonDocument>
 #include <QTcpSocket>
 #include <QTemporaryDir>
@@ -62,6 +68,7 @@ private slots:
         w->show();
         server = new Mcp::Server(w);
         Mcp::registerReadTools(*server, w);
+        Mcp::registerWriteTools(*server, w);
         server->addTool({"poke", "Poke", "A test tool that writes", Mcp::schema(), true,
                          [](const QJsonObject &, const Mcp::Reply &reply) { reply(QJsonObject{{"poked", true}}, {}); }});
         server->setAccess(Mcp::Access::ReadOnly);
@@ -252,6 +259,163 @@ private slots:
         QVERIFY(send("POST /mcp HTTP/1.1\r\nHost: evil.example\r\nContent-Length: 2\r\n\r\n{}").startsWith("HTTP/1.1 403"));
         QVERIFY(send("GET /mcp HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n").startsWith("HTTP/1.1 405"));
         QVERIFY(send("GET /other HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n").startsWith("HTTP/1.1 404"));
+    }
+
+    void patch()
+    {
+        const QString text = "a\nb\nc\nd\ne\nf\n";
+        // Exact, with headers.
+        Patch::Result r = Patch::apply(text, "--- x\n+++ x\n@@ -2,3 +2,3 @@\n b\n-c\n+C\n d\n");
+        QVERIFY2(r.ok, qPrintable(r.error));
+        QCOMPARE(r.text, QString("a\nb\nC\nd\ne\nf\n"));
+        // Wrong line numbers, missing numbers, two hunks.
+        r = Patch::apply(text, "@@ -40,2 +40,2 @@\n e\n-f\n+F\n");
+        QCOMPARE(r.text, QString("a\nb\nc\nd\ne\nF\n"));
+        r = Patch::apply(text, "@@ @@\n-a\n+A\n@@ @@\n d\n+d2\n e\n");
+        QCOMPARE(r.text, QString("A\nb\nc\nd\nd2\ne\nf\n"));
+        QCOMPARE(r.hunks, 2);
+        // CRLF documents keep CRLF; trailing blanks are tolerated.
+        r = Patch::apply("x  \r\ny\r\n", "@@ -1,2 +1,2 @@\n x\n-y\n+z\n");
+        QCOMPARE(r.text, QString("x  \r\nz\r\n"));
+        // Empty context line without its space.
+        r = Patch::apply("a\n\nb\n", "@@ -1,3 +1,3 @@\n a\n\n-b\n+B\n");
+        QCOMPARE(r.text, QString("a\n\nB\n"));
+        // No match: an explanation, nothing applied.
+        r = Patch::apply(text, "@@ -1,1 +1,1 @@\n-zzz\n+y\n");
+        QVERIFY(!r.ok);
+        QVERIFY(r.error.contains("zzz"));
+        QVERIFY(!Patch::apply(text, "just prose").ok);
+    }
+
+    void writeTools()
+    {
+        server->setAccess(Mcp::Access::Full);
+        QString error;
+        QJsonObject r = call("new_document", {{"language", "cpp"}, {"text", "int a;\nint b;\nint c;\n"}});
+        const int id = r.value("id").toInt();
+        QVERIFY(id > 0);
+        auto text = [&] { return call("read_document", {{"document", id}}).value("text").toString(); };
+        QCOMPARE(text(), QString("int a;\nint b;\nint c;\n"));
+
+        call("replace_text", {{"document", id}, {"find", "int"}, {"replace", "long"}}, &error);
+        QVERIFY(error.contains("3 times"));   // must be unique without all
+        r = call("replace_text", {{"document", id}, {"find", "int b"}, {"replace", "long b"}});
+        QCOMPARE(r.value("replaced").toInt(), 1);
+        r = call("replace_text", {{"document", id}, {"find", "int (\\w)"}, {"replace", "short $1"}, {"regex", true}, {"all", true}});
+        QCOMPARE(r.value("replaced").toInt(), 2);
+        QCOMPARE(text(), QString("short a;\nlong b;\nshort c;\n"));
+
+        call("replace_lines", {{"document", id}, {"startLine", 2}, {"endLine", 2}, {"text", "x\ny"}});
+        QCOMPARE(text(), QString("short a;\nx\ny\nshort c;\n"));
+        call("replace_lines", {{"document", id}, {"startLine", 2}, {"endLine", 3}, {"text", ""}});
+        QCOMPARE(text(), QString("short a;\nshort c;\n"));
+        call("replace_lines", {{"document", id}, {"startLine", 1}, {"endLine", 0}, {"text", "// top"}});
+        QCOMPARE(text(), QString("// top\nshort a;\nshort c;\n"));
+        call("replace_lines", {{"document", id}, {"startLine", 9}, {"endLine", 9}, {"text", "x"}}, &error);
+        QVERIFY(error.contains("outside"));
+
+        call("insert_text", {{"document", id}, {"line", 2}, {"column", 7}, {"text", "int "}});
+        QCOMPARE(text(), QString("// top\nshort int a;\nshort c;\n"));
+        r = call("apply_patch", {{"document", id}, {"diff", "@@ -3,1 +3,2 @@\n short c;\n+short d;\n"}});
+        QVERIFY2(r.value("hunks").toInt() == 1, qPrintable(error));
+        QCOMPARE(text(), QString("// top\nshort int a;\nshort c;\nshort d;\n"));
+        call("apply_patch", {{"document", id}, {"diff", "@@ -1 +1 @@\n-nope\n+x\n"}}, &error);
+        QVERIFY(error.contains("nope"));
+
+        // Each tool call is one undo step.
+        r = call("undo", {{"document", id}});
+        QCOMPARE(r.value("undone").toInt(), 1);
+        QCOMPARE(text(), QString("// top\nshort int a;\nshort c;\n"));
+
+        r = call("select", {{"document", id}, {"startLine", 2}, {"startColumn", 7}, {"endColumn", 10}});
+        QCOMPARE(r.value("text").toString(), QString("int"));
+
+        call("set_text", {{"document", id}, {"text", "x"}});
+        QCOMPARE(text(), QString("x"));
+
+        // Save, close (refused while modified), open.
+        QTemporaryDir dir;
+        const QString path = dir.filePath("saved.cpp");
+        call("close_document", {{"document", id}}, &error);
+        QVERIFY(error.contains("unsaved"));
+        r = call("save_document", {{"document", id}, {"path", path}});
+        QCOMPARE(QDir::fromNativeSeparators(r.value("path").toString()), path);
+        QFile f(path);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        QCOMPARE(f.readAll(), QByteArray("x"));
+        QCOMPARE(call("close_document", {{"document", id}}).value("closed").toInt(), id);
+        r = call("open_file", {{"path", path}, {"readOnly", true}});
+        QVERIFY(r.value("readOnly").toBool());
+        call("set_text", {{"document", r.value("id").toInt()}, {"text", "y"}}, &error);
+        QVERIFY(error.contains("write protected"));
+        call("close_document", {{"document", r.value("id").toInt()}});
+
+        // Commands: disabled ones say why; enabled ones run after the reply.
+        EditorChild *e = w->newDocument();
+        e->editor()->sends(SCI_SETTEXT, 0, "line\n");
+        r = call("run_command", {{"id", "edit.line.duplicate"}});
+        QVERIFY(r.value("triggered").toBool());
+        QTRY_COMPARE(QString::fromUtf8(Mcp::documentText(e->editor())), QString("line\nline\n"));
+        call("run_command", {{"id", "no.such"}}, &error);
+        QVERIFY(error.contains("no.such"));
+
+        // Settings (not the MCP ones).
+        const int tab = Prefs::number("editor.tabWidth");
+        r = call("set_setting", {{"id", "editor.tabWidth"}, {"value", tab + 1}});
+        QCOMPARE(Prefs::number("editor.tabWidth"), tab + 1);
+        call("set_setting", {{"id", "editor.tabWidth"}, {"value", QJsonValue()}});
+        QCOMPARE(Prefs::number("editor.tabWidth"), tab);
+        call("set_setting", {{"id", "mcp.access"}, {"value", "off"}}, &error);
+        QVERIFY(error.contains("user"));
+        call("set_setting", {{"id", "editor.tabWidth"}, {"value", 9999}}, &error);
+        QVERIFY(error.contains("between"));
+
+        // Replace in Files: preview, then apply; an open document changes in the editor.
+        QFile g(dir.filePath("r.txt"));
+        QVERIFY(g.open(QIODevice::WriteOnly));
+        g.write("alpha beta\r\nalpha\r\n");
+        g.close();
+        r = call("replace_in_files", {{"pattern", "alpha"}, {"replacement", "gamma"}, {"folder", dir.path()}, {"masks", "*.txt"}});
+        QCOMPARE(r.value("changes").toInt(), 2);
+        QVERIFY(!r.value("applied").toBool());
+        QVERIFY(g.open(QIODevice::ReadOnly));
+        QCOMPARE(g.readAll(), QByteArray("alpha beta\r\nalpha\r\n"));   // preview only
+        g.close();
+        r = call("replace_in_files", {{"pattern", "alpha"}, {"replacement", "gamma"}, {"folder", dir.path()}, {"masks", "*.txt"},
+                                      {"apply", true}});
+        QCOMPARE(r.value("replaced").toInt(), 2);
+        QVERIFY(g.open(QIODevice::ReadOnly));
+        QCOMPARE(g.readAll(), QByteArray("gamma beta\r\ngamma\r\n"));   // CRLF kept
+        g.close();
+        QVERIFY(w->command("search.undoReplaceInFiles") == nullptr || w->command("search.undoReplaceInFiles")->isEnabled());
+
+        // Projects.
+        auto project = std::make_unique<Projects::Project>();
+        project->name = "MCP";
+        Projects::Project *p = w->workspace()->addProject(std::move(project));
+        r = call("add_to_project", {{"files", QJsonArray{path}}, {"folder", "src/sub"}});
+        QCOMPARE(r.value("added").toArray().size(), 1);
+        QVERIFY(Projects::findFile(p, path));
+        call("remove_from_project", {{"path", path}});
+        QVERIFY(!Projects::findFile(p, path));
+        w->workspace()->removeProject(p);
+
+        // Ask before changes: Deny refuses the call.
+        Prefs::Registry::instance().setValue("mcp.confirmWrites", true);
+        QTimer::singleShot(100, [] {
+            for (QWidget *top : QApplication::topLevelWidgets())
+                if (auto *box = qobject_cast<QMessageBox *>(top); box && box->isVisible())
+                    for (QAbstractButton *b : box->buttons())
+                        if (b->text() == "Deny")
+                            b->click();
+        });
+        call("set_text", {{"text", "denied"}}, &error);
+        QVERIFY(error.contains("denied"));
+        Prefs::Registry::instance().reset("mcp.confirmWrites");
+
+        e->editor()->send(SCI_SETSAVEPOINT);
+        e->close();
+        server->setAccess(Mcp::Access::ReadOnly);
     }
 
     void mainWindowServer()

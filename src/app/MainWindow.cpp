@@ -2519,19 +2519,29 @@ void MainWindow::dialogReplaceInFiles(bool withoutPreview)
     findResultsPane()->start(r);
 }
 
+ScintillaEditBase *MainWindow::openDocumentEditor(const QString &file) const
+{
+    if (EditorChild *e = findEditor(file))
+        return e->editor();
+    for (EditorChild *e : editors())
+        if (e->isUntitled() && e->displayName() == file)
+            return e->editor();
+    return nullptr;
+}
+
+void MainWindow::recordReplaceInFiles(const FileReplace::Batch &batch)
+{
+    if (!batch.isEmpty())
+        m_lastReplace = batch;
+    updateCommandStates();
+}
+
 void MainWindow::replaceSelected(bool confirm)
 {
     FindResultsPane *pane = findResultsPane();
     FileReplace::Options opt;
     opt.backups = m_replaceBackups;
-    opt.openDocument = [this](const QString &file) -> ScintillaEditBase * {
-        if (EditorChild *e = findEditor(file))
-            return e->editor();
-        for (EditorChild *e : editors())
-            if (e->isUntitled() && e->displayName() == file)
-                return e->editor();
-        return nullptr;
-    };
+    opt.openDocument = [this](const QString &file) { return openDocumentEditor(file); };
     const QVector<FileReplace::Selection> selections = pane->previewModel()->selections();
     if (confirm) {
         int changes = 0, disk = 0, open = 0;
@@ -3986,8 +3996,11 @@ void MainWindow::updateMcp()
             "PN-Qt (Programmer's Notepad) is a text editor with document windows, projects and tools. "
             "Documents are addressed by the id from list_documents (or a file path); lines and columns are 1-based. "
             "Read tools see unsaved changes. Commands use stable ids (list_commands); settings use option ids "
-            "(list_settings)."));
+            "(list_settings). With full control, each edit is one undo step in the editor; prefer replace_text or "
+            "apply_patch for small changes and read the document again after editing. Edits are not saved until "
+            "save_document."));
         Mcp::registerReadTools(*m_mcp, this);
+        Mcp::registerWriteTools(*m_mcp, this);
         m_mcpHttp = new Mcp::HttpTransport(m_mcp, this);
         m_mcpLabel = new QLabel(this);
         m_mcpLabel->setObjectName(QStringLiteral("status.mcp"));
