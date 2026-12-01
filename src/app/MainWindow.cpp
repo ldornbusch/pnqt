@@ -32,6 +32,7 @@
 #include <QTimer>
 #include <QAction>
 #include <QActionGroup>
+#include <functional>
 #include <QApplication>
 #include <QClipboard>
 #include <QCloseEvent>
@@ -767,6 +768,7 @@ void MainWindow::createMenus()
     // File
     QMenu *file = menu(nullptr, tr("&File"));
     m_newMenu = menu(file, tr("&New"));
+    m_newMenu->setObjectName(QStringLiteral("menu.new"));
     connect(m_newMenu, &QMenu::aboutToShow, this, &MainWindow::updateNewMenu);
     updateNewMenu();
     addAll(file, {"file.open", "file.openProject", "file.openWorkspace", "file.revert", "",
@@ -826,6 +828,7 @@ void MainWindow::createMenus()
     addAll(folding, {"view.folding.toggle", "view.folding.collapseAll", "view.folding.expandAll"});
     view->addSeparator();
     m_schemeMenu = menu(view, tr("Sc&hemes"));
+    m_schemeMenu->setObjectName(QStringLiteral("menu.schemes"));
     connect(m_schemeMenu, &QMenu::aboutToShow, this, &MainWindow::updateSchemeMenu);
     m_docActions << m_schemeMenu->menuAction();
     // PN-Qt addition: night mode.
@@ -1096,6 +1099,42 @@ void MainWindow::createEditorContextMenu()
 
 // ------------------------------------------------------------ Menus that change
 
+namespace {
+
+// Adds schemes (sorted by title) to a menu. A letter with several schemes
+// becomes a submenu "&C" (C / C++, C#, CMake, CSS); a letter with only one
+// stays a plain entry, so the menu is short without hiding single entries.
+// `add` creates the action for one scheme in the given (sub)menu.
+void addSchemesByLetter(QMenu *menu, const QList<const Scheme *> &schemes,
+                        const std::function<QAction *(QMenu *, const Scheme *)> &add)
+{
+    auto letterOf = [](const Scheme *s) {
+        const QChar c = s->title.isEmpty() ? QChar() : s->title.at(0).toUpper();
+        return c.isLetter() ? c : QLatin1Char('#');
+    };
+    for (int i = 0; i < schemes.size();) {
+        const QChar letter = letterOf(schemes[i]);
+        int end = i;
+        while (end < schemes.size() && letterOf(schemes[end]) == letter)
+            ++end;
+        if (end - i == 1) {
+            add(menu, schemes[i]);
+        } else {
+            QMenu *sub = menu->addMenu(QLatin1Char('&') + letter);
+            sub->setObjectName(QStringLiteral("schemes.") + letter);
+            QStringList titles;
+            for (int k = i; k < end; ++k) {
+                add(sub, schemes[k]);
+                titles << schemes[k]->title;
+            }
+            sub->menuAction()->setToolTip(titles.join(QStringLiteral(", ")));
+        }
+        i = end;
+    }
+}
+
+} // namespace
+
 void MainWindow::updateNewMenu()
 {
     // PN: Default (Ctrl+N), Project, Project Group, then one entry per scheme.
@@ -1109,10 +1148,13 @@ void MainWindow::updateNewMenu()
     for (const Scheme *s : reg.schemes())
         if (s != reg.plainText())
             list << s;
-    for (const Scheme *s : list) {
+    // Plain text first (PN's "Default"), the rest grouped by letter.
+    auto add = [this](QMenu *menu, const Scheme *s) {
         const QString name = s->name;
-        m_newMenu->addAction(s->title, this, [this, name] { newDocument(name); });
-    }
+        return menu->addAction(s->title, this, [this, name] { newDocument(name); });
+    };
+    add(m_newMenu, list.takeFirst());
+    addSchemesByLetter(m_newMenu, list, add);
 }
 
 void MainWindow::updateSchemeMenu()
@@ -1122,17 +1164,25 @@ void MainWindow::updateSchemeMenu()
     if (!e)
         return;
     auto *group = new QActionGroup(m_schemeMenu);
-    for (const Scheme *s : SchemeRegistry::instance().schemes()) {
-        QAction *a = m_schemeMenu->addAction(s->title);
+    const std::vector<const Scheme *> all = SchemeRegistry::instance().schemes();
+    addSchemesByLetter(m_schemeMenu, QList<const Scheme *>(all.begin(), all.end()),
+                       [this, e, group](QMenu *menu, const Scheme *s) {
+        QAction *a = menu->addAction(s->title);
         a->setCheckable(true);
         a->setChecked(s->name == e->schemeName());
         group->addAction(a);
+        if (a->isChecked() && menu != m_schemeMenu) {
+            // The current scheme's letter is marked too, so it can be found.
+            menu->menuAction()->setCheckable(true);
+            menu->menuAction()->setChecked(true);
+        }
         const QString name = s->name;
         connect(a, &QAction::triggered, this, [this, name] {
             if (EditorChild *cur = activeEditor())
                 cur->setScheme(name);
         });
-    }
+        return a;
+    });
 }
 
 void MainWindow::updateSchemeCombo()
