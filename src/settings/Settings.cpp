@@ -1,6 +1,8 @@
 #include "settings/Settings.h"
 
 #include <QDir>
+#include <QFileInfo>
+#include <QCoreApplication>
 #include <QStandardPaths>
 
 namespace Settings {
@@ -9,6 +11,12 @@ QString configDir()
 {
     static const QString dir = [] {
         QString d = qEnvironmentVariable("PNQT_CONFIG_DIR");
+        // Portable mode: a file "portable" next to the program.
+        if (d.isEmpty() && QCoreApplication::instance()) {
+            const QString app = QCoreApplication::applicationDirPath();
+            if (QFileInfo::exists(app + QStringLiteral("/portable")))
+                d = app + QStringLiteral("/settings");
+        }
         if (d.isEmpty())
             d = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
                 + QStringLiteral("/pnqt");

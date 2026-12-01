@@ -89,10 +89,10 @@ void declareOptions(Registry &r)
     page("general", "", tr("General"));
     {
         Decl d{r, QStringLiteral("general"), tr("Settings")};
-        d.check(QStringLiteral("general.multipleInstances"), QStringLiteral("general/multiple_instances"), true,
-                tr("&Allow multiple instances of Programmer's Notepad to start"), {},
-                {tr("single instance")})
-            .unavailable = notYet("every start opens a new window (single-instance mode comes later)");
+        d.check(QStringLiteral("general.multipleInstances"), QStringLiteral("general/multiple_instances"), false,
+                tr("&Allow multiple instances of Programmer's Notepad to start"),
+                tr("Off: opening a file while PN-Qt runs opens it in the running window (pnqt --allowmulti overrides)"),
+                {tr("single instance"), tr("one window"), tr("allowmulti")});
         d.check(QStringLiteral("general.maximizeNew"), QStringLiteral("general/maximize_new"), true,
                 tr("&Maximize new document windows"),
                 tr("New windows open maximized when there is no other window to follow"), {tr("mdi")});

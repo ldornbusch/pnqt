@@ -202,6 +202,8 @@ private slots:
     void scriptsAndMacros()
     {
         const QString dir = Scripts::directory();
+        QDir(dir).removeRecursively();   // the test config dir survives between ctest runs
+        QDir().mkpath(dir);
         QFile f(dir + "/upper.sh");
         QVERIFY(f.open(QIODevice::WriteOnly));
         f.write("#!/bin/sh\n# pnqt-name: Upper\ntr a-z A-Z\n");

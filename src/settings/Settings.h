@@ -7,6 +7,8 @@
 // registry):
 //   Linux:   ~/.config/pnqt/
 //   Windows: %APPDATA%/pnqt/
+//   portable: <program dir>/settings if a file "portable" is next to the program
+//   PNQT_CONFIG_DIR overrides all (tests)
 // Milestone 4 replaces the ad-hoc keys with the settings registry.
 namespace Settings {
 

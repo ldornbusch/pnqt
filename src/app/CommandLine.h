@@ -1,0 +1,52 @@
+#pragma once
+
+#include <QString>
+#include <QStringList>
+#include <QVector>
+
+// PN's command line (pn.cpp, CMainFrame::handleCommandLine):
+//
+//   pnqt [switches] [file options] file [file options] file ...
+//
+//   --allowmulti        start a new instance even in single-instance mode
+//   --reset             move the settings aside (config dir -> *.bak-<time>), quit
+//   --exit              quit after the switches (with --reset)
+//   --startup-time      print the time to first paint and quit (implies --allowmulti)
+//   -h, --help / -v, --version
+//   -z X                ignored with its argument (Windows "replace Notepad")
+//   per file, before it (PN):
+//   -l, --line N        go to line N
+//   -c, --col N         and column N
+//   -s, --scheme NAME   use this scheme
+//   --readonly          open write-protected
+//
+// Switches may start with "-", "--" or "/" (Windows style) like in PN.
+// "file:line[:col]" also works (compiler style), when the file exists.
+namespace CommandLine {
+
+struct Open {
+    QString file;          // absolute
+    int line = 0;          // 1-based, 0 = none
+    int column = 0;        // 1-based, 0 = none
+    QString scheme;
+    bool readOnly = false;
+};
+
+struct Args {
+    bool allowMulti = false;
+    bool reset = false;
+    bool exit = false;
+    bool startupTime = false;
+    bool help = false;
+    bool version = false;
+    QVector<Open> files;
+    QStringList errors;    // unknown switches, missing values
+};
+
+// `args` without the program name; relative files are resolved against `cwd`.
+Args parse(const QStringList &args, const QString &cwd);
+
+// Text for --help.
+QString usage();
+
+} // namespace CommandLine
