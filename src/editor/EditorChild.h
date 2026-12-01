@@ -130,6 +130,8 @@ public:
     // Replaces the text with unsaved text from a session: the document
     // counts as modified (undo goes back to what was loaded).
     void restoreUnsavedText(const QByteArray &utf8);
+    // Grows with every change of the text (session autosave: what to write).
+    quint64 contentVersion() const { return m_contentVersion; }
     // Quitting with the session keeping unsaved text: close without asking.
     void setSkipSavePrompt(bool on) { m_skipSavePrompt = on; }
     int untitledNumber() const { return m_untitledNumber; }
@@ -219,6 +221,7 @@ private:
     int m_transparency = 0;
     bool m_minimap = false;
     bool m_skipSavePrompt = false;
+    quint64 m_contentVersion = 0;
     DiskState m_diskState;
     QPointer<OverlaySession> m_session;
 };

@@ -305,6 +305,8 @@ ScintillaEditBase *EditorChild::createView()
                    Scintilla::FoldLevel, Scintilla::FoldLevel) {
                 if (linesAdded != 0 || (int(type) & SC_MOD_CHANGEMARKER))
                     updateAllMargins();
+                if (int(type) & (SC_MOD_INSERTTEXT | SC_MOD_DELETETEXT))
+                    ++m_contentVersion;
                 if (m_session && (int(type) & (SC_MOD_INSERTTEXT | SC_MOD_DELETETEXT)))
                     m_session->scheduleRediff();
             });

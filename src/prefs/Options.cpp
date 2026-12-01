@@ -151,6 +151,16 @@ void declareOptions(Registry &r)
                 tr("Undo still works after a restart for documents with unsaved changes (costs disk space)"),
                 sessionWords + QStringList{tr("undo")})
             .enabledBy = QStringLiteral("general.keepUnsaved");
+        d.number(QStringLiteral("general.autosaveSeconds"), QStringLiteral("session/autosave_seconds"), 30, 0, 3600,
+                 tr("&Autosave the session every"), tr(" seconds"),
+                 tr("Also crash recovery: after an unexpected exit at most this much is lost (0: only when quitting)"),
+                 sessionWords + QStringList{tr("autosave"), tr("crash"), tr("recovery")})
+            .enabledBy = QStringLiteral("general.rememberSession");
+        d.number(QStringLiteral("general.maxBufferMB"), QStringLiteral("session/max_buffer_mb"), 50, 1, 4096,
+                 tr("Autosave unsaved documents up to"), tr(" MB"),
+                 tr("Bigger documents with unsaved changes are kept only when quitting, not by the autosave"),
+                 sessionWords + QStringList{tr("autosave"), tr("large"), tr("size")})
+            .enabledBy = QStringLiteral("general.keepUnsaved");
     }
 
     page("editor", "general", tr("Defaults"));

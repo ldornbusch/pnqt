@@ -25,6 +25,8 @@
 #include <QSplitter>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QStatusBar>
+#include <QSysInfo>
 #include <QTimer>
 #include <QMessageBox>
 #include <QAbstractButton>
@@ -346,6 +348,96 @@ private slots:
         QVERIFY(ra && !ra->isModified());
         QCOMPARE(EditorCommands::text(ra->editor()), QByteArray("disk\n"));
         closeAll(w2);
+    }
+
+    void autosaveOnlyWhenChanged()
+    {
+        const QString a = writeFile("auto.txt", "a\n");
+        auto *w = new MainWindow;
+        w->restoreSession();   // takes the lock, starts autosaving
+        w->openFiles({a});
+        SessionManager *sm = session(w);
+        sm->autosave();
+        sm->waitForWriter();
+        const int first = sm->autosaveCount();
+        QVERIFY(first >= 1);
+        sm->autosave();   // nothing changed: no write
+        sm->waitForWriter();
+        QCOMPARE(sm->autosaveCount(), first);
+        w->findEditor(a)->editor()->sends(SCI_APPENDTEXT, 2, "b\n");
+        sm->autosave();
+        sm->waitForWriter();
+        QCOMPARE(sm->autosaveCount(), first + 1);
+        QCOMPARE(QDir(SessionStore::dir("default") + "/buffers").entryList(QDir::Files).size(), 1);
+        closeAll(w);
+    }
+
+    void crashRecovery()
+    {
+        const QString a = writeFile("crash.txt", "saved\n");
+        auto *w = new MainWindow;
+        w->restoreSession();
+        w->openFiles({a});
+        w->findEditor(a)->editor()->sends(SCI_SETTEXT, 0, "typed before the crash\n");
+        session(w)->autosave();
+        session(w)->waitForWriter();
+        closeAll(w);   // no clean exit: the lock stays
+        // As if another process had held it and died.
+        QFile lock(SessionStore::dir("default") + "/session.lock");
+        QVERIFY(lock.open(QIODevice::WriteOnly));
+        lock.write("4194300\n" + QSysInfo::machineHostName().toUtf8() + "\n");
+        lock.close();
+        QCOMPARE(SessionStore::lockState("default"), SessionStore::Lock::Stale);
+        auto *w2 = new MainWindow;
+        QCOMPARE(w2->restoreSession(), 1);
+        QVERIFY(session(w2)->recoveredAfterCrash());
+        QVERIFY(w2->statusBar()->currentMessage().contains("Recovered 1"));
+        QCOMPARE(EditorCommands::text(w2->findEditor(a)->editor()), QByteArray("typed before the crash\n"));
+        // A clean exit removes the lock.
+        w2->show();
+        QVERIFY(w2->close());
+        QCOMPARE(SessionStore::lockState("default"), SessionStore::Lock::Free);
+        QVERIFY(!QFile::exists(SessionStore::dir("default") + "/session.lock"));
+        delete w2;
+    }
+
+    void heldByAnotherInstance()
+    {
+        const QString a = writeFile("held.txt", "x\n");
+        auto *w = new MainWindow;
+        w->openFiles({a});
+        QVERIFY(session(w)->save());
+        closeAll(w);
+#ifndef Q_OS_WIN
+        // PID 1 always runs.
+        QFile lock(SessionStore::dir("default") + "/session.lock");
+        QVERIFY(lock.open(QIODevice::WriteOnly));
+        lock.write("1\n" + QSysInfo::machineHostName().toUtf8() + "\n");
+        lock.close();
+        auto *w2 = new MainWindow;
+        QCOMPARE(w2->restoreSession(), 0);
+        QVERIFY(session(w2)->name().isEmpty());
+        closeAll(w2);
+        QFile::remove(SessionStore::dir("default") + "/session.lock");
+#endif
+    }
+
+    void largeBuffersOnlyOnQuit()
+    {
+        Prefs::Registry::instance().setValue("general.maxBufferMB", 1);
+        auto *w = new MainWindow;
+        w->restoreSession();
+        EditorChild *big = w->newDocument();
+        const QByteArray text(1536 * 1024, 'x');
+        big->editor()->send(SCI_ADDTEXT, text.size(), reinterpret_cast<sptr_t>(text.constData()));
+        session(w)->autosave();
+        session(w)->waitForWriter();
+        QCOMPARE(QDir(SessionStore::dir("default") + "/buffers").entryList(QDir::Files).size(), 0);
+        QVERIFY(w->statusBar()->currentMessage().contains("only when quitting"));
+        QVERIFY(session(w)->save());   // as when quitting
+        QCOMPARE(QDir(SessionStore::dir("default") + "/buffers").entryList(QDir::Files).size(), 1);
+        Prefs::Registry::instance().reset("general.maxBufferMB");
+        closeAll(w);
     }
 
     void missingFileSkipped()
