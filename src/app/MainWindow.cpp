@@ -89,7 +89,7 @@ QIcon themedIcon(const char *name)
 
 QString milestoneNote(const QString &when)
 {
-    return QObject::tr("Not available yet: coming in %1").arg(when);
+    return QObject::tr("Not available yet: comes with %1").arg(when);
 }
 
 } // namespace
@@ -176,6 +176,8 @@ MainWindow::MainWindow(QWidget *parent)
     createEditorContextMenu();
     setDockOptions(QMainWindow::AnimatedDocks | QMainWindow::AllowNestedDocks | QMainWindow::AllowTabbedDocks);
 
+    m_mdi->setActivationOrder(Prefs::flag(QStringLiteral("general.tabOrderRecent")) ? QMdiArea::ActivationHistoryOrder
+                                                                                  : QMdiArea::CreationOrder);
     connect(m_mdi, &QMdiArea::subWindowActivated, this, [this] {
         m_tabs->setCurrentEditor(m_mdi->currentSubWindow());
         updateTabBar();
@@ -308,8 +310,9 @@ void MainWindow::createCommands()
 {
     using K = QList<QKeySequence>;
     const int C = Qt::CTRL, S = Qt::SHIFT, A = Qt::ALT;
-    const QString m3 = tr("milestone 3");
-    const QString m4 = tr("milestone 4");
+    // Milestones 3 and 4 are done; these are what is left of them.
+    const QString tagsLater = tr("the Tags pane (ctags)");
+    const QString scriptsLater = tr("the Scripts pane");
     const QString laterStr = tr("a later version");
 
     // ---- File
@@ -439,7 +442,7 @@ void MainWindow::createCommands()
     docCmd(QStringLiteral("edit.goto"), tr("&Goto"), K{keys(C | Qt::Key_G)}, [this](EditorChild *e) { gotoLineDialog(e); });
     sciCmd(QStringLiteral("edit.gotoBrace"), tr("Goto Matching Brace"), K{keys(A | Qt::Key_BracketLeft)},
            EditorCommands::gotoMatchingBrace);
-    later(QStringLiteral("edit.jumpTo"), tr("&Jump To..."), m3, K{keys(A | Qt::Key_G)});
+    later(QStringLiteral("edit.jumpTo"), tr("&Jump To..."), tagsLater, K{keys(A | Qt::Key_G)});
     docCmd(QStringLiteral("edit.headerSwitch"), tr("Switch Header/Source"), K{keys(C | S | Qt::Key_H)},
            [this](EditorChild *e) { switchHeader(e); });
     docCmd(QStringLiteral("edit.autocomplete"), tr("&Autocomplete"), K{keys(C | Qt::Key_Space)},
@@ -452,8 +455,8 @@ void MainWindow::createCommands()
                                             "or pick one from a list"));
     sciCmd(QStringLiteral("edit.indent"), tr("&Indent"), {}, [](ScintillaEditBase *s) { EditorCommands::indentLines(s, false); });
     sciCmd(QStringLiteral("edit.unindent"), tr("&Unindent"), {}, [](ScintillaEditBase *s) { EditorCommands::indentLines(s, true); });
-    later(QStringLiteral("edit.gotoDefinition"), tr("Go to Definition"), m3);
-    later(QStringLiteral("edit.useAsScript"), tr("Use As &Script"), m3);
+    later(QStringLiteral("edit.gotoDefinition"), tr("Go to Definition"), tagsLater);
+    later(QStringLiteral("edit.useAsScript"), tr("Use As &Script"), scriptsLater);
     sciCmd(QStringLiteral("edit.openUrl"), tr("Open URL in Default Browser"), {}, [this](ScintillaEditBase *sci) {
         const QString url = EditorCommands::urlAtCaret(sci);
         if (url.isEmpty())
@@ -494,7 +497,7 @@ void MainWindow::createCommands()
                                    std::pair{"view.windows.scripts", tr("&Scripts")},
                                    std::pair{"view.windows.fileBrowser", tr("File &Browser")},
                                    std::pair{"view.windows.openFiles", tr("Open Fi&les")}})
-        later(QString::fromLatin1(id), text, m3);
+        later(QString::fromLatin1(id), text, laterStr);
     QAction *projectsToggle = checkable(cmd(QStringLiteral("view.windows.project"), tr("&Project"),
                                             K{keys(A | Qt::Key_F6)}, {}));
     projectsToggle->setProperty("pnqtDescription", tr("Show or hide the Projects pane"));
@@ -616,15 +619,22 @@ void MainWindow::createCommands()
         ->setProperty("pnqtDescription", tr("Add, edit or remove the external tools of the Tools menu"));
     cmd(QStringLiteral("tools.stopTools"), tr("&Stop Tools"), K{keys(C | S | Qt::Key_K)}, [this] { stopTools(); })
         ->setProperty("pnqtDescription", tr("Stop all running tools"));
-    later(QStringLiteral("tools.recordScript"), tr("&Record Script"), m3);
-    later(QStringLiteral("tools.stopRecording"), tr("Stop R&ecording"), m3);
+    later(QStringLiteral("tools.recordScript"), tr("&Record Script"), scriptsLater);
+    later(QStringLiteral("tools.stopRecording"), tr("Stop R&ecording"), scriptsLater);
     later(QStringLiteral("tools.commandMode"), tr("Command &Mode"), laterStr, K{keys(A | Qt::Key_X)});
-    later(QStringLiteral("tools.customizeToolbar"), tr("&Customize Toolbar"), m4);
+    later(QStringLiteral("tools.customizeToolbar"), tr("&Customize Toolbar"), laterStr);
     cmd(QStringLiteral("tools.options"), tr("&Options"), {}, [this] { optionsDialog(); })
         ->setProperty("pnqtDescription", tr("Change the settings (with a search box)"));
 
     // ---- Window
     cmd(QStringLiteral("window.cascade"), tr("&Cascade"), {}, [this] { m_mdi->cascadeSubWindows(); });
+    // PN: Ctrl+F6 / Ctrl+Shift+F6 (Ctrl+Tab also works, handled by QMdiArea);
+    // the order follows Options > General "Tab order controlled by recent use".
+    cmd(QStringLiteral("window.next"), tr("Ne&xt Window"), K{keys(C | Qt::Key_F6)}, [this] { m_mdi->activateNextSubWindow(); })
+        ->setProperty("pnqtDescription", tr("Switch to the next document window"));
+    cmd(QStringLiteral("window.previous"), tr("Pre&vious Window"), K{keys(C | S | Qt::Key_F6)},
+        [this] { m_mdi->activatePreviousSubWindow(); })
+        ->setProperty("pnqtDescription", tr("Switch to the previous document window"));
     cmd(QStringLiteral("window.tileHorizontal"), tr("Tile &Horizontal"), {}, [this] { tile(Qt::Horizontal); });
     cmd(QStringLiteral("window.tileVertical"), tr("Tile &Vertical"), {}, [this] { tile(Qt::Vertical); });
     cmd(QStringLiteral("window.arrangeIcons"), tr("Arrange &Icons"), {}, [this] { arrangeIcons(); });
@@ -733,7 +743,8 @@ void MainWindow::createCommands()
             QMessageBox::warning(this, tr("Save"), error);
     })->setIcon(themedIcon("document-save", QStyle::SP_DialogSaveButton));
     command(QStringLiteral("diff.save"))->setProperty("pnqtDescription", tr("Save the changed side back to its file (the side with the caret first)"));
-    for (const char *id : {"window.cascade", "window.tileHorizontal", "window.tileVertical", "window.arrangeIcons"})
+    for (const char *id : {"window.cascade", "window.tileHorizontal", "window.tileVertical", "window.arrangeIcons",
+                           "window.next", "window.previous"})
         m_docActions << command(QString::fromLatin1(id));
 
     // ---- Help
@@ -876,7 +887,7 @@ void MainWindow::createMenus()
     m_windowMenu = menu(nullptr, tr("&Window"));
     addAll(m_windowMenu, {"window.cascade", "window.tileHorizontal", "window.tileVertical", "window.arrangeIcons", "",
                           "window.splitHorizontal", "window.splitVertical", "window.closeView", "",
-                          "window.closeAllOther"});
+                          "window.next", "window.previous", "", "window.closeAllOther"});
     // PN-Qt addition: overlay two windows to compare them visually.
     m_windowMenu->addSeparator();
     QMenu *overlay = menu(m_windowMenu, tr("O&verlay on"));
@@ -1274,7 +1285,9 @@ void MainWindow::updateTabBar()
 
 void MainWindow::preferenceChanged(const QString &id)
 {
-    if (id.startsWith(QLatin1String("general.tabs"))) {
+    if (id == QLatin1String("general.tabOrderRecent")) {
+        m_mdi->setActivationOrder(Prefs::flag(id) ? QMdiArea::ActivationHistoryOrder : QMdiArea::CreationOrder);
+    } else if (id.startsWith(QLatin1String("general.tabs"))) {
         updateTabBar();
     } else if (id == QLatin1String("general.mruSize")) {
         const int n = Prefs::number(id);

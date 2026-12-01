@@ -3,6 +3,7 @@ name = "makefile"
 title = "Makefile"
 lexer = "makefile"
 extensions = ["mk", "mak", "make"]
+wordchars = "a-zA-Z0-9_.-"
 filenames = ["Makefile", "GNUmakefile", "makefile", "Kbuild"]
 
 [comments]

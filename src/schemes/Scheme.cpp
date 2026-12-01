@@ -22,6 +22,17 @@ bool Scheme::parse(const QByteArray &toml, const QString &fallbackName, Scheme *
         s.extensions << e.toLower();
     for (const QString &f : TomlUtil::strList(head["filenames"]))
         s.filenames << f.toLower();
+    // wordchars: literal characters, "a-z" style ranges expanded.
+    const QString wc = TomlUtil::str(head["wordchars"]);
+    for (int i = 0; i < wc.size(); ++i) {
+        if (i + 2 < wc.size() && wc[i + 1] == QLatin1Char('-') && wc[i].unicode() < wc[i + 2].unicode()) {
+            for (char16_t c = wc[i].unicode(); c <= wc[i + 2].unicode(); ++c)
+                s.wordChars += QChar(c);
+            i += 2;
+        } else {
+            s.wordChars += wc[i];
+        }
+    }
 
     const auto comments = root["comments"];
     s.lineComment = TomlUtil::str(comments["line"]);

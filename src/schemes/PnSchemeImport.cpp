@@ -339,6 +339,8 @@ QList<Converted> convert(const QByteArray &xml, const QByteArray &master, const 
         s << "extensions = " << list(exts) << '\n';
         if (!names.isEmpty())
             s << "filenames = " << list(names) << '\n';
+        if (const QString wc = lang.attrs.value(QStringLiteral("wordchars")); !wc.isEmpty())
+            s << "wordchars = " << tomlString(wc) << '\n';
         if (exts.isEmpty() && names.isEmpty())
             conv.warnings << QStringLiteral("no file extensions known: add them to extensions = [...]");
 

@@ -15,6 +15,8 @@
 //   lexer = "cpp"                # Lexilla lexer name; "null" = plain text
 //   extensions = ["c", "h"]      # without dot, case-insensitive
 //   filenames = ["Makefile"]     # exact file names, case-insensitive
+//   wordchars = "a-zA-Z0-9_-"    # optional: characters of a word (double-click,
+//                                # Ctrl+arrows, whole word, highlight); ranges allowed
 //
 //   [comments]                   # used by Edit > Comments (milestone 2)
 //   line = "//"
@@ -35,6 +37,7 @@ struct Scheme {
     QString lexer;
     QStringList extensions;
     QStringList filenames;
+    QString wordChars;   // empty: Scintilla's default (letters, digits, '_')
     QString lineComment;
     QString blockCommentStart;
     QString blockCommentEnd;

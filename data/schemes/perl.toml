@@ -3,6 +3,7 @@ name = "perl"
 title = "Perl"
 lexer = "perl"
 extensions = ["pl", "pm", "pod", "t", "cgi"]
+wordchars = "a-zA-Z0-9_$@%"
 
 [comments]
 line = "#"
