@@ -39,6 +39,7 @@ class OpenFilesPane;
 class ProjectsPane;
 namespace Projects { class Workspace; class Project; }
 namespace Mcp { class Server; class HttpTransport; }
+namespace Guidance { class Guide; }
 class ToolRun;
 namespace Prefs { class Keymap; }
 class OverlaySession;
@@ -222,6 +223,8 @@ public:
     void updateMcp();
     Mcp::Server *mcpServer() const { return m_mcp; }
     QString mcpUrl() const;   // "" while not listening
+    // "Show me how": highlights real UI elements step by step (Help > Show Me How...).
+    Guidance::Guide *guide();
     // A Replace in Files done elsewhere (MCP): Search > Undo Replace in Files restores it.
     void recordReplaceInFiles(const FileReplace::Batch &batch);
     // The editor of an open file (path) or unsaved document (title), for Replace in Files.
@@ -254,6 +257,7 @@ private:
     TagsPane *m_tagsPane = nullptr;
     class FocusMode *m_focusMode = nullptr;   // View > Focus Mode
     // MCP server (Options > MCP Server), started after the first paint.
+    Guidance::Guide *m_guide = nullptr;   // created on first use
     Mcp::Server *m_mcp = nullptr;
     Mcp::HttpTransport *m_mcpHttp = nullptr;
     QLabel *m_mcpLabel = nullptr;
