@@ -14,6 +14,11 @@ if(LINUX)
     find_package(Qt6 6.4 REQUIRED COMPONENTS DBus)
 endif()
 
+if(MSVC)
+    # Sources are UTF-8; standard conformance like GCC/Clang.
+    add_compile_options(/utf-8 /permissive- /Zc:__cplusplus)
+endif()
+
 add_subdirectory(third_party)
 
 # Core library: everything except main(), so tests can link it.
@@ -114,6 +119,8 @@ if(LINUX)
 endif()
 if(WIN32)
     target_link_libraries(pnqt_core PRIVATE dwmapi)
+    # M_PI from <cmath>; no min/max macros from <windows.h>.
+    target_compile_definitions(pnqt_core PUBLIC _USE_MATH_DEFINES NOMINMAX)
 endif()
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(pnqt_core PRIVATE -Wall -Wextra -Wpedantic)
@@ -121,6 +128,28 @@ endif()
 
 add_executable(pnqt WIN32 src/main.cpp)
 target_link_libraries(pnqt PRIVATE pnqt_core)
+
+# Install and packages (.github/workflows/build.yml): the program, and on
+# Linux the menu entry and icon; CPack makes the .deb.
+include(GNUInstallDirs)
+install(TARGETS pnqt RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+if(LINUX)
+    install(FILES data/linux/pnqt.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+    install(FILES data/icons/pnqt.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
+    install(FILES LICENSE README.md DESTINATION ${CMAKE_INSTALL_DOCDIR})
+endif()
+set(CPACK_PACKAGE_NAME pnqt)
+set(CPACK_PACKAGE_VENDOR "ldornbusch")
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Cute Programmer's Notepad: a text editor for programmers")
+set(CPACK_PACKAGE_HOMEPAGE_URL "https://github.com/ldornbusch/pnqt")
+set(CPACK_RESOURCE_FILE_LICENSE ${CMAKE_CURRENT_SOURCE_DIR}/LICENSE)
+set(CPACK_DEBIAN_PACKAGE_MAINTAINER "ldornbusch")
+set(CPACK_DEBIAN_PACKAGE_SECTION editors)
+set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)   # Qt and other libraries from dpkg-shlibdeps
+set(CPACK_DEBIAN_PACKAGE_DEPENDS "qt6-qpa-plugins")   # the X11/xcb platform plugin
+set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "qt6-wayland, universal-ctags")
+set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)  # pnqt_<version>_<arch>.deb
+include(CPack)
 
 option(PNQT_BUILD_TESTS "Build unit tests" ON)
 if(PNQT_BUILD_TESTS)
