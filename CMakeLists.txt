@@ -9,7 +9,7 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE RelWithDebInfo CACHE STRING "Build type" FORCE)
 endif()
 
-find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Core5Compat)
+find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Network Core5Compat)
 if(LINUX)
     find_package(Qt6 6.4 REQUIRED COMPONENTS DBus)
 endif()
@@ -21,6 +21,8 @@ add_library(pnqt_core STATIC
     src/app/MainWindow.cpp          src/app/MainWindow.h
     src/app/WindowFrame.cpp         src/app/WindowFrame.h
     src/app/OpenFilesPane.cpp       src/app/OpenFilesPane.h
+    src/app/CommandLine.cpp         src/app/CommandLine.h
+    src/app/SingleInstance.cpp      src/app/SingleInstance.h
     src/app/FileBrowserPane.cpp     src/app/FileBrowserPane.h
     src/app/DocumentTabBar.cpp      src/app/DocumentTabBar.h
     src/app/RecentFiles.cpp         src/app/RecentFiles.h
@@ -83,7 +85,7 @@ target_include_directories(pnqt_core PUBLIC src)
 # Our own lexers (src/schemes/lexers) use Lexilla's lexlib.
 target_include_directories(pnqt_core PRIVATE third_party/lexilla/lexlib)
 target_compile_definitions(pnqt_core PUBLIC PNQT_VERSION="${PROJECT_VERSION}")
-target_link_libraries(pnqt_core PUBLIC Qt6::Widgets scintilla lexilla PRIVATE tomlplusplus)
+target_link_libraries(pnqt_core PUBLIC Qt6::Widgets Qt6::Network scintilla lexilla PRIVATE tomlplusplus)
 if(LINUX)
     target_link_libraries(pnqt_core PRIVATE Qt6::DBus)
     # Optional: dark title bars on X11 (Qt itself already depends on libxcb).

@@ -59,6 +59,7 @@
 #include <QLineEdit>
 #include <QLocale>
 #include <QMdiArea>
+#include <QWindow>
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QMimeData>
@@ -1522,6 +1523,54 @@ EditorChild *MainWindow::findEditor(const QString &path) const
         if (!e->isUntitled() && e->filePath() == abs)
             return e;
     return nullptr;
+}
+
+void MainWindow::openRequested(const QVector<CommandLine::Open> &files)
+{
+    for (const CommandLine::Open &o : files) {
+        openFiles({o.file});
+        EditorChild *e = findEditor(o.file);
+        if (!e)
+            continue;
+        if (!o.scheme.isEmpty()) {
+            if (SchemeRegistry::instance().scheme(o.scheme))
+                e->setScheme(o.scheme);
+            else
+                statusBar()->showMessage(tr("Unknown scheme \"%1\"").arg(o.scheme), 5000);
+        }
+        if (o.readOnly)
+            e->setReadOnly(true);
+        if (o.line > 0) {
+            ScintillaEditBase *sci = e->editor();
+            const sptr_t line = o.line - 1;
+            sci->send(SCI_ENSUREVISIBLEENFORCEPOLICY, line);
+            sptr_t pos = sci->send(SCI_POSITIONFROMLINE, line);
+            if (pos < 0)
+                pos = sci->send(SCI_GETLENGTH);
+            if (o.column > 1)
+                pos = std::min(sci->send(SCI_GETLINEENDPOSITION, line),
+                               sci->send(SCI_POSITIONRELATIVE, pos, o.column - 1));
+            sci->send(SCI_GOTOPOS, pos);
+            sci->send(SCI_VERTICALCENTRECARET);
+        }
+    }
+}
+
+void MainWindow::handleOtherInstance(const QStringList &args, const QString &cwd)
+{
+    const CommandLine::Args a = CommandLine::parse(args, cwd);
+    if (!a.files.isEmpty())
+        openRequested(a.files);
+    else if (!activeEditor())
+        newDocument();
+    // Come to the front (best effort: Wayland compositors may only flash it).
+    if (isMinimized())
+        showNormal();
+    raise();
+    activateWindow();
+    if (QWindow *wh = windowHandle())
+        wh->requestActivate();
+    QApplication::alert(this);
 }
 
 void MainWindow::openFiles(const QStringList &paths)

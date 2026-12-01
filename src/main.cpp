@@ -1,4 +1,7 @@
+#include "app/CommandLine.h"
 #include "app/MainWindow.h"
+#include "app/SingleInstance.h"
+#include "settings/Settings.h"
 #include "prefs/Registry.h"
 #include "schemes/PnSchemeImport.h"
 #include "schemes/SchemeRegistry.h"
@@ -6,8 +9,12 @@
 
 #include <QApplication>
 #include <QCommandLineParser>
+#include <QDateTime>
+#include <QDir>
 #include <QElapsedTimer>
 #include <QTimer>
+
+#include <cstdio>
 
 namespace {
 
@@ -42,6 +49,21 @@ int importSchemes(int argc, char *argv[])
                                parser.isSet(force));
 }
 
+// pnqt --reset: the settings folder is moved aside (not deleted), like
+// PN's "clear user settings" for broken schemes or settings.
+int resetSettings()
+{
+    const QString dir = Settings::configDir();
+    const QString backup = dir + QStringLiteral(".bak-")
+                           + QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-hhmmss"));
+    if (!QDir().rename(dir, backup)) {
+        fprintf(stderr, "pnqt: cannot move %s aside\n", qPrintable(QDir::toNativeSeparators(dir)));
+        return 1;
+    }
+    fprintf(stdout, "pnqt: settings reset; the old ones are in %s\n", qPrintable(QDir::toNativeSeparators(backup)));
+    return 0;
+}
+
 } // namespace
 
 int main(int argc, char *argv[])
@@ -58,31 +80,41 @@ int main(int argc, char *argv[])
     QApplication::setApplicationVersion(QStringLiteral(PNQT_VERSION));
     QApplication::setOrganizationName(QStringLiteral("pnqt"));
 
-    QCommandLineParser parser;
-    parser.setApplicationDescription(QStringLiteral("Programmer's Notepad (PN-Qt)"));
-    parser.addHelpOption();
-    parser.addVersionOption();
-    QCommandLineOption timing(QStringLiteral("startup-time"),
-                              QStringLiteral("Print the time to first paint and quit."));
-    parser.addOption(timing);
-    // Handled before the GUI starts (importSchemes); listed for --help.
-    parser.addOption(QCommandLineOption(QStringLiteral("import-scheme"),
-                                        QStringLiteral("Convert a Programmer's Notepad .scheme file to a PN-Qt scheme "
-                                                       "(with --output-dir DIR, --force) and quit."),
-                                        QStringLiteral("file")));
-    parser.addPositionalArgument(QStringLiteral("files"), QStringLiteral("Files to open."),
-                                 QStringLiteral("[files...]"));
-    parser.process(app);
+    // PN's command line (app/CommandLine.h).
+    const QStringList rawArgs = app.arguments().mid(1);
+    const CommandLine::Args args = CommandLine::parse(rawArgs, QDir::currentPath());
+    if (args.help) {
+        fputs(qPrintable(CommandLine::usage()), stdout);
+        return 0;
+    }
+    if (args.version) {
+        fprintf(stdout, "pnqt %s\n", PNQT_VERSION);
+        return 0;
+    }
+    for (const QString &e : args.errors)
+        fprintf(stderr, "pnqt: %s\n", qPrintable(e));
+    if (args.reset)
+        return resetSettings();
+    if (args.exit)
+        return 0;
+
+    // Single-instance mode: hand the files to the running window.
+    SingleInstance instance;
+    if (!args.allowMulti && !Prefs::flag(QStringLiteral("general.multipleInstances"))) {
+        if (instance.sendToRunning(rawArgs, QDir::currentPath()))
+            return 0;
+        instance.listen();
+    }
 
     SchemeRegistry &registry = SchemeRegistry::instance();
     registry.load();
     ThemeManager::instance().init();
 
     MainWindow window;
-    const QStringList files = parser.positionalArguments();
+    QObject::connect(&instance, &SingleInstance::received, &window, &MainWindow::handleOtherInstance);
     const int restored = window.restoreSession();   // Options > General: remember open files
-    if (!files.isEmpty())
-        window.openFiles(files);
+    if (!args.files.isEmpty())
+        window.openRequested(args.files);
     else if (restored == 0 && Prefs::flag(QStringLiteral("general.newFileOnStart")))
         window.newDocument();
     window.show();
@@ -90,7 +122,7 @@ int main(int argc, char *argv[])
     // Work that isn't needed for the first paint.
     QTimer::singleShot(0, &app, [&] {
         registry.setWatchUserFiles(true);
-        if (parser.isSet(timing)) {
+        if (args.startupTime) {
             qInfo("startup: %lld ms to first paint", static_cast<long long>(startup.elapsed()));
             QTimer::singleShot(0, &app, &QApplication::quit);
         }

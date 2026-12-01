@@ -1,5 +1,6 @@
 #pragma once
 
+#include "app/CommandLine.h"
 #include "app/RecentFiles.h"
 #include "diff/DiffWindow.h"
 #include "tools/Output.h"
@@ -58,6 +59,10 @@ public:
     ~MainWindow() override;
 
     EditorChild *newDocument(const QString &schemeName = QString());
+    // Files from the command line or another instance (line, column, scheme, read-only).
+    void openRequested(const QVector<CommandLine::Open> &files);
+    // Another instance was started (single-instance mode): open its files, come to the front.
+    void handleOtherInstance(const QStringList &args, const QString &cwd);
     // Opens files (or activates them if already open). Errors are shown.
     void openFiles(const QStringList &paths);
     // Reopens the files of the last session (Options > General); returns
