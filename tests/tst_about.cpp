@@ -52,8 +52,16 @@ private slots:
         s->setOffset(s->documentHeight() + 1);
         QVERIFY(s->offset() < 0);
         // Night mode: still renders (darker parchment).
+        // PNQT_ABOUT_PNG=<prefix>: saves pictures to look at (-light.png, -night.png).
+        const QString shots = qEnvironmentVariable("PNQT_ABOUT_PNG");
+        s->setOffset(120);
+        if (!shots.isEmpty())
+            dlg.grab().save(shots + "-light.png");
         ThemeManager::instance().setMode(ThemeManager::Mode::Night);
-        QVERIFY(!s->grab().isNull());
+        const QPixmap night = dlg.grab();
+        QVERIFY(!night.isNull());
+        if (!shots.isEmpty())
+            night.save(shots + "-night.png");
         ThemeManager::instance().setMode(ThemeManager::Mode::Light);
     }
 };

@@ -8,10 +8,15 @@
 
 class QTimer;
 
-// Help > About: "The Legend of the Multiple Document Interface" on a
-// parchment scroll, scrolling slowly (one line about every two seconds),
-// starting over after the end. It pauses while the mouse is over it; the
-// wheel or dragging scrolls by hand. Darker parchment in night mode.
+// Help > About: "The Legend of the Multiple Document Interface" on an old
+// parchment scroll: an upright sheet with torn, burnt edges between a thin
+// top roll and a thicker bottom roll (spiral ends, light from the top
+// left). The sheet is gently curved (half a sine wave, kCurve pixels) and
+// the text follows the curve: it comes out from behind the bottom roll,
+// rises slowly (one line about every two seconds) and disappears where the
+// paper bends back into the top roll; after the end it starts over. It
+// pauses while the mouse is over it; the wheel or dragging scrolls by hand.
+// Darker parchment in night mode.
 class LegendScroll : public QWidget {
     Q_OBJECT
 public:
@@ -29,7 +34,7 @@ public:
     QRect textRect() const;                     // where the text is drawn
     qreal documentHeight() const { return m_doc.size().height(); }
 
-    QSize sizeHint() const override { return {560, 380}; }
+    QSize sizeHint() const override { return {460, 560}; }
 
 protected:
     void paintEvent(QPaintEvent *event) override;
@@ -46,7 +51,21 @@ private:
     void applyTheme();
     void layoutText();
     void wrapAround();
-    void paintRod(QPainter &p, const QRect &r) const;
+    // Geometry (widget coordinates, before the curve).
+    struct Layout {
+        QRectF sheet;      // between the roll centres
+        QRectF topRoll;
+        QRectF bottomRoll;
+        QRect text;        // straight text area (under the bottom roll at its foot)
+        int bend = 0;      // rows below the top roll where the text bends away
+    };
+    Layout geometry() const;
+    qreal curve(qreal y) const;   // horizontal shift of row y
+    void buildLayers();
+    void paintSheet(QPainter &p, const QRectF &r) const;
+    void paintTopRoll(QPainter &p, const QRectF &r) const;
+    void paintBottomRoll(QPainter &p, const QRectF &r) const;
+    void paintSpiral(QPainter &p, const QPointF &centre, qreal rx, qreal ry, qreal turns) const;
 
     QTextDocument m_doc;
     QString m_markdown;
@@ -57,9 +76,10 @@ private:
     bool m_hovered = false;
     bool m_dragging = false;
     int m_dragY = 0;
-    QPixmap m_paper;     // cached parchment (size / theme)
+    QPixmap m_back;      // cached: the curved sheet with its shadow (size / theme)
+    QPixmap m_front;     // cached: the rolls, drawn over the text
     bool m_night = false;
-    QColor m_ink, m_heading, m_paperLight, m_paperDark, m_wood, m_woodDark;
+    QColor m_ink, m_heading, m_paper, m_paperEdge, m_paperBurnt;
 };
 
 class AboutDialog : public QDialog {
