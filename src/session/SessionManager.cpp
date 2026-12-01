@@ -4,6 +4,7 @@
 #include "app/MainWindow.h"
 #include "diff/DiffWindow.h"
 #include "editor/EditorChild.h"
+#include "editor/EditorCommands.h"
 #include "prefs/Registry.h"
 #include "projects/Project.h"
 #include "session/SessionStore.h"
@@ -14,6 +15,7 @@
 #include <QDockWidget>
 #include <QFileInfo>
 #include <QJsonArray>
+#include <QJsonDocument>
 #include <QMdiArea>
 #include <QMdiSubWindow>
 #include <QUuid>
@@ -37,6 +39,66 @@ QString stateName(QMdiSubWindow *w)
 {
     return w->isMaximized() ? QStringLiteral("maximized") : w->isMinimized() ? QStringLiteral("minimized")
                                                                             : QStringLiteral("normal");
+}
+
+// Undo history as JSON (Scintilla's undo serialisation): the actions,
+// then the save point, detach, tentative and current positions.
+QByteArray saveUndo(ScintillaEditBase *sci)
+{
+    QJsonArray actions;
+    const int n = int(sci->send(SCI_GETUNDOACTIONS));
+    for (int i = 0; i < n; ++i) {
+        const sptr_t len = sci->send(SCI_GETUNDOACTIONTEXT, i, 0);
+        QByteArray text(int(len), Qt::Uninitialized);
+        if (len > 0)
+            sci->send(SCI_GETUNDOACTIONTEXT, i, reinterpret_cast<sptr_t>(text.data()));
+        actions.append(QJsonObject{{QStringLiteral("type"), int(sci->send(SCI_GETUNDOACTIONTYPE, i))},
+                                   {QStringLiteral("pos"), double(sci->send(SCI_GETUNDOACTIONPOSITION, i))},
+                                   {QStringLiteral("text"), QString::fromLatin1(text.toBase64())}});
+    }
+    const QJsonObject j{{QStringLiteral("actions"), actions},
+                        {QStringLiteral("savePoint"), int(sci->send(SCI_GETUNDOSAVEPOINT))},
+                        {QStringLiteral("detach"), int(sci->send(SCI_GETUNDODETACH))},
+                        {QStringLiteral("tentative"), int(sci->send(SCI_GETUNDOTENTATIVE))},
+                        {QStringLiteral("current"), int(sci->send(SCI_GETUNDOCURRENT))}};
+    return QJsonDocument(j).toJson(QJsonDocument::Compact);
+}
+
+bool restoreUndo(ScintillaEditBase *sci, const QByteArray &bytes)
+{
+    const QJsonObject j = QJsonDocument::fromJson(bytes).object();
+    const QJsonArray actions = j.value(QStringLiteral("actions")).toArray();
+    if (actions.isEmpty())
+        return false;
+    sci->send(SCI_EMPTYUNDOBUFFER);
+    for (const QJsonValue &v : actions) {
+        const QJsonObject a = v.toObject();
+        const QByteArray text = QByteArray::fromBase64(a.value(QStringLiteral("text")).toString().toLatin1());
+        sci->send(SCI_PUSHUNDOACTIONTYPE, a.value(QStringLiteral("type")).toInt(), sptr_t(a.value(QStringLiteral("pos")).toDouble()));
+        sci->send(SCI_CHANGELASTUNDOACTIONTEXT, text.size(), reinterpret_cast<sptr_t>(text.constData()));
+    }
+    sci->send(SCI_SETUNDOSAVEPOINT, j.value(QStringLiteral("savePoint")).toInt(-1));
+    sci->send(SCI_SETUNDODETACH, j.value(QStringLiteral("detach")).toInt(-1));
+    sci->send(SCI_SETUNDOTENTATIVE, j.value(QStringLiteral("tentative")).toInt(-1));
+    sci->send(SCI_SETUNDOCURRENT, j.value(QStringLiteral("current")).toInt());
+    return true;
+}
+
+QJsonObject diskJson(const EditorChild::DiskState &d)
+{
+    return {{QStringLiteral("size"), double(d.size)}, {QStringLiteral("mtime"), double(d.mtime)},
+            {QStringLiteral("sha1"), QString::fromLatin1(d.sha1)}};
+}
+
+EditorChild::DiskState jsonDisk(const QJsonObject &o)
+{
+    EditorChild::DiskState d;
+    if (o.isEmpty())
+        return d;
+    d.size = qint64(o.value(QStringLiteral("size")).toDouble(-1));
+    d.mtime = qint64(o.value(QStringLiteral("mtime")).toDouble());
+    d.sha1 = o.value(QStringLiteral("sha1")).toString().toLatin1();
+    return d;
 }
 
 } // namespace
@@ -65,12 +127,28 @@ QJsonObject SessionManager::captureWindow(QMdiSubWindow *w)
     j.insert(QStringLiteral("state"), stateName(w));
     if (auto *e = qobject_cast<EditorChild *>(w)) {
         j.insert(QStringLiteral("kind"), QStringLiteral("document"));
+        const bool unsaved = e->isUntitled() || e->isModified();
+        if (unsaved && m_unsaved == Unsaved::Discard && e->isUntitled())
+            return {};   // dropped
         if (e->isUntitled())
             j.insert(QStringLiteral("untitled"), e->untitledNumber());
         else
             j.insert(QStringLiteral("path"), e->filePath());
-        j.insert(QStringLiteral("modified"), e->isModified());
-        j.insert(QStringLiteral("state"), stateName(w));
+        if (unsaved && m_unsaved == Unsaved::Keep) {
+            // The text itself (UTF-8 as in the editor, byte-exact) and the
+            // file as it was when the edits started.
+            const QString id = windowId(w);
+            const QString file = id + QStringLiteral(".txt");
+            m_buffers.insert(file, EditorCommands::text(e->editor()));
+            j.insert(QStringLiteral("buffer"), file);
+            j.insert(QStringLiteral("modified"), e->isModified());
+            if (!e->isUntitled() && e->diskState().isValid())
+                j.insert(QStringLiteral("base"), diskJson(e->diskState()));
+            if (Prefs::flag(QStringLiteral("general.storeUndo"))) {
+                m_buffers.insert(id + QStringLiteral(".undo"), saveUndo(e->editor()));
+                j.insert(QStringLiteral("undo"), id + QStringLiteral(".undo"));
+            }
+        }
         j.insert(QStringLiteral("document"), e->sessionState());
     } else if (auto *d = qobject_cast<DiffWindow *>(w)) {
         // Diff Result: the two sources, recomputed on restore.
@@ -81,8 +159,14 @@ QJsonObject SessionManager::captureWindow(QMdiSubWindow *w)
             QJsonObject o{{QStringLiteral("title"), s.title}, {QStringLiteral("path"), s.path},
                           {QStringLiteral("scheme"), s.schemeName},
                           {QStringLiteral("readOnlyReason"), s.readOnlyReason}};
-            if (s.editor)
+            if (s.editor) {
                 o.insert(QStringLiteral("editor"), windowId(s.editor));
+            } else if (s.path.isEmpty()) {
+                // Text from elsewhere (the clipboard): kept as a buffer.
+                const QString file = windowId(w) + QStringLiteral("-%1.txt").arg(side);
+                m_buffers.insert(file, s.utf8);
+                o.insert(QStringLiteral("buffer"), file);
+            }
             sides.append(o);
         }
         j.insert(QStringLiteral("sides"), sides);
@@ -112,9 +196,11 @@ QJsonObject SessionManager::captureProjects() const
     return p;
 }
 
-QJsonObject SessionManager::capture()
+QJsonObject SessionManager::capture(Unsaved unsaved)
 {
     MainWindow *w = m_window;
+    m_unsaved = unsaved;
+    m_buffers.clear();
     QJsonObject json;
     QJsonObject app;
     app.insert(QStringLiteral("geometry"), QString::fromLatin1(w->saveGeometry().toBase64()));
@@ -143,11 +229,20 @@ QJsonObject SessionManager::capture()
     return json;
 }
 
-bool SessionManager::save(QString *error)
+bool SessionManager::save(QString *error, Unsaved unsaved)
 {
     if (m_name.isEmpty())
         return true;
-    return SessionStore::write(m_name, capture(), error);
+    const QJsonObject json = capture(unsaved);
+    // Buffers first: session.json never points at a file not yet written.
+    for (auto it = m_buffers.cbegin(); it != m_buffers.cend(); ++it)
+        if (!SessionStore::writeBuffer(m_name, it.key(), it.value(), error))
+            return false;
+    if (!SessionStore::write(m_name, json, error))
+        return false;
+    SessionStore::removeBuffersExcept(m_name, QSet<QString>(m_buffers.keyBegin(), m_buffers.keyEnd()));
+    m_buffers.clear();
+    return true;
 }
 
 // ------------------------------------------------------------ restore
@@ -155,16 +250,45 @@ bool SessionManager::save(QString *error)
 EditorChild *SessionManager::restoreDocument(const QJsonObject &j)
 {
     const QString path = j.value(QStringLiteral("path")).toString();
-    if (path.isEmpty() || !QFileInfo(path).isFile())
+    const QString bufferFile = j.value(QStringLiteral("buffer")).toString();
+    bool haveBuffer = false;
+    const QByteArray buffer = bufferFile.isEmpty() ? QByteArray() : SessionStore::readBuffer(m_name, bufferFile, &haveBuffer);
+    const bool onDisk = !path.isEmpty() && QFileInfo(path).isFile();
+    if (!onDisk && !haveBuffer && path.isEmpty() && !j.contains(QStringLiteral("untitled")))
         return nullptr;
+    if (!onDisk && !haveBuffer && !path.isEmpty())
+        return nullptr;   // gone, nothing unsaved to bring back
+
     auto *e = new EditorChild;
     QString error;
-    if (!e->load(path, &error)) {
+    if (onDisk && !e->load(path, &error)) {
         delete e;
         return nullptr;
     }
+    if (!onDisk && !path.isEmpty())
+        e->setFilePath(path);   // the file is missing: keep the path, the text is unsaved
+    if (j.contains(QStringLiteral("untitled")))
+        e->setUntitledNumber(j.value(QStringLiteral("untitled")).toInt());
     m_window->addChild(e);
-    e->applySessionState(j.value(QStringLiteral("document")).toObject());
+    const QJsonObject state = j.value(QStringLiteral("document")).toObject();
+    if (haveBuffer) {
+        e->restoreUnsavedText(buffer);
+        bool haveUndo = false;
+        const QString undoFile = j.value(QStringLiteral("undo")).toString();
+        const QByteArray undo = undoFile.isEmpty() ? QByteArray() : SessionStore::readBuffer(m_name, undoFile, &haveUndo);
+        if (!haveUndo || !restoreUndo(e->editor(), undo)) {
+            // Unmodified new documents stay unmodified.
+            if (!j.value(QStringLiteral("modified")).toBool(true))
+                e->editor()->send(SCI_SETSAVEPOINT);
+        }
+        // The disk version the edits started from (for "changed on disk").
+        const EditorChild::DiskState base = jsonDisk(j.value(QStringLiteral("base")).toObject());
+        if (base.isValid())
+            e->setDiskState(base);
+        if (e->isModified())
+            ++m_restoredUnsaved;
+    }
+    e->applySessionState(state);
     return e;
 }
 
@@ -191,8 +315,14 @@ QMdiSubWindow *SessionManager::restoreWindow(const QJsonObject &j, const QHash<Q
             if (!error.isEmpty())
                 return nullptr;
             src[i].readOnlyReason = o.value(QStringLiteral("readOnlyReason")).toString();
+        } else if (o.contains(QStringLiteral("buffer"))) {
+            bool ok = false;
+            const QByteArray text = SessionStore::readBuffer(m_name, o.value(QStringLiteral("buffer")).toString(), &ok);
+            if (!ok)
+                return nullptr;
+            src[i] = DiffWindow::fromText(o.value(QStringLiteral("title")).toString(), text);
         } else {
-            return nullptr;   // the text came from somewhere that is gone (clipboard, closed window)
+            return nullptr;   // the text came from a window that is gone
         }
         const QString title = o.value(QStringLiteral("title")).toString();
         if (!title.isEmpty())
@@ -232,6 +362,7 @@ void SessionManager::restoreProjects(const QJsonObject &p)
 int SessionManager::restore(const QJsonObject &json)
 {
     MainWindow *w = m_window;
+    m_restoredUnsaved = 0;
     const QJsonObject app = json.value(QStringLiteral("app")).toObject();
     if (!app.isEmpty()) {
         w->restoreGeometry(QByteArray::fromBase64(app.value(QStringLiteral("geometry")).toString().toLatin1()));

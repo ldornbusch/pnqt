@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QHash>
 #include <QJsonObject>
 #include <QObject>
 #include <QPointer>
@@ -21,10 +22,18 @@ public:
     QString name() const { return m_name; }
     void setName(const QString &name) { m_name = name; }
 
-    // Everything to save, as JSON.
-    QJsonObject capture();
-    // Saves the session now.
-    bool save(QString *error = nullptr);
+    // What happens to unsaved text when saving the session.
+    enum class Unsaved {
+        Keep,      // stored in buffers/ (hot exit, autosave)
+        Discard,   // not stored: modified files come back as on disk, new documents are dropped
+    };
+    // Everything to save, as JSON; buffer files to write go to m_buffers.
+    QJsonObject capture(Unsaved unsaved = Unsaved::Keep);
+    // Saves the session now (buffers first, then session.json; buffer
+    // files no longer used are deleted).
+    bool save(QString *error = nullptr, Unsaved unsaved = Unsaved::Keep);
+    // Documents restored with unsaved text by the last restore().
+    int restoredUnsaved() const { return m_restoredUnsaved; }
     // Opens the windows of a session (adds to what is open). Returns the
     // number of documents restored.
     int restore(const QJsonObject &json);
@@ -44,4 +53,7 @@ private:
 
     MainWindow *m_window;
     QString m_name;
+    QHash<QString, QByteArray> m_buffers;   // file name -> bytes, filled by capture()
+    int m_restoredUnsaved = 0;
+    Unsaved m_unsaved = Unsaved::Keep;   // during capture()
 };

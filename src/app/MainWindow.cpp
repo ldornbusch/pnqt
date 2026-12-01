@@ -326,7 +326,9 @@ MainWindow::~MainWindow()
     // Windows still open (destroyed without closeEvent): their teardown
     // must not call back into this half-destroyed main window.
     m_mdi->disconnect(this);
-    for (QMdiSubWindow *w : m_mdi->subWindowList())   // documents and Diff windows
+    // Documents and Diff windows, also closed ones still waiting for
+    // deleteLater (no longer in subWindowList()).
+    for (QMdiSubWindow *w : m_mdi->findChildren<QMdiSubWindow *>())
         w->disconnect(this);
     // The projects go first: later teardown (docks hiding, tool runs ending)
     // may still update command states, which look at the workspace.
@@ -480,6 +482,8 @@ void MainWindow::createCommands()
     later(QStringLiteral("file.print"), tr("&Print..."), laterStr, K{keys(C | Qt::Key_P)});
     later(QStringLiteral("file.printSetup"), tr("Print Set&up..."), laterStr);
     cmd(QStringLiteral("file.exit"), tr("E&xit"), K{keys(A | Qt::Key_F4)}, [this] { close(); });
+    cmd(QStringLiteral("file.exit.discard"), tr("Exit and &Discard Unsaved"), {}, [this] { exitDiscardingUnsaved(); })
+        ->setProperty("pnqtDescription", tr("Quit without keeping unsaved changes (asks once)"));
     docCmd(QStringLiteral("file.copyPath"), tr("Copy &File Path"), {}, [](EditorChild *e) {
         QGuiApplication::clipboard()->setText(e->isUntitled() ? e->displayName()
                                                               : QDir::toNativeSeparators(e->filePath()));
@@ -948,6 +952,7 @@ void MainWindow::createMenus()
     updateRecentProjectsMenu();
     file->addSeparator();
     add(file, "file.exit");
+    add(file, "file.exit.discard");
 
     // Edit
     QMenu *edit = menu(nullptr, tr("&Edit"));
@@ -3933,15 +3938,57 @@ void MainWindow::addRecentProject(const QString &path)
         updateRecentProjectsMenu();
 }
 
+void MainWindow::exitDiscardingUnsaved()
+{
+    // File > Exit and Discard Unsaved: one question, then quit; unsaved
+    // changes are not kept in the session (files come back as on disk).
+    QStringList unsaved;
+    for (EditorChild *e : editors())
+        if (e->isModified())
+            unsaved << e->displayName();
+    if (!unsaved.isEmpty()) {
+        const auto answer = QMessageBox::warning(
+            this, tr("Exit and Discard Unsaved"),
+            tr("Discard the unsaved changes in %n document(s) and quit?", nullptr, int(unsaved.size()))
+                + QStringLiteral("\n\n") + unsaved.mid(0, 15).join(QLatin1Char('\n'))
+                + (unsaved.size() > 15 ? QStringLiteral("\n...") : QString()),
+            QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Cancel);
+        if (answer != QMessageBox::Discard)
+            return;
+    }
+    m_discardOnExit = true;
+    if (!close())
+        m_discardOnExit = false;
+}
+
 void MainWindow::closeEvent(QCloseEvent *event)
 {
-    // The session for the next start (Options > General > Session).
+    // The session for the next start (Options > General > Session). With
+    // "Keep unsaved changes" ("hot exit") unsaved and new documents are
+    // stored in it and nothing is asked; otherwise PN's question per file.
     if (m_focusMode->isActive())
         m_focusMode->leave();   // save the normal layout, not the focus one
-    if (Prefs::flag(QStringLiteral("general.rememberSession")))
-        m_session->save();
+    const bool discard = m_discardOnExit;
+    m_discardOnExit = false;
+    bool hotExit = false;
+    if (Prefs::flag(QStringLiteral("general.rememberSession"))) {
+        const bool keep = Prefs::flag(QStringLiteral("general.keepUnsaved")) && !discard;
+        QString error;
+        if (m_session->save(&error, keep ? SessionManager::Unsaved::Keep : SessionManager::Unsaved::Discard)) {
+            hotExit = keep;
+        } else if (keep) {
+            QMessageBox::warning(this, tr("Programmer's Notepad"),
+                                 tr("The session could not be saved, so unsaved changes cannot be kept:\n%1\n\n"
+                                    "You will be asked about each unsaved document.")
+                                     .arg(error));
+        }
+    }
+    for (EditorChild *e : editors())
+        e->setSkipSavePrompt(hotExit || discard);
     m_mdi->closeAllSubWindows();
     if (m_mdi->currentSubWindow()) {   // the user cancelled a save prompt
+        for (EditorChild *e : editors())
+            e->setSkipSavePrompt(false);
         event->ignore();
         return;
     }

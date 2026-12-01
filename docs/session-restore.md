@@ -2,6 +2,7 @@
 
 ## Status
 - Stage 1 done: `src/session/` (SessionStore: files, atomic writes, .bak, lock; SessionManager: capture/restore), `EditorChild::sessionState()`. Main window geometry and panes, MDI geometry/state/z-order/tab order/active window, splits, per-document scheme, encoding, line endings, read-only, view options, minimap, transparency, individual output, caret/selections (multiple, rectangular), first line, horizontal scroll, zoom, folds, bookmarks; Diff Result windows (recomputed); projects. Migrates the old pnqt.ini lists.
+- Stage 2 done: unsaved and untitled text in `buffers/<id>.txt` (byte-exact editor text; encoding and line endings in session.json), base file fingerprint, optional undo history (`<id>.undo`, Scintilla's undo serialisation), quit without prompts, File > Exit and Discard Unsaved, unused buffer files deleted on each save. Options > General > Session: Restore previous session on start, Keep unsaved changes on exit without asking, Store undo history.
 - Find history, File Browser folder and night mode were already kept in pnqt.ini/options and stay there (they are per user, not per session).
 
 ## Purpose

@@ -116,6 +116,22 @@ public:
     // Applies a state from sessionState() after the text is in place.
     // Positions beyond the end of the text are clamped.
     void applySessionState(const QJsonObject &state);
+    // The file on disk when the document was loaded or last saved (for
+    // "changed on disk since your edits"): size, modification time, SHA-1.
+    struct DiskState {
+        qint64 size = -1;
+        qint64 mtime = 0;   // ms since epoch
+        QByteArray sha1;    // hex
+        bool isValid() const { return size >= 0; }
+    };
+    DiskState diskState() const { return m_diskState; }
+    void setDiskState(const DiskState &state) { m_diskState = state; }
+    static DiskState diskStateOf(const QString &path);   // the file as it is now
+    // Replaces the text with unsaved text from a session: the document
+    // counts as modified (undo goes back to what was loaded).
+    void restoreUnsavedText(const QByteArray &utf8);
+    // Quitting with the session keeping unsaved text: close without asking.
+    void setSkipSavePrompt(bool on) { m_skipSavePrompt = on; }
     int untitledNumber() const { return m_untitledNumber; }
     void setUntitledNumber(int n);   // "<new n>"; later new windows count on from it
 
@@ -202,5 +218,7 @@ private:
     int m_untitledNumber = 0;
     int m_transparency = 0;
     bool m_minimap = false;
+    bool m_skipSavePrompt = false;
+    DiskState m_diskState;
     QPointer<OverlaySession> m_session;
 };
