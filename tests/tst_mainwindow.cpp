@@ -255,6 +255,47 @@ private slots:
         dock->hide();
     }
 
+    // Window > Arrange Naturally: small files complete and small, no overlaps.
+    void arrangeNaturally()
+    {
+        w->show();
+        w->resize(1400, 900);
+        QVERIFY(QTest::qWaitForWindowExposed(w));
+        auto text = [](int lines, int width) {
+            QByteArray t;
+            for (int i = 0; i < lines; ++i)
+                t += QByteArray(width, 'x') + '\n';
+            return t;
+        };
+        EditorChild *small = w->newDocument();
+        small->editor()->sends(SCI_SETTEXT, 0, "hello world!\n");
+        EditorChild *medium = w->newDocument();
+        medium->editor()->sends(SCI_SETTEXT, 0, text(20, 50).constData());
+        EditorChild *big = w->newDocument();
+        big->editor()->sends(SCI_SETTEXT, 0, text(600, 70).constData());
+        big->showMaximized();
+        w->command("window.arrangeNaturally")->trigger();
+        QCoreApplication::processEvents();
+        QVERIFY(!big->isMaximized());
+        auto *mdi = w->findChild<QMdiArea *>();
+        const QList<QMdiSubWindow *> subs = mdi->subWindowList();
+        for (int i = 0; i < subs.size(); ++i) {
+            QVERIFY(mdi->viewport()->rect().contains(subs[i]->geometry()));
+            for (int j = i + 1; j < subs.size(); ++j)
+                QVERIFY(!subs[i]->geometry().intersects(subs[j]->geometry()));
+        }
+        for (EditorChild *e : {small, medium}) {
+            const sptr_t lines = e->editor()->send(SCI_GETLINECOUNT);
+            QVERIFY2(e->editor()->send(SCI_LINESONSCREEN) >= lines, qPrintable(e->displayName()));
+        }
+        QVERIFY(small->height() < medium->height());
+        QVERIFY(big->editor()->send(SCI_LINESONSCREEN) > medium->editor()->send(SCI_LINESONSCREEN));
+        for (EditorChild *e : {small, medium, big}) {
+            e->editor()->send(SCI_SETSAVEPOINT);
+            e->close();
+        }
+    }
+
     // MDI background: theme gradient, plain, own gradient, image modes, cache.
     void mdiBackground()
     {

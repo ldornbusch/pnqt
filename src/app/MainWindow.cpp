@@ -1,4 +1,5 @@
 #include "app/MainWindow.h"
+#include "app/WindowArranger.h"
 
 #include "clips/ClipsPane.h"
 #include "app/FileBrowserPane.h"
@@ -71,6 +72,7 @@
 #include <QProcess>
 #include <QSlider>
 #include <QStatusBar>
+#include <QScrollBar>
 #include <QStyle>
 #include <QToolBar>
 #include <QToolTip>
@@ -81,6 +83,9 @@
 #include <QToolButton>
 #include <QUrl>
 #include <QVBoxLayout>
+
+#include <algorithm>
+#include <vector>
 
 namespace {
 
@@ -771,6 +776,9 @@ void MainWindow::createCommands()
     cmd(QStringLiteral("window.tileHorizontal"), tr("Tile &Horizontal"), {}, [this] { tile(Qt::Horizontal); });
     cmd(QStringLiteral("window.tileVertical"), tr("Tile &Vertical"), {}, [this] { tile(Qt::Vertical); });
     cmd(QStringLiteral("window.arrangeIcons"), tr("Arrange &Icons"), {}, [this] { arrangeIcons(); });
+    cmd(QStringLiteral("window.arrangeNaturally"), tr("Arrange &Naturally"), {}, [this] { arrangeNaturally(); })
+        ->setProperty("pnqtDescription", tr("Size the windows by their content: as many as possible shown completely, "
+                                            "the rest sharing the space"));
     docCmd(QStringLiteral("window.splitHorizontal"), tr("&Split Horizontal"), {}, [](EditorChild *e) { e->split(Qt::Horizontal); });
     docCmd(QStringLiteral("window.splitVertical"), tr("Split V&ertical"), {}, [](EditorChild *e) { e->split(Qt::Vertical); });
     docCmd(QStringLiteral("window.closeView"), tr("Close Vie&w"), {}, [](EditorChild *e) { e->closeView(); });
@@ -877,7 +885,7 @@ void MainWindow::createCommands()
     })->setIcon(themedIcon("document-save", QStyle::SP_DialogSaveButton));
     command(QStringLiteral("diff.save"))->setProperty("pnqtDescription", tr("Save the changed side back to its file (the side with the caret first)"));
     for (const char *id : {"window.cascade", "window.tileHorizontal", "window.tileVertical", "window.arrangeIcons",
-                           "window.next", "window.previous"})
+                           "window.arrangeNaturally", "window.next", "window.previous"})
         m_docActions << command(QString::fromLatin1(id));
 
     // ---- Help
@@ -1043,7 +1051,8 @@ void MainWindow::createMenus()
 
     // Window
     m_windowMenu = menu(nullptr, tr("&Window"));
-    addAll(m_windowMenu, {"window.cascade", "window.tileHorizontal", "window.tileVertical", "window.arrangeIcons", "",
+    addAll(m_windowMenu, {"window.cascade", "window.tileHorizontal", "window.tileVertical", "window.arrangeIcons",
+                          "window.arrangeNaturally", "",
                           "window.splitHorizontal", "window.splitVertical", "window.closeView", "",
                           "window.next", "window.previous", "", "window.closeAllOther"});
     // PN-Qt addition: overlay two windows to compare them visually.
@@ -2922,6 +2931,64 @@ void MainWindow::arrangeIcons()
         w->move(x, y - s.height() + 1);
         x += s.width();
     }
+}
+
+void MainWindow::arrangeNaturally()
+{
+    // Each window is measured at its current zoom: lines, longest line and
+    // the space around the text (title bar, frame, margins, minimap).
+    QList<QMdiSubWindow *> windows;
+    QList<WindowArranger::Item> items;
+    for (QMdiSubWindow *w : m_mdi->subWindowList()) {
+        if (!w->isVisible() || w->isMinimized())
+            continue;
+        if (w->isMaximized())
+            w->showNormal();
+        WindowArranger::Item item;
+        if (auto *e = qobject_cast<EditorChild *>(w)) {
+            ScintillaEditBase *sci = e->editor();
+            item.lineHeight = qMax(1, int(sci->send(SCI_TEXTHEIGHT, 0)));
+            static const char sample[] = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+            item.charWidth = qMax(1, int((sci->sends(SCI_TEXTWIDTH, STYLE_DEFAULT, sample) + 51) / 52));
+            const sptr_t lineCount = sci->send(SCI_GETLINECOUNT);
+            item.lines = int(qMax<sptr_t>(1, sci->send(SCI_VISIBLEFROMDOCLINE, lineCount)));   // folds, wrapping
+            // Width: what 98% of the lines need, so one or two very long
+            // lines don't make the window huge.
+            std::vector<sptr_t> widths;
+            for (sptr_t l = 0; l < qMin<sptr_t>(lineCount, 20000); ++l)
+                widths.push_back(sci->send(SCI_GETCOLUMN, sci->send(SCI_GETLINEENDPOSITION, l)));
+            const auto nth = widths.begin() + std::ptrdiff_t(widths.size() * 98 / 100);
+            std::nth_element(widths.begin(), nth, widths.end());
+            sptr_t columns = qMax<sptr_t>(1, nth == widths.end() ? 1 : *nth);
+            if (sci->send(SCI_GETWRAPMODE) != SC_WRAP_NONE)
+                columns = qMin<sptr_t>(columns, 80);
+            item.columns = int(columns) + 1;   // room for the caret
+            int margins = int(sci->send(SCI_GETMARGINLEFT) + sci->send(SCI_GETMARGINRIGHT));
+            for (int m = 0; m < int(sci->send(SCI_GETMARGINS)); ++m)
+                margins += int(sci->send(SCI_GETMARGINWIDTHN, m));
+            // Text area without scroll bars (they come and go with the size).
+            QSize text(sci->viewport()->width() - margins, sci->viewport()->height());
+            if (sci->horizontalScrollBar()->isVisible())
+                text.rheight() += sci->horizontalScrollBar()->height();
+            if (sci->verticalScrollBar()->isVisible())
+                text.rwidth() += sci->verticalScrollBar()->width();
+            item.chrome = w->size() - text + QSize(2, 2);
+            item.scrollBar = sci->style()->pixelMetric(QStyle::PM_ScrollBarExtent, nullptr, sci);
+        } else {
+            // Diff windows and the like: keep about their size.
+            item.lineHeight = item.charWidth = 1;
+            item.lines = w->height();
+            item.columns = w->width();
+            item.chrome = QSize();
+        }
+        windows << w;
+        items << item;
+    }
+    if (windows.isEmpty())
+        return;
+    const QList<QRect> rects = WindowArranger::arrange(items, m_mdi->viewport()->size());
+    for (int i = 0; i < windows.size(); ++i)
+        windows[i]->setGeometry(rects[i]);
 }
 
 void MainWindow::closeAllOther()

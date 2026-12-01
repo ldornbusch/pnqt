@@ -24,6 +24,7 @@ add_library(pnqt_core STATIC
     src/app/CommandLine.cpp         src/app/CommandLine.h
     src/app/MdiBackground.cpp       src/app/MdiBackground.h
     src/app/FocusMode.cpp           src/app/FocusMode.h
+    src/app/WindowArranger.cpp      src/app/WindowArranger.h
     src/mcp/McpServer.cpp           src/mcp/McpServer.h
     src/mcp/McpTools.cpp            src/mcp/McpTools.h
     src/mcp/McpWriteTools.cpp
