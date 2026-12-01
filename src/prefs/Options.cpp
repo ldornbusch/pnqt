@@ -106,10 +106,6 @@ void declareOptions(Registry &r)
                 tr("Tab &order controlled by recent use"),
                 tr("Ctrl+Tab / Ctrl+F6 go to the most recently used window first; off: the order the windows were opened"),
                 {tr("ctrl+tab"), tr("ctrl+f6"), tr("next window"), tr("window order")});
-        d.check(QStringLiteral("general.rememberSession"), QStringLiteral("general/remember_session"), true,
-                tr("&Remember open files and projects between sessions"),
-                tr("Reopens the files and projects that were open when PN-Qt was closed"),
-                {tr("session"), tr("restore"), tr("workspace")});
         d.check(QStringLiteral("general.checkUpdates"), QStringLiteral("general/check_updates"), false,
                 tr("Check for &updates"))
             .unavailable = notYet("there is no update service; your package manager updates PN-Qt");
@@ -136,6 +132,25 @@ void declareOptions(Registry &r)
         d.check(QStringLiteral("general.tabsBottom"), QStringLiteral("window/tabs_bottom"), false,
                 tr("At the &bottom of the main window"))
             .enabledBy = QStringLiteral("general.tabs");
+        // Session restore (docs/session-restore.md); replaces PN's
+        // "Remember open files/projects" (same setting).
+        d.group = tr("Session");
+        const QStringList sessionWords{tr("session"), tr("restore"), tr("hot exit"), tr("remember"), tr("workspace")};
+        d.check(QStringLiteral("general.rememberSession"), QStringLiteral("general/remember_session"), true,
+                tr("&Restore previous session on start"),
+                tr("Windows, layout, open files and projects come back as they were when PN-Qt was closed"),
+                sessionWords);
+        d.check(QStringLiteral("general.keepUnsaved"), QStringLiteral("session/keep_unsaved"), true,
+                tr("&Keep unsaved changes on exit without asking"),
+                tr("Unsaved and new documents are kept in the session and come back on the next start; "
+                   "off: asks for each file when quitting, as PN did"),
+                sessionWords + QStringList{tr("unsaved"), tr("ask"), tr("prompt"), tr("quit")})
+            .enabledBy = QStringLiteral("general.rememberSession");
+        d.check(QStringLiteral("general.storeUndo"), QStringLiteral("session/store_undo"), false,
+                tr("Store &undo history"),
+                tr("Undo still works after a restart for documents with unsaved changes (costs disk space)"),
+                sessionWords + QStringList{tr("undo")})
+            .enabledBy = QStringLiteral("general.keepUnsaved");
     }
 
     page("editor", "general", tr("Defaults"));

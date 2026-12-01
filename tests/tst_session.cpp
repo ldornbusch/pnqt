@@ -10,6 +10,8 @@
 #include "session/SessionManager.h"
 #include "session/SessionStore.h"
 #include "settings/Settings.h"
+#include "prefs/Registry.h"
+#include "editor/TextFile.h"
 
 #include <ScintillaEditBase.h>
 #include <Scintilla.h>
@@ -23,6 +25,11 @@
 #include <QSplitter>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTimer>
+#include <QMessageBox>
+#include <QAbstractButton>
+#include <QApplication>
+#include <QPointer>
 
 // Session restore (docs/session-restore.md).
 class TstSession : public QObject {
@@ -203,6 +210,142 @@ private slots:
         QVERIFY(w->findEditor(a));
         ini.remove("session");
         closeAll(w);
+    }
+
+    void unsavedBuffers()
+    {
+        // A UTF-16 LE file with CRLF, edited; a new document; NUL bytes.
+        QByteArray utf16("\xff\xfe", 2);
+        for (char c : QByteArray("line one\r\nline two\r\n"))
+            utf16 += QByteArray(1, c) + QByteArray(1, '\0');
+        const QString a = writeFile("u16.txt", utf16);
+        auto *w = new MainWindow;
+        w->openFiles({a});
+        EditorChild *ea = w->findEditor(a);
+        QVERIFY(ea);
+        QCOMPARE(ea->encoding(), TextFile::Encoding::Utf16LE);
+        ea->editor()->send(SCI_DOCUMENTEND);
+        ea->editor()->sends(SCI_REPLACESEL, 0, "line three\r\n");
+        QVERIFY(ea->isModified());
+        const QByteArray editedA = EditorCommands::text(ea->editor());
+        EditorChild *n = w->newDocument();
+        const QByteArray withNul("hello\0world\n", 12);
+        n->editor()->send(SCI_ADDTEXT, withNul.size(), reinterpret_cast<sptr_t>(withNul.constData()));
+        const int number = n->untitledNumber();
+        QVERIFY(session(w)->save());
+        QVERIFY(QDir(SessionStore::dir("default") + "/buffers").count() >= 4);
+        closeAll(w);
+
+        auto *w2 = new MainWindow;
+        QCOMPARE(w2->restoreSession(), 2);
+        QCOMPARE(session(w2)->restoredUnsaved(), 2);
+        EditorChild *ra = w2->findEditor(a);
+        QVERIFY(ra);
+        QVERIFY(ra->isModified());
+        QCOMPARE(EditorCommands::text(ra->editor()), editedA);
+        QCOMPARE(ra->encoding(), TextFile::Encoding::Utf16LE);
+        QCOMPARE(ra->eol(), TextFile::Eol::CrLf);
+        // Undo goes back to the file as on disk.
+        ra->editor()->send(SCI_UNDO);
+        QVERIFY(!ra->isModified());
+        EditorChild *rn = nullptr;
+        for (EditorChild *e : w2->editors())
+            if (e->isUntitled())
+                rn = e;
+        QVERIFY(rn);
+        QCOMPARE(rn->untitledNumber(), number);
+        QCOMPARE(EditorCommands::text(rn->editor()), withNul);
+        QVERIFY(rn->isModified());
+        // Saved and closed buffers disappear with the next session save.
+        ra->editor()->send(SCI_REDO);
+        QString error;
+        QVERIFY(ra->saveTo(a, &error));
+        rn->editor()->send(SCI_SETSAVEPOINT);
+        rn->close();
+        QVERIFY(session(w2)->save());
+        QCOMPARE(QDir(SessionStore::dir("default") + "/buffers").entryList(QDir::Files).size(), 0);
+        closeAll(w2);
+    }
+
+    void undoHistory()
+    {
+        Prefs::Registry::instance().setValue("general.storeUndo", true);
+        const QString a = writeFile("undo.txt", "base\n");
+        auto *w = new MainWindow;
+        w->openFiles({a});
+        ScintillaEditBase *sci = w->findEditor(a)->editor();
+        sci->send(SCI_DOCUMENTEND);
+        for (const char *t : {"one\n", "two\n", "three\n"}) {
+            sci->sends(SCI_REPLACESEL, 0, t);
+            sci->send(SCI_SETSAVEPOINT);   // separate steps
+            sci->send(SCI_BEGINUNDOACTION);
+            sci->send(SCI_ENDUNDOACTION);
+        }
+        sci->sends(SCI_REPLACESEL, 0, "four\n");
+        QVERIFY(session(w)->save());
+        closeAll(w);
+        auto *w2 = new MainWindow;
+        QCOMPARE(w2->restoreSession(), 1);
+        ScintillaEditBase *r = w2->findEditor(a)->editor();
+        QCOMPARE(EditorCommands::text(r), QByteArray("base\none\ntwo\nthree\nfour\n"));
+        QVERIFY(w2->findEditor(a)->isModified());
+        r->send(SCI_UNDO);
+        QCOMPARE(EditorCommands::text(r), QByteArray("base\none\ntwo\nthree\n"));
+        QVERIFY(!w2->findEditor(a)->isModified());   // the save point came back too
+        r->send(SCI_UNDO);
+        QCOMPARE(EditorCommands::text(r), QByteArray("base\none\ntwo\n"));
+        Prefs::Registry::instance().reset("general.storeUndo");
+        closeAll(w2);
+    }
+
+    void hotExitAsksNothing()
+    {
+        const QString a = writeFile("hot.txt", "x\n");
+        auto *w = new MainWindow;
+        w->show();
+        w->openFiles({a});
+        w->findEditor(a)->editor()->sends(SCI_APPENDTEXT, 2, "y\n");
+        w->newDocument()->editor()->sends(SCI_SETTEXT, 0, "new text");
+        bool asked = false;
+        QTimer watch;
+        QObject::connect(&watch, &QTimer::timeout, [&] {
+            if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+                asked = true;
+                box->reject();
+            }
+        });
+        watch.start(50);
+        QVERIFY(w->close());
+        QVERIFY(!asked);
+        delete w;
+        auto *w2 = new MainWindow;
+        QCOMPARE(w2->restoreSession(), 2);
+        QCOMPARE(session(w2)->restoredUnsaved(), 2);
+        closeAll(w2);
+    }
+
+    void exitDiscard()
+    {
+        const QString a = writeFile("discard.txt", "disk\n");
+        auto *w = new MainWindow;
+        w->show();
+        w->openFiles({a});
+        w->findEditor(a)->editor()->sends(SCI_SETTEXT, 0, "edited\n");
+        w->newDocument()->editor()->sends(SCI_SETTEXT, 0, "scratch");
+        QTimer::singleShot(100, [] {
+            if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget()))
+                box->button(QMessageBox::Discard)->click();
+        });
+        QPointer<MainWindow> guard(w);
+        w->command("file.exit.discard")->trigger();
+        QVERIFY(!w->isVisible());
+        delete w;
+        auto *w2 = new MainWindow;
+        QCOMPARE(w2->restoreSession(), 1);   // the new document is gone
+        EditorChild *ra = w2->findEditor(a);
+        QVERIFY(ra && !ra->isModified());
+        QCOMPARE(EditorCommands::text(ra->editor()), QByteArray("disk\n"));
+        closeAll(w2);
     }
 
     void missingFileSkipped()

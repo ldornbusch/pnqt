@@ -175,6 +175,7 @@ private:
     void arrangeNaturally();   // Window > Arrange Naturally (WindowArranger)
     void createPanes(const QStringList &docks);   // panes by dock object name
     void closeAllOther();
+    void exitDiscardingUnsaved();   // File > Exit and Discard Unsaved
     void about();
     // Tools (user tools, Output pane)
 public:
@@ -248,6 +249,7 @@ private:
     QMdiArea *m_mdi;
     QStringList m_startPanes;   // panes to create after the first paint
     SessionManager *m_session = nullptr;
+    bool m_discardOnExit = false;
     QuickFindBar *m_quickFind;
     DocumentTabBar *m_tabs;
     QVBoxLayout *m_centralLayout = nullptr;

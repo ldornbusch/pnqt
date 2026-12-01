@@ -20,6 +20,8 @@
 #include <Scintilla.h>
 
 #include <QCloseEvent>
+#include <QCryptographicHash>
+#include <QDateTime>
 #include <algorithm>
 #include <QKeyEvent>
 #include <QContextMenuEvent>
@@ -958,9 +960,12 @@ bool EditorChild::load(const QString &path, QString *error)
         *error = f.errorString();
         return false;
     }
-    const TextFile::Decoded d = TextFile::decode(f.readAll(), TextFile::eolFromName(Prefs::text(QStringLiteral("editor.lineEndings"))));
+    const QByteArray raw = f.readAll();
+    const TextFile::Decoded d = TextFile::decode(raw, TextFile::eolFromName(Prefs::text(QStringLiteral("editor.lineEndings"))));
 
     m_path = QFileInfo(path).absoluteFilePath();
+    m_diskState = {raw.size(), QFileInfo(m_path).lastModified().toMSecsSinceEpoch(),
+                   QCryptographicHash::hash(raw, QCryptographicHash::Sha1).toHex()};
     m_encoding = d.encoding;
     m_eol = d.eol;
     ScintillaEditBase *sci = m_views.first();
@@ -993,7 +998,10 @@ bool EditorChild::revert(QString *error)
         *error = f.errorString();
         return false;
     }
-    const TextFile::Decoded d = TextFile::decode(f.readAll(), TextFile::eolFromName(Prefs::text(QStringLiteral("editor.lineEndings"))));
+    const QByteArray raw = f.readAll();
+    const TextFile::Decoded d = TextFile::decode(raw, TextFile::eolFromName(Prefs::text(QStringLiteral("editor.lineEndings"))));
+    m_diskState = {raw.size(), QFileInfo(m_path).lastModified().toMSecsSinceEpoch(),
+                   QCryptographicHash::hash(raw, QCryptographicHash::Sha1).toHex()};
     ScintillaEditBase *sci = m_active;
     const sptr_t firstLine = sci->send(SCI_GETFIRSTVISIBLELINE);
     const sptr_t pos = sci->send(SCI_GETCURRENTPOS);
@@ -1033,6 +1041,8 @@ bool EditorChild::saveTo(const QString &path, QString *error)
 
     const bool wasPlain = isUntitled() || m_schemeName == SchemeRegistry::instance().plainText()->name;
     m_path = QFileInfo(path).absoluteFilePath();
+    m_diskState = {bytes.size(), QFileInfo(m_path).lastModified().toMSecsSinceEpoch(),
+                   QCryptographicHash::hash(bytes, QCryptographicHash::Sha1).toHex()};
     m_active->send(SCI_SETSAVEPOINT);
     if (wasPlain)
         setScheme(SchemeRegistry::instance().schemeForFile(m_path)->name);
@@ -1159,7 +1169,7 @@ void EditorChild::updateTitle()
 
 void EditorChild::closeEvent(QCloseEvent *event)
 {
-    if (maybeSave()) {
+    if (m_skipSavePrompt || maybeSave()) {
         stopOverlay();
         QMdiSubWindow::closeEvent(event);
     }   // detaches from the MDI area
@@ -1378,6 +1388,33 @@ void EditorChild::applySessionState(const QJsonObject &j)
     // a future one might).
     if (j.contains(QStringLiteral("readOnly")))
         setReadOnly(j.value(QStringLiteral("readOnly")).toBool());
+    updateTitle();
+    emit stateChanged();
+}
+
+EditorChild::DiskState EditorChild::diskStateOf(const QString &path)
+{
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly))
+        return {};
+    const QByteArray raw = f.readAll();
+    return {raw.size(), QFileInfo(path).lastModified().toMSecsSinceEpoch(),
+            QCryptographicHash::hash(raw, QCryptographicHash::Sha1).toHex()};
+}
+
+void EditorChild::restoreUnsavedText(const QByteArray &utf8)
+{
+    ScintillaEditBase *sci = m_views.first();
+    const bool ro = sci->send(SCI_GETREADONLY) != 0;
+    sci->send(SCI_SETREADONLY, 0);
+    // Byte-exact (NUL bytes too), one undo step back to what was loaded.
+    sci->send(SCI_BEGINUNDOACTION);
+    sci->send(SCI_CLEARALL);
+    sci->send(SCI_ADDTEXT, utf8.size(), reinterpret_cast<sptr_t>(utf8.constData()));
+    sci->send(SCI_ENDUNDOACTION);
+    sci->send(SCI_SETREADONLY, ro);
+    for (ScintillaEditBase *v : m_views)
+        v->send(SCI_GOTOPOS, 0);
     updateTitle();
     emit stateChanged();
 }
