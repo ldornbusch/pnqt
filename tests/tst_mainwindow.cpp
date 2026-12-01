@@ -1587,13 +1587,30 @@ private slots:
         QCOMPARE(e->editor()->send(SCI_GETCARETSTYLE), sptr_t(CARETSTYLE_BLOCK));
         r.reset("editor.blockCaret");
 
-        // The minimap option and View > Minimap are the same thing.
-        r.setValue("view.minimap", true);
-        QVERIFY(w->command("view.minimap")->isChecked());
-        QVERIFY(e->minimapVisible());
-        w->command("view.minimap")->trigger();
-        QVERIFY(!r.flag("view.minimap"));
+        // View > Minimap switches only the active window (like Line Numbers);
+        // the option is the default for new windows.
         QVERIFY(!e->minimapVisible());
+        EditorChild *other = w->newDocument();
+        w->findChild<QMdiArea *>()->setActiveSubWindow(e);
+        w->command("view.minimap")->trigger();
+        QVERIFY(e->minimapVisible());
+        QVERIFY(!other->minimapVisible());
+        QVERIFY(w->command("view.minimap")->isChecked());
+        QVERIFY(!r.flag("view.minimap"));
+        w->findChild<QMdiArea *>()->setActiveSubWindow(other);
+        QTRY_VERIFY(!w->command("view.minimap")->isChecked());
+        w->findChild<QMdiArea *>()->setActiveSubWindow(e);
+        QTRY_VERIFY(w->command("view.minimap")->isChecked());
+        w->command("view.minimap")->trigger();
+        QVERIFY(!e->minimapVisible());
+        r.setValue("view.minimap", true);
+        QVERIFY(!e->minimapVisible());   // open windows keep theirs
+        EditorChild *third = w->newDocument();
+        QVERIFY(third->minimapVisible());
+        r.reset("view.minimap");
+        third->close();
+        other->close();
+        w->findChild<QMdiArea *>()->setActiveSubWindow(e);
 
         // Autocomplete off: the command says why it is disabled.
         r.setValue("autocomplete.enabled", false);

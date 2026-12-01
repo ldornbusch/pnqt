@@ -89,7 +89,7 @@ Files only (no folder compare). Main purpose: letting the AI show the user what 
 - **MCP**: `diff_files(a, b)` returns a unified diff or structured hunks, and can open the Diff Result window to show the user the changes.
 
 ## Minimap (new)
-A narrow overview of the whole file on the right edge of each editor window (like VS Code's minimap or Notepad++'s Document Map). **View → Minimap**, off by default (PN didn't have one).
+A narrow overview of the whole file on the right edge of each editor window (like VS Code's minimap or Notepad++'s Document Map). **View → Minimap** switches it for the active window, like Line Numbers; the option in Options → Defaults is the default for new windows, off by default (PN didn't have one).
 - **How**: a second, read-only Scintilla view sharing the editor's document (`SCI_SETDOCPOINTER`), at minimum zoom, so syntax highlighting, theme and night mode come for free; no extra memory for the text.
 - **Viewport**: the visible part of the file is shaded; click to jump, drag the shaded area to scroll; mouse wheel scrolls the editor.
 - **Markers**: optional overlay of search hits, bookmarks and diff changes (shares the overview logic with the Diff Result window).
