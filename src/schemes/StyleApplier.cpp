@@ -156,6 +156,10 @@ void apply(ScintillaEditBase *sci, const Scheme &scheme, const Theme &theme)
     for (const auto &[key, value] : scheme.properties)
         sci->sends(SCI_SETPROPERTY, reinterpret_cast<uptr_t>(key.toUtf8().constData()),
                    value.toUtf8().constData());
+    if (scheme.wordChars.isEmpty())
+        sci->send(SCI_SETCHARSDEFAULT);
+    else
+        sci->sends(SCI_SETWORDCHARS, 0, scheme.wordChars.toUtf8().constData());
     for (int i = 0; i < 9; ++i) {
         const QByteArray kw = i < scheme.keywords.size() ? scheme.keywords[i].simplified().toUtf8()
                                                          : QByteArray();

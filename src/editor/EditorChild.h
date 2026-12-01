@@ -156,7 +156,8 @@ private:
     // Options > Editing / Visual Help, after the theme (applyStyles).
     void applyPreferences(ScintillaEditBase *sci);
     void preferenceChanged(const QString &id);
-    void charAdded(ScintillaEditBase *sci, int ch);   // autocomplete, closing tags
+    void charAdded(ScintillaEditBase *sci, int ch);   // auto-indent, autocomplete, closing tags
+    void autoIndent(ScintillaEditBase *sci, int ch);  // Enter and "}" (Options > Editing)
     void updateTitle();
     void updateMargins(ScintillaEditBase *sci, bool force = false);
     void updateAllMargins(bool force = false);

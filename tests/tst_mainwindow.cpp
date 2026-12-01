@@ -192,6 +192,91 @@ private slots:
         e->close();
     }
 
+    // Enter keeps the indentation (keep) or also indents after "{" and lines
+    // up "}" (smart); "{|}" + Enter puts the "}" on its own line.
+    void autoIndent()
+    {
+        auto &reg = Prefs::Registry::instance();
+        EditorChild *e = w->newDocument(QStringLiteral("cpp"));
+        auto *sci = e->editor();
+        sci->send(SCI_SETEOLMODE, SC_EOL_LF);
+        sci->send(SCI_SETUSETABS, 0);
+        sci->send(SCI_SETINDENT, 4);
+        auto line = [sci](int l) {
+            QByteArray b(int(sci->send(SCI_LINELENGTH, l)), '\0');
+            sci->send(SCI_GETLINE, l, reinterpret_cast<sptr_t>(b.data()));
+            return QString::fromUtf8(b);
+        };
+        auto type = [sci](const char *text) {
+            for (const char *c = text; *c; ++c) {
+                if (*c == '\n')
+                    QTest::keyClick(sci, Qt::Key_Return);
+                else
+                    QTest::keyClicks(sci, QString(QLatin1Char(*c)));
+            }
+        };
+        reg.setValue(QStringLiteral("editor.autoIndent"), QStringLiteral("smart"));
+        type("int f() {\nx;\n}");
+        QCOMPARE(line(1), QStringLiteral("    x;\n"));
+        QCOMPARE(line(2), QStringLiteral("}"));                       // lined up with the "{" line
+        // "{|}" + Enter
+        sci->send(SCI_CLEARALL);
+        type("if (a) {}");
+        sci->send(SCI_CHARLEFT);
+        QTest::keyClick(sci, Qt::Key_Return);
+        QCOMPARE(line(0), QStringLiteral("if (a) {\n"));
+        QCOMPARE(line(1), QStringLiteral("    \n"));
+        QCOMPARE(line(2), QStringLiteral("}"));
+        QCOMPARE(int(sci->send(SCI_GETCURRENTPOS)), int(sci->send(SCI_GETLINEENDPOSITION, 1)));
+        // A "{" inside a comment does not indent.
+        sci->send(SCI_CLEARALL);
+        type("// {\nx");
+        QCOMPARE(line(1), QStringLiteral("x"));
+        // keep: same indentation, no extra level
+        reg.setValue(QStringLiteral("editor.autoIndent"), QStringLiteral("keep"));
+        sci->send(SCI_CLEARALL);
+        type("  a {\nb");
+        QCOMPARE(line(1), QStringLiteral("  b"));
+        // none
+        reg.setValue(QStringLiteral("editor.autoIndent"), QStringLiteral("none"));
+        sci->send(SCI_CLEARALL);
+        type("  a\nb");
+        QCOMPARE(line(1), QStringLiteral("b"));
+        reg.reset(QStringLiteral("editor.autoIndent"));
+        // Python: ":" opens a block
+        e->setScheme(QStringLiteral("python"));
+        sci->send(SCI_CLEARALL);
+        type("def f():\nreturn 1");
+        QCOMPARE(line(1), QStringLiteral("    return 1"));
+        sci->send(SCI_SETSAVEPOINT);
+        e->close();
+    }
+
+    // Ctrl+F6 / Ctrl+Shift+F6 and the order option; per-scheme word characters.
+    void windowCyclingAndWordChars()
+    {
+        EditorChild *a = w->newDocument();
+        EditorChild *b = w->newDocument();
+        EditorChild *c = w->newDocument();
+        QTRY_COMPARE(w->activeEditor(), c);
+        w->findChild<QAction *>(QStringLiteral("window.next"))->trigger();
+        QVERIFY(w->activeEditor() != c);
+        w->findChild<QAction *>(QStringLiteral("window.previous"))->trigger();
+        QCOMPARE(w->activeEditor(), c);
+        QVERIFY(!w->findChild<QAction *>(QStringLiteral("window.next"))->shortcuts().isEmpty());
+
+        a->setScheme(QStringLiteral("css"));
+        auto *sci = a->editor();
+        sci->sends(SCI_SETTEXT, 0, "background-color: red;");
+        QCOMPARE(int(sci->send(SCI_WORDENDPOSITION, 2, 1)), 16);    // the hyphen is part of the word
+        a->setScheme(QStringLiteral("cpp"));
+        QCOMPARE(int(sci->send(SCI_WORDENDPOSITION, 2, 1)), 10);    // default word characters again
+        for (EditorChild *e : {a, b, c}) {
+            e->editor()->send(SCI_SETSAVEPOINT);
+            e->close();
+        }
+    }
+
     // Scheme menus: letters with several schemes are submenus, single ones
     // stay direct entries; the current scheme's letter is checked.
     void schemeMenusByLetter()
@@ -425,7 +510,7 @@ private slots:
         }
         // Commands: shortcut in the tooltip; disabled later-milestone items explain themselves.
         QVERIFY(w->command("edit.line.duplicate")->toolTip().contains("Ctrl+D"));
-        QVERIFY(w->command("view.windows.tags")->toolTip().contains("milestone"));
+        QVERIFY(w->command("tools.customizeToolbar")->toolTip().contains("Not available yet"));
         a->editor()->send(SCI_EMPTYUNDOBUFFER);
         w->command("search.find");   // no-op, just make sure states refresh
         a->editor()->send(SCI_SETSEL, 0, 0);

@@ -103,8 +103,9 @@ void declareOptions(Registry &r)
                 tr("Start with a new, &blank document"), tr("When no files are given on the command line"),
                 {tr("startup")});
         d.check(QStringLiteral("general.tabOrderRecent"), QStringLiteral("general/tab_order_recent"), true,
-                tr("Tab &order controlled by recent use"), {}, {tr("ctrl+tab")})
-            .unavailable = notYet("Ctrl+Tab follows the window order");
+                tr("Tab &order controlled by recent use"),
+                tr("Ctrl+Tab / Ctrl+F6 go to the most recently used window first; off: the order the windows were opened"),
+                {tr("ctrl+tab"), tr("ctrl+f6"), tr("next window"), tr("window order")});
         d.check(QStringLiteral("general.rememberSession"), QStringLiteral("general/remember_session"), true,
                 tr("&Remember open files and projects between sessions"),
                 tr("Reopens the files and projects that were open when PN-Qt was closed"),
@@ -207,6 +208,14 @@ void declareOptions(Registry &r)
             .enabledBy = QStringLiteral("editor.multipleSelection");
         d.check(QStringLiteral("editor.virtualSpace"), QStringLiteral("editor/virtual_space"), false,
                 tr("Allow caret to be placed outside current text bounds"), {}, {tr("virtual space")});
+        d.group = tr("Indentation");
+        d.choice(QStringLiteral("editor.autoIndent"), QStringLiteral("editor/auto_indent"), QStringLiteral("smart"), {},
+                 {{tr("No automatic indentation"), QStringLiteral("none")},
+                  {tr("Keep the indentation of the previous line"), QStringLiteral("keep")},
+                  {tr("Smart: also indent after { ( [ (and : in Python), line up }"), QStringLiteral("smart")}},
+                 tr("What Enter does with the indentation of the new line"),
+                 {tr("auto indent"), tr("autoindent"), tr("smart indent"), tr("enter"), tr("newline")})
+            .radio = true;
     }
 
     page("editor.visualHelp", "general", tr("Visual Help"));

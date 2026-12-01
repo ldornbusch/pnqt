@@ -111,9 +111,90 @@ void EditorChild::preferenceChanged(const QString &id)
     }
 }
 
+void EditorChild::autoIndent(ScintillaEditBase *sci, int ch)
+{
+    const QString mode = Prefs::text(QStringLiteral("editor.autoIndent"));
+    if (mode == QLatin1String("none"))
+        return;
+    const bool smart = mode == QLatin1String("smart");
+    const sptr_t pos = sci->send(SCI_GETCURRENTPOS);
+    const sptr_t line = sci->send(SCI_LINEFROMPOSITION, pos);
+    const int width = int(sci->send(SCI_GETINDENT)) > 0 ? int(sci->send(SCI_GETINDENT)) : int(sci->send(SCI_GETTABWIDTH));
+    auto lineText = [sci](sptr_t l) {
+        const sptr_t len = sci->send(SCI_LINELENGTH, l);
+        QByteArray b(int(len), '\0');
+        if (len > 0)
+            sci->send(SCI_GETLINE, l, reinterpret_cast<sptr_t>(b.data()));
+        return QString::fromUtf8(b);
+    };
+
+    if (ch == '}' && smart) {
+        // "}" as the first character of a line: line up with its "{".
+        const QString before = lineText(line).left(int(pos - sci->send(SCI_POSITIONFROMLINE, line)) - 1);
+        if (!before.trimmed().isEmpty())
+            return;
+        // Brace matching compares styles: style the typed "}" (earlier lines are styled).
+        sci->send(SCI_COLOURISE, sci->send(SCI_POSITIONFROMLINE, line), pos);
+        const sptr_t open = sci->send(SCI_BRACEMATCH, pos - 1, 0);
+        if (open < 0)
+            return;
+        sci->send(SCI_SETLINEINDENTATION, line, sci->send(SCI_GETLINEINDENTATION, sci->send(SCI_LINEFROMPOSITION, open)));
+        return;
+    }
+    const int eol = int(sci->send(SCI_GETEOLMODE));
+    if (!(ch == '\n' || (ch == '\r' && eol == SC_EOL_CR)) || line == 0)
+        return;
+
+    // Indentation of the previous line (PN: keep it), plus one level after
+    // an opening bracket, or after ":" in Python-like languages (smart).
+    const sptr_t prev = line - 1;
+    int indent = int(sci->send(SCI_GETLINEINDENTATION, prev));
+    QString prevText = lineText(prev);
+    while (!prevText.isEmpty() && prevText.back().isSpace())
+        prevText.chop(1);
+    const QString lexer = scheme()->lexer;
+    const bool colonBlocks = lexer == QLatin1String("python") || lexer == QLatin1String("yaml")
+                             || lexer == QLatin1String("nim") || lexer == QLatin1String("gdscript");
+    const QChar last = prevText.isEmpty() ? QChar() : prevText.back();
+    // A bracket inside a comment or string does not open a block.
+    const bool inCommentOrString = [&] {
+        if (prevText.isEmpty())
+            return false;
+        sci->send(SCI_COLOURISE, sci->send(SCI_POSITIONFROMLINE, prev), sci->send(SCI_GETLINEENDPOSITION, prev));
+        const int style = int(sci->send(SCI_GETSTYLEAT, sci->send(SCI_POSITIONFROMLINE, prev) + prevText.toUtf8().size() - 1));
+        QByteArray tags(int(sci->send(SCI_TAGSOFSTYLE, style, 0)), '\0');
+        if (!tags.isEmpty())
+            sci->send(SCI_TAGSOFSTYLE, style, reinterpret_cast<sptr_t>(tags.data()));
+        const QString role = StyleApplier::roleForStyle(*scheme(), style, QString::fromUtf8(tags));
+        return role.startsWith(QLatin1String("comment")) || role.startsWith(QLatin1String("string"));
+    }();
+    const bool opens = smart && !inCommentOrString
+                       && (last == QLatin1Char('{') || last == QLatin1Char('(') || last == QLatin1Char('[')
+                           || (colonBlocks && last == QLatin1Char(':')));
+    if (opens)
+        indent += width;
+    sci->send(SCI_SETLINEINDENTATION, line, indent);
+    sptr_t caret = sci->send(SCI_GETLINEINDENTPOSITION, line);
+    // "{|}" + Enter: the "}" goes onto its own line below, lined up with the "{" line.
+    const QString rest = lineText(line).trimmed();
+    if (opens && !rest.isEmpty()
+        && ((last == QLatin1Char('{') && rest.startsWith(QLatin1Char('}')))
+            || (last == QLatin1Char('(') && rest.startsWith(QLatin1Char(')')))
+            || (last == QLatin1Char('[') && rest.startsWith(QLatin1Char(']'))))) {
+        static const char *const eols[] = {"\r\n", "\r", "\n"};
+        sci->send(SCI_INSERTTEXT, caret, reinterpret_cast<sptr_t>(eols[eol]));
+        sci->send(SCI_SETLINEINDENTATION, line + 1, indent - width);
+        caret = sci->send(SCI_GETLINEINDENTPOSITION, line);
+    }
+    sci->send(SCI_GOTOPOS, caret);
+}
+
 void EditorChild::charAdded(ScintillaEditBase *sci, int ch)
 {
-    if (sci->send(SCI_GETSELECTIONS) > 1 || !Prefs::flag(QStringLiteral("autocomplete.enabled")))
+    if (sci->send(SCI_GETSELECTIONS) > 1)
+        return;
+    autoIndent(sci, ch);
+    if (!Prefs::flag(QStringLiteral("autocomplete.enabled")))
         return;
     // Auto-close HTML/XML tags: "<tag ...>" gets its "</tag>".
     if (ch == '>' && Prefs::flag(QStringLiteral("autocomplete.closeTags"))) {
