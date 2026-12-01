@@ -65,7 +65,12 @@ private:
     void paintSheet(QPainter &p, const QRectF &r) const;
     void paintTopRoll(QPainter &p, const QRectF &r) const;
     void paintBottomRoll(QPainter &p, const QRectF &r) const;
-    void paintSpiral(QPainter &p, const QPointF &centre, qreal rx, qreal ry, qreal turns) const;
+    // The end of a roll seen end-on; `clockwise`: the paper goes in from
+    // above (bottom roll), else it comes out downwards (top roll). The
+    // outer layer leaves the disc at the back, towards `tailTo` (y; the
+    // centre's y: not drawn).
+    void paintSpiral(QPainter &p, const QPointF &centre, qreal rx, qreal ry, qreal turns, bool clockwise,
+                     qreal tailTo) const;
 
     QTextDocument m_doc;
     QString m_markdown;

@@ -240,21 +240,42 @@ void LegendScroll::mouseReleaseEvent(QMouseEvent *event)
     QWidget::mouseReleaseEvent(event);
 }
 
-void LegendScroll::paintSpiral(QPainter &p, const QPointF &c, qreal rx, qreal ry, qreal turns) const
+void LegendScroll::paintSpiral(QPainter &p, const QPointF &c, qreal rx, qreal ry, qreal turns, bool clockwise,
+                               qreal tailTo) const
 {
     // The rolled paper seen end-on: a lit disc with the spiral of its layers.
     QRadialGradient face(c - QPointF(rx * 0.4, ry * 0.4), qMax(rx, ry) * 1.3);
     face.setColorAt(0, m_paper.lighter(108));
     face.setColorAt(0.7, m_paperEdge);
     face.setColorAt(1, m_paperBurnt);
+    // The outer layer leaving the roll at the back, straight down (top
+    // roll) or up (bottom roll) towards the sheet: drawn first, the disc
+    // covers its root.
+    const qreal back = c.x() - rx;
+    const qreal dir = tailTo > c.y() ? 1 : -1;
+    QPainterPath layer;
+    layer.moveTo(back, c.y());
+    layer.lineTo(back, tailTo);
+    layer.lineTo(back + rx * 0.9, tailTo);
+    layer.lineTo(c.x(), c.y() + dir * ry);
+    layer.closeSubpath();
+    QLinearGradient lg(back, 0, c.x(), 0);
+    lg.setColorAt(0, m_paperBurnt);
+    lg.setColorAt(1, m_paperEdge);
     p.setPen(Qt::NoPen);
+    if (!qFuzzyCompare(tailTo, c.y())) {
+        p.setBrush(lg);
+        p.drawPath(layer);
+    }
     p.setBrush(face);
     p.drawEllipse(c, rx, ry);
     QPainterPath spiral;
     const int steps = int(turns * 48);
     for (int i = 0; i <= steps; ++i) {
         const qreal t = qreal(i) / steps;
-        const qreal angle = t * turns * 2 * M_PI;
+        // Ends at the back (left) of the disc, where the paper leaves it:
+        // going down (anticlockwise from the inside) or up (clockwise).
+        const qreal angle = (clockwise ? 1 : -1) * t * turns * 2 * M_PI;
         const qreal r = 0.12 + 0.86 * t;
         const QPointF pt(c.x() + rx * r * std::cos(angle), c.y() + ry * r * std::sin(angle));
         if (i == 0)
@@ -297,12 +318,10 @@ void LegendScroll::paintTopRoll(QPainter &p, const QRectF &r) const
     side.setColorAt(1, QColor(0, 0, 0, 40));
     p.setBrush(side);
     p.drawPath(body);
-    // The edge of the paper going over the top.
-    QColor lip = m_paperBurnt;
-    lip.setAlpha(90);
-    p.setPen(QPen(lip, 1));
-    p.drawLine(QPointF(r.left() + rad, r.top() + rad * 0.55), QPointF(r.right() - taper * 1.1, r.top() + rad * 0.5));
-    paintSpiral(p, QPointF(r.left(), r.center().y()), rad * 0.5, rad, 2.5);
+    // The sheet hangs from the back of this roll: seen end-on, the spiral
+    // winds the other way than the bottom roll's and the paper leaves it
+    // at the back, straight down.
+    paintSpiral(p, QPointF(r.left(), r.center().y()), rad * 0.5, rad, 2.5, false, r.bottom() + rad * 0.6);
 }
 
 void LegendScroll::paintBottomRoll(QPainter &p, const QRectF &r) const
@@ -338,7 +357,8 @@ void LegendScroll::paintBottomRoll(QPainter &p, const QRectF &r) const
     seam.setAlpha(110);
     p.setPen(QPen(seam, 1.2));
     p.drawLine(QPointF(r.left() + rad, r.top() + rad * 0.35), QPointF(body.right(), r.top() + rad * 0.35));
-    paintSpiral(p, QPointF(r.left(), r.center().y()), rad * 0.52, rad, 3.5);
+    // The sheet goes in at the back, then forward and under (no flap).
+    paintSpiral(p, QPointF(r.left(), r.center().y()), rad * 0.52, rad, 3.5, true, r.center().y());
 }
 
 void LegendScroll::paintSheet(QPainter &p, const QRectF &r) const
@@ -548,13 +568,13 @@ void LegendScroll::paintEvent(QPaintEvent *)
 
 AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent), m_scroll(new LegendScroll(this))
 {
-    setWindowTitle(tr("About Programmer's Notepad"));
+    setWindowTitle(tr("About Cute Programmer's Notepad"));
     QFile f(QStringLiteral(":/about/the-legend-of-mdi.md"));
     if (f.open(QIODevice::ReadOnly))
         m_scroll->setMarkdown(QString::fromUtf8(f.readAll()));
     auto *info = new QLabel(
-        tr("<h3>Programmer's Notepad (PN-Qt) %1</h3>"
-           "<p>A cross-platform rewrite of Programmer's Notepad 2.4 by Simon Steele.</p>"
+        tr("<h3>Cute Programmer's Notepad (PN-Qt) %1</h3>"
+           "<p>by ldornbusch, based on Simon Steele's Programmer's Notepad 2.4</p>"
            "<p>Built with Qt %2, Scintilla and Lexilla. BSD-3-Clause License.</p>")
             .arg(QStringLiteral(PNQT_VERSION), QString::fromLatin1(qVersion())),
         this);
