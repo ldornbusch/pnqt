@@ -43,6 +43,17 @@ The server listens on `http://127.0.0.1:7591/mcp` (the port is an option) and ac
 | `list_symbols` | ctags symbols of a document |
 | `list_tools` | User tools of the Tools menu for the active document |
 
+## Show me how
+
+| Tool | Purpose |
+|---|---|
+| `list_ui_elements` | What can be pointed at: `command:<id>` (with its menu path), `setting:<id>` (with its Options page), `pane:<name>`; also `menu:View/Windows` and `widget:<objectName>` |
+| `highlight_ui` | Highlight one target with a numbered callout. A command in a submenu becomes the steps to reach it; a setting becomes *Tools → Options* and then its control |
+| `show_steps` | A walk-through of several targets with your own texts. The guide moves on when the user does each step (or clicks *Next*) |
+| `clear_guidance` | Remove the highlight |
+
+With `perform: true` (needs full control), the editor runs the steps itself while the user watches: it opens the menus, runs the command, or opens Options at the setting. These tools draw only inside PN-Qt's own windows. The same guide is available without an assistant: *Help → Show Me How…* (Shift+F1).
+
 ## Tools (full control)
 
 | Tool | Purpose |

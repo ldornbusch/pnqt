@@ -3,6 +3,7 @@
 #include "clips/ClipsPane.h"
 #include "app/FileBrowserPane.h"
 #include "app/FocusMode.h"
+#include "guidance/Guidance.h"
 #include "mcp/McpServer.h"
 #include "mcp/McpTools.h"
 #include "app/OpenFilesPane.h"
@@ -891,6 +892,10 @@ void MainWindow::createCommands()
     cmd(QStringLiteral("help.checkForUpdates"), tr("Check for &Updates"), {}, url(project + QStringLiteral("/releases")));
     cmd(QStringLiteral("help.reportBug"), tr("Report a &bug..."), {}, url(project + QStringLiteral("/issues")));
     cmd(QStringLiteral("help.about"), tr("&About Programmer's Notepad..."), {}, [this] { about(); });
+    cmd(QStringLiteral("help.showMeHow"), tr("&Show Me How..."), K{keys(S | Qt::Key_F1)}, [this] {
+        Guidance::ShowMeHowDialog dlg(guide(), this);
+        dlg.exec();
+    })->setProperty("pnqtDescription", tr("Find a command or setting and see step by step where it is"));
 }
 
 void MainWindow::createMenus()
@@ -1058,7 +1063,7 @@ void MainWindow::createMenus()
 
     // Help
     QMenu *help = menu(nullptr, tr("&Help"));
-    addAll(help, {"help.contents", "", "help.homePage", "help.github", "help.onlineHelp", "help.checkForUpdates", "",
+    addAll(help, {"help.showMeHow", "help.contents", "", "help.homePage", "help.github", "help.onlineHelp", "help.checkForUpdates", "",
                   "help.reportBug", "", "help.about"});
 }
 
@@ -4035,4 +4040,11 @@ void MainWindow::updateMcp()
                                      .arg(Mcp::accessText(access), m_mcpHttp->url())
                                : m_mcpError);
     m_mcpLabel->show();
+}
+
+Guidance::Guide *MainWindow::guide()
+{
+    if (!m_guide)
+        m_guide = new Guidance::Guide(this);
+    return m_guide;
 }

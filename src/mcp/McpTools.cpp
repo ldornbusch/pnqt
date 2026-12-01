@@ -6,6 +6,7 @@
 #include "features/FileSearch.h"
 #include "features/LineDiff.h"
 #include "features/Tags.h"
+#include "guidance/Guidance.h"
 #include "mcp/McpServer.h"
 #include "prefs/Registry.h"
 #include "projects/Project.h"
@@ -631,6 +632,92 @@ void registerReadTools(Server &server, MainWindow *w)
                             out.append(j);
                         }
                         reply(QJsonObject{{QStringLiteral("tools"), out}}, {});
+                    }});
+
+    // ---------------------------------------------------------------- "show me how"
+    server.addTool(
+        {QStringLiteral("list_ui_elements"), tr("List UI elements"),
+         tr("Things highlight_ui and show_steps can point at: commands (with their menu path), settings (with "
+            "their Options page) and panes. Target ids look like command:window.tileHorizontal, "
+            "setting:editor.tabWidth, pane:dock.output; also menu:View/Windows and widget:<objectName>."),
+         schema({{QStringLiteral("filter"), prop(QStringLiteral("string"), tr("Only elements whose id, title or place contains this"))},
+                 {QStringLiteral("kind"), enumProp({QStringLiteral("command"), QStringLiteral("setting"), QStringLiteral("pane")},
+                                                   tr("Only this kind"))}}),
+         false, [w](const QJsonObject &a, const Reply &reply) {
+             const QString filter = a.value(QStringLiteral("filter")).toString();
+             const QString kind = a.value(QStringLiteral("kind")).toString();
+             QJsonArray out;
+             for (const Guidance::Element &e : w->guide()->elements()) {
+                 if (!kind.isEmpty() && e.kind != kind)
+                     continue;
+                 if (!filter.isEmpty() && !e.id.contains(filter, Qt::CaseInsensitive)
+                     && !e.title.contains(filter, Qt::CaseInsensitive) && !e.where.contains(filter, Qt::CaseInsensitive))
+                     continue;
+                 out.append(QJsonObject{{QStringLiteral("id"), e.id}, {QStringLiteral("title"), e.title},
+                                        {QStringLiteral("where"), e.where}});
+             }
+             reply(QJsonObject{{QStringLiteral("elements"), out}}, {});
+         }});
+
+    auto startGuide = [w, &server](const QJsonArray &steps, bool perform, const Reply &reply) {
+        if (perform && server.access() != Access::Full)
+            return reply({}, tr("perform runs the steps (commands, dialogs); that needs \"Full control\" in "
+                                "Tools > Options > MCP Server. Without perform the user follows the highlights."));
+        QList<Guidance::Step> list;
+        for (const QJsonValue &v : steps) {
+            const QJsonObject o = v.toObject();
+            list.append({v.isString() ? v.toString() : o.value(QStringLiteral("target")).toString(),
+                         o.value(QStringLiteral("text")).toString()});
+        }
+        QString error;
+        if (!w->guide()->start(list, perform, &error))
+            return reply({}, error);
+        QJsonArray shown;
+        for (const Guidance::Step &s : w->guide()->steps())
+            shown.append(QJsonObject{{QStringLiteral("target"), s.target}, {QStringLiteral("text"), s.text}});
+        reply(QJsonObject{{QStringLiteral("steps"), shown},
+                          {QStringLiteral("note"), perform ? tr("The steps run one by one while the user watches.")
+                                                           : tr("The user follows the highlights; the guide moves on "
+                                                                "when they do each step.")}},
+              {});
+    };
+    const QJsonObject targetProp = prop(QStringLiteral("string"), tr("Target id (list_ui_elements), e.g. command:edit.line.duplicate"));
+    server.addTool(
+        {QStringLiteral("highlight_ui"), tr("Highlight UI"),
+         tr("Shows the user where something is: highlights the real menu item, toolbar button, option or pane "
+            "with a numbered callout. A command inside menus becomes the steps to get there; a setting shows "
+            "Tools > Options and its control. Optional text replaces the generated explanation."),
+         schema({{QStringLiteral("target"), targetProp},
+                 {QStringLiteral("text"), prop(QStringLiteral("string"), tr("Explanation shown in the callout"))},
+                 {QStringLiteral("perform"), prop(QStringLiteral("boolean"), tr("Do it while the user watches (needs Full control)"))}},
+                {QStringLiteral("target")}),
+         false, [startGuide](const QJsonObject &a, const Reply &reply) {
+             startGuide(QJsonArray{QJsonObject{{QStringLiteral("target"), a.value(QStringLiteral("target"))},
+                                               {QStringLiteral("text"), a.value(QStringLiteral("text"))}}},
+                        a.value(QStringLiteral("perform")).toBool(), reply);
+         }});
+    server.addTool(
+        {QStringLiteral("show_steps"), tr("Show steps"),
+         tr("A numbered walk-through over the real UI: each step highlights a target with its text. The user "
+            "follows (the guide moves on when they do a step, or with Next) or, with perform, the editor does each "
+            "step while the user watches."),
+         schema({{QStringLiteral("steps"),
+                  QJsonObject{{QStringLiteral("type"), QStringLiteral("array")},
+                              {QStringLiteral("items"),
+                               schema({{QStringLiteral("target"), targetProp},
+                                       {QStringLiteral("text"), prop(QStringLiteral("string"), tr("What to do in this step"))}},
+                                      {QStringLiteral("target")})},
+                              {QStringLiteral("description"), tr("The steps in order")}}},
+                 {QStringLiteral("perform"), prop(QStringLiteral("boolean"), tr("Do the steps (needs Full control)"))}},
+                {QStringLiteral("steps")}),
+         false, [startGuide](const QJsonObject &a, const Reply &reply) {
+             startGuide(a.value(QStringLiteral("steps")).toArray(), a.value(QStringLiteral("perform")).toBool(), reply);
+         }});
+    server.addTool({QStringLiteral("clear_guidance"), tr("Clear guidance"), tr("Removes the highlight and callout."),
+                    schema(), false, [w](const QJsonObject &, const Reply &reply) {
+                        const bool was = w->guide()->isActive();
+                        w->guide()->stop();
+                        reply(QJsonObject{{QStringLiteral("cleared"), was}}, {});
                     }});
 
     server.addTool({QStringLiteral("list_languages"), tr("List languages"),

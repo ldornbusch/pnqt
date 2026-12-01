@@ -28,6 +28,7 @@ add_library(pnqt_core STATIC
     src/mcp/McpTools.cpp            src/mcp/McpTools.h
     src/mcp/McpWriteTools.cpp
     src/mcp/Patch.cpp               src/mcp/Patch.h
+    src/guidance/Guidance.cpp       src/guidance/Guidance.h
     src/app/SingleInstance.cpp      src/app/SingleInstance.h
     src/app/FileBrowserPane.cpp     src/app/FileBrowserPane.h
     src/app/DocumentTabBar.cpp      src/app/DocumentTabBar.h
