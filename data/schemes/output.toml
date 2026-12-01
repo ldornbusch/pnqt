@@ -1,0 +1,37 @@
+[scheme]
+name = "output"
+title = "Output / Build Log"
+lexer = "errorlist"   # also used for build logs
+extensions = ["log"]
+
+[properties]
+"lexer.errorlist.value.separate" = "1"
+"lexer.errorlist.escape.sequences" = "1"
+
+[styles]
+1 = "error"            # SCE_ERR_PYTHON
+2 = "error"            # SCE_ERR_GCC (file:line: message)
+3 = "error"            # SCE_ERR_MS
+4 = "keyword"          # SCE_ERR_CMD (> command)
+5 = "error"            # SCE_ERR_BORLAND
+6 = "error"            # SCE_ERR_PERL
+7 = "error"            # SCE_ERR_NET
+8 = "error"            # SCE_ERR_LUA
+9 = "label"            # SCE_ERR_CTAG
+10 = "diff.changed"    # SCE_ERR_DIFF_CHANGED
+11 = "diff.added"      # SCE_ERR_DIFF_ADDITION
+12 = "diff.removed"    # SCE_ERR_DIFF_DELETION
+13 = "diff.header"     # SCE_ERR_DIFF_MESSAGE
+14 = "error"            # SCE_ERR_PHP
+15 = "error"            # SCE_ERR_ELF
+16 = "error"            # SCE_ERR_IFC
+17 = "error"            # SCE_ERR_IFORT
+18 = "error"            # SCE_ERR_ABSF
+19 = "error"            # SCE_ERR_TIDY
+20 = "error"            # SCE_ERR_JAVA_STACK
+21 = "string"           # SCE_ERR_VALUE (the message after file:line:)
+22 = "comment"          # SCE_ERR_GCC_INCLUDED_FROM
+23 = "default"          # SCE_ERR_ESCSEQ
+24 = "error"            # SCE_ERR_ESCSEQ_UNKNOWN
+25 = "code"             # SCE_ERR_GCC_EXCERPT
+26 = "error"            # SCE_ERR_BASH

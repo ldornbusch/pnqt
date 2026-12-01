@@ -1,0 +1,50 @@
+[scheme]
+name = "php"
+title = "PHP"
+lexer = "hypertext"
+extensions = ["php", "php3", "php4", "php5", "php7", "phtml", "phps"]
+
+[comments]
+line = "//"
+block = ["/*", "*/"]
+
+[keywords]   # Scintilla keyword sets, numbered as the lexer expects
+0 = """
+a abbr address area article aside audio b base bdi bdo blockquote body br button canvas
+caption cite code col colgroup data datalist dd del details dfn dialog div dl dt em
+embed fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 head header hgroup hr
+html i iframe img input ins kbd label legend li link main map mark menu meta meter nav
+noscript object ol optgroup option output p param picture pre progress q rp rt ruby s
+samp script search section select slot small source span strong style sub summary sup
+table tbody td template textarea tfoot th thead time title tr track u ul var video wbr
+accept action align alt async autocomplete autofocus autoplay charset checked class cols
+colspan content contenteditable controls crossorigin defer dir disabled download
+draggable enctype for height hidden href hreflang http-equiv id integrity lang list
+loading loop max maxlength media method min multiple muted name novalidate onblur
+onchange onclick onerror onfocus oninput onkeydown onkeyup onload onmouseover onsubmit
+open pattern placeholder poster preload readonly rel required role rows rowspan sandbox
+scope selected size sizes spellcheck src srcdoc srcset start step tabindex target
+translate type value width wrap
+"""
+1 = """
+async await break case catch class const continue debugger default delete do else export
+extends false finally for function if import in instanceof let new null return super
+switch this throw true try typeof undefined var void while with yield
+"""
+4 = """
+__halt_compiler abstract and array as break callable case catch class clone const
+continue declare default die do echo else elseif empty enddeclare endfor endforeach
+endif endswitch endwhile enum eval exit extends final finally fn for foreach function
+global goto if implements include include_once instanceof insteadof interface isset list
+match namespace new or print private protected public readonly require require_once
+return static switch throw trait try unset use var while xor yield from true false null
+self parent __CLASS__ __DIR__ __FILE__ __FUNCTION__ __LINE__ __METHOD__ __NAMESPACE__
+__TRAIT__ int float bool string void mixed never object iterable
+"""
+
+[properties]
+fold = "1"
+"fold.compact" = "0"
+"fold.html" = "1"
+"fold.hypertext.comment" = "1"
+"lexer.html.mako" = "0"

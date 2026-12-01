@@ -1,0 +1,30 @@
+[scheme]
+name = "octave"
+title = "Octave"
+lexer = "octave"   # .m belongs to Objective-C (cpp); pick Octave from the Scheme menu
+extensions = []
+
+[comments]
+line = "#"
+block = ["%{", "%}"]
+
+[keywords]   # Scintilla keyword sets, numbered as the lexer expects
+0 = """
+do end_unwind_protect endfor endif endswitch endfunction until unwind_protect
+unwind_protect_cleanup break case catch continue else elseif end for function global if
+otherwise persistent return switch try while
+"""
+
+[properties]
+fold = "1"
+"fold.compact" = "0"
+
+[styles]
+1 = "comment"         # SCE_MATLAB_COMMENT
+2 = "preprocessor"    # SCE_MATLAB_COMMAND
+3 = "number"          # SCE_MATLAB_NUMBER
+4 = "keyword"         # SCE_MATLAB_KEYWORD
+5 = "string"          # SCE_MATLAB_STRING
+6 = "operator"        # SCE_MATLAB_OPERATOR
+7 = "identifier"      # SCE_MATLAB_IDENTIFIER
+8 = "string"          # SCE_MATLAB_DOUBLEQUOTESTRING

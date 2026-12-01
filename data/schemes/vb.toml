@@ -2,7 +2,7 @@
 name = "vb"
 title = "Visual Basic"
 lexer = "vb"
-extensions = ["vb", "vba", "frm", "cls", "ctl", "dsr", "pag"]
+extensions = ["vb", "vba", "frm", "ctl", "dsr", "pag"]   # .cls: LaTeX
 
 [comments]
 line = "'"

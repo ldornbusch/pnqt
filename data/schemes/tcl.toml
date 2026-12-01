@@ -1,0 +1,78 @@
+[scheme]
+name = "tcl"
+title = "Tcl/Tk"
+lexer = "tcl"
+extensions = ["tcl", "tk", "itcl", "exp", "tm"]
+
+[comments]
+line = "#"
+
+[keywords]   # Scintilla keyword sets, numbered as the lexer expects
+0 = """
+after append array auto_execok auto_import auto_load auto_load_index auto_qualify beep
+binary break case catch cd clock close concat continue dde default echo else elseif
+encoding eof error eval exec exit expr fblocked fconfigure fcopy file fileevent flush
+for foreach format gets glob global history if incr info interp join lappend lindex
+linsert list llength load lrange lreplace lsearch lsort namespace open package pid
+pkg_mkIndex proc puts pwd read regexp regsub rename resource return scan seek set socket
+source split string subst switch tclLog tclMacPkgSearch tclPkgSetup tclPkgUnknown tell
+time trace unknown unset update uplevel upvar variable vwait while
+"""
+1 = """
+bell bind bindtags button canvas checkbutton console destroy entry event focus font
+frame grab grid image label listbox menu menubutton message pack place radiobutton raise
+scale scrollbar text tk tkwait toplevel winfo wm
+"""
+2 = """
+tkButtonDown tkButtonEnter tkButtonInvoke tkButtonLeave tkButtonUp tkCancelRepeat
+tkCheckRadioInvoke tkDarken tkEntryAutoScan tkEntryBackspace tkEntryButton1
+tkEntryClosestGap tkEntryInsert tkEntryKeySelect tkEntryMouseSelect tkEntryNextWord
+tkEntryPaste tkEntryPreviousWord tkEntrySeeInsert tkEntrySetCursor tkEntryTranspose
+tkEventMotifBindings tkFDGetFileTypes tkFirstMenu tkFocusGroup_Destroy tkFocusGroup_In
+tkFocusGroup_Out tkFocusOK tkListboxAutoScan tkListboxBeginExtend tkListboxBeginSelect
+tkListboxBeginToggle tkListboxCancel tkListboxDataExtend tkListboxExtendUpDown
+tkListboxMotion tkListboxSelectAll tkListboxUpDown tkMbButtonUp tkMbEnter tkMbLeave
+tkMbMotion tkMbPost tkMenuButtonDown tkMenuDownArrow tkMenuDup tkMenuEscape tkMenuFind
+tkMenuFindName tkMenuFirstEntry tkMenuInvoke tkMenuLeave tkMenuLeftArrow tkMenuMotion
+tkMenuNextEntry tkMenuNextMenu tkMenuRightArrow tkMenuUnpost tkMenuUpArrow tkMessageBox
+tkPostOverPoint tkRecolorTree tkRestoreOldGrab tkSaveGrabInfo tkScaleActivate
+tkScaleButton2Down tkScaleButtonDown tkScaleControlPress tkScaleDrag tkScaleEndDrag
+tkScaleIncrement tkScreenChanged tkScrollButton2Down tkScrollButtonDown tkScrollButtonUp
+tkScrollByPages tkScrollByUnits tkScrollDrag tkScrollEndDrag tkScrollSelect
+tkScrollStartDrag tkScrollToPos tkScrollTopBottom tkTabToWindow tkTearOffMenu
+tkTextAutoScan tkTextButton1 tkTextClosestGap tkTextInsert tkTextKeyExtend
+tkTextKeySelect tkTextNextPara tkTextNextPos tkTextNextWord tkTextPaste tkTextPrevPara
+tkTextPrevPos tkTextResetAnchor tkTextScrollPages tkTextSelectTo tkTextSetCursor
+tkTextTranspose tkTextUpDownLine tkTraverseToMenu tkTraverseWithinMenu tk_bisque
+tk_chooseColor tk_dialog tk_focusFollowsMouse tk_focusNext tk_focusPrev tk_getOpenFile
+tk_getSaveFile tk_messageBox tk_optionMenu tk_popup tk_setPalette tk_textCopy tk_textCut
+tk_textPaste
+"""
+
+[properties]
+fold = "1"
+"fold.compact" = "0"
+"fold.comment" = "1"
+
+[styles]
+1 = "comment"         # SCE_TCL_COMMENT
+2 = "comment"         # SCE_TCL_COMMENTLINE
+3 = "number"          # SCE_TCL_NUMBER
+4 = "string"          # SCE_TCL_WORD_IN_QUOTE
+5 = "string"          # SCE_TCL_IN_QUOTE
+6 = "operator"        # SCE_TCL_OPERATOR
+7 = "identifier"      # SCE_TCL_IDENTIFIER
+8 = "variable"        # SCE_TCL_SUBSTITUTION
+9 = "variable"        # SCE_TCL_SUB_BRACE
+10 = "attribute"      # SCE_TCL_MODIFIER
+11 = "operator"       # SCE_TCL_EXPAND
+12 = "keyword"        # SCE_TCL_WORD
+13 = "function"       # SCE_TCL_WORD2
+14 = "type"           # SCE_TCL_WORD3
+15 = "keyword"        # SCE_TCL_WORD4
+16 = "keyword"        # SCE_TCL_WORD5
+17 = "keyword"        # SCE_TCL_WORD6
+18 = "keyword"        # SCE_TCL_WORD7
+19 = "keyword"        # SCE_TCL_WORD8
+20 = "comment"        # SCE_TCL_COMMENT_BOX
+21 = "comment"        # SCE_TCL_BLOCK_COMMENT
