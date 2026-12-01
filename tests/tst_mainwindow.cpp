@@ -192,6 +192,54 @@ private slots:
         e->close();
     }
 
+    // Scheme menus: letters with several schemes are submenus, single ones
+    // stay direct entries; the current scheme's letter is checked.
+    void schemeMenusByLetter()
+    {
+        EditorChild *e = w->newDocument();
+        e->setScheme(QStringLiteral("python"));
+        auto *menu = w->findChild<QMenu *>(QStringLiteral("menu.schemes"));
+        QVERIFY(menu);
+        QMetaObject::invokeMethod(menu, "aboutToShow");
+        auto *p = menu->findChild<QMenu *>(QStringLiteral("schemes.P"));
+        QVERIFY(p);
+        QVERIFY(p->menuAction()->isChecked());
+        QStringList titles;
+        QAction *python = nullptr;
+        for (QAction *a : p->actions()) {
+            titles << a->text();
+            if (a->text() == QLatin1String("Python"))
+                python = a;
+        }
+        QVERIFY(titles.contains("Perl") && titles.contains("PHP") && titles.contains("Python"));
+        QVERIFY(python && python->isChecked());
+        auto *c = menu->findChild<QMenu *>(QStringLiteral("schemes.C"));
+        QVERIFY(c && !c->menuAction()->isChecked());
+        QVERIFY(!c->menuAction()->toolTip().isEmpty());   // lists what is inside
+        // Go is the only G: a direct entry, no submenu.
+        QVERIFY(!menu->findChild<QMenu *>(QStringLiteral("schemes.G")));
+        bool goDirect = false;
+        for (QAction *a : menu->actions())
+            goDirect = goDirect || a->text() == QLatin1String("Go");
+        QVERIFY(goDirect);
+        // Choosing from a submenu changes the scheme.
+        for (QAction *a : c->actions())
+            if (a->text() == QLatin1String("CSS"))
+                a->trigger();
+        QCOMPARE(e->schemeName(), QStringLiteral("css"));
+
+        // File > New: plain text first, then the same grouping.
+        auto *newMenu = w->findChild<QMenu *>(QStringLiteral("menu.new"));
+        QVERIFY(newMenu);
+        QMetaObject::invokeMethod(newMenu, "aboutToShow");
+        QVERIFY(newMenu->findChild<QMenu *>(QStringLiteral("schemes.P")));
+        int sep = 0;
+        while (sep < newMenu->actions().size() && !newMenu->actions().at(sep)->isSeparator())
+            ++sep;
+        QCOMPARE(newMenu->actions().at(sep + 1)->text(), SchemeRegistry::instance().plainText()->title);
+        e->close();
+    }
+
     // Window icon menu: a transparency slider for any window.
     void transparencySlider()
     {
