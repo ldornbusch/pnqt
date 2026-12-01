@@ -56,13 +56,17 @@ private:
         QRectF sheet;      // between the roll centres
         QRectF topRoll;
         QRectF bottomRoll;
-        QRect text;        // straight text area (under the bottom roll at its foot)
-        int bend = 0;      // rows below the top roll where the text bends away
+        QRect text;        // text area: from the top roll's upper edge to under the bottom roll
+        qreal radius = 0;  // of the top roll
+        qreal axis = 0;    // y of the top roll's axis: above it the sheet runs over the roll
+        qreal arc = 0;     // length of paper over the visible quarter of the roll
     };
+    static qreal surfaceRow(const Layout &l, qreal y, qreal *step, qreal *angle);
     Layout geometry() const;
     qreal curve(qreal y) const;   // horizontal shift of row y
     void buildLayers();
-    void paintSheet(QPainter &p, const QRectF &r) const;
+    // `smoothTop`: rows at the top that go over the top roll (clean edges).
+    void paintSheet(QPainter &p, const QRectF &r, qreal smoothTop) const;
     void paintTopRoll(QPainter &p, const QRectF &r) const;
     void paintBottomRoll(QPainter &p, const QRectF &r) const;
     // The end of a roll seen end-on; `clockwise`: the paper goes in from
