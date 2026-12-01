@@ -3901,7 +3901,7 @@ int MainWindow::restoreSession()
     // The last session (docs/session-restore.md): windows, layout, documents.
     if (!Prefs::flag(QStringLiteral("general.rememberSession")))
         return 0;
-    return m_session->load(m_session->name());
+    return m_session->start(m_session->name());
 }
 
 void MainWindow::updateRecentProjectsMenu()
@@ -4009,6 +4009,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
             docks << d->objectName();
     ini.setValue(QStringLiteral("window/docks"), docks);
     ini.setValue(QStringLiteral("files/last_dir"), m_lastDir);
+    m_session->finish();
     event->accept();
 }
 

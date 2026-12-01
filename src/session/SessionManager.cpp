@@ -19,6 +19,12 @@
 #include <QMdiArea>
 #include <QMdiSubWindow>
 #include <QUuid>
+#include <QCoreApplication>
+#include <QStatusBar>
+#include <QThread>
+#include <QTimer>
+
+#include <memory>
 
 namespace {
 
@@ -103,7 +109,21 @@ EditorChild::DiskState jsonDisk(const QJsonObject &o)
 
 } // namespace
 
-SessionManager::SessionManager(MainWindow *window) : QObject(window), m_window(window), m_name(QStringLiteral("default")) {}
+SessionManager::SessionManager(MainWindow *window)
+    : QObject(window), m_window(window), m_name(QStringLiteral("default")), m_autosaveTimer(new QTimer(this))
+{
+    connect(m_autosaveTimer, &QTimer::timeout, this, &SessionManager::autosave);
+    connect(&Prefs::Registry::instance(), &Prefs::Registry::changed, this, [this](const QString &id) {
+        if (id == QLatin1String("general.autosaveSeconds"))
+            updateAutosaveInterval();
+    });
+}
+
+SessionManager::~SessionManager()
+{
+    if (m_writer)
+        m_writer->wait();
+}
 
 QString SessionManager::windowId(QMdiSubWindow *w)
 {
@@ -139,14 +159,42 @@ QJsonObject SessionManager::captureWindow(QMdiSubWindow *w)
             // file as it was when the edits started.
             const QString id = windowId(w);
             const QString file = id + QStringLiteral(".txt");
-            m_buffers.insert(file, EditorCommands::text(e->editor()));
-            j.insert(QStringLiteral("buffer"), file);
-            j.insert(QStringLiteral("modified"), e->isModified());
-            if (!e->isUntitled() && e->diskState().isValid())
-                j.insert(QStringLiteral("base"), diskJson(e->diskState()));
-            if (Prefs::flag(QStringLiteral("general.storeUndo"))) {
-                m_buffers.insert(id + QStringLiteral(".undo"), saveUndo(e->editor()));
-                j.insert(QStringLiteral("undo"), id + QStringLiteral(".undo"));
+            const quint64 version = e->contentVersion();
+            const qint64 bytes = e->editor()->send(SCI_GETLENGTH);
+            const qint64 limit = qint64(Prefs::number(QStringLiteral("general.maxBufferMB"))) * 1024 * 1024;
+            const bool written = m_written.value(file, ~quint64(0)) == version
+                                 && QFileInfo::exists(SessionStore::dir(m_name) + QStringLiteral("/buffers/") + file);
+            if (m_periodic && bytes > limit && !written) {
+                // Large: kept only when quitting (the status bar says so once).
+                if (!m_largeNoted.contains(id)) {
+                    m_largeNoted.insert(id);
+                    m_notes << tr("%1 is larger than %2 MB: its unsaved changes are kept only when quitting")
+                                   .arg(e->displayName())
+                                   .arg(Prefs::number(QStringLiteral("general.maxBufferMB")));
+                }
+                j.insert(QStringLiteral("modified"), e->isModified());
+            } else {
+                // The text itself (UTF-8 as in the editor, byte-exact) and
+                // the file as it was when the edits started; written only
+                // if it changed since the last save.
+                if (!written) {
+                    m_buffers.insert(file, EditorCommands::text(e->editor()));
+                    m_versions.insert(file, version);
+                }
+                m_referenced.insert(file);
+                j.insert(QStringLiteral("buffer"), file);
+                j.insert(QStringLiteral("modified"), e->isModified());
+                if (!e->isUntitled() && e->diskState().isValid())
+                    j.insert(QStringLiteral("base"), diskJson(e->diskState()));
+                if (Prefs::flag(QStringLiteral("general.storeUndo"))) {
+                    const QString undo = id + QStringLiteral(".undo");
+                    if (!written || !m_written.contains(undo)) {
+                        m_buffers.insert(undo, saveUndo(e->editor()));
+                        m_versions.insert(undo, version);
+                    }
+                    m_referenced.insert(undo);
+                    j.insert(QStringLiteral("undo"), undo);
+                }
             }
         }
         j.insert(QStringLiteral("document"), e->sessionState());
@@ -164,7 +212,11 @@ QJsonObject SessionManager::captureWindow(QMdiSubWindow *w)
             } else if (s.path.isEmpty()) {
                 // Text from elsewhere (the clipboard): kept as a buffer.
                 const QString file = windowId(w) + QStringLiteral("-%1.txt").arg(side);
-                m_buffers.insert(file, s.utf8);
+                if (!m_written.contains(file)) {
+                    m_buffers.insert(file, s.utf8);
+                    m_versions.insert(file, 0);
+                }
+                m_referenced.insert(file);
                 o.insert(QStringLiteral("buffer"), file);
             }
             sides.append(o);
@@ -201,6 +253,8 @@ QJsonObject SessionManager::capture(Unsaved unsaved)
     MainWindow *w = m_window;
     m_unsaved = unsaved;
     m_buffers.clear();
+    m_versions.clear();
+    m_referenced.clear();
     QJsonObject json;
     QJsonObject app;
     app.insert(QStringLiteral("geometry"), QString::fromLatin1(w->saveGeometry().toBase64()));
@@ -233,16 +287,120 @@ bool SessionManager::save(QString *error, Unsaved unsaved)
 {
     if (m_name.isEmpty())
         return true;
+    waitForWriter();
+    m_periodic = false;
     const QJsonObject json = capture(unsaved);
+    const WriteJob job{m_name, m_buffers, m_versions, m_referenced, json};
+    QString err;
+    const bool ok = writeJob(job, &err);
+    if (ok)
+        written(job);
+    else if (error)
+        *error = err;
+    return ok;
+}
+
+bool SessionManager::writeJob(const WriteJob &job, QString *error)
+{
     // Buffers first: session.json never points at a file not yet written.
-    for (auto it = m_buffers.cbegin(); it != m_buffers.cend(); ++it)
-        if (!SessionStore::writeBuffer(m_name, it.key(), it.value(), error))
+    for (auto it = job.buffers.cbegin(); it != job.buffers.cend(); ++it)
+        if (!SessionStore::writeBuffer(job.name, it.key(), it.value(), error))
             return false;
-    if (!SessionStore::write(m_name, json, error))
+    if (!SessionStore::write(job.name, job.json, error))
         return false;
-    SessionStore::removeBuffersExcept(m_name, QSet<QString>(m_buffers.keyBegin(), m_buffers.keyEnd()));
-    m_buffers.clear();
+    SessionStore::removeBuffersExcept(job.name, job.referenced);
     return true;
+}
+
+void SessionManager::written(const WriteJob &job)
+{
+    // Forget files no longer referenced, remember the versions written.
+    for (auto it = m_written.begin(); it != m_written.end();)
+        it = job.referenced.contains(it.key()) ? std::next(it) : m_written.erase(it);
+    for (auto it = job.versions.cbegin(); it != job.versions.cend(); ++it)
+        m_written.insert(it.key(), it.value());
+    m_lastJson = QJsonDocument(job.json).toJson(QJsonDocument::Compact);
+}
+
+void SessionManager::waitForWriter()
+{
+    if (m_writer) {
+        m_writer->wait();
+        QCoreApplication::sendPostedEvents(this);   // its finished() handler
+    }
+}
+
+void SessionManager::autosave()
+{
+    // Periodic save (crash recovery): only when something changed; the
+    // files are written in a background thread.
+    if (m_name.isEmpty() || m_writer || !Prefs::flag(QStringLiteral("general.rememberSession")))
+        return;
+    m_periodic = true;
+    const QJsonObject json = capture(Prefs::flag(QStringLiteral("general.keepUnsaved")) ? Unsaved::Keep : Unsaved::Discard);
+    m_periodic = false;
+    for (const QString &note : std::as_const(m_notes))
+        m_window->statusBar()->showMessage(note, 10000);
+    m_notes.clear();
+    if (m_buffers.isEmpty() && QJsonDocument(json).toJson(QJsonDocument::Compact) == m_lastJson)
+        return;
+    auto job = std::make_shared<WriteJob>(WriteJob{m_name, m_buffers, m_versions, m_referenced, json});
+    auto result = std::make_shared<QString>();
+    auto ok = std::make_shared<bool>(false);
+    m_writer = QThread::create([job, result, ok] { *ok = writeJob(*job, result.get()); });
+    connect(m_writer, &QThread::finished, this, [this, job, result, ok] {
+        if (*ok)
+            written(*job);
+        else
+            m_window->statusBar()->showMessage(tr("The session could not be saved: %1").arg(*result), 10000);
+        m_writer->deleteLater();
+        m_writer = nullptr;
+        ++m_autosaves;
+    });
+    m_writer->start();
+}
+
+void SessionManager::updateAutosaveInterval()
+{
+    const int seconds = Prefs::number(QStringLiteral("general.autosaveSeconds"));
+    if (seconds > 0 && !m_name.isEmpty())
+        m_autosaveTimer->start(seconds * 1000);
+    else
+        m_autosaveTimer->stop();
+}
+
+int SessionManager::start(const QString &name)
+{
+    // The lock: another PN-Qt has this session open (multiple instances)
+    // -> run without a session; left behind -> the last run crashed.
+    switch (SessionStore::lockState(name)) {
+    case SessionStore::Lock::Held:
+        m_name.clear();
+        return 0;
+    case SessionStore::Lock::Stale:
+        m_crashed = true;
+        break;
+    case SessionStore::Lock::Free:
+        m_crashed = false;
+        break;
+    }
+    m_name = name;
+    SessionStore::lock(name);
+    const int n = load(name);
+    if (m_crashed && m_restoredUnsaved > 0)
+        m_window->statusBar()->showMessage(
+            tr("Recovered %n unsaved document(s) after an unexpected exit", nullptr, m_restoredUnsaved), 30000);
+    updateAutosaveInterval();
+    return n;
+}
+
+void SessionManager::finish()
+{
+    // Clean exit: no more autosaves, the lock goes.
+    m_autosaveTimer->stop();
+    waitForWriter();
+    if (!m_name.isEmpty())
+        SessionStore::unlock(m_name);
 }
 
 // ------------------------------------------------------------ restore

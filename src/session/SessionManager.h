@@ -1,6 +1,8 @@
 #pragma once
 
 #include <QHash>
+#include <QSet>
+#include <QStringList>
 #include <QJsonObject>
 #include <QObject>
 #include <QPointer>
@@ -9,6 +11,8 @@
 class EditorChild;
 class MainWindow;
 class QMdiSubWindow;
+class QThread;
+class QTimer;
 
 // Session restore (docs/session-restore.md): saves the main window, the
 // MDI layout and every document's state to <config>/sessions/<name>/ and
@@ -17,6 +21,20 @@ class SessionManager : public QObject {
     Q_OBJECT
 public:
     explicit SessionManager(MainWindow *window);
+    ~SessionManager() override;
+
+    // Startup: takes the session's lock (another PN-Qt using it: no
+    // session), detects a crash (lock left behind), restores it and starts
+    // the periodic autosave. Returns the number of documents restored.
+    int start(const QString &name);
+    // Clean exit: stops autosaving, waits for a write in progress, unlocks.
+    void finish();
+    // The last start() found the lock of a run that did not exit cleanly.
+    bool recoveredAfterCrash() const { return m_crashed; }
+    // Periodic save (Options > General > Session > Autosave), for tests.
+    void autosave();
+    void waitForWriter();
+    int autosaveCount() const { return m_autosaves; }
 
     // The session this window saves to ("default"; empty: none).
     QString name() const { return m_name; }
@@ -51,8 +69,31 @@ private:
     void restoreProjects(const QJsonObject &projects);
     QJsonObject captureProjects() const;
 
+    // One save: what to write where (copied for the background thread).
+    struct WriteJob {
+        QString name;
+        QHash<QString, QByteArray> buffers;
+        QHash<QString, quint64> versions;
+        QSet<QString> referenced;
+        QJsonObject json;
+    };
+    static bool writeJob(const WriteJob &job, QString *error);
+    void written(const WriteJob &job);
+    void updateAutosaveInterval();
+
     MainWindow *m_window;
     QString m_name;
+    QTimer *m_autosaveTimer;
+    QThread *m_writer = nullptr;
+    QByteArray m_lastJson;                  // what was written last (unchanged: no write)
+    QHash<QString, quint64> m_written;      // buffer file -> content version on disk
+    QHash<QString, quint64> m_versions;     // filled by capture(): versions of m_buffers
+    QSet<QString> m_referenced;             // filled by capture(): buffer files in use
+    QSet<QString> m_largeNoted;             // large documents already mentioned
+    QStringList m_notes;                    // status bar notes from capture()
+    bool m_periodic = false;                // capture() for an autosave
+    bool m_crashed = false;
+    int m_autosaves = 0;
     QHash<QString, QByteArray> m_buffers;   // file name -> bytes, filled by capture()
     int m_restoredUnsaved = 0;
     Unsaved m_unsaved = Unsaved::Keep;   // during capture()
