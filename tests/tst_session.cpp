@@ -25,6 +25,7 @@
 #include <QSplitter>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QPushButton>
 #include <QStatusBar>
 #include <QSysInfo>
 #include <QTimer>
@@ -440,16 +441,142 @@ private slots:
         closeAll(w);
     }
 
-    void missingFileSkipped()
+    static QPushButton *infoButton(EditorChild *e, const QString &text)
+    {
+        if (!e->infoBar())
+            return nullptr;
+        for (QPushButton *b : e->infoBar()->findChildren<QPushButton *>())
+            if (b->text() == text)
+                return b;
+        return nullptr;
+    }
+
+    void changedOnDisk()
+    {
+        const QString a = writeFile("conflict.txt", "original\n");
+        auto *w = new MainWindow;
+        w->openFiles({a});
+        w->findEditor(a)->editor()->sends(SCI_SETTEXT, 0, "mine\n");
+        QVERIFY(session(w)->save());
+        closeAll(w);
+        writeFile("conflict.txt", "theirs\n");   // changed while PN-Qt was closed
+
+        auto *w2 = new MainWindow;
+        QCOMPARE(w2->restoreSession(), 1);
+        EditorChild *e = w2->findEditor(a);
+        QCOMPARE(EditorCommands::text(e->editor()), QByteArray("mine\n"));
+        QVERIFY(e->infoBarVisible());
+        QVERIFY(e->infoBarText().contains("changed on disk"));
+        QVERIFY(e->property("pnqtDiskWarning").toBool());
+        auto *tabs = w2->findChild<DocumentTabBar *>();
+        QVERIFY(!tabs->tabIcon(tabs->indexOf(e)).isNull());
+        // Compare opens a Diff Result of mine vs disk.
+        infoButton(e, "Compare")->click();
+        DiffWindow *d = w2->findChild<DiffWindow *>();
+        QVERIFY(d);
+        QVERIFY(d->changeCount() > 0);
+        // Load Disk Version: the file's text, unmodified; undo brings mine back.
+        infoButton(e, "Load Disk Version")->click();
+        QCOMPARE(EditorCommands::text(e->editor()), QByteArray("theirs\n"));
+        QVERIFY(!e->isModified());
+        QVERIFY(!e->infoBarVisible());
+        QVERIFY(!e->property("pnqtDiskWarning").toBool());
+        e->editor()->send(SCI_UNDO);
+        QCOMPARE(EditorCommands::text(e->editor()), QByteArray("mine\n"));
+        closeAll(w2);
+
+        // Keep Mine: the bar goes, the text stays.
+        writeFile("conflict.txt", "theirs again\n");
+        auto *w3 = new MainWindow;
+        w3->openFiles({a});
+        w3->findEditor(a)->editor()->sends(SCI_SETTEXT, 0, "mine 2\n");
+        QVERIFY(session(w3)->save());
+        closeAll(w3);
+        writeFile("conflict.txt", "theirs 3\n");
+        auto *w4 = new MainWindow;
+        w4->restoreSession();
+        EditorChild *e4 = w4->findEditor(a);
+        QVERIFY(e4->infoBarVisible());
+        infoButton(e4, "Keep Mine")->click();
+        QVERIFY(!e4->infoBarVisible());
+        QCOMPARE(EditorCommands::text(e4->editor()), QByteArray("mine 2\n"));
+        QCOMPARE(e4->diskState().sha1, EditorChild::diskStateOf(a).sha1);
+        closeAll(w4);
+    }
+
+    void unchangedOnDiskNoBar()
+    {
+        const QString a = writeFile("same.txt", "same\n");
+        auto *w = new MainWindow;
+        w->openFiles({a});
+        w->findEditor(a)->editor()->sends(SCI_SETTEXT, 0, "edit\n");
+        QVERIFY(session(w)->save());
+        closeAll(w);
+        auto *w2 = new MainWindow;
+        w2->restoreSession();
+        QVERIFY(!w2->findEditor(a)->infoBarVisible());
+        closeAll(w2);
+    }
+
+    void missingFilePlaceholder()
     {
         const QString a = writeFile("gone.txt", "bye\n");
         auto *w = new MainWindow;
         w->openFiles({a});
+        w->findEditor(a)->editor()->send(SCI_SETZOOM, 2);
+        QVERIFY(session(w)->save());
+        closeAll(w);
+        QFile::rename(a, a + ".away");
+        auto *w2 = new MainWindow;
+        QCOMPARE(w2->restoreSession(), 1);
+        EditorChild *e = w2->findEditor(a);
+        QVERIFY(e);
+        QVERIFY(e->isMissing());
+        QVERIFY(e->windowTitle().contains("not found"));
+        QVERIFY(e->infoBarText().contains("File not found"));
+        QVERIFY(infoButton(e, "Locate..."));
+        // The placeholder keeps its state across sessions.
+        QVERIFY(session(w2)->save());
+        // The file is back (a drive was mounted): activating loads it.
+        QFile::rename(a + ".away", a);
+        auto *other = w2->newDocument();
+        QMdiArea *area = mdi(w2);
+        area->setActiveSubWindow(other);
+        area->setActiveSubWindow(e);
+        QVERIFY(!e->isMissing());
+        QCOMPARE(EditorCommands::text(e->editor()), QByteArray("bye\n"));
+        QCOMPARE(e->editor()->send(SCI_GETZOOM), sptr_t(2));
+        QVERIFY(!e->isReadOnly());
+        QVERIFY(!e->infoBarVisible());
+        closeAll(w2);
+        // Options: leave missing files out.
+        QFile::rename(a, a + ".away");
+        Prefs::Registry::instance().setValue("general.missingFiles", "drop");
+        auto *w3 = new MainWindow;
+        QCOMPARE(w3->restoreSession(), 0);
+        Prefs::Registry::instance().reset("general.missingFiles");
+        closeAll(w3);
+    }
+
+    void missingFileWithUnsavedText()
+    {
+        const QString a = writeFile("deleted.txt", "on disk\n");
+        auto *w = new MainWindow;
+        w->openFiles({a});
+        w->findEditor(a)->editor()->sends(SCI_SETTEXT, 0, "unsaved\n");
         QVERIFY(session(w)->save());
         closeAll(w);
         QFile::remove(a);
         auto *w2 = new MainWindow;
-        QCOMPARE(w2->restoreSession(), 0);
+        QCOMPARE(w2->restoreSession(), 1);
+        EditorChild *e = w2->findEditor(a);
+        QVERIFY(e && !e->isMissing());
+        QVERIFY(e->isModified());
+        QCOMPARE(EditorCommands::text(e->editor()), QByteArray("unsaved\n"));
+        QVERIFY(e->infoBarText().contains("no longer exists"));
+        infoButton(e, "Save")->click();
+        QVERIFY(QFile::exists(a));
+        QVERIFY(!e->infoBarVisible());
         closeAll(w2);
     }
 };

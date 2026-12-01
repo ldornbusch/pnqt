@@ -130,6 +130,26 @@ public:
     // Replaces the text with unsaved text from a session: the document
     // counts as modified (undo goes back to what was loaded).
     void restoreUnsavedText(const QByteArray &utf8);
+    // A bar above the text with a message and buttons (session restore:
+    // "changed on disk since your edits", "file not found").
+    struct InfoAction {
+        QString text;
+        QString toolTip;
+        std::function<void()> run;
+    };
+    void showInfoBar(const QString &text, const QList<InfoAction> &actions);
+    void hideInfoBar();
+    bool infoBarVisible() const;
+    QString infoBarText() const;
+    QWidget *infoBar() const { return m_infoBar; }
+    // Replaces the text with the file as it is on disk, as one undo step
+    // (undo brings the unsaved text back); the document is then unmodified.
+    bool loadDiskVersion(QString *error);
+    // A placeholder for a file that is missing or unreachable: no text,
+    // write-protected, greyed tab; the path is kept.
+    void setMissing(bool on);
+    bool isMissing() const { return m_missing; }
+
     // Grows with every change of the text (session autosave: what to write).
     quint64 contentVersion() const { return m_contentVersion; }
     // Quitting with the session keeping unsaved text: close without asking.
@@ -221,6 +241,9 @@ private:
     int m_transparency = 0;
     bool m_minimap = false;
     bool m_skipSavePrompt = false;
+    bool m_missing = false;
+    QWidget *m_infoBar = nullptr;
+    QWidget *m_box = nullptr;   // info bar + m_outer
     quint64 m_contentVersion = 0;
     DiskState m_diskState;
     QPointer<OverlaySession> m_session;

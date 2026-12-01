@@ -161,6 +161,13 @@ void declareOptions(Registry &r)
                  tr("Bigger documents with unsaved changes are kept only when quitting, not by the autosave"),
                  sessionWords + QStringList{tr("autosave"), tr("large"), tr("size")})
             .enabledBy = QStringLiteral("general.keepUnsaved");
+        d.choice(QStringLiteral("general.missingFiles"), QStringLiteral("session/missing_files"), QStringLiteral("keep"),
+                 tr("Files that are &missing on restore:"),
+                 {{tr("Keep a placeholder window (Locate... / Close)"), QStringLiteral("keep")},
+                  {tr("Leave them out"), QStringLiteral("drop")}},
+                 tr("A missing file with unsaved changes always comes back with its text"),
+                 sessionWords + QStringList{tr("missing"), tr("not found"), tr("deleted")})
+            .enabledBy = QStringLiteral("general.rememberSession");
     }
 
     page("editor", "general", tr("Defaults"));
