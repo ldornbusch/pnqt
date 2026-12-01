@@ -18,6 +18,17 @@ namespace EditorCommands {
 // Edit > Selection
 void compressWhitespace(ScintillaEditBase *sci);   // runs of blanks -> one space (not indentation)
 void stripTrailingBlanks(ScintillaEditBase *sci);
+
+// Options > Files, on save: trailing blanks of every line / a line break at
+// the end. Keep the caret; no-ops leave the undo history alone.
+void stripTrailingBlanksAll(ScintillaEditBase *sci);
+void ensureFinalNewline(ScintillaEditBase *sci);
+
+// Options > Visual Help > "Highlight all instances of selected word": when
+// the selection is one whole word, marks its other occurrences.
+constexpr int kWordIndicator = 10;
+void highlightSelectedWord(ScintillaEditBase *sci);
+void clearWordHighlight(ScintillaEditBase *sci);
 void removeBlankLines(ScintillaEditBase *sci);
 void joinLines(ScintillaEditBase *sci);            // selected lines -> one line
 void splitLines(ScintillaEditBase *sci, int column); // wrap selected lines at column (0 = window width)
@@ -44,7 +55,9 @@ void indentLines(ScintillaEditBase *sci, bool unindent);
 
 // Edit > Autocomplete: offers the scheme's keywords and the words in the
 // document that start with the word before the caret.
-void autocomplete(ScintillaEditBase *sci, const Scheme &scheme);
+// Without keywords: document words only (Options > Autocomplete). Returns
+// false if there was nothing to offer.
+bool autocomplete(ScintillaEditBase *sci, const Scheme &scheme, bool keywords = true);
 
 // URL (http, https, ftp, file, mailto) under the caret, or empty.
 QString urlAtCaret(ScintillaEditBase *sci);

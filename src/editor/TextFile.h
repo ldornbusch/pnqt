@@ -35,5 +35,9 @@ Eol detectEol(const QByteArray &text, Eol defaultEol);
 Eol platformEol();
 QString encodingName(Encoding encoding);
 QString eolName(Eol eol);
+// Option values (Options > Defaults): "crlf"/"lf"/"cr",
+// "utf8"/"utf8bom"/"utf16le"/"utf16be"/"ansi". Unknown: platform EOL / UTF-8.
+Eol eolFromName(const QString &name);
+Encoding encodingFromName(const QString &name);
 
 } // namespace TextFile

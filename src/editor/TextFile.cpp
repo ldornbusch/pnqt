@@ -163,4 +163,28 @@ QString eolName(Eol eol)
     return {};
 }
 
+Eol eolFromName(const QString &name)
+{
+    if (name == QLatin1String("crlf"))
+        return Eol::CrLf;
+    if (name == QLatin1String("lf"))
+        return Eol::Lf;
+    if (name == QLatin1String("cr"))
+        return Eol::Cr;
+    return platformEol();
+}
+
+Encoding encodingFromName(const QString &name)
+{
+    if (name == QLatin1String("utf8bom"))
+        return Encoding::Utf8Bom;
+    if (name == QLatin1String("utf16le"))
+        return Encoding::Utf16LE;
+    if (name == QLatin1String("utf16be"))
+        return Encoding::Utf16BE;
+    if (name == QLatin1String("ansi"))
+        return Encoding::Ansi;
+    return Encoding::Utf8;
+}
+
 } // namespace TextFile

@@ -197,6 +197,83 @@ void stripTrailingBlanks(ScintillaEditBase *sci)
     });
 }
 
+void stripTrailingBlanksAll(ScintillaEditBase *sci)
+{
+    bool open = false;
+    for (sptr_t line = sci->send(SCI_GETLINECOUNT) - 1; line >= 0; --line) {
+        const sptr_t start = sci->send(SCI_POSITIONFROMLINE, line);
+        const sptr_t end = sci->send(SCI_GETLINEENDPOSITION, line);
+        sptr_t p = end;
+        while (p > start) {
+            const int ch = int(sci->send(SCI_GETCHARAT, p - 1));
+            if (ch != ' ' && ch != '\t')
+                break;
+            --p;
+        }
+        if (p == end)
+            continue;
+        if (!open) {
+            sci->send(SCI_BEGINUNDOACTION);
+            open = true;
+        }
+        sci->send(SCI_DELETERANGE, p, end - p);
+    }
+    if (open)
+        sci->send(SCI_ENDUNDOACTION);
+}
+
+void ensureFinalNewline(ScintillaEditBase *sci)
+{
+    const sptr_t len = sci->send(SCI_GETLENGTH);
+    if (len == 0)
+        return;
+    const int last = int(sci->send(SCI_GETCHARAT, len - 1));
+    if (last == '\n' || last == '\r')
+        return;
+    const int mode = int(sci->send(SCI_GETEOLMODE));
+    const char *eol = mode == SC_EOL_CRLF ? "\r\n" : mode == SC_EOL_CR ? "\r" : "\n";
+    sci->send(SCI_APPENDTEXT, sptr_t(strlen(eol)), reinterpret_cast<sptr_t>(eol));
+}
+
+void clearWordHighlight(ScintillaEditBase *sci)
+{
+    if (!sci->property("pnqtWordHighlight").toBool())
+        return;
+    sci->setProperty("pnqtWordHighlight", false);
+    sci->send(SCI_SETINDICATORCURRENT, kWordIndicator);
+    sci->send(SCI_INDICATORCLEARRANGE, 0, sci->send(SCI_GETLENGTH));
+}
+
+void highlightSelectedWord(ScintillaEditBase *sci)
+{
+    clearWordHighlight(sci);
+    if (sci->send(SCI_GETSELECTIONS) != 1)
+        return;
+    const sptr_t a = sci->send(SCI_GETSELECTIONSTART), b = sci->send(SCI_GETSELECTIONEND);
+    if (b <= a || b - a > 200 || sci->send(SCI_WORDSTARTPOSITION, a, 1) != a
+        || sci->send(SCI_WORDENDPOSITION, a, 1) != b)
+        return;   // not exactly one word
+    const QByteArray word = range(sci, a, b);
+    const sptr_t len = sci->send(SCI_GETLENGTH);
+    if (len > 8 * 1024 * 1024)
+        return;   // too big to mark on every selection change
+    sci->setProperty("pnqtWordHighlight", true);
+    sci->send(SCI_SETINDICATORCURRENT, kWordIndicator);
+    sci->send(SCI_SETSEARCHFLAGS, SCFIND_WHOLEWORD | SCFIND_MATCHCASE);
+    sptr_t from = 0;
+    int count = 0;
+    while (from < len && count < 10000) {
+        sci->send(SCI_SETTARGETRANGE, from, len);
+        const sptr_t hit = sci->send(SCI_SEARCHINTARGET, word.size(), reinterpret_cast<sptr_t>(word.constData()));
+        if (hit < 0)
+            break;
+        if (hit != a)
+            sci->send(SCI_INDICATORFILLRANGE, hit, word.size());
+        from = hit + word.size();
+        ++count;
+    }
+}
+
 void removeBlankLines(ScintillaEditBase *sci)
 {
     transformLines(sci, true, [](std::vector<Line> &lines) {
@@ -419,16 +496,16 @@ void indentLines(ScintillaEditBase *sci, bool unindent)
                   sci->send(SCI_GETLINEENDPOSITION, r.last));
 }
 
-void autocomplete(ScintillaEditBase *sci, const Scheme &scheme)
+bool autocomplete(ScintillaEditBase *sci, const Scheme &scheme, bool keywords)
 {
     const sptr_t pos = sci->send(SCI_GETCURRENTPOS);
     const sptr_t start = sci->send(SCI_WORDSTARTPOSITION, pos, 1);
     const QByteArray prefix = range(sci, start, pos);
     if (prefix.isEmpty())
-        return;
+        return false;
 
     QSet<QByteArray> words;
-    for (const QString &set : scheme.keywords)
+    for (const QString &set : keywords ? scheme.keywords : QStringList())
         for (const QString &w : set.split(QLatin1Char(' '), Qt::SkipEmptyParts)) {
             const QByteArray b = w.toUtf8();
             if (b.startsWith(prefix) && b != prefix)
@@ -450,7 +527,7 @@ void autocomplete(ScintillaEditBase *sci, const Scheme &scheme)
         from = std::max(end, hit + 1);
     }
     if (words.isEmpty())
-        return;
+        return false;
     QList<QByteArray> list(words.begin(), words.end());
     std::sort(list.begin(), list.end());
     QByteArray joined;
@@ -462,6 +539,7 @@ void autocomplete(ScintillaEditBase *sci, const Scheme &scheme)
     sci->send(SCI_AUTOCSETSEPARATOR, ' ');
     sci->send(SCI_AUTOCSETORDER, SC_ORDER_PRESORTED);
     sci->send(SCI_AUTOCSHOW, prefix.size(), reinterpret_cast<sptr_t>(joined.constData()));
+    return true;
 }
 
 QString urlAtCaret(ScintillaEditBase *sci)

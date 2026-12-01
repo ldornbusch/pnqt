@@ -1,0 +1,356 @@
+// PN's options, declared once. Pages and order follow PN 2.4's Options
+// dialog (pnwtl/mainfrm.cpp, OptionsPage*.cpp); labels are PN's. Ini keys
+// keep the names used before the registry existed.
+#include "prefs/Registry.h"
+
+#include "schemes/SchemeRegistry.h"
+
+#include <QCoreApplication>
+
+namespace Prefs {
+
+namespace {
+
+QString tr(const char *s) { return QCoreApplication::translate("Prefs", s); }
+
+// Reasons for options that exist in PN but not (yet) here.
+QString notYet(const char *what) { return tr("Not available yet: %1").arg(tr(what)); }
+
+struct Decl {
+    Registry &r;
+    QString page;
+    QString group;
+
+    Option &add(const QString &id, const QString &key, Type type, const QVariant &def, const QString &label,
+                const QString &help = {}, const QStringList &keywords = {})
+    {
+        Option o;
+        o.id = id;
+        o.key = key;
+        o.type = type;
+        o.def = def;
+        o.page = page;
+        o.group = group;
+        o.label = label;
+        o.help = help;
+        o.keywords = keywords;
+        return r.addOption(std::move(o));
+    }
+    Option &check(const QString &id, const QString &key, bool def, const QString &label, const QString &help = {},
+                  const QStringList &keywords = {})
+    {
+        return add(id, key, Type::Bool, def, label, help, keywords);
+    }
+    Option &number(const QString &id, const QString &key, int def, int min, int max, const QString &label,
+                   const QString &suffix = {}, const QString &help = {}, const QStringList &keywords = {})
+    {
+        Option &o = add(id, key, Type::Int, def, label, help, keywords);
+        o.min = min;
+        o.max = max;
+        o.suffix = suffix;
+        return o;
+    }
+    Option &choice(const QString &id, const QString &key, const QVariant &def, const QString &label,
+                   QList<Choice> choices, const QString &help = {}, const QStringList &keywords = {})
+    {
+        Option &o = add(id, key, Type::Choice, def, label, help, keywords);
+        o.choices = std::move(choices);
+        return o;
+    }
+};
+
+QList<Choice> schemeChoices()
+{
+    QList<Choice> list;
+    for (const Scheme *s : SchemeRegistry::instance().schemes())
+        list << Choice{s->title, s->name};
+    return list;
+}
+
+QList<Choice> themeChoices()
+{
+    QList<Choice> list;
+    for (const QString &name : SchemeRegistry::instance().themeNames()) {
+        const Theme *t = SchemeRegistry::instance().theme(name);
+        list << Choice{t && !t->title.isEmpty() ? t->title : name, name};
+    }
+    return list;
+}
+
+} // namespace
+
+void declareOptions(Registry &r)
+{
+    const auto page = [&r](const char *id, const char *parent, const QString &title, const QStringList &kw = {}) {
+        r.addPage({QString::fromLatin1(id), QString::fromLatin1(parent), title, kw});
+    };
+
+    // ------------------------------------------------------------ General
+    page("general", "", tr("General"));
+    {
+        Decl d{r, QStringLiteral("general"), tr("Settings")};
+        d.check(QStringLiteral("general.multipleInstances"), QStringLiteral("general/multiple_instances"), true,
+                tr("&Allow multiple instances of Programmer's Notepad to start"), {},
+                {tr("single instance")})
+            .unavailable = notYet("every start opens a new window (single-instance mode comes later)");
+        d.check(QStringLiteral("general.maximizeNew"), QStringLiteral("general/maximize_new"), true,
+                tr("&Maximize new document windows"),
+                tr("New windows open maximized when there is no other window to follow"), {tr("mdi")});
+        d.check(QStringLiteral("general.fullPath"), QStringLiteral("general/full_path"), false,
+                tr("&Show full file path in document windows"), tr("Window titles show the whole path"),
+                {tr("title")});
+        d.check(QStringLiteral("general.newFileOnStart"), QStringLiteral("general/new_file_on_start"), true,
+                tr("Start with a new, &blank document"), tr("When no files are given on the command line"),
+                {tr("startup")});
+        d.check(QStringLiteral("general.tabOrderRecent"), QStringLiteral("general/tab_order_recent"), true,
+                tr("Tab &order controlled by recent use"), {}, {tr("ctrl+tab")})
+            .unavailable = notYet("Ctrl+Tab follows the window order");
+        d.check(QStringLiteral("general.rememberSession"), QStringLiteral("general/remember_session"), true,
+                tr("&Remember open files and projects between sessions"),
+                tr("Reopens the files and projects that were open when PN-Qt was closed"),
+                {tr("session"), tr("restore"), tr("workspace")});
+        d.check(QStringLiteral("general.checkUpdates"), QStringLiteral("general/check_updates"), false,
+                tr("Check for &updates"))
+            .unavailable = notYet("there is no update service; your package manager updates PN-Qt");
+        Option &testing = d.check(QStringLiteral("general.testingReleases"), QStringLiteral("general/testing_releases"),
+                                  false, tr("Look for testing releases"));
+        testing.unavailable = notYet("there is no update service");
+        testing.enabledBy = QStringLiteral("general.checkUpdates");
+        d.check(QStringLiteral("general.backups"), QStringLiteral("general/backups"), false,
+                tr("Create backup files when saving"), tr("Keeps the previous version as <file>.bak"),
+                {tr("bak"), tr("backup")});
+        d.check(QStringLiteral("general.editReadOnly"), QStringLiteral("general/edit_read_only"), false,
+                tr("Allow editing of read only files"),
+                tr("Off: files you may not write open write-protected (File > Write Protect)"),
+                {tr("write protect"), tr("readonly")});
+        d.number(QStringLiteral("general.mruSize"), QStringLiteral("files/mru_size"), 4, 1, 50, tr("&Display"),
+                 tr(" items in the most recently used list"), tr("Length of File > Recent Files (1 to 50)"),
+                 {tr("recent files"), tr("mru"), tr("history")});
+        d.group = tr("Tabs");
+        d.check(QStringLiteral("general.tabs"), QStringLiteral("window/tabs"), true, tr("Show &Tabs"),
+                tr("Document tabs above the windows"), {tr("tab bar")});
+        d.check(QStringLiteral("general.tabsOnlyMaximized"), QStringLiteral("window/tabs_only_maximized"), false,
+                tr("Only show with ma&ximized document windows"))
+            .enabledBy = QStringLiteral("general.tabs");
+        d.check(QStringLiteral("general.tabsBottom"), QStringLiteral("window/tabs_bottom"), false,
+                tr("At the &bottom of the main window"))
+            .enabledBy = QStringLiteral("general.tabs");
+    }
+
+    page("editor", "general", tr("Defaults"));
+    {
+        Decl d{r, QStringLiteral("editor"), tr("Defaults")};
+        d.check(QStringLiteral("editor.lineNumbers"), QStringLiteral("editor/line_numbers"), true,
+                tr("&Show Line Numbers"), tr("For new windows; View > Line Numbers changes the current one"),
+                {tr("gutter"), tr("margin")});
+        d.check(QStringLiteral("editor.wordWrap"), QStringLiteral("editor/word_wrap"), false, tr("&Word-Wrap"),
+                tr("For new windows; View > Word Wrap changes the current one"), {tr("wrap"), tr("long lines")});
+        d.check(QStringLiteral("editor.eolMarkers"), QStringLiteral("editor/eol_markers"), false,
+                tr("Visible Line &Endings"), tr("For new windows"), {tr("eol"), tr("crlf"), tr("newline")});
+        d.check(QStringLiteral("editor.whitespace"), QStringLiteral("editor/whitespace"), false,
+                tr("Visible &Whitespace Characters"), tr("For new windows"), {tr("spaces"), tr("tabs"), tr("dots")});
+        d.check(QStringLiteral("editor.useTabs"), QStringLiteral("editor/use_tabs"), true,
+                tr("&Use the tab character for indentation"), tr("Off: indent with spaces"),
+                {tr("indent"), tr("spaces"), tr("soft tabs")});
+        d.number(QStringLiteral("editor.tabWidth"), QStringLiteral("editor/tab_width"), 4, 1, 16, tr("&Tab Width:"),
+                 {}, {}, {tr("indent"), tr("indentation size")});
+#ifdef Q_OS_WIN
+        const QString defaultEol = QStringLiteral("crlf");
+#else
+        const QString defaultEol = QStringLiteral("lf");
+#endif
+        d.choice(QStringLiteral("editor.lineEndings"), QStringLiteral("editor/line_endings"), defaultEol,
+                 tr("&Line Endings:"),
+                 {{tr("Windows (CR+LF)"), QStringLiteral("crlf")},
+                  {tr("Unix (LF)"), QStringLiteral("lf")},
+                  {tr("Macintosh (CR)"), QStringLiteral("cr")}},
+                 tr("For new files; opened files keep theirs"), {tr("eol"), tr("crlf"), tr("newline")});
+        d.choice(QStringLiteral("editor.encoding"), QStringLiteral("editor/encoding"), QStringLiteral("utf8"),
+                 tr("&Encoding:"),
+                 {{tr("UTF-8"), QStringLiteral("utf8")},
+                  {tr("UTF-8 with BOM"), QStringLiteral("utf8bom")},
+                  {tr("UTF-16 LE"), QStringLiteral("utf16le")},
+                  {tr("UTF-16 BE"), QStringLiteral("utf16be")},
+                  {tr("ANSI (Latin-1)"), QStringLiteral("ansi")}},
+                 tr("For new files; opened files keep theirs"), {tr("charset"), tr("unicode"), tr("codepage")});
+        d.choice(QStringLiteral("editor.ansiCharset"), QStringLiteral("editor/ansi_charset"), QStringLiteral("default"),
+                 tr("&Multi-Byte Character Support for ANSI files:"), {{tr("Default"), QStringLiteral("default")}})
+            .unavailable = notYet("ANSI files are read as Latin-1");
+        d.group = tr("Minimap");
+        d.check(QStringLiteral("view.minimap"), QStringLiteral("view/minimap"), false,
+                tr("Show the minimap beside each editor"), tr("For all editors; View > Minimap switches it at any time"), {tr("overview")});
+        d.number(QStringLiteral("view.minimapWidth"), QStringLiteral("minimap/width"), 110, 40, 400, tr("Width:"),
+                 tr(" pixels"), {}, {tr("overview")})
+            .enabledBy = QStringLiteral("view.minimap");
+    }
+
+    page("editor.editing", "general", tr("Editing"));
+    {
+        Decl d{r, QStringLiteral("editor.editing"), tr("Editing")};
+        d.number(QStringLiteral("editor.caretSlopX"), QStringLiteral("editor/caret_slop_x"), 20, 0, 500,
+                 tr("Auto-scroll caret limit, &horizontal:"), tr(" pixels"),
+                 tr("How close the caret may get to the left/right edge before the view scrolls"),
+                 {tr("scroll"), tr("margin"), tr("caret policy")});
+        d.number(QStringLiteral("editor.caretSlopY"), QStringLiteral("editor/caret_slop_y"), 3, 0, 50,
+                 tr("Auto-scroll caret limit, &vertical:"), tr(" text lines"),
+                 tr("How close the caret may get to the top/bottom before the view scrolls"),
+                 {tr("scroll"), tr("margin"), tr("caret policy")});
+        d.check(QStringLiteral("editor.caretStrict"), QStringLiteral("editor/caret_strict"), false,
+                tr("Strictly enforce the auto-scroll positioning"));
+        d.check(QStringLiteral("editor.blockCaret"), QStringLiteral("editor/block_caret"), false,
+                tr("Display block caret instead of line"), {}, {tr("cursor"), tr("overwrite")});
+        d.check(QStringLiteral("editor.multipleSelection"), QStringLiteral("editor/multiple_selection"), true,
+                tr("Allow multiple selections"), tr("Ctrl+click or Ctrl+drag adds a selection"),
+                {tr("multi cursor"), tr("carets")});
+        d.check(QStringLiteral("editor.multipleTyping"), QStringLiteral("editor/multiple_typing"), true,
+                tr("Allow typing into multiple caret points"), {}, {tr("multi cursor"), tr("carets")})
+            .enabledBy = QStringLiteral("editor.multipleSelection");
+        d.check(QStringLiteral("editor.virtualSpace"), QStringLiteral("editor/virtual_space"), false,
+                tr("Allow caret to be placed outside current text bounds"), {}, {tr("virtual space")});
+    }
+
+    page("editor.visualHelp", "general", tr("Visual Help"));
+    {
+        Decl d{r, QStringLiteral("editor.visualHelp"), tr("Settings")};
+        d.check(QStringLiteral("editor.indentGuides"), QStringLiteral("editor/indent_guides"), true,
+                tr("Show Indentation Guides"), {}, {tr("indent"), tr("vertical lines")});
+        d.check(QStringLiteral("editor.folding"), QStringLiteral("editor/folding"), true,
+                tr("Folding enabled for supporting schemes"), {}, {tr("fold"), tr("collapse"), tr("outline")});
+        d.check(QStringLiteral("editor.highlightWord"), QStringLiteral("editor/highlight_word"), true,
+                tr("Highlight all instances of selected word"), {}, {tr("smart highlight"), tr("occurrences")});
+        d.check(QStringLiteral("editor.highlightLine"), QStringLiteral("editor/highlight_line"), true,
+                tr("Highlight current editor line"), tr("The colour comes from the theme (current_line)"),
+                {tr("caret line"), tr("current line")});
+        d.group = tr("Line Padding");
+        d.number(QStringLiteral("editor.paddingTop"), QStringLiteral("editor/padding_top"), 1, 0, 20, tr("Top:"),
+                 tr(" pixels"), tr("Extra space above each line"), {tr("line spacing"), tr("line height")});
+        d.number(QStringLiteral("editor.paddingBottom"), QStringLiteral("editor/padding_bottom"), 0, 0, 20,
+                 tr("Bottom:"), tr(" pixels"), tr("Extra space below each line"),
+                 {tr("line spacing"), tr("line height")});
+        d.group = tr("Long Line Helpers");
+        Option &ll = d.choice(QStringLiteral("editor.longLines"), QStringLiteral("editor/long_lines"),
+                              QStringLiteral("none"), {},
+                              {{tr("No long line help"), QStringLiteral("none")},
+                               {tr("Show a line at the edge column"), QStringLiteral("line")},
+                               {tr("Highlight text beyond the edge column"), QStringLiteral("background")}},
+                              {}, {tr("ruler"), tr("edge"), tr("margin"), tr("80 columns")});
+        ll.radio = true;
+        d.number(QStringLiteral("editor.longLineColumn"), QStringLiteral("editor/long_line_column"), 76, 1, 1000,
+                 tr("Rightmost Column:"), {}, {}, {tr("ruler"), tr("edge"), tr("80 columns")});
+    }
+
+    page("general.confirmations", "general", tr("Confirmations"));
+    {
+        Decl d{r, QStringLiteral("general.confirmations"), tr("Settings")};
+        const QList<Choice> actions{{tr("Re-Open"), QStringLiteral("reopen")},
+                                    {tr("Ask Me"), QStringLiteral("ask")},
+                                    {tr("Switch"), QStringLiteral("switch")}};
+        d.choice(QStringLiteral("confirm.reopen"), QStringLiteral("confirm/reopen"), QStringLiteral("switch"),
+                 tr("When attempting to re-open a file:"), actions,
+                 tr("Re-Open reloads it from disk (unsaved changes are lost after asking)"),
+                 {tr("already open"), tr("reload")})
+            .radio = true;
+        d.choice(QStringLiteral("confirm.dropped"), QStringLiteral("confirm/dropped"), QStringLiteral("switch"),
+                 tr("When an open file is dropped:"), actions, {}, {tr("drag and drop"), tr("already open")})
+            .radio = true;
+    }
+
+    page("general.interface", "general", tr("Interface"));
+    {
+        Decl d{r, QStringLiteral("general.interface"), tr("Language")};
+        d.choice(QStringLiteral("interface.language"), QStringLiteral("interface/language"), QStringLiteral("en"),
+                 tr("Language:"), {{tr("English"), QStringLiteral("en")}}, {}, {tr("translation"), tr("locale")})
+            .unavailable = notYet("PN-Qt is only in English so far");
+        d.group = tr("File Dialogs");
+        d.check(QStringLiteral("interface.openInCurrentDir"), QStringLiteral("interface/open_in_current_dir"), true,
+                tr("&Open dialog should start in the directory of the current file."),
+                tr("Off: it starts in the folder used last"), {tr("folder"), tr("directory")});
+        d.group = tr("Find Dialog");
+        d.check(QStringLiteral("find.hideOnFindNext"), QStringLiteral("find/close_on_find_next"), false,
+                tr("&Hide when \"Find Next\" is clicked."));
+        d.check(QStringLiteral("find.transparent"), QStringLiteral("find/transparent"), true,
+                tr("Semi-transparent when not active."), {}, {tr("opacity"), tr("alpha")});
+        d.group = tr("Other User Interface Options");
+        d.check(QStringLiteral("interface.miniToolbar"), QStringLiteral("interface/mini_toolbar"), false,
+                tr("Show Mini Editor Toolbar"))
+            .unavailable = notYet("there is no mini editor toolbar yet");
+        d.check(QStringLiteral("interface.commandBar"), QStringLiteral("interface/command_bar"), false,
+                tr("Enable Command Bar"))
+            .unavailable = notYet("Command Mode comes later");
+    }
+
+    page("general.keyboard", "general", tr("Keyboard"),
+         {tr("shortcut"), tr("hotkey"), tr("key binding"), tr("keymap")});
+
+    page("editor.autocomplete", "general", tr("Autocomplete"));
+    {
+        Decl d{r, QStringLiteral("editor.autocomplete"), tr("AutoComplete Settings")};
+        d.check(QStringLiteral("autocomplete.enabled"), QStringLiteral("autocomplete/enabled"), true,
+                tr("Enable AutoComplete"), tr("Edit > Autocomplete (Ctrl+Space)"), {tr("completion"), tr("intellisense")});
+        d.check(QStringLiteral("autocomplete.keywords"), QStringLiteral("autocomplete/keywords"), true,
+                tr("Include Scheme Keywords"), tr("Off: only words from the document"), {tr("completion")})
+            .enabledBy = QStringLiteral("autocomplete.enabled");
+        d.check(QStringLiteral("autocomplete.tags"), QStringLiteral("autocomplete/tags"), true, tr("Include Tags"))
+            .unavailable = notYet("the Tags pane (ctags) comes later");
+        Option &when = d.choice(QStringLiteral("autocomplete.when"), QStringLiteral("autocomplete/when"),
+                                QStringLiteral("manual"), {},
+                                {{tr("AutoComplete when asked"), QStringLiteral("manual")},
+                                 {tr("AutoComplete After:"), QStringLiteral("auto")}},
+                                {}, {tr("completion"), tr("automatic")});
+        when.radio = true;
+        when.enabledBy = QStringLiteral("autocomplete.enabled");
+        d.number(QStringLiteral("autocomplete.chars"), QStringLiteral("autocomplete/chars"), 2, 1, 20,
+                 tr("Characters:"), tr(" characters"), tr("Typed word length that opens the list"))
+            .enabledBy = QStringLiteral("autocomplete.enabled");
+        d.check(QStringLiteral("autocomplete.closeTags"), QStringLiteral("autocomplete/close_tags"), true,
+                tr("Auto-Close HTML/XML Tags"), tr("Typing > after <tag inserts </tag>"), {tr("xml"), tr("html")});
+    }
+
+    // ------------------------------------------------------------ Fonts and Colours
+    page("styles", "", tr("Fonts and Colours"), {tr("colors"), tr("fonts")});
+    {
+        Decl d{r, QStringLiteral("styles"), tr("Night Mode")};
+        d.choice(QStringLiteral("view.nightMode"), QStringLiteral("view/night_mode"), QStringLiteral("system"),
+                 tr("Colour scheme:"),
+                 {{tr("Follow the system"), QStringLiteral("system")},
+                  {tr("Light"), QStringLiteral("light")},
+                  {tr("Night"), QStringLiteral("night")}},
+                 tr("Same as View > Night Mode"), {tr("dark"), tr("dark mode"), tr("theme")})
+            .radio = true;
+        d.group = tr("Themes");
+        Option &light = d.choice(QStringLiteral("view.lightTheme"), QStringLiteral("view/light_theme"),
+                                 QStringLiteral("light"), tr("Light theme:"), {},
+                                 tr("Theme files map style roles to colours (data/themes, <config>/themes)"),
+                                 {tr("colors"), tr("palette")});
+        light.dynamicChoices = themeChoices;
+        Option &night = d.choice(QStringLiteral("view.nightTheme"), QStringLiteral("view/night_theme"),
+                                 QStringLiteral("night"), tr("Night theme:"), {}, light.help,
+                                 {tr("dark"), tr("colors"), tr("palette")});
+        night.dynamicChoices = themeChoices;
+    }
+
+    // ------------------------------------------------------------ Files
+    page("files", "", tr("Files"));
+    {
+        Decl d{r, QStringLiteral("files"), tr("File Save Options")};
+        d.check(QStringLiteral("files.stripTrailing"), QStringLiteral("files/strip_trailing"), false,
+                tr("Strip trailing spaces before saving"), {}, {tr("whitespace"), tr("trim")});
+        d.check(QStringLiteral("files.ensureNewline"), QStringLiteral("files/ensure_newline"), false,
+                tr("Ensure file ends with a blank line"), {}, {tr("final newline"), tr("eof")});
+    }
+    page("files.newFiles", "files", tr("New Files"));
+    {
+        Decl d{r, QStringLiteral("files.newFiles"), tr("New File")};
+        Option &s = d.choice(QStringLiteral("files.defaultScheme"), QStringLiteral("files/default_scheme"),
+                             QStringLiteral("text"), tr("Scheme:"), {},
+                             tr("The scheme of File > New > Default (Ctrl+N)"), {tr("language"), tr("syntax")});
+        s.dynamicChoices = schemeChoices;
+    }
+    page("integration", "", tr("Integration"), {tr("file associations"), tr("default editor"), tr("open with")});
+
+    // ------------------------------------------------------------ Tools
+    page("tools", "", tr("Tools"), {tr("external tools"), tr("compiler"), tr("run")});
+    page("extensions", "", tr("Extensions"), {tr("plugins"), tr("add-ins")});
+}
+
+} // namespace Prefs

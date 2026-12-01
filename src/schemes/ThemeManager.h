@@ -28,6 +28,8 @@ public:
     const Theme *currentTheme() const;
     QString lightThemeName() const { return m_lightTheme; }
     QString nightThemeName() const { return m_nightTheme; }
+    // Options > Fonts and Colours (the settings are written by the caller).
+    void setThemeNames(const QString &light, const QString &night);
 
     // Called by the platform watcher when the OS colour scheme changes.
     void setSystemPrefersDark(bool dark);

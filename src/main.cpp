@@ -1,4 +1,5 @@
 #include "app/MainWindow.h"
+#include "prefs/Registry.h"
 #include "schemes/SchemeRegistry.h"
 #include "schemes/ThemeManager.h"
 
@@ -35,10 +36,11 @@ int main(int argc, char *argv[])
 
     MainWindow window;
     const QStringList files = parser.positionalArguments();
-    if (files.isEmpty())
-        window.newDocument();
-    else
+    const int restored = window.restoreSession();   // Options > General: remember open files
+    if (!files.isEmpty())
         window.openFiles(files);
+    else if (restored == 0 && Prefs::flag(QStringLiteral("general.newFileOnStart")))
+        window.newDocument();
     window.show();
 
     // Work that isn't needed for the first paint.
