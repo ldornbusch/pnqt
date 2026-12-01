@@ -16,7 +16,7 @@ Programmer's Notepad 2.4 is a fast Windows-only editor built on Win32/WTL. It ha
 |---|---|
 | ![PN-Qt in light mode: MainWindow.cpp, CMakeLists.txt with its minimap and a build log tiled, with an ancient legend floating semi-transparently above them](docs/images/screenshot-light.png) | ![PN-Qt in night mode: the same windows with dark editor and window chrome](docs/images/screenshot-night.png) |
 
-*PN-Qt editing its own source: C++ on the left, CMake (with the minimap) and the build log on the right, and an ancient legend floating above them at 20 % transparency, because real MDI windows can overlap. Night mode switches the editor colours and the window chrome.*
+*PN-Qt editing its own source: C++ on the left, CMake (with the minimap) and the build log on the right, and an ancient legend floating above them at 20 % transparency (30 % in night mode, where dark text shines through less), because real MDI windows can overlap. Night mode switches the editor colours and the window chrome.*
 
 ---
 
