@@ -3,8 +3,13 @@
 #include <QJsonObject>
 #include <QString>
 
+#include <QByteArray>
+
+#include <Sci_Position.h>
+
 class EditorChild;
 class MainWindow;
+class ScintillaEditBase;
 
 namespace Mcp {
 
@@ -15,6 +20,14 @@ class Server;
 // always offered while the server runs; write tools only with "Full
 // control" (Server::access()).
 void registerReadTools(Server &server, MainWindow *window);
+// Editing, files, commands, tools, settings, projects (McpWriteTools.cpp).
+void registerWriteTools(Server &server, MainWindow *window);
+
+// Helpers shared by the tools.
+QByteArray documentText(ScintillaEditBase *sci);
+QString rangeText(ScintillaEditBase *sci, Sci_Position start, Sci_Position end);
+// 1-based line and column (UTF-16 units) of a byte position.
+QJsonObject location(ScintillaEditBase *sci, Sci_Position pos);
 
 // Stable id of a document window for MCP (1, 2, ...; not reused).
 int documentId(EditorChild *e);

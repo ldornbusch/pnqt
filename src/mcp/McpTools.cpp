@@ -14,6 +14,7 @@
 #include "schemes/ThemeManager.h"
 #include "settings/Settings.h"
 #include "tools/Output.h"
+#include "tools/Tool.h"
 
 #include <ScintillaEditBase.h>
 #include <Scintilla.h>
@@ -35,32 +36,6 @@ namespace {
 QString tr(const char *text)
 {
     return QCoreApplication::translate("Mcp", text);
-}
-
-QByteArray documentText(ScintillaEditBase *sci)
-{
-    const auto length = sci->send(SCI_GETLENGTH);
-    const auto *p = reinterpret_cast<const char *>(sci->send(SCI_GETCHARACTERPOINTER));
-    return QByteArray(p, int(length));
-}
-
-QString rangeText(ScintillaEditBase *sci, sptr_t start, sptr_t end)
-{
-    if (end <= start)
-        return QString();
-    QByteArray buf(int(end - start) + 1, '\0');
-    Sci_TextRangeFull r{{start, end}, buf.data()};
-    sci->send(SCI_GETTEXTRANGEFULL, 0, reinterpret_cast<sptr_t>(&r));
-    return QString::fromUtf8(buf.constData(), int(end - start));
-}
-
-// 1-based line and column (UTF-16 units) of a byte position.
-QJsonObject location(ScintillaEditBase *sci, sptr_t pos)
-{
-    const sptr_t line = sci->send(SCI_LINEFROMPOSITION, uptr_t(pos));
-    const sptr_t start = sci->send(SCI_POSITIONFROMLINE, uptr_t(line));
-    return QJsonObject{{QStringLiteral("line"), int(line) + 1},
-                       {QStringLiteral("column"), int(rangeText(sci, start, pos).size()) + 1}};
 }
 
 QString optionType(Prefs::Type t)
@@ -172,6 +147,32 @@ bool sideLines(MainWindow *w, const QJsonValue &v, QList<QByteArray> *lines, QSt
 }
 
 } // namespace
+
+QByteArray documentText(ScintillaEditBase *sci)
+{
+    const auto length = sci->send(SCI_GETLENGTH);
+    const auto *p = reinterpret_cast<const char *>(sci->send(SCI_GETCHARACTERPOINTER));
+    return QByteArray(p, int(length));
+}
+
+QString rangeText(ScintillaEditBase *sci, Sci_Position start, Sci_Position end)
+{
+    if (end <= start)
+        return QString();
+    QByteArray buf(int(end - start) + 1, '\0');
+    Sci_TextRangeFull r{{start, end}, buf.data()};
+    sci->send(SCI_GETTEXTRANGEFULL, 0, reinterpret_cast<sptr_t>(&r));
+    return QString::fromUtf8(buf.constData(), int(end - start));
+}
+
+// 1-based line and column (UTF-16 units) of a byte position.
+QJsonObject location(ScintillaEditBase *sci, Sci_Position pos)
+{
+    const sptr_t line = sci->send(SCI_LINEFROMPOSITION, uptr_t(pos));
+    const sptr_t start = sci->send(SCI_POSITIONFROMLINE, uptr_t(line));
+    return QJsonObject{{QStringLiteral("line"), int(line) + 1},
+                       {QStringLiteral("column"), int(rangeText(sci, start, pos).size()) + 1}};
+}
 
 int documentId(EditorChild *e)
 {
@@ -610,6 +611,26 @@ void registerReadTools(Server &server, MainWindow *w)
                         if (!o)
                             return reply({}, tr("Unknown setting %1 (see list_settings).").arg(a.value(QStringLiteral("id")).toString()));
                         reply(describeOption(*o), {});
+                    }});
+
+    server.addTool({QStringLiteral("list_tools"), tr("List tools"),
+                    tr("User tools of the Tools menu for the active document (global, its language's, project "
+                       "tools): name, command, parameters, folder."),
+                    schema(), false, [w](const QJsonObject &, const Reply &reply) {
+                        EditorChild *e = w->activeEditor();
+                        QJsonArray out;
+                        for (const Tools::Tool &t :
+                             w->toolStore().menuTools(e ? e->schemeName() : QString(), !w->workspace()->isEmpty())) {
+                            QJsonObject j{{QStringLiteral("name"), QString(t.name).remove(QLatin1Char('&'))},
+                                          {QStringLiteral("command"), t.command},
+                                          {QStringLiteral("parameters"), t.params}};
+                            if (!t.folder.isEmpty())
+                                j.insert(QStringLiteral("folder"), t.folder);
+                            if (!t.shortcut.isEmpty())
+                                j.insert(QStringLiteral("shortcut"), t.shortcut.toString(QKeySequence::PortableText));
+                            out.append(j);
+                        }
+                        reply(QJsonObject{{QStringLiteral("tools"), out}}, {});
                     }});
 
     server.addTool({QStringLiteral("list_languages"), tr("List languages"),
