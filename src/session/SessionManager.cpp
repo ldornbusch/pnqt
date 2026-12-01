@@ -8,6 +8,7 @@
 #include "prefs/Registry.h"
 #include "projects/Project.h"
 #include "session/SessionStore.h"
+#include "features/FindResultsPane.h"
 
 #include <ScintillaEditBase.h>
 #include <Scintilla.h>
@@ -23,7 +24,10 @@
 #include <QUuid>
 #include <QCoreApplication>
 #include <QStatusBar>
+#include <QScopeGuard>
 #include <QThread>
+#include "settings/Settings.h"
+#include <QSettings>
 #include <QTimer>
 
 #include <memory>
@@ -201,7 +205,7 @@ QJsonObject SessionManager::captureWindow(QMdiSubWindow *w)
             }
         }
         // A placeholder keeps the state it was restored with.
-        j.insert(QStringLiteral("document"), e->isMissing()
+        j.insert(QStringLiteral("document"), e->isMissing() || e->isPending()
                                                  ? QJsonObject::fromVariantMap(e->property("pnqtPendingState").toMap())
                                                  : e->sessionState());
     } else if (auto *d = qobject_cast<DiffWindow *>(w)) {
@@ -286,6 +290,11 @@ QJsonObject SessionManager::capture(Unsaved unsaved)
     }
     json.insert(QStringLiteral("windows"), windows);
     json.insert(QStringLiteral("projects"), captureProjects());
+    if (Prefs::flag(QStringLiteral("general.restoreFindResults")) && w->m_findResults) {
+        const QJsonObject results = w->m_findResults->saveResults();
+        if (!results.isEmpty())
+            json.insert(QStringLiteral("findResults"), results);
+    }
     return json;
 }
 
@@ -393,11 +402,158 @@ int SessionManager::start(const QString &name)
     m_name = name;
     SessionStore::lock(name);
     const int n = load(name);
+    if (name != QLatin1String("default"))
+        addRecent(name);
     if (m_crashed && m_restoredUnsaved > 0)
         m_window->statusBar()->showMessage(
             tr("Recovered %n unsaved document(s) after an unexpected exit", nullptr, m_restoredUnsaved), 30000);
     updateAutosaveInterval();
     return n;
+}
+
+bool SessionManager::startEmpty(const QString &name)
+{
+    if (SessionStore::lockState(name) == SessionStore::Lock::Held) {
+        m_name.clear();
+        return false;
+    }
+    m_name = name;
+    m_crashed = false;
+    SessionStore::lock(name);
+    updateAutosaveInterval();
+    return true;
+}
+
+void SessionManager::forgetWritten()
+{
+    // Another folder: every buffer has to be written there again.
+    m_written.clear();
+    m_lastJson.clear();
+    m_largeNoted.clear();
+}
+
+void SessionManager::addRecent(const QString &name)
+{
+    QSettings &ini = Settings::ini();
+    QStringList list = ini.value(QStringLiteral("sessions/recent")).toStringList();
+    list.removeAll(name);
+    list.prepend(name);
+    while (list.size() > 8)
+        list.removeLast();
+    ini.setValue(QStringLiteral("sessions/recent"), list);
+}
+
+QStringList SessionManager::recent()
+{
+    QStringList out;
+    for (const QString &n : Settings::ini().value(QStringLiteral("sessions/recent")).toStringList())
+        if (SessionStore::exists(n))
+            out << n;
+    return out;
+}
+
+bool SessionManager::saveAs(const QString &name, QString *error)
+{
+    if (!SessionStore::isValidName(name)) {
+        if (error)
+            *error = tr("A session name uses letters, digits, spaces, - _ and . (up to 64)");
+        return false;
+    }
+    if (name != m_name && SessionStore::lockState(name) == SessionStore::Lock::Held) {
+        if (error)
+            *error = tr("Session \"%1\" is open in another PN-Qt").arg(name);
+        return false;
+    }
+    waitForWriter();
+    const QString old = m_name;
+    if (name != old) {
+        forgetWritten();
+        if (!old.isEmpty())
+            SessionStore::unlock(old);
+        m_name = name;
+        SessionStore::lock(name);
+    }
+    if (!save(error, Unsaved::Keep))
+        return false;
+    addRecent(name);
+    updateAutosaveInterval();
+    m_window->updateStatus();
+    return true;
+}
+
+bool SessionManager::closeAllWindows(QString *error)
+{
+    // Everything is in the saved session, so nothing asks; projects may ask
+    // about their own unsaved changes (and can cancel).
+    MainWindow *w = m_window;
+    if (!w->closeProjects()) {
+        if (error)
+            *error = tr("Cancelled");
+        return false;
+    }
+    for (QMdiSubWindow *sub : w->m_mdi->subWindowList())
+        if (auto *e = qobject_cast<EditorChild *>(sub))
+            e->setSkipSavePrompt(true);
+    w->m_mdi->closeAllSubWindows();
+    // Gone now, not at the next event loop round (the new session's
+    // windows are created right away).
+    for (QMdiSubWindow *sub : w->m_mdi->subWindowList()) {
+        w->m_mdi->removeSubWindow(sub);
+        sub->deleteLater();
+    }
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    return true;
+}
+
+bool SessionManager::open(const QString &name, QString *error)
+{
+    if (!SessionStore::exists(name)) {
+        if (error)
+            *error = tr("There is no session \"%1\"").arg(name);
+        return false;
+    }
+    if (name != m_name && SessionStore::lockState(name) == SessionStore::Lock::Held) {
+        if (error)
+            *error = tr("Session \"%1\" is open in another PN-Qt").arg(name);
+        return false;
+    }
+    if (!m_name.isEmpty() && !save(error, Unsaved::Keep))
+        return false;
+    if (!closeAllWindows(error))
+        return false;
+    m_autosaveTimer->stop();
+    if (!m_name.isEmpty() && m_name != name)
+        SessionStore::unlock(m_name);
+    forgetWritten();
+    m_name = name;
+    SessionStore::lock(name);
+    load(name);
+    // What was just read is what is on disk.
+    m_lastJson = QJsonDocument(capture(Unsaved::Keep)).toJson(QJsonDocument::Compact);
+    m_buffers.clear();
+    addRecent(name);
+    updateAutosaveInterval();
+    m_window->updateStatus();
+    return true;
+}
+
+bool SessionManager::close(QString *error)
+{
+    if (m_name.isEmpty()) {
+        if (error)
+            *error = tr("No session is open");
+        return false;
+    }
+    if (!save(error, Unsaved::Keep))
+        return false;
+    if (!closeAllWindows(error))
+        return false;
+    m_autosaveTimer->stop();
+    SessionStore::unlock(m_name);
+    forgetWritten();
+    m_name.clear();
+    m_window->updateStatus();
+    return true;
 }
 
 void SessionManager::finish()
@@ -426,6 +582,26 @@ EditorChild *SessionManager::restoreDocument(const QJsonObject &j)
         if (Prefs::text(QStringLiteral("general.missingFiles")) == QLatin1String("drop"))
             return nullptr;
         return restoreMissing(path, j.value(QStringLiteral("document")).toObject());
+    }
+
+    const QJsonObject pendingState = j.value(QStringLiteral("document")).toObject();
+    if (onDisk && !haveBuffer && m_lazy) {
+        // Lazy: the window now, the text when it is first shown or used.
+        auto *e = new EditorChild;
+        e->setFilePath(path);
+        e->setProperty("pnqtPendingState", pendingState.toVariantMap());
+        m_window->addChild(e);
+        e->setPendingLoad(
+            [path, pendingState](EditorChild *doc) {
+                doc->setProperty("pnqtPendingState", QVariant());
+                QString err;
+                if (doc->load(path, &err))
+                    doc->applySessionState(pendingState);
+                else
+                    doc->setMissing(true);
+            },
+            false);
+        return e;
     }
 
     auto *e = new EditorChild;
@@ -631,6 +807,19 @@ int SessionManager::restore(const QJsonObject &json)
 {
     MainWindow *w = m_window;
     m_restoredUnsaved = 0;
+    // No status bar/command updates per window: they would load every
+    // lazily restored document. One update at the end.
+    w->m_restoring = true;
+    w->m_mdi->setUpdatesEnabled(false);
+    w->m_tabs->hide();
+    if (Prefs::flag(QStringLiteral("general.restoreFindResults")) && json.contains(QStringLiteral("findResults")))
+        w->findResultsPane()->restoreResults(json.value(QStringLiteral("findResults")).toObject());
+    const auto restoring = qScopeGuard([w] {
+        w->m_restoring = false;
+        w->m_mdi->setUpdatesEnabled(true);
+        w->updateTabBar();
+        w->updateStatus();
+    });
     const QJsonObject app = json.value(QStringLiteral("app")).toObject();
     if (!app.isEmpty()) {
         w->restoreGeometry(QByteArray::fromBase64(app.value(QStringLiteral("geometry")).toString().toLatin1()));
@@ -692,7 +881,7 @@ int SessionManager::restore(const QJsonObject &json)
         return a.json.value(QStringLiteral("z")).toInt() < b.json.value(QStringLiteral("z")).toInt();
     });
     for (const Restored &r : byZ)
-        w->m_mdi->setActiveSubWindow(r.window);
+        r.window->raise();   // stacking order; activating each would be slower
     for (const Restored &r : restored)
         if (r.json.value(QStringLiteral("state")).toString() == QLatin1String("minimized"))
             r.window->showMinimized();

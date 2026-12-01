@@ -29,6 +29,7 @@ The server listens on `http://127.0.0.1:7591/mcp` (the port is an option) and ac
 | Tool | Purpose |
 |---|---|
 | `get_editor_info` | Version, access level, active document, night/focus mode, config folder |
+| `get_session` | The current session's name, saved and recent sessions, the open windows (kind, title, path, modified, state, active; `pending` = text not loaded yet). No text |
 | `list_documents` | Open windows: id, title, path, language, modified, read-only, size, encoding, line endings, window position and size |
 | `read_document` | Text as edited, optionally a line range, optionally with line numbers |
 | `get_selection` | Caret, selections (text, 1-based line/column), visible lines |
@@ -60,6 +61,7 @@ With `perform: true` (needs full control), the editor runs the steps itself whil
 |---|---|
 | `open_file`, `new_document`, `activate_document` | Open (at a line, with a language, write protected), create, bring to front |
 | `set_window_geometry` | Move or resize a document window (pixels or "30%" of the window area), maximise or minimise it; without sizes it only reports the geometry. For a whole layout use `run_command` with `window.arrangeNaturally` |
+| `save_session`, `open_session` | Save the current state as a named session (and continue in it); save the current session, close everything and open another |
 | `save_document`, `close_document` | Save (or save as); closing a modified document needs `discardChanges` |
 | `replace_text` | Find and replace in a document (plain or regex with groups); the match must be unique unless `all` is set |
 | `replace_lines`, `insert_text`, `set_text` | Line-based and position-based edits |

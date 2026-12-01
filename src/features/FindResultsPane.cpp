@@ -5,6 +5,7 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QDir>
+#include <QJsonArray>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QKeyEvent>
@@ -788,4 +789,57 @@ void FindResultsPane::showContextMenu(const QPoint &pos)
     if (copySel->isEnabled() == false && m_view->model()->rowCount() > 0)
         copySel->setToolTip(tr("Select some results first"));
     menu.exec(m_view->viewport()->mapToGlobal(pos));
+}
+
+QJsonObject FindResultsPane::saveResults(int limit) const
+{
+    if (m_request.preview || m_searcher->isRunning() || m_model->rowCount() == 0)
+        return {};
+    QJsonArray rows;
+    const int n = std::min(m_model->rowCount(), limit);
+    for (int i = 0; i < n; ++i) {
+        const FileSearch::Match &m = m_model->match(i);
+        QJsonArray ranges;
+        for (const auto &r : m.ranges)
+            ranges.append(QJsonArray{r.first, r.second});
+        rows.append(QJsonObject{{QStringLiteral("file"), m.file},
+                                {QStringLiteral("line"), m.line},
+                                {QStringLiteral("text"), m.text},
+                                {QStringLiteral("ranges"), ranges},
+                                {QStringLiteral("endLine"), m.endLine},
+                                {QStringLiteral("endColumn"), m.endColumn}});
+    }
+    return QJsonObject{{QStringLiteral("find"), m_findText},
+                       {QStringLiteral("base"), m_model->baseFolder()},
+                       {QStringLiteral("status"), m_status->text()},
+                       {QStringLiteral("matches"), rows}};
+}
+
+void FindResultsPane::restoreResults(const QJsonObject &json)
+{
+    const QJsonArray rows = json.value(QStringLiteral("matches")).toArray();
+    if (rows.isEmpty())
+        return;
+    FileSearch::Request request;
+    request.findText = json.value(QStringLiteral("find")).toString();
+    m_request = request;
+    m_model->clear();
+    m_model->setBaseFolder(json.value(QStringLiteral("base")).toString());
+    QVector<FileSearch::Match> matches;
+    for (const QJsonValue &v : rows) {
+        const QJsonObject o = v.toObject();
+        FileSearch::Match m;
+        m.file = o.value(QStringLiteral("file")).toString();
+        m.line = o.value(QStringLiteral("line")).toInt();
+        m.text = o.value(QStringLiteral("text")).toString();
+        for (const QJsonValue &r : o.value(QStringLiteral("ranges")).toArray())
+            m.ranges.append({r.toArray().at(0).toInt(), r.toArray().at(1).toInt()});
+        m.endLine = o.value(QStringLiteral("endLine")).toInt();
+        m.endColumn = o.value(QStringLiteral("endColumn")).toInt();
+        matches.append(m);
+    }
+    m_model->append(matches);
+    m_findText = request.findText;
+    m_clear->setEnabled(true);
+    setStatus(json.value(QStringLiteral("status")).toString());
 }

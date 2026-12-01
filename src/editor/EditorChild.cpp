@@ -46,6 +46,7 @@
 #include <QMdiArea>
 #include <QMenu>
 #include <QScrollBar>
+#include <QTimer>
 #include <QJsonArray>
 #include <QJsonObject>
 
@@ -855,6 +856,7 @@ OutputView *EditorChild::individualOutput(bool create)
 
 bool EditorChild::individualOutputVisible() const
 {
+    loadIfPending();
     return m_output && m_output->isVisibleTo(this);
 }
 
@@ -910,6 +912,7 @@ void EditorChild::setEol(TextFile::Eol eol, bool convertExisting)
 
 bool EditorChild::isReadOnly() const
 {
+    loadIfPending();
     return m_active->send(SCI_GETREADONLY) != 0;
 }
 
@@ -923,6 +926,7 @@ void EditorChild::setReadOnly(bool on)
 
 bool EditorChild::useTabs() const
 {
+    loadIfPending();
     return m_active->send(SCI_GETUSETABS) != 0;
 }
 
@@ -1131,7 +1135,28 @@ QString EditorChild::displayName() const
 
 bool EditorChild::isModified() const
 {
+    if (m_pendingLoad)
+        return m_pendingModified;
     return m_active->send(SCI_GETMODIFY) != 0;
+}
+
+void EditorChild::setPendingLoad(std::function<void(EditorChild *)> load, bool modified)
+{
+    m_pendingLoad = std::move(load);
+    m_pendingModified = modified;
+    updateTitle();
+    emit stateChanged();
+}
+
+void EditorChild::ensureLoaded()
+{
+    if (!m_pendingLoad)
+        return;
+    const auto load = std::move(m_pendingLoad);
+    m_pendingLoad = nullptr;
+    load(this);
+    updateTitle();
+    emit stateChanged();
 }
 
 void EditorChild::setEncoding(TextFile::Encoding enc)
@@ -1171,7 +1196,7 @@ void EditorChild::updateTitle()
                         : displayName();
     if (m_missing)
         title += tr(" [not found]");
-    else if (m_active && isReadOnly())
+    else if (m_active && !m_pendingLoad && m_active->send(SCI_GETREADONLY))
         title += tr(" [read only]");
     if (isModified())
         title += QStringLiteral(" *");
@@ -1521,4 +1546,12 @@ void EditorChild::setMissing(bool on)
         setReadOnly(true);
     updateTitle();
     emit stateChanged();
+}
+
+void EditorChild::paintEvent(QPaintEvent *event)
+{
+    // Lazy loading: shown (not just a minimised title) -> load after this paint.
+    if (m_pendingLoad && !isMinimized())
+        QTimer::singleShot(0, this, &EditorChild::ensureLoaded);
+    QMdiSubWindow::paintEvent(event);
 }

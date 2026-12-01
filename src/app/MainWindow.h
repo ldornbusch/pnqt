@@ -73,6 +73,11 @@ public:
     // Reopens the files of the last session (Options > General); returns
     // how many were opened.
     int restoreSession();
+    SessionManager *session() const { return m_session; }
+    // File > Sessions (empty name: asks).
+    void saveSessionAs();
+    void openSession(const QString &name = {});
+    void updateSessionsMenu();
     // Tools > Options, optionally at an option or page id.
     void optionsDialog(const QString &optionId = QString());
     QDialog *optionsDialogWindow() const { return m_optionsDialog; }   // while open (tests)
@@ -250,6 +255,8 @@ private:
     QStringList m_startPanes;   // panes to create after the first paint
     SessionManager *m_session = nullptr;
     bool m_discardOnExit = false;
+    bool m_restoring = false;
+    bool m_statusPending = false;   // a deferred updateStatus() is queued   // session restore in progress: no status updates (lazy loading)
     QuickFindBar *m_quickFind;
     DocumentTabBar *m_tabs;
     QVBoxLayout *m_centralLayout = nullptr;
@@ -290,6 +297,7 @@ private:
     ProjectsPane *m_projects = nullptr;
     Projects::Workspace *m_workspace = nullptr;
     QMenu *m_recentProjectsMenu = nullptr;
+    QMenu *m_sessionsMenu = nullptr;
     void updateRecentProjectsMenu();
     void addRecentProject(const QString &path);
     void newProjectDialog();

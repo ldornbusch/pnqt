@@ -44,6 +44,13 @@ private slots:
         QVERIFY(a.files[1].readOnly);                 // options apply to the next file only
         QCOMPARE(a.files[1].line, 0);
 
+        a = parse({"--session", "work", "x.txt"}, dir.path());
+        QCOMPARE(a.session, QStringLiteral("work"));
+        QVERIFY(a.allowMulti);   // its own window
+        QCOMPARE(a.files.size(), 1);
+        a = parse({"--no-session", "--new-session"}, dir.path());
+        QVERIFY(a.noSession && a.newSession && a.errors.isEmpty());
+
         a = parse({"--line=7", "a.txt:9", "-z", "notepad.exe", "a.txt:3:4", "--bogus"}, dir.path());
         QCOMPARE(a.files.size(), 2);
         QCOMPARE(a.files[0].line, 9);                 // file:line comes after --line=7

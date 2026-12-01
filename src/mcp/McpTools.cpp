@@ -8,6 +8,8 @@
 #include "features/Tags.h"
 #include "guidance/Guidance.h"
 #include "mcp/McpServer.h"
+#include "session/SessionManager.h"
+#include "session/SessionStore.h"
 #include "prefs/Registry.h"
 #include "projects/Project.h"
 #include "schemes/Scheme.h"
@@ -23,6 +25,8 @@
 #include <QAction>
 #include <QCoreApplication>
 #include <QDir>
+#include <QMdiArea>
+#include <QMdiSubWindow>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -265,6 +269,42 @@ void registerReadTools(Server &server, MainWindow *w)
                         if (!w->workspace()->fileName.isEmpty())
                             j.insert(QStringLiteral("projectGroup"), QDir::toNativeSeparators(w->workspace()->fileName));
                         reply(j, {});
+                    }});
+
+    server.addTool({QStringLiteral("get_session"), tr("Get session"),
+                    tr("The current session (File > Sessions): its name, the saved and recent sessions, and the "
+                       "open windows in the order they were opened (kind, title, path, modified, window state, active; documents "
+                       "not shown yet are \"pending\": their text loads when used). No document text."),
+                    schema(), false, [w](const QJsonObject &, const Reply &reply) {
+                        auto *mdi = w->findChild<QMdiArea *>();
+                        QJsonArray windows;
+                        for (QMdiSubWindow *sub : mdi ? mdi->subWindowList() : QList<QMdiSubWindow *>()) {
+                            QJsonObject j{{QStringLiteral("id"), SessionManager::windowId(sub)},
+                                          {QStringLiteral("title"), sub->windowTitle()},
+                                          {QStringLiteral("active"), sub == mdi->currentSubWindow()},
+                                          {QStringLiteral("state"), sub->isMaximized()   ? QStringLiteral("maximized")
+                                                                    : sub->isMinimized() ? QStringLiteral("minimized")
+                                                                                         : QStringLiteral("normal")}};
+                            if (auto *e = qobject_cast<EditorChild *>(sub)) {
+                                j.insert(QStringLiteral("kind"), QStringLiteral("document"));
+                                if (!e->isUntitled())
+                                    j.insert(QStringLiteral("path"), QDir::toNativeSeparators(e->filePath()));
+                                j.insert(QStringLiteral("modified"), e->isModified());
+                                if (e->isPending())
+                                    j.insert(QStringLiteral("pending"), true);
+                                if (e->isMissing())
+                                    j.insert(QStringLiteral("missing"), true);
+                            } else {
+                                j.insert(QStringLiteral("kind"), QStringLiteral("diff"));
+                            }
+                            windows.append(j);
+                        }
+                        SessionManager *sm = w->session();
+                        reply(QJsonObject{{QStringLiteral("session"), sm->name()},
+                                          {QStringLiteral("sessions"), QJsonArray::fromStringList(SessionStore::names())},
+                                          {QStringLiteral("recent"), QJsonArray::fromStringList(SessionManager::recent())},
+                                          {QStringLiteral("windows"), windows}},
+                              {});
                     }});
 
     server.addTool({QStringLiteral("list_documents"), tr("List documents"),

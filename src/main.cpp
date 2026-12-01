@@ -1,5 +1,7 @@
 #include "app/CommandLine.h"
 #include "app/MainWindow.h"
+#include "session/SessionManager.h"
+#include "session/SessionStore.h"
 #include "app/SingleInstance.h"
 #include "mcp/McpServer.h"
 #include "settings/Settings.h"
@@ -128,7 +130,24 @@ int main(int argc, char *argv[])
 
     MainWindow window;
     QObject::connect(&instance, &SingleInstance::received, &window, &MainWindow::handleOtherInstance);
-    const int restored = window.restoreSession();   // Options > General: remember open files
+    // The session (docs/session-restore.md); command-line files open in addition.
+    int restored = 0;
+    if (args.noSession)
+        window.session()->setName({});
+    else if (args.newSession)
+        window.session()->startEmpty(args.session.isEmpty() ? QStringLiteral("default") : args.session);
+    else if (!args.session.isEmpty()) {
+        if (!SessionStore::isValidName(args.session)) {
+            std::fprintf(stderr, "pnqt: invalid session name: %s\n", qPrintable(args.session));
+            window.session()->setName({});
+        } else {
+            restored = window.session()->start(args.session);
+            if (window.session()->name().isEmpty())
+                std::fprintf(stderr, "pnqt: session %s is open in another PN-Qt; running without a session\n",
+                             qPrintable(args.session));
+        }
+    } else
+        restored = window.restoreSession();   // Options > General > Session
     if (!args.files.isEmpty())
         window.openRequested(args.files);
     else if (restored == 0 && Prefs::flag(QStringLiteral("general.newFileOnStart")))

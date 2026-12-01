@@ -76,6 +76,14 @@ Args parse(const QStringList &args, const QString &cwd)
             out.reset = true;
         else if (name == QLatin1String("exit"))
             out.exit = true;
+        else if (name == QLatin1String("no-session"))
+            out.noSession = true;
+        else if (name == QLatin1String("new-session"))
+            out.newSession = true;
+        else if (name == QLatin1String("session")) {
+            out.session = value();
+            out.allowMulti = true;   // its own window, even if PN-Qt is running
+        }
         else if (name == QLatin1String("startup-time")) {
             out.startupTime = true;
             out.allowMulti = true;
@@ -107,6 +115,9 @@ QString usage()
               "  --allowmulti        start a new window even if PN-Qt is running\n"
               "  --reset             move the settings aside (they are kept as <config>.bak-<time>) and quit\n"
               "  --exit              quit after handling the options\n"
+              "  --session NAME      open the named session (File > Sessions) in a new window\n"
+              "  --no-session        start without a session: nothing restored, nothing saved\n"
+              "  --new-session       start empty; the session is saved over on quit\n"
               "  --startup-time      print the time to first paint and quit\n"
               "  --mcp               MCP server on stdio for AI clients (connects to the running editor, starts it if needed)\n"
               "  --import-scheme F   convert a Programmer's Notepad .scheme file (with --output-dir, --force)\n"

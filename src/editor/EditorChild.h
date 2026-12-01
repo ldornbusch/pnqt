@@ -39,8 +39,32 @@ public:
     ~EditorChild() override;
 
     // The view with focus (or the last one that had it). Commands go here.
-    ScintillaEditBase *editor() const { return m_active; }
-    const QList<ScintillaEditBase *> &views() const { return m_views; }
+    // Both load the text first if it is still pending (session restore).
+    ScintillaEditBase *editor() const
+    {
+        if (m_pendingLoad)
+            const_cast<EditorChild *>(this)->ensureLoaded();
+        return m_active;
+    }
+    const QList<ScintillaEditBase *> &views() const
+    {
+        if (m_pendingLoad)
+            const_cast<EditorChild *>(this)->ensureLoaded();
+        return m_views;
+    }
+
+    // Lazy loading (session restore): the window exists, its text is
+    // loaded on first use (activation, or anything asking for the editor).
+    // `modified` is what isModified() says until then.
+    void setPendingLoad(std::function<void(EditorChild *)> load, bool modified);
+    bool isPending() const { return bool(m_pendingLoad); }
+    // State getters call this, so a pending document answers as loaded.
+    void loadIfPending() const
+    {
+        if (m_pendingLoad)
+            const_cast<EditorChild *>(this)->ensureLoaded();
+    }
+    void ensureLoaded();
 
     // Loads a file; picks the scheme from the file name.
     bool load(const QString &path, QString *error);
@@ -77,13 +101,13 @@ public:
     bool useTabs() const;
     void setUseTabs(bool on);        // Tools > Use Tabs
 
-    ViewOptions viewOptions() const { return m_viewOptions; }
+    ViewOptions viewOptions() const { loadIfPending(); return m_viewOptions; }
     void setViewOptions(const ViewOptions &opt);
 
     // Window > Split Horizontal (views above each other) / Split Vertical
     // (side by side). Splitting a split window changes its orientation.
     void split(Qt::Orientation dividerOrientation);
-    bool isSplit() const { return m_views.size() > 1; }
+    bool isSplit() const { loadIfPending(); return m_views.size() > 1; }
     void closeView();                // Window > Close View
 
     // Window overlay (PN-Qt addition, see OverlaySession): transparency of
@@ -105,7 +129,7 @@ public:
 
     // View > Minimap (PN-Qt addition): a minimap beside every view of this
     // window. New windows follow the "view/minimap" setting.
-    bool minimapVisible() const { return m_minimap; }
+    bool minimapVisible() const { loadIfPending(); return m_minimap; }
     void setMinimapVisible(bool on);
 
     // Session restore (docs/session-restore.md): everything about the
@@ -206,6 +230,7 @@ signals:
 protected:
     void closeEvent(QCloseEvent *event) override;
     void moveEvent(QMoveEvent *event) override;
+    void paintEvent(QPaintEvent *event) override;   // a pending window that becomes visible loads
     void resizeEvent(QResizeEvent *event) override;
     bool eventFilter(QObject *watched, QEvent *event) override;
 
@@ -242,6 +267,8 @@ private:
     bool m_minimap = false;
     bool m_skipSavePrompt = false;
     bool m_missing = false;
+    std::function<void(EditorChild *)> m_pendingLoad;
+    bool m_pendingModified = false;
     QWidget *m_infoBar = nullptr;
     QWidget *m_box = nullptr;   // info bar + m_outer
     quint64 m_contentVersion = 0;

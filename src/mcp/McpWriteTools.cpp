@@ -15,6 +15,7 @@
 #include "mcp/Patch.h"
 #include "prefs/Registry.h"
 #include "projects/Project.h"
+#include "session/SessionManager.h"
 #include "tools/Output.h"
 #include "tools/Tool.h"
 #include "tools/ToolRunner.h"
@@ -244,6 +245,37 @@ void registerWriteTools(Server &server, MainWindow *w)
                  return reply({}, error);
              activate(w, e);
              reply(describeDocument(w, e), {});
+         }});
+
+    // ---------------------------------------------------------------- sessions
+
+    add({QStringLiteral("save_session"), tr("Save session"),
+         tr("Saves the open windows, layout and unsaved text as a named session (File > Sessions > Save Session "
+            "As) and continues in it. Without a name: saves the current session now."),
+         schema({{QStringLiteral("name"), string(tr("Session name: letters, digits, space, - _ ."))}}), true,
+         [w](const QJsonObject &a, const Reply &reply) {
+             SessionManager *sm = w->session();
+             const QString name = a.value(QStringLiteral("name")).toString(sm->name()).trimmed();
+             if (name.isEmpty())
+                 return reply({}, tr("No session is open; give a name."));
+             QString error;
+             if (!sm->saveAs(name, &error))
+                 return reply({}, error);
+             reply(QJsonObject{{QStringLiteral("session"), name}}, {});
+         }});
+
+    add({QStringLiteral("open_session"), tr("Open session"),
+         tr("Saves the current session, closes all windows (their state is in that session) and opens a saved "
+            "session (get_session lists them)."),
+         schema({{QStringLiteral("name"), string(tr("Session name"))}}, {QStringLiteral("name")}), true,
+         [w](const QJsonObject &a, const Reply &reply) {
+             const QString name = a.value(QStringLiteral("name")).toString();
+             QString error;
+             if (!w->session()->open(name, &error))
+                 return reply({}, error);
+             reply(QJsonObject{{QStringLiteral("session"), name},
+                               {QStringLiteral("documents"), int(w->editors().size())}},
+                   {});
          }});
 
     add({QStringLiteral("set_window_geometry"), tr("Set window geometry"),
