@@ -59,6 +59,7 @@ With `perform: true` (needs full control), the editor runs the steps itself whil
 | Tool | Purpose |
 |---|---|
 | `open_file`, `new_document`, `activate_document` | Open (at a line, with a language, write protected), create, bring to front |
+| `set_window_geometry` | Move or resize a document window (pixels or "30%" of the window area), maximise or minimise it |
 | `save_document`, `close_document` | Save (or save as); closing a modified document needs `discardChanges` |
 | `replace_text` | Find and replace in a document (plain or regex with groups); the match must be unique unless `all` is set |
 | `replace_lines`, `insert_text`, `set_text` | Line-based and position-based edits |
