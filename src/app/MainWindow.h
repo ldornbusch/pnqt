@@ -8,6 +8,7 @@
 #include "features/FileReplace.h"
 #include "features/FindDialog.h"
 #include "features/Search.h"
+#include "features/Tags.h"
 
 #include <QHash>
 #include <QMainWindow>
@@ -27,6 +28,8 @@ class DocumentTabBar;
 class FindResultsPane;
 class ClipsPane;
 class FileBrowserPane;
+class TagsPane;
+class QTimer;
 class OpenFilesPane;
 class ProjectsPane;
 namespace Projects { class Workspace; class Project; }
@@ -164,6 +167,15 @@ public:
     ClipsPane *clipsPane();               // created on first use
     OpenFilesPane *openFilesPane();       // created on first use
     FileBrowserPane *fileBrowserPane();   // created on first use
+    TagsPane *tagsPane();                 // created on first use
+    Tags::Manager *tagsManager() const { return m_tagsManager; }
+    // Runs ctags on `e` if its text or scheme changed (or `force`).
+    void refreshTags(EditorChild *e, bool force = false);
+    // Tags of `e`, running ctags and waiting for it if needed.
+    QVector<Tags::Tag> currentTags(EditorChild *e);
+    void jumpToTag(EditorChild *e, const Tags::Tag &tag);
+    void gotoDefinition(EditorChild *e);
+    void jumpToDialog(EditorChild *e);
     ProjectsPane *projectsPane();         // created on first use
 
     // Projects (PN's project groups / workspaces).
@@ -209,6 +221,12 @@ private:
     ClipsPane *m_clips = nullptr;
     OpenFilesPane *m_openFiles = nullptr;
     FileBrowserPane *m_fileBrowser = nullptr;
+    TagsPane *m_tagsPane = nullptr;
+    Tags::Manager *m_tagsManager = nullptr;
+    QTimer *m_tagsTimer = nullptr;
+    QString m_tagsUnavailable;              // why ctags cannot be used ("" = fine / not checked)
+    QHash<QObject *, size_t> m_tagsSeen;    // text+scheme hash of the last ctags run
+    void showActiveTags();
     ProjectsPane *m_projects = nullptr;
     Projects::Workspace *m_workspace = nullptr;
     QMenu *m_recentProjectsMenu = nullptr;

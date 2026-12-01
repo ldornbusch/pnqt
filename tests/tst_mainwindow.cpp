@@ -40,6 +40,8 @@
 #include "prefs/Keymap.h"
 #include "prefs/PreferencesDialog.h"
 #include "prefs/Registry.h"
+#include "features/JumpToDialog.h"
+#include "features/TagsPane.h"
 #include <QFileSystemModel>
 #include "app/FileBrowserPane.h"
 #include "app/OpenFilesPane.h"
@@ -193,6 +195,61 @@ private slots:
         QCOMPARE(EditorCommands::text(e->editor()), QByteArray("// int a;\n"));
         e->editor()->send(SCI_SETSAVEPOINT);
         e->close();
+    }
+
+    // Tags pane, Go to Definition (other documents too), Jump To, autocomplete.
+    void tagsAndDefinitions()
+    {
+        if (!Tags::unavailableReason().isEmpty())
+            QSKIP("universal-ctags is not installed");
+        EditorChild *lib = w->newDocument(QStringLiteral("cpp"));
+        lib->editor()->sends(SCI_SETTEXT, 0, "struct Shape {\n    double area() const;\n};\n\nint helperFunction(int x)\n{\n    return x * 2;\n}\n");
+        EditorChild *e = w->newDocument(QStringLiteral("cpp"));
+        e->editor()->sends(SCI_SETTEXT, 0, "int main()\n{\n    return helperFunction(1);\n}\n");
+        QTRY_COMPARE(w->activeEditor(), e);
+
+        w->command("view.windows.tags")->trigger();
+        TagsPane *pane = w->tagsPane();
+        QVERIFY(pane->isVisible());
+        QTRY_VERIFY(pane->tree()->topLevelItemCount() > 0);
+        QCOMPARE(pane->tree()->topLevelItem(0)->text(0), QStringLiteral("Functions"));
+        QCOMPARE(pane->tree()->topLevelItem(0)->child(0)->text(0), QStringLiteral("main()"));
+
+        // Caret on "helperFunction" in main.cpp: jumps to the other document.
+        auto *sci = e->editor();
+        sci->send(SCI_GOTOPOS, sci->send(SCI_POSITIONFROMLINE, 2) + 12);
+        QVERIFY(w->command("edit.gotoDefinition")->isEnabled());
+        w->command("edit.gotoDefinition")->trigger();
+        QTRY_COMPARE(w->activeEditor(), lib);
+        QCOMPARE(int(lib->editor()->send(SCI_LINEFROMPOSITION, lib->editor()->send(SCI_GETCURRENTPOS))), 4);
+        QCOMPARE(Search::wordAtCaret(lib->editor()), QStringLiteral("helperFunction"));
+        // The pane follows the active document.
+        QTRY_VERIFY(pane->tree()->findItems("Shape", Qt::MatchExactly | Qt::MatchRecursive).size() == 1);
+
+        // Jump To: filter, Enter.
+        w->command("edit.jumpTo")->trigger();
+        auto *dlg = w->findChild<JumpToDialog *>("dialog.jumpTo");
+        QVERIFY(dlg);
+        QTest::keyClicks(dlg->filter(), "hlpf");
+        QCOMPARE(dlg->list()->count(), 1);
+        QTest::keyClick(dlg->filter(), Qt::Key_Return);
+        QTRY_VERIFY(!w->findChild<JumpToDialog *>("dialog.jumpTo"));
+        QCOMPARE(Search::wordAtCaret(lib->editor()), QStringLiteral("helperFunction"));
+
+        // Autocomplete offers tag names.
+        auto *libSci = lib->editor();
+        libSci->send(SCI_DOCUMENTEND);
+        libSci->sends(SCI_ADDTEXT, 3, "Sha");
+        QVERIFY(lib->showAutocomplete(libSci));
+        QVERIFY(libSci->send(SCI_AUTOCACTIVE));
+        libSci->send(SCI_AUTOCCANCEL);
+
+        for (EditorChild *d : {lib, e}) {
+            d->editor()->send(SCI_SETSAVEPOINT);
+            d->close();
+        }
+        QTRY_COMPARE(pane->findChild<QLabel *>("tags.message")->text(), QStringLiteral("No document"));
+        w->command("view.windows.tags")->trigger();
     }
 
     // Open Files: newest first, modified marker, click switches, close removes.

@@ -3,6 +3,7 @@
 #include "editor/TextFile.h"
 
 #include <QString>
+#include <QStringList>
 
 class ScintillaEditBase;
 struct Scheme;
@@ -57,7 +58,8 @@ void indentLines(ScintillaEditBase *sci, bool unindent);
 // document that start with the word before the caret.
 // Without keywords: document words only (Options > Autocomplete). Returns
 // false if there was nothing to offer.
-bool autocomplete(ScintillaEditBase *sci, const Scheme &scheme, bool keywords = true);
+// `extra`: more candidate words (tag names from ctags).
+bool autocomplete(ScintillaEditBase *sci, const Scheme &scheme, bool keywords = true, const QStringList &extra = {});
 
 // URL (http, https, ftp, file, mailto) under the caret, or empty.
 QString urlAtCaret(ScintillaEditBase *sci);

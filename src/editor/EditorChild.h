@@ -128,6 +128,10 @@ public:
     // What clip variables refer to; MainWindow adds the project part.
     ClipContext clipContext() const;
     static void setClipContextHook(std::function<void(ClipContext *)> hook);
+    // Extra autocomplete words for this document (tag names); MainWindow sets it.
+    static void setAutocompleteWordsHook(std::function<QStringList(const EditorChild *)> hook);
+    // Edit > Autocomplete with the Options > Autocomplete settings.
+    bool showAutocomplete(ScintillaEditBase *sci);
 
     // Asks to save if modified. Returns false if the user cancelled.
     bool maybeSave();

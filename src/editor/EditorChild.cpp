@@ -222,7 +222,7 @@ void EditorChild::charAdded(ScintillaEditBase *sci, int ch)
     const sptr_t pos = sci->send(SCI_GETCURRENTPOS);
     if (pos - sci->send(SCI_WORDSTARTPOSITION, pos, 1) >= Prefs::number(QStringLiteral("autocomplete.chars"))
         && sci->send(SCI_WORDENDPOSITION, pos, 1) == pos)
-        EditorCommands::autocomplete(sci, *scheme(), Prefs::flag(QStringLiteral("autocomplete.keywords")));
+        showAutocomplete(sci);
 }
 
 void EditorChild::applyPreferences(ScintillaEditBase *sci)
@@ -448,6 +448,26 @@ std::function<void(ClipContext *)> &clipHook()
     return hook;
 }
 } // namespace
+
+namespace {
+std::function<QStringList(const EditorChild *)> &wordsHook()
+{
+    static std::function<QStringList(const EditorChild *)> hook;
+    return hook;
+}
+} // namespace
+
+void EditorChild::setAutocompleteWordsHook(std::function<QStringList(const EditorChild *)> hook)
+{
+    wordsHook() = std::move(hook);
+}
+
+bool EditorChild::showAutocomplete(ScintillaEditBase *sci)
+{
+    const QStringList extra = Prefs::flag(QStringLiteral("autocomplete.tags")) && wordsHook() ? wordsHook()(this)
+                                                                                                : QStringList();
+    return EditorCommands::autocomplete(sci, *scheme(), Prefs::flag(QStringLiteral("autocomplete.keywords")), extra);
+}
 
 void EditorChild::setClipContextHook(std::function<void(ClipContext *)> hook)
 {

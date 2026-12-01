@@ -27,7 +27,7 @@ The original source can be cloned for reference: `git clone --depth 1 https://gi
 
 ## Environment
 - Developer runs Linux Mint 22; all dev tools live in a distrobox `pnqt` (ubuntu:24.04). Do not suggest installing dev tools on the host.
-- Packages in the box: build-essential cmake ninja-build git qt6-base-dev qt6-tools-dev qt6-5compat-dev libgl1-mesa-dev (Qt 6.4.2; Core5Compat is needed by Scintilla's Qt port). Passwordless sudo works inside the box.
+- Packages in the box: build-essential cmake ninja-build git qt6-base-dev qt6-tools-dev qt6-5compat-dev libgl1-mesa-dev universal-ctags (Qt 6.4.2; Core5Compat is needed by Scintilla's Qt port; ctags is a runtime tool for Tags, tests skip without it). Passwordless sudo works inside the box.
 - Build: `cmake -B build -G Ninja && cmake --build build && ./build/pnqt`
 - Tests: `ctest --test-dir build` (Qt Test, offscreen). `./build/pnqt --startup-time` prints ms to first paint and quits (M1: ~150 ms).
 - `PNQT_CONFIG_DIR=<dir>` overrides the config dir (used by tests; handy for clean runs). Every test includes `tests/testconfig.h`, which sets a temporary config dir when the binary is run directly, so tests never touch the real settings.
@@ -47,7 +47,7 @@ The original source can be cloned for reference: `git clone --depth 1 https://gi
 ## Milestones
 1. CMake skeleton, main window, MDI, open/save, Scintilla + Lexilla, TOML schemes, night mode.  ✅ done
 2. PN menus/toolbars/shortcuts, find/replace, recent files, Window menu.  ✅ done
-3. Docks: output + tools, find in files, replace in files, text clips, projects; Diff Result window; minimap; window overlay.  ✅ done (open: minimap markers; Tags / Scripts panes are still placeholders)
+3. Docks: output + tools, find in files, replace in files, text clips, projects; Diff Result window; minimap; window overlay.  ✅ done (open: minimap markers; Scripts pane is still a placeholder)
 4. Settings registry, preferences dialog with quick search, keyboard mapping, PN .scheme importer.  ✅ done (open: PN's File Types / Alternate Files / SmartStart pages, per-scheme keyword editing, style presets)
 5. MCP server: documents, editing, search/replace, diff, commands, projects, settings.
 6. Guidance overlay ("show me how").

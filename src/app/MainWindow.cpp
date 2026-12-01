@@ -25,6 +25,8 @@
 #include "features/OverlaySession.h"
 #include "features/QuickFindBar.h"
 #include "features/Regex.h"
+#include "features/JumpToDialog.h"
+#include "features/TagsPane.h"
 #include "schemes/SchemeRegistry.h"
 #include "schemes/ThemeManager.h"
 #include "settings/Settings.h"
@@ -181,7 +183,38 @@ MainWindow::MainWindow(QWidget *parent)
 
     m_mdi->setActivationOrder(Prefs::flag(QStringLiteral("general.tabOrderRecent")) ? QMdiArea::ActivationHistoryOrder
                                                                                   : QMdiArea::CreationOrder);
+    // Tags (ctags): results per document; the pane follows the active one.
+    m_tagsManager = new Tags::Manager(this);
+    m_tagsTimer = new QTimer(this);
+    m_tagsTimer->setSingleShot(true);
+    m_tagsTimer->setInterval(1200);
+    connect(m_tagsTimer, &QTimer::timeout, this, [this] {
+        if (EditorChild *e = activeEditor())
+            refreshTags(e);
+    });
+    connect(m_tagsManager, &Tags::Manager::updated, this, [this](QObject *key) {
+        if (m_tagsPane && key == activeEditor())
+            m_tagsPane->setTags(m_tagsManager->tags(key));
+    });
+    connect(m_tagsManager, &Tags::Manager::failed, this, [this](QObject *, const QString &message) {
+        m_tagsUnavailable = Tags::unavailableReason();
+        if (m_tagsPane)
+            m_tagsPane->setMessage(tr("No tags: %1").arg(message));
+        updateCommandStates();
+    });
+    EditorChild::setAutocompleteWordsHook([this](const EditorChild *e) {
+        QStringList words;
+        for (const Tags::Tag &t : m_tagsManager->tags(const_cast<EditorChild *>(e)))
+            words << t.name;
+        return words;
+    });
+    // Whether ctags exists is checked once the window is up (it runs a process).
+    QTimer::singleShot(1500, this, [this] {
+        m_tagsUnavailable = Tags::unavailableReason();
+        updateCommandStates();
+    });
     connect(m_mdi, &QMdiArea::subWindowActivated, this, [this] {
+        showActiveTags();
         m_tabs->setCurrentEditor(m_mdi->currentSubWindow());
         updateTabBar();
         updateStatus();
@@ -241,6 +274,8 @@ MainWindow::MainWindow(QWidget *parent)
                 openFilesPane();
             if (docks.contains(QStringLiteral("dock.fileBrowser")))
                 fileBrowserPane();
+            if (docks.contains(QStringLiteral("dock.tags")))
+                tagsPane();
         });
 }
 
@@ -318,7 +353,6 @@ void MainWindow::createCommands()
     using K = QList<QKeySequence>;
     const int C = Qt::CTRL, S = Qt::SHIFT, A = Qt::ALT;
     // Milestones 3 and 4 are done; these are what is left of them.
-    const QString tagsLater = tr("the Tags pane (ctags)");
     const QString scriptsLater = tr("the Scripts pane");
     const QString laterStr = tr("a later version");
 
@@ -449,20 +483,21 @@ void MainWindow::createCommands()
     docCmd(QStringLiteral("edit.goto"), tr("&Goto"), K{keys(C | Qt::Key_G)}, [this](EditorChild *e) { gotoLineDialog(e); });
     sciCmd(QStringLiteral("edit.gotoBrace"), tr("Goto Matching Brace"), K{keys(A | Qt::Key_BracketLeft)},
            EditorCommands::gotoMatchingBrace);
-    later(QStringLiteral("edit.jumpTo"), tr("&Jump To..."), tagsLater, K{keys(A | Qt::Key_G)});
+    docCmd(QStringLiteral("edit.jumpTo"), tr("&Jump To..."), K{keys(A | Qt::Key_G)}, [this](EditorChild *e) { jumpToDialog(e); })
+        ->setProperty("pnqtDescription", tr("Jump to a function, class, ... of this document (from ctags)"));
     docCmd(QStringLiteral("edit.headerSwitch"), tr("Switch Header/Source"), K{keys(C | S | Qt::Key_H)},
            [this](EditorChild *e) { switchHeader(e); });
     docCmd(QStringLiteral("edit.autocomplete"), tr("&Autocomplete"), K{keys(C | Qt::Key_Space)},
-           [](EditorChild *e) {
-               EditorCommands::autocomplete(e->editor(), *e->scheme(), Prefs::flag(QStringLiteral("autocomplete.keywords")));
-           });
+           [](EditorChild *e) { e->showAutocomplete(e->editor()); });
     docCmd(QStringLiteral("edit.insertClip"), tr("&Insert Text Clip"), K{keys(C | A | Qt::Key_Space)},
            [](EditorChild *e) { e->insertClipCommand(); })
         ->setProperty("pnqtDescription", tr("Insert the text clip whose shortcut is left of the caret, "
                                             "or pick one from a list"));
     sciCmd(QStringLiteral("edit.indent"), tr("&Indent"), {}, [](ScintillaEditBase *s) { EditorCommands::indentLines(s, false); });
     sciCmd(QStringLiteral("edit.unindent"), tr("&Unindent"), {}, [](ScintillaEditBase *s) { EditorCommands::indentLines(s, true); });
-    later(QStringLiteral("edit.gotoDefinition"), tr("Go to Definition"), tagsLater);
+    docCmd(QStringLiteral("edit.gotoDefinition"), tr("Go to Definition"), K{keys(Qt::Key_F12)},
+           [this](EditorChild *e) { gotoDefinition(e); })
+        ->setProperty("pnqtDescription", tr("Jump to where the word at the caret is defined (ctags, open documents)"));
     later(QStringLiteral("edit.useAsScript"), tr("Use As &Script"), scriptsLater);
     sciCmd(QStringLiteral("edit.openUrl"), tr("Open URL in Default Browser"), {}, [this](ScintillaEditBase *sci) {
         const QString url = EditorCommands::urlAtCaret(sci);
@@ -500,9 +535,7 @@ void MainWindow::createCommands()
     });
 
     // ---- View
-    for (const auto &[id, text, when] : {std::tuple{"view.windows.tags", tr("T&ags"), tagsLater},
-                                         std::tuple{"view.windows.scripts", tr("&Scripts"), scriptsLater}})
-        later(QString::fromLatin1(id), text, when);
+    later(QStringLiteral("view.windows.scripts"), tr("&Scripts"), scriptsLater);
     // Panes created on first use; the toggle shows or hides them.
     auto paneToggle = [this](const char *id, const QString &text, const QString &what, std::function<QDockWidget *()> pane) {
         QAction *a = checkable(cmd(QString::fromLatin1(id), text, {}, {}));
@@ -514,6 +547,8 @@ void MainWindow::createCommands()
                 d->raise();
         });
     };
+    paneToggle("view.windows.tags", tr("T&ags"), tr("Show or hide the Tags pane (functions, classes, ... from ctags)"),
+               [this] { return tagsPane(); });
     paneToggle("view.windows.fileBrowser", tr("File &Browser"), tr("Show or hide the File Browser pane"),
                [this] { return fileBrowserPane(); });
     paneToggle("view.windows.openFiles", tr("Open Fi&les"), tr("Show or hide the Open Files pane"),
@@ -1305,7 +1340,13 @@ void MainWindow::updateTabBar()
 
 void MainWindow::preferenceChanged(const QString &id)
 {
-    if (id == QLatin1String("general.tabOrderRecent")) {
+    if (id == QLatin1String("tags.ctags")) {
+        Tags::resetCheck();
+        m_tagsUnavailable = Tags::unavailableReason();
+        m_tagsSeen.clear();
+        updateCommandStates();
+        showActiveTags();
+    } else if (id == QLatin1String("general.tabOrderRecent")) {
         m_mdi->setActivationOrder(Prefs::flag(id) ? QMdiArea::ActivationHistoryOrder : QMdiArea::CreationOrder);
     } else if (id.startsWith(QLatin1String("general.tabs"))) {
         updateTabBar();
@@ -1355,14 +1396,18 @@ EditorChild *MainWindow::addChild(EditorChild *child)
     if (m_openFiles)
         m_openFiles->addWindow(child);
     connect(child, &EditorChild::stateChanged, this, [this, child] {
+        if (m_tagsPane && m_tagsPane->isVisible() && child == activeEditor() && Prefs::flag(QStringLiteral("tags.whileTyping")))
+            m_tagsTimer->start();
         m_tabs->updateEditor(child);
         if (child == activeEditor())
             updateStatus();
     });
     connect(child, &QMdiSubWindow::windowStateChanged, this, [this] { updateTabBar(); });
-    connect(child, &EditorChild::saved, this, [this](const QString &path) {
+    connect(child, &EditorChild::saved, this, [this, child](const QString &path) {
         m_lastDir = QFileInfo(path).absolutePath();
         addRecent(path);
+        if ((m_tagsPane && m_tagsPane->isVisible()) || m_tagsManager->hasTags(child))
+            refreshTags(child);
     });
     connect(child, &EditorChild::outputErrorActivated, this, &MainWindow::openOutputError);
     connect(child, &EditorChild::contextMenuRequested, this, [this](const QPoint &pos) {
@@ -1697,6 +1742,178 @@ FileBrowserPane *MainWindow::fileBrowserPane()
         });
     }
     return m_fileBrowser;
+}
+
+TagsPane *MainWindow::tagsPane()
+{
+    if (!m_tagsPane) {
+        m_tagsPane = new TagsPane(this);
+        placeDock(this, m_tagsPane, Qt::RightDockWidgetArea, 240);
+        QAction *toggle = command(QStringLiteral("view.windows.tags"));
+        connect(m_tagsPane, &QDockWidget::visibilityChanged, toggle, [this, toggle](bool visible) {
+            toggle->setChecked(m_tagsPane->isVisible());
+            if (visible)
+                showActiveTags();
+        });
+        connect(m_tagsPane, &TagsPane::tagActivated, this, [this](const Tags::Tag &t) {
+            if (EditorChild *e = activeEditor())
+                jumpToTag(e, t);
+        });
+        connect(m_tagsPane, &TagsPane::refreshRequested, this, [this] {
+            Tags::resetCheck();
+            m_tagsUnavailable = Tags::unavailableReason();
+            updateCommandStates();
+            if (EditorChild *e = activeEditor())
+                refreshTags(e, true);
+        });
+        showActiveTags();
+    }
+    return m_tagsPane;
+}
+
+void MainWindow::showActiveTags()
+{
+    if (!m_tagsPane)
+        return;
+    EditorChild *e = activeEditor();
+    if (!e) {
+        m_tagsPane->setMessage(tr("No document"));
+        return;
+    }
+    if (!m_tagsPane->isVisible())
+        return;
+    if (m_tagsManager->hasTags(e))
+        m_tagsPane->setTags(m_tagsManager->tags(e));
+    else
+        m_tagsPane->setTags({});
+    refreshTags(e);
+}
+
+void MainWindow::refreshTags(EditorChild *e, bool force)
+{
+    if (!e)
+        return;
+    const QByteArray text = EditorCommands::text(e->editor());
+    const size_t hash = qHash(text) ^ qHash(e->schemeName()) ^ qHash(e->filePath());
+    if (!force && m_tagsSeen.value(e) == hash && (m_tagsManager->hasTags(e) || m_tagsManager->isRunning(e)))
+        return;
+    if (!m_tagsSeen.contains(e))
+        connect(e, &QObject::destroyed, this, [this, e] { m_tagsSeen.remove(e); });
+    m_tagsSeen[e] = hash;
+    const Scheme *s = e->scheme();
+    m_tagsManager->update(e, text, e->filePath(), s && !s->extensions.isEmpty() ? s->extensions.first() : QString());
+}
+
+QVector<Tags::Tag> MainWindow::currentTags(EditorChild *e)
+{
+    refreshTags(e);
+    m_tagsManager->waitFor(e, 5000);
+    return m_tagsManager->tags(e);
+}
+
+void MainWindow::jumpToTag(EditorChild *e, const Tags::Tag &tag)
+{
+    if (!e || tag.line <= 0)
+        return;
+    if (e->isMinimized())
+        e->showNormal();
+    m_mdi->setActiveSubWindow(e);
+    ScintillaEditBase *sci = e->editor();
+    const sptr_t line = tag.line - 1;
+    sci->send(SCI_ENSUREVISIBLEENFORCEPOLICY, line);
+    const sptr_t start = sci->send(SCI_POSITIONFROMLINE, line);
+    const sptr_t end = sci->send(SCI_GETLINEENDPOSITION, line);
+    // Select the name on its line (the caret goes to the line start otherwise).
+    const QByteArray text(reinterpret_cast<const char *>(sci->send(SCI_GETRANGEPOINTER, start, end - start)), int(end - start));
+    const QByteArray name = tag.name.toUtf8();
+    int at = -1;
+    for (int from = 0; (at = text.indexOf(name, from)) >= 0; from = at + 1) {
+        const auto isWord = [](char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '_'; };
+        if ((at == 0 || !isWord(text[at - 1])) && (at + name.size() >= text.size() || !isWord(text[at + name.size()])))
+            break;
+    }
+    // Put the line a few lines below the top, like PN.
+    sci->send(SCI_SETFIRSTVISIBLELINE, std::max<sptr_t>(0, sci->send(SCI_VISIBLEFROMDOCLINE, line) - 3));
+    if (at >= 0)
+        sci->send(SCI_SETSEL, start + at, start + at + name.size());
+    else
+        sci->send(SCI_GOTOLINE, line);
+    sci->setFocus();
+}
+
+void MainWindow::gotoDefinition(EditorChild *e)
+{
+    const QString word = Search::wordAtCaret(e->editor()).trimmed();
+    if (word.isEmpty()) {
+        statusBar()->showMessage(tr("Put the caret on a name first"), 4000);
+        return;
+    }
+    // The active document first, then the other open documents.
+    QList<std::pair<EditorChild *, Tags::Tag>> hits;
+    QList<EditorChild *> docs{e};
+    for (EditorChild *other : editors())
+        if (other != e)
+            docs << other;
+    for (EditorChild *d : std::as_const(docs))
+        refreshTags(d);
+    for (EditorChild *d : std::as_const(docs)) {
+        m_tagsManager->waitFor(d, 3000);
+        for (const Tags::Tag &t : m_tagsManager->tags(d))
+            if (t.name == word)
+                hits.append({d, t});
+    }
+    if (hits.isEmpty()) {
+        statusBar()->showMessage(m_tagsUnavailable.isEmpty()
+                                     ? tr("No definition of \"%1\" in the open documents").arg(word)
+                                     : tr("Tags %1").arg(m_tagsUnavailable),
+                                 5000);
+        return;
+    }
+    // Definitions before declarations (prototypes, extern variables).
+    auto isDeclaration = [](const Tags::Tag &t) {
+        return t.kind == QLatin1String("prototype") || t.kind == QLatin1String("externvar");
+    };
+    std::stable_partition(hits.begin(), hits.end(), [&](const auto &h) { return !isDeclaration(h.second); });
+    const qsizetype definitions = std::count_if(hits.cbegin(), hits.cend(), [&](const auto &h) { return !isDeclaration(h.second); });
+    if (hits.size() == 1 || definitions == 1) {
+        jumpToTag(hits.first().first, hits.first().second);
+        return;
+    }
+    // Several: pick one (PN shows a list at the caret).
+    QMenu menu(this);
+    menu.setObjectName(QStringLiteral("menu.definitions"));
+    for (const auto &[doc, t] : std::as_const(hits)) {
+        const QString where = doc == e ? tr("line %1").arg(t.line) : tr("%1, line %2").arg(doc->displayName()).arg(t.line);
+        QAction *a = menu.addAction(tr("%1 (%2) — %3").arg(Tags::qualifiedName(t) + t.signature, t.kind, where));
+        connect(a, &QAction::triggered, this, [this, doc = QPointer<EditorChild>(doc), t = t] {
+            if (doc)
+                jumpToTag(doc, t);
+        });
+    }
+    ScintillaEditBase *sci = e->editor();
+    const sptr_t pos = sci->send(SCI_GETCURRENTPOS);
+    const QPoint at(int(sci->send(SCI_POINTXFROMPOSITION, 0, pos)),
+                    int(sci->send(SCI_POINTYFROMPOSITION, 0, pos) + sci->send(SCI_TEXTHEIGHT, 0)));
+    menu.exec(sci->mapToGlobal(at));
+}
+
+void MainWindow::jumpToDialog(EditorChild *e)
+{
+    const QVector<Tags::Tag> tags = currentTags(e);
+    if (tags.isEmpty()) {
+        statusBar()->showMessage(m_tagsUnavailable.isEmpty() ? tr("No tags in this document")
+                                                             : tr("Tags %1").arg(m_tagsUnavailable),
+                                 5000);
+        return;
+    }
+    auto *dlg = new JumpToDialog(tags, this);
+    dlg->setAttribute(Qt::WA_DeleteOnClose);
+    connect(dlg, &QDialog::accepted, this, [this, dlg, doc = QPointer<EditorChild>(e)] {
+        if (doc)
+            jumpToTag(doc, dlg->selected());
+    });
+    dlg->open();
+    dlg->filter()->setFocus();
 }
 
 FindResultsPane *MainWindow::findResultsPane()
@@ -2299,6 +2516,9 @@ void MainWindow::updateCommandStates()
     if (e && !Prefs::flag(QStringLiteral("autocomplete.enabled")))
         setCommandEnabled(QStringLiteral("edit.autocomplete"), false,
                           tr("AutoComplete is turned off (Tools > Options > General > Autocomplete)"));
+    if (e && !m_tagsUnavailable.isEmpty())
+        for (const char *id : {"edit.jumpTo", "edit.gotoDefinition"})
+            setCommandEnabled(QString::fromLatin1(id), false, tr("Tags %1").arg(m_tagsUnavailable));
     setCommandEnabled(QStringLiteral("search.undoReplaceInFiles"), !m_lastReplace.isEmpty(),
                       tr("There is no Replace in Files to undo"));
     if (e) {
