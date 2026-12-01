@@ -43,7 +43,9 @@ struct Option {
     // when a page is built and when a value is checked.
     std::function<QList<Choice>()> dynamicChoices;
     QList<Choice> allChoices() const { return dynamicChoices ? dynamicChoices() : choices; }
-    QString enabledBy;        // id of a Bool option that enables this one
+    QString enabledBy;        // id of a Bool option that enables this one, or
+                              // "id=value|value" (enabled while a choice has one of the values)
+    QString editor;           // String: "color" (colour picker) or "image" (image file picker)
     QString unavailable;      // non-empty: shown disabled, this is why
 
     QString plainLabel() const;   // without '&' and trailing ':'

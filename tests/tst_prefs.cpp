@@ -60,8 +60,21 @@ private slots:
             if (o.type == Type::Int)
                 QVERIFY2(o.def.toInt() >= o.min && o.def.toInt() <= o.max, qPrintable(o.id));
             if (!o.enabledBy.isEmpty()) {
-                const Option *by = r.option(o.enabledBy);
-                QVERIFY2(by && by->type == Type::Bool, qPrintable(o.id));
+                // A Bool option, or "choiceId=value|value" with real values.
+                const int eq = int(o.enabledBy.indexOf('='));
+                const Option *by = r.option(eq > 0 ? o.enabledBy.left(eq) : o.enabledBy);
+                QVERIFY2(by, qPrintable(o.id));
+                if (eq < 0) {
+                    QVERIFY2(by->type == Type::Bool, qPrintable(o.id));
+                } else {
+                    QVERIFY2(by->type == Type::Choice, qPrintable(o.id));
+                    for (const QString &v : o.enabledBy.mid(eq + 1).split('|')) {
+                        bool known = false;
+                        for (const Choice &c : by->allChoices())
+                            known = known || c.value.toString() == v;
+                        QVERIFY2(known, qPrintable(o.id + ": " + v));
+                    }
+                }
             }
             QVERIFY2(!o.plainLabel().contains(QLatin1Char('&')), qPrintable(o.id));
         }

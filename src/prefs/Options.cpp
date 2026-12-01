@@ -339,6 +339,56 @@ void declareOptions(Registry &r)
         night.dynamicChoices = themeChoices;
     }
 
+    // PN-Qt addition: the background behind the document windows (MDI area),
+    // separately for light and night mode.
+    page("styles.background", "styles", tr("Window Background"),
+         {tr("wallpaper"), tr("gradient"), tr("image"), tr("mdi"), tr("atmosphere"), tr("backdrop")});
+    for (const char *modeName : {"light", "night"}) {
+        const QString m = QString::fromLatin1(modeName);
+        const bool night = m == QLatin1String("night");
+        Decl d{r, QStringLiteral("styles.background"), night ? tr("Night Mode") : tr("Light Mode")};
+        const QString p = QStringLiteral("background.") + m + QLatin1Char('.');
+        const QString k = QStringLiteral("background/") + m + QLatin1Char('_');
+        const QStringList kw{tr("background"), tr("wallpaper"), night ? tr("dark") : tr("light")};
+        d.choice(p + QStringLiteral("mode"), k + QStringLiteral("mode"), QStringLiteral("theme"), tr("Background:"),
+                 {{tr("Gradient from the theme"), QStringLiteral("theme")},
+                  {tr("Plain theme colour"), QStringLiteral("plain")},
+                  {tr("Own gradient"), QStringLiteral("gradient")},
+                  {tr("Image"), QStringLiteral("image")}},
+                 tr("What is shown behind the document windows"), kw);
+        Option &c1 = d.add(p + QStringLiteral("color1"), k + QStringLiteral("color1"), Type::String, QString(),
+                           tr("First colour:"), tr("Start of the gradient (empty: from the theme)"), kw + QStringList{tr("colour")});
+        c1.editor = QStringLiteral("color");
+        c1.enabledBy = p + QStringLiteral("mode=gradient");
+        Option &c2 = d.add(p + QStringLiteral("color2"), k + QStringLiteral("color2"), Type::String, QString(),
+                           tr("Second colour:"), tr("End of the gradient (empty: from the theme)"), kw + QStringList{tr("colour")});
+        c2.editor = QStringLiteral("color");
+        c2.enabledBy = c1.enabledBy;
+        d.choice(p + QStringLiteral("direction"), k + QStringLiteral("direction"), QStringLiteral("diagonal"),
+                 tr("Direction:"),
+                 {{tr("Top to bottom"), QStringLiteral("vertical")},
+                  {tr("Left to right"), QStringLiteral("horizontal")},
+                  {tr("Diagonal"), QStringLiteral("diagonal")},
+                  {tr("Radial (from the centre)"), QStringLiteral("radial")}},
+                 tr("Direction of the gradient"), kw)
+            .enabledBy = p + QStringLiteral("mode=theme|gradient");
+        Option &img = d.add(p + QStringLiteral("image"), k + QStringLiteral("image"), Type::String, QString(), tr("Image:"),
+                            tr("PNG, JPEG, WebP, SVG, ..."), kw + QStringList{tr("picture"), tr("photo")});
+        img.editor = QStringLiteral("image");
+        img.enabledBy = p + QStringLiteral("mode=image");
+        d.choice(p + QStringLiteral("imageMode"), k + QStringLiteral("image_mode"), QStringLiteral("fill"), tr("Placement:"),
+                 {{tr("Fill (crop to cover)"), QStringLiteral("fill")},
+                  {tr("Stretch"), QStringLiteral("stretch")},
+                  {tr("Centre"), QStringLiteral("center")},
+                  {tr("Tile"), QStringLiteral("tile")}},
+                 tr("How the image covers the area"), kw)
+            .enabledBy = img.enabledBy;
+        d.number(p + QStringLiteral("dim"), k + QStringLiteral("dim"), night ? 40 : 20, 0, 90, tr("Dim:"), tr(" %"),
+                 tr("Blends the image toward the theme's background colour so windows stand out"),
+                 kw + QStringList{tr("fade"), tr("darken"), tr("opacity")})
+            .enabledBy = img.enabledBy;
+    }
+
     page("styles.edit", "styles", tr("Styles"),
          {tr("font"), tr("colour"), tr("color"), tr("bold"), tr("italic"), tr("syntax highlighting")});
 
