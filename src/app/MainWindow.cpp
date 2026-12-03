@@ -187,9 +187,12 @@ MainWindow::MainWindow(QWidget *parent)
     m_recLabel->hide();
     statusBar()->addPermanentWidget(m_recLabel);
     for (QLabel *l : {m_posLabel, m_modLabel, m_schemeLabel, m_encodingLabel, m_eolLabel, m_insLabel}) {
-        l->setContentsMargins(6, 0, 6, 0);
+        l->setContentsMargins(8, 0, 8, 0);
         statusBar()->addPermanentWidget(l);
     }
+    // As thin as PN's: one line of text, no extra padding around it.
+    statusBar()->setStyleSheet(QStringLiteral("QStatusBar::item { border: none; }"));
+    statusBar()->setFixedHeight(statusBar()->fontMetrics().height() + 4);
 
     QSettings &ini = Settings::ini();
     m_recent.setMaxSize(Prefs::number(QStringLiteral("general.mruSize")));

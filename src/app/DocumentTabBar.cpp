@@ -14,7 +14,8 @@
 
 namespace {
 
-// Qt's scroll arrows get no width: DocumentTabStrip shows PN's fixed ones.
+// Qt's scroll arrows get no width (DocumentTabStrip shows PN's fixed ones),
+// and the tabs are as thin as PN's: little space above and below the text.
 class NoScrollerStyle : public QProxyStyle {
 public:
     using QProxyStyle::QProxyStyle;
@@ -22,6 +23,8 @@ public:
     {
         if (m == PM_TabBarScrollButtonWidth)
             return 0;
+        if (m == PM_TabBarTabVSpace)
+            return 4;
         return QProxyStyle::pixelMetric(m, opt, w);
     }
 };
@@ -173,8 +176,8 @@ DocumentTabStrip::DocumentTabStrip(QWidget *parent)
     for (QToolButton *b : {m_left, m_right, m_close}) {
         b->setAutoRaise(true);
         b->setFocusPolicy(Qt::NoFocus);
-        b->setIconSize(QSize(12, 12));
-        b->setFixedSize(18, 18);
+        b->setIconSize(QSize(10, 10));
+        b->setFixedSize(16, 16);
         layout->addWidget(b, 0, Qt::AlignVCenter);
     }
     connect(m_left, &QToolButton::clicked, this, [this] {
