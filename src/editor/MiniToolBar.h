@@ -7,7 +7,7 @@
 class QAction;
 
 // PN's mini editor toolbar: a flat strip at the bottom of each document
-// window with six check buttons (Options > Interface > Show Mini Editor
+// window with PN's six check buttons plus the minimap (Options > Interface > Show Mini Editor
 // Toolbar). The buttons ask for the View/File commands by id, so they act
 // exactly like the menu items (macro recording, keyboard mapping).
 class MiniToolBar : public QToolBar {

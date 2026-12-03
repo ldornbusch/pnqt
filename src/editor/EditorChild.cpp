@@ -1492,6 +1492,7 @@ void EditorChild::updateMiniToolBar()
     m_miniBar->setChecked(QStringLiteral("view.lineNumbers"), m_viewOptions.lineNumbers);
     m_miniBar->setChecked(QStringLiteral("view.whitespace"), m_viewOptions.whitespace);
     m_miniBar->setChecked(QStringLiteral("view.eolMarkers"), m_viewOptions.eolMarkers);
+    m_miniBar->setChecked(QStringLiteral("view.minimap"), m_minimap);
     if (!m_pendingLoad)   // reading it would load a restored document
         m_miniBar->setChecked(QStringLiteral("file.writeProtect"), m_active->send(SCI_GETREADONLY) != 0);
 }
