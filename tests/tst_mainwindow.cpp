@@ -65,6 +65,7 @@
 #include "features/FindResultsPane.h"
 #include <QMdiArea>
 #include <QCheckBox>
+#include <QDateTime>
 #include <QLabel>
 #include <QWidgetAction>
 #include <QScreen>
@@ -323,6 +324,94 @@ private slots:
         QTRY_COMPARE(gone.count(), 1);
         for (EditorChild *d : docs)
             d->close();
+    }
+
+    // PN's CheckAge: files changed outside while the app runs.
+    void fileChangedOnDisk()
+    {
+        const QString path = writeFile("disk.txt", "one\ntwo\nthree\n");
+        w->openFiles({path});
+        EditorChild *e = w->activeEditor();
+        QVERIFY(e && e->filePath() == QFileInfo(path).absoluteFilePath());
+        e->editor()->send(SCI_GOTOPOS, 5);
+        auto change = [&path](const QByteArray &text, int secs) {
+            QFile f(path);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(text);
+            f.setFileTime(QDateTime::currentDateTime().addSecs(secs), QFileDevice::FileModificationTime);
+        };
+        QString question;
+        auto answer = [&question](QMessageBox::StandardButton button, bool dontCheck = false) {
+            QTimer::singleShot(0, [&question, button, dontCheck] {
+                auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+                QVERIFY(box);
+                QCOMPARE(box->windowTitle(), QString("File Changed"));
+                question = box->text();
+                box->checkBox()->setChecked(dontCheck);
+                box->button(button)->click();
+            });
+        };
+        // Unchanged or only touched: no question.
+        w->checkDiskChanges();
+        change("one\ntwo\nthree\n", 10);
+        w->checkDiskChanges();
+        QVERIFY(question.isEmpty());
+        // Changed, Yes: reloaded as one undo step, caret kept, unmodified.
+        change("one\nTWO\nthree\n", 20);
+        answer(QMessageBox::Yes);
+        w->checkDiskChanges();
+        QVERIFY(question.contains("modified outside of Programmer's Notepad"));
+        QCOMPARE(EditorCommands::text(e->editor()), QByteArray("one\nTWO\nthree\n"));
+        QCOMPARE(int(e->editor()->send(SCI_GETCURRENTPOS)), 5);
+        QVERIFY(!e->isModified());
+        e->editor()->send(SCI_UNDO);
+        QCOMPARE(EditorCommands::text(e->editor()), QByteArray("one\ntwo\nthree\n"));
+        e->editor()->send(SCI_REDO);
+        // Asked once per change.
+        question.clear();
+        w->checkDiskChanges();
+        QVERIFY(question.isEmpty());
+        // Changed, No: the text stays and counts as modified.
+        change("one\n2\nthree\n", 30);
+        answer(QMessageBox::No);
+        w->checkDiskChanges();
+        QVERIFY(!question.isEmpty());
+        QCOMPARE(EditorCommands::text(e->editor()), QByteArray("one\nTWO\nthree\n"));
+        QVERIFY(e->isModified());
+        // "Do not check for updates to this file".
+        QVERIFY(e->save());
+        change("x\n", 40);
+        answer(QMessageBox::No, true);
+        w->checkDiskChanges();
+        question.clear();
+        change("y\n", 50);
+        w->checkDiskChanges();
+        QVERIFY(question.isEmpty());
+        e->editor()->send(SCI_SETSAVEPOINT);   // "No" left it modified
+        e->close();
+        // Gone: a status message, the text counts as modified.
+        const QString path2 = writeFile("gone.txt", "text\n");
+        w->openFiles({path2});
+        EditorChild *g = w->activeEditor();
+        QVERIFY(QFile::remove(path2));
+        w->checkDiskChanges();
+        QVERIFY(w->statusBar()->currentMessage().contains("does not exist any more"));
+        QVERIFY(g->isModified());
+        g->editor()->send(SCI_SETSAVEPOINT);
+        g->close();
+        // The read-only attribute changes: write protection follows.
+        const QString path3 = writeFile("ro.txt", "text\n");
+        w->openFiles({path3});
+        EditorChild *r = w->activeEditor();
+        w->checkDiskChanges();
+        QVERIFY(!r->isReadOnly());
+        QFile::setPermissions(path3, QFileDevice::ReadOwner);
+        w->checkDiskChanges();
+        QVERIFY(r->isReadOnly());
+        QFile::setPermissions(path3, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+        w->checkDiskChanges();
+        QVERIFY(!r->isReadOnly());
+        r->close();
     }
 
     // Focus mode: full screen, panes/toolbars as panels, menu on demand, exact restore.

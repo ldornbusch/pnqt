@@ -20,6 +20,7 @@
 #include <ScintillaEditBase.h>
 #include <Scintilla.h>
 
+#include <QCheckBox>
 #include <QCloseEvent>
 #include <QCryptographicHash>
 #include <QDateTime>
@@ -1543,6 +1544,73 @@ QString EditorChild::infoBarText() const
 {
     auto *label = m_infoBar ? m_infoBar->findChild<QLabel *>(QStringLiteral("editor.infoBar.text")) : nullptr;
     return label ? label->text() : QString();
+}
+
+void EditorChild::checkDisk()
+{
+    if (m_checkingDisk || m_pendingLoad || isUntitled() || m_missing || m_ignoreDiskChanges
+        || !m_diskState.isValid() || infoBarVisible())
+        return;
+    const QString shown = QDir::toNativeSeparators(m_path);
+    const QFileInfo fi(m_path);
+    if (!fi.exists()) {
+        if (!m_missingNoticed) {
+            m_missingNoticed = true;
+            m_active->send(SCI_SETUNDOSAVEPOINT, -1);   // modified: saving brings it back
+            updateTitle();
+            emit stateChanged();
+            emit statusMessage(tr("Warning: the file %1 does not exist any more.").arg(shown));
+        }
+        return;
+    }
+    m_missingNoticed = false;
+    const int writable = fi.isWritable() ? 1 : 0;
+    if (m_diskWritable >= 0 && writable != m_diskWritable && !Prefs::flag(QStringLiteral("general.editReadOnly")))
+        setReadOnly(!writable);
+    m_diskWritable = writable;
+    if (fi.size() == m_diskState.size && fi.lastModified().toMSecsSinceEpoch() == m_diskState.mtime)
+        return;
+    const DiskState now = diskStateOf(m_path);
+    if (!now.isValid())
+        return;
+    const bool sameText = now.sha1 == m_diskState.sha1;
+    m_diskState = now;   // asked once per change
+    if (sameText)        // only touched
+        return;
+    m_checkingDisk = true;
+    QMessageBox box(QMessageBox::Warning, tr("File Changed"),
+                    tr("%1\n\nThe above file has been modified outside of Programmer's Notepad, "
+                       "do you want to refresh and lose changes?")
+                        .arg(shown),
+                    QMessageBox::Yes | QMessageBox::No, this);
+    box.setObjectName(QStringLiteral("dialog.fileChanged"));
+    box.setDefaultButton(QMessageBox::Yes);
+    box.setEscapeButton(QMessageBox::No);
+    box.setCheckBox(new QCheckBox(tr("Do not check for updates to this file"), &box));
+    const bool reload = box.exec() == QMessageBox::Yes;
+    m_ignoreDiskChanges = box.checkBox()->isChecked();
+    m_checkingDisk = false;
+    if (reload) {
+        // Unlike PN's revert, one undo step (undo brings the old text back)
+        // and the caret and scroll position stay.
+        QList<std::pair<sptr_t, sptr_t>> where;
+        for (ScintillaEditBase *v : m_views)
+            where.append({v->send(SCI_GETCURRENTPOS), v->send(SCI_GETFIRSTVISIBLELINE)});
+        QString error;
+        if (!loadDiskVersion(&error)) {
+            emit statusMessage(tr("Could not reload %1: %2").arg(shown, error));
+            return;
+        }
+        for (int i = 0; i < m_views.size() && i < where.size(); ++i) {
+            m_views[i]->send(SCI_GOTOPOS, std::min(where[i].first, m_views[i]->send(SCI_GETLENGTH)));
+            m_views[i]->send(SCI_SETFIRSTVISIBLELINE, where[i].second);
+        }
+    } else {
+        // PN: keep the text, it now differs from the file.
+        m_active->send(SCI_SETUNDOSAVEPOINT, -1);
+        updateTitle();
+        emit stateChanged();
+    }
 }
 
 bool EditorChild::loadDiskVersion(QString *error)

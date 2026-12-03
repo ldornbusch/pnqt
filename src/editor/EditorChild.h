@@ -167,6 +167,12 @@ public:
     bool infoBarVisible() const;
     QString infoBarText() const;
     QWidget *infoBar() const { return m_infoBar; }
+    // PN's CheckAge (on activation and after tools): the file changed
+    // outside -> "File Changed" (reload? / do not check this file again);
+    // gone -> status message, the text counts as modified; its read-only
+    // attribute changed -> write protection follows (unless Options >
+    // General allows editing read-only files).
+    void checkDisk();
     // Replaces the text with the file as it is on disk, as one undo step
     // (undo brings the unsaved text back); the document is then unmodified.
     bool loadDiskVersion(QString *error);
@@ -229,6 +235,8 @@ signals:
     void macroRecorded(int message, qint64 wParam, qint64 lParam);
     // A file position clicked in the individual output.
     void outputErrorActivated(const Output::ErrorRef &ref);
+    // For the main window's status bar.
+    void statusMessage(const QString &text);
     // A mini toolbar button: run this command for this window.
     void commandRequested(const QString &id);
 
@@ -280,5 +288,9 @@ private:
     MiniToolBar *m_miniBar = nullptr;
     quint64 m_contentVersion = 0;
     DiskState m_diskState;
+    bool m_ignoreDiskChanges = false;   // "Do not check for updates to this file"
+    bool m_missingNoticed = false;
+    int m_diskWritable = -1;            // last seen; -1 = not yet
+    bool m_checkingDisk = false;
     QPointer<OverlaySession> m_session;
 };

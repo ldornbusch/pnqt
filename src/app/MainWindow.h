@@ -69,6 +69,9 @@ public:
     void openRequested(const QVector<CommandLine::Open> &files);
     // Another instance was started (single-instance mode): open its files, come to the front.
     void handleOtherInstance(const QStringList &args, const QString &cwd);
+    // Asks about files changed outside (PN: when the app or a window is
+    // activated and after tools); `only` limits it to one window.
+    void checkDiskChanges(EditorChild *only = nullptr);
     // Opens files (or activates them if already open). Errors are shown.
     void openFiles(const QStringList &paths);
     // Reopens the files of the last session (Options > General); returns
@@ -261,6 +264,7 @@ private:
     QuickFindBar *m_quickFind;
     DocumentTabStrip *m_tabStrip;   // m_tabs + PN's scroll/close buttons
     DocumentTabBar *m_tabs;
+    bool m_checkingDisk = false;
     QVBoxLayout *m_centralLayout = nullptr;
     QMenu *m_tabMenu = nullptr;
     FindDialog *m_findDialog = nullptr;   // created on first use
