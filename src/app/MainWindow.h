@@ -72,6 +72,9 @@ public:
     // Asks about files changed outside (PN: when the app or a window is
     // activated and after tools); `only` limits it to one window.
     void checkDiskChanges(EditorChild *only = nullptr);
+    // PN's "Save Modified Items" for `docs` (and the projects): false if
+    // cancelled. Afterwards those windows close without asking again.
+    bool saveModified(const QList<EditorChild *> &docs, bool projects);
     // Window > Next / Previous Pane (F6 / Shift+F6).
     void focusPane(int step);
     // Opens files (or activates them if already open). Errors are shown.

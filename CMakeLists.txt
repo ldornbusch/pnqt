@@ -41,6 +41,7 @@ add_library(pnqt_core STATIC
     src/app/SingleInstance.cpp      src/app/SingleInstance.h
     src/app/FileBrowserPane.cpp     src/app/FileBrowserPane.h
     src/app/DocumentTabBar.cpp      src/app/DocumentTabBar.h
+    src/app/SaveModifiedDialog.cpp  src/app/SaveModifiedDialog.h
     src/app/RecentFiles.cpp         src/app/RecentFiles.h
     src/editor/EditorCommands.cpp   src/editor/EditorCommands.h
     src/editor/EditorView.cpp       src/editor/EditorView.h

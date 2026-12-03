@@ -3,6 +3,8 @@
 #include "app/MainWindow.h"
 #include "editor/EditorChild.h"
 #include "editor/MiniToolBar.h"
+#include "app/SaveModifiedDialog.h"
+#include <QDialogButtonBox>
 #include "editor/EditorCommands.h"
 #include "features/OverlaySession.h"
 #include "schemes/SchemeRegistry.h"
@@ -512,6 +514,57 @@ private slots:
         QVERIFY(opened);
         e->editor()->send(SCI_SETSAVEPOINT);
         e->close();
+    }
+
+    // PN's "Save Modified Items": one checklist when several windows close.
+    void saveModifiedItems()
+    {
+        const QString pa = writeFile("sm-a.txt", "a\n");
+        const QString pb = writeFile("sm-b.txt", "b\n");
+        w->openFiles({pa, pb});
+        EditorChild *a = w->findEditor(pa);
+        EditorChild *b = w->findEditor(pb);
+        EditorChild *keep = w->newDocument();   // unmodified, stays
+        a->editor()->send(SCI_APPENDTEXT, 2, reinterpret_cast<sptr_t>("A\n"));
+        b->editor()->send(SCI_APPENDTEXT, 2, reinterpret_cast<sptr_t>("B\n"));
+        QStringList names;
+        auto answer = [&names](SaveModifiedDialog::Answer ans, QList<int> untick = {}) {
+            QTimer::singleShot(0, [&names, ans, untick] {
+                auto *dlg = qobject_cast<SaveModifiedDialog *>(QApplication::activeModalWidget());
+                QVERIFY(dlg);
+                names.clear();
+                for (int i = 0; i < dlg->list()->topLevelItemCount(); ++i) {
+                    names << dlg->list()->topLevelItem(i)->text(0);
+                    QCOMPARE(dlg->list()->topLevelItem(i)->checkState(0), Qt::Checked);
+                }
+                for (int i : untick)
+                    dlg->list()->topLevelItem(i)->setCheckState(0, Qt::Unchecked);
+                auto *box = dlg->findChild<QDialogButtonBox *>();
+                box->button(ans == SaveModifiedDialog::Yes  ? QDialogButtonBox::Yes
+                            : ans == SaveModifiedDialog::No ? QDialogButtonBox::No
+                                                            : QDialogButtonBox::Cancel)->click();
+            });
+        };
+        // Cancel: nothing closes, nothing is saved.
+        answer(SaveModifiedDialog::Cancel);
+        w->command("file.closeAll")->trigger();
+        QCOMPARE(names, QStringList({"sm-a.txt", "sm-b.txt"}));
+        QApplication::processEvents();
+        QVERIFY(w->findEditor(pa) && w->findEditor(pb));
+        // Close All Other from `keep`: Yes with b unticked saves only a,
+        // and nobody asks again per file.
+        w->findChild<QMdiArea *>()->setActiveSubWindow(keep);
+        answer(SaveModifiedDialog::Yes, {1});
+        w->command("window.closeAllOther")->trigger();
+        QTRY_VERIFY(!w->findEditor(pa) && !w->findEditor(pb));
+        auto read = [](const QString &path) {
+            QFile f(path);
+            return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+        };
+        QCOMPARE(read(pa), QByteArray("a\nA\n"));
+        QCOMPARE(read(pb), QByteArray("b\n"));
+        QCOMPARE(w->activeEditor(), keep);
+        keep->close();
     }
 
     // Focus mode: full screen, panes/toolbars as panels, menu on demand, exact restore.

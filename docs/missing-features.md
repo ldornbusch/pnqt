@@ -47,7 +47,7 @@ placeholder), **partial** / **different** (exists but differs from PN).
    line count, Modified, INS/OVR and selection length.
 8. ✅ *Done.* **Status bar double-click — missing.** PN: position pane opens Go To, INS
    pane toggles overtype (`PN: mainfrm.cpp:3426-3456`).
-9. **Save Modified Items dialog — different.** PN asks once with a checklist
+9. ✅ *Done (`SaveModifiedDialog`).* **Save Modified Items dialog — different.** PN asks once with a checklist
    (Name / Description / Last Modified, projects included, Yes/No/Cancel) on
    Close All / Close Others / Exit (`PN: TabbingFramework/TabbedMDISave.cpp:1163-1289`).
    PN-Qt asks file by file (`src/editor/EditorChild.cpp:1178-1190`).
