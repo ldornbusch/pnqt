@@ -3191,6 +3191,23 @@ void MainWindow::arrangeIcons()
 
 void MainWindow::arrangeNaturally()
 {
+    // Pressed again within a minute, with the same windows where it put
+    // them: the next variant (another weighing of the compromises).
+    if (m_arrange.timer.isValid() && m_arrange.timer.elapsed() < 60000 && m_arrange.variants.size() > 1) {
+        QList<QMdiSubWindow *> now;
+        for (QMdiSubWindow *w : m_mdi->subWindowList())
+            if (w->isVisible() && !w->isMinimized())
+                now << w;
+        bool same = now.size() == m_arrange.windows.size();
+        for (int i = 0; same && i < m_arrange.windows.size(); ++i)
+            same = m_arrange.windows[i] && now.contains(m_arrange.windows[i].data())
+                   && m_arrange.windows[i]->geometry() == m_arrange.applied.value(i);
+        if (same) {
+            m_arrange.index = (m_arrange.index + 1) % int(m_arrange.variants.size());
+            applyArrangement();
+            return;
+        }
+    }
     // Each window is measured at its current zoom: lines, longest line and
     // the space around the text (title bar, frame, margins, minimap).
     QList<QMdiSubWindow *> windows;
@@ -3242,9 +3259,32 @@ void MainWindow::arrangeNaturally()
     }
     if (windows.isEmpty())
         return;
-    const QList<QRect> rects = WindowArranger::arrange(items, m_mdi->viewport()->size());
-    for (int i = 0; i < windows.size(); ++i)
-        windows[i]->setGeometry(rects[i]);
+    m_arrange.windows.clear();
+    for (QMdiSubWindow *w : std::as_const(windows))
+        m_arrange.windows << w;
+    m_arrange.variants = WindowArranger::variants(items, m_mdi->viewport()->size(),
+                                                  int(windows.indexOf(m_mdi->currentSubWindow())));
+    m_arrange.index = 0;
+    applyArrangement();
+}
+
+void MainWindow::applyArrangement()
+{
+    const WindowArranger::Variant &v = m_arrange.variants.at(m_arrange.index);
+    m_arrange.applied.clear();
+    for (int i = 0; i < m_arrange.windows.size(); ++i) {
+        if (m_arrange.windows[i])
+            m_arrange.windows[i]->setGeometry(v.rects[i]);
+        m_arrange.applied << (m_arrange.windows[i] ? m_arrange.windows[i]->geometry() : QRect());
+    }
+    m_arrange.timer.restart();
+    const int count = int(m_arrange.variants.size());
+    statusBar()->showMessage(count > 1 ? tr("Arrange Naturally: %1 (%2 of %3); press again for another")
+                                             .arg(v.name)
+                                             .arg(m_arrange.index + 1)
+                                             .arg(count)
+                                       : tr("Arrange Naturally: %1").arg(v.name),
+                             8000);
 }
 
 void MainWindow::closeAllOther()

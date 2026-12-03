@@ -3,6 +3,7 @@
 #include "app/CommandLine.h"
 #include "app/MdiBackground.h"
 #include "app/RecentFiles.h"
+#include "app/WindowArranger.h"
 #include "diff/DiffWindow.h"
 #include "tools/Output.h"
 #include "tools/Tool.h"
@@ -13,6 +14,7 @@
 #include "features/Tags.h"
 #include "tools/Scripts.h"
 
+#include <QElapsedTimer>
 #include <QHash>
 #include <QMainWindow>
 #include <QPointer>
@@ -194,7 +196,8 @@ private:
     // Window
     void tile(Qt::Orientation orientation);
     void arrangeIcons();
-    void arrangeNaturally();   // Window > Arrange Naturally (WindowArranger)
+    void arrangeNaturally();   // Window > Arrange Naturally (WindowArranger); again: next variant
+    void applyArrangement();
     void createPanes(const QStringList &docks);   // panes by dock object name
     void closeAllOther();
     void exitDiscardingUnsaved();   // File > Exit and Discard Unsaved
@@ -278,6 +281,13 @@ private:
     DocumentTabStrip *m_tabStrip;   // m_tabs + PN's scroll/close buttons
     DocumentTabBar *m_tabs;
     bool m_checkingDisk = false;
+    struct {
+        QList<QPointer<QMdiSubWindow>> windows;
+        QList<WindowArranger::Variant> variants;
+        QList<QRect> applied;   // where the windows ended up
+        int index = 0;
+        QElapsedTimer timer;   // pressed again within a minute: next variant
+    } m_arrange;
     QVBoxLayout *m_centralLayout = nullptr;
     QMenu *m_tabMenu = nullptr;
     FindDialog *m_findDialog = nullptr;   // created on first use
