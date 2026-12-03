@@ -23,6 +23,7 @@
 
 #include "editor/EditorChild.h"
 #include "editor/EditorCommands.h"
+#include "editor/MiniToolBar.h"
 #include "diff/CompareDialog.h"
 #include "tools/ToolDialogs.h"
 #include "tools/ToolRunner.h"
@@ -194,8 +195,12 @@ MainWindow::MainWindow(QWidget *parent)
             updateToolTip(a);
     }
     connect(m_keymap, &Prefs::Keymap::changed, this, [this](const QString &id) {
-        if (QAction *a = command(id))
+        if (QAction *a = command(id)) {
             updateToolTip(a);
+            if (MiniToolBar::commandIds().contains(id))
+                for (EditorChild *e : editors())
+                    e->miniToolBar()->setShortcut(id, a->shortcut());
+        }
     });
     createToolbar();
     createOverlayToolbar();
@@ -1560,6 +1565,16 @@ EditorChild *MainWindow::addChild(EditorChild *child)
             refreshTags(child);
     });
     connect(child, &EditorChild::outputErrorActivated, this, &MainWindow::openOutputError);
+    // Mini toolbar: the same commands as the View/File menus, for that window.
+    for (const QString &id : MiniToolBar::commandIds())
+        if (QAction *a = command(id))
+            child->miniToolBar()->setShortcut(id, a->shortcut());
+    connect(child, &EditorChild::commandRequested, this, [this, child](const QString &id) {
+        if (m_mdi->activeSubWindow() != child)
+            m_mdi->setActiveSubWindow(child);
+        if (QAction *a = command(id); a && a->isEnabled())
+            a->trigger();
+    });
     connect(child, &EditorChild::contextMenuRequested, this, [this](const QPoint &pos) {
         updateCommandStates();
         m_editorMenu->exec(pos);

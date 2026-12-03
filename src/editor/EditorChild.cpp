@@ -1,4 +1,5 @@
 #include "editor/EditorChild.h"
+#include "editor/MiniToolBar.h"
 
 #include "clips/ClipSession.h"
 #include "clips/TextClips.h"
@@ -84,6 +85,11 @@ EditorChild::EditorChild(QWidget *parent)
     boxLayout->setContentsMargins(0, 0, 0, 0);
     boxLayout->setSpacing(0);
     boxLayout->addWidget(m_outer);
+    m_miniBar = new MiniToolBar(m_box);
+    boxLayout->addWidget(m_miniBar);
+    m_miniBar->setVisible(Prefs::flag(QStringLiteral("interface.miniToolbar")));
+    connect(m_miniBar, &MiniToolBar::commandRequested, this, &EditorChild::commandRequested);
+    connect(this, &EditorChild::stateChanged, this, &EditorChild::updateMiniToolBar);
     setWidget(m_box);
     m_untitledNumber = ++s_untitledCounter;
     // New windows start with the Options > Defaults.
@@ -100,6 +106,7 @@ EditorChild::EditorChild(QWidget *parent)
     setMinimapVisible(Prefs::flag(QStringLiteral("view.minimap")));
     updateTitle();
     setupSystemMenu();
+    updateMiniToolBar();
     connect(&ThemeManager::instance(), &ThemeManager::themeChanged, this, &EditorChild::applyStyles);
     connect(&Prefs::Registry::instance(), &Prefs::Registry::changed, this, &EditorChild::preferenceChanged);
 }
@@ -117,6 +124,8 @@ void EditorChild::preferenceChanged(const QString &id)
         QStringLiteral("editor.longLineColumn")};
     if (live.contains(id)) {
         applyStyles();
+    } else if (id == QLatin1String("interface.miniToolbar")) {
+        m_miniBar->setVisible(Prefs::flag(id));
     } else if (id == QLatin1String("general.fullPath")) {
         updateTitle();
     } else if (id == QLatin1String("view.minimapWidth") && m_minimap) {
@@ -1455,6 +1464,21 @@ void EditorChild::restoreUnsavedText(const QByteArray &utf8)
         v->send(SCI_GOTOPOS, 0);
     updateTitle();
     emit stateChanged();
+}
+
+// ------------------------------------------------------------ Mini toolbar
+
+void EditorChild::updateMiniToolBar()
+{
+    if (!m_miniBar || !m_active)
+        return;
+    m_miniBar->setChecked(QStringLiteral("view.syntaxHighlighting"), m_viewOptions.highlighting);
+    m_miniBar->setChecked(QStringLiteral("view.wordWrap"), m_viewOptions.wordWrap);
+    m_miniBar->setChecked(QStringLiteral("view.lineNumbers"), m_viewOptions.lineNumbers);
+    m_miniBar->setChecked(QStringLiteral("view.whitespace"), m_viewOptions.whitespace);
+    m_miniBar->setChecked(QStringLiteral("view.eolMarkers"), m_viewOptions.eolMarkers);
+    if (!m_pendingLoad)   // reading it would load a restored document
+        m_miniBar->setChecked(QStringLiteral("file.writeProtect"), m_active->send(SCI_GETREADONLY) != 0);
 }
 
 // ------------------------------------------------------------ Info bar
