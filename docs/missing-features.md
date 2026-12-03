@@ -188,6 +188,31 @@ placeholder), **partial** / **different** (exists but differs from PN).
     `--safemode`, `--findexts`, `--upgrade` not applicable (no compiled schemes,
     no extensions).
 
+## H. Later: bigger extensions (PN-Qt additions, not PN parity)
+
+58. **Show Me How: perform mode inside dialogs + AI pointer.** Today perform
+    mode only opens menus, runs commands and opens Options at a setting; steps
+    inside a dialog are only highlighted (so e.g. "remove the shortcut of
+    Arrange Naturally" cannot be performed). Plan (about one day, medium):
+    - Perform widget steps: click buttons, type into text fields letter by
+      letter (step field `text`), select a list/tree entry (`item`), enter a
+      key sequence (`keys`). Steps wait until a dialog/page has appeared.
+    - Targets for single list/tree entries (ring around the entry, not the
+      whole tree) and object names for the Options OK/Cancel buttons.
+    - AI pointer: a big half-transparent arrow with a bot badge, drawn by us
+      (the real mouse is never moved: impossible on Wayland, and it would take
+      the user's mouse). It glides between controls; a click shows a press and
+      a ripple ring. Dialogs and menus are separate windows and we may only
+      draw inside our own windows, so between windows the pointer reappears
+      instead of gliding.
+    - How the assistant knows what to click: it never uses coordinates, only
+      ids; the app looks the widget up at each step. `list_ui_elements` should
+      also list dialog controls (object name, label, tooltip), and common
+      tasks get targets with built-in routes, like `setting:` already has:
+      e.g. `keyboard:window.arrangeNaturally` with action add/remove expands
+      to Options → search → select → Remove/Add → OK. Later: toolbar items,
+      styles.
+
 ---
 
 ## Not counted (intentional, documented in CLAUDE.md)
