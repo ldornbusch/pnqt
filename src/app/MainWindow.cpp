@@ -3192,7 +3192,7 @@ void MainWindow::arrangeIcons()
 void MainWindow::arrangeNaturally()
 {
     // Pressed again within a minute, with the same windows where it put
-    // them: the next variant (another weighing of the compromises).
+    // them: the next algorithm.
     if (m_arrange.timer.isValid() && m_arrange.timer.elapsed() < 60000 && m_arrange.variants.size() > 1) {
         QList<QMdiSubWindow *> now;
         for (QMdiSubWindow *w : m_mdi->subWindowList())
@@ -3212,9 +3212,11 @@ void MainWindow::arrangeNaturally()
     // the space around the text (title bar, frame, margins, minimap).
     QList<QMdiSubWindow *> windows;
     QList<WindowArranger::Item> items;
+    QList<QRect> current;
     for (QMdiSubWindow *w : m_mdi->subWindowList()) {
         if (!w->isVisible() || w->isMinimized())
             continue;
+        current << w->geometry();
         if (w->isMaximized())
             w->showNormal();
         WindowArranger::Item item;
@@ -3262,8 +3264,7 @@ void MainWindow::arrangeNaturally()
     m_arrange.windows.clear();
     for (QMdiSubWindow *w : std::as_const(windows))
         m_arrange.windows << w;
-    m_arrange.variants = WindowArranger::variants(items, m_mdi->viewport()->size(),
-                                                  int(windows.indexOf(m_mdi->currentSubWindow())));
+    m_arrange.variants = WindowArranger::variants(items, m_mdi->viewport()->size(), current);
     m_arrange.index = 0;
     applyArrangement();
 }

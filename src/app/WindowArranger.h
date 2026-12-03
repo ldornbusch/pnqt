@@ -6,10 +6,8 @@
 #include <QString>
 
 // Window > Arrange Naturally (PN-Qt addition): sizes document windows by
-// their content at the current zoom. As many windows as possible are shown
-// completely, each only as big as it needs to be; the others share the rest
-// of the area so that as many lines as possible are visible. Packing in
-// columns and in rows is tried, and the better result wins.
+// their content at the current zoom. Four algorithms; pressing the command
+// again shows the next one (see variants()).
 namespace WindowArranger {
 
 // One document window, measured in its current state.
@@ -36,19 +34,25 @@ QSize minimumSize(const Item &item);
 // width can be seen. Higher is better.
 double score(const QList<Item> &items, const QList<QRect> &rects);
 
-// The rectangles (in area coordinates, in item order): the balanced variant.
+// The rectangles (in area coordinates, in item order): the first variant.
 QList<QRect> arrange(const QList<Item> &items, const QSize &area);
 
-// Layouts that weigh the compromises differently (pressing Arrange
-// Naturally again shows the next one): Balanced (most readable lines),
-// Active window first, Whole windows (as many complete windows as
-// possible), Full line width (no cut-off lines), Most lines (cut or not).
-// Identical layouts appear once; the balanced one is always first.
-// `active`: index of the window in use, -1 if none.
+// The layouts of the four algorithms, in this order (pressing Arrange
+// Naturally again shows the next one):
+//  - Columns: as many windows as possible complete at their natural size,
+//    packed in columns or rows; the others share the rest in a grid.
+//  - Recursive split: the area cut in two again and again, each side as big
+//    as its windows need; straight edges, no gaps.
+//  - Editor columns: full-height columns of stacked windows, like an IDE.
+//  - Treemap: area in proportion to the amount of text, cells near square.
+// The last three keep the order the windows have on screen (`current`:
+// their geometries now, in item order; empty = item order). Identical
+// layouts appear once; one that cannot give every window its minimum size
+// is left out.
 struct Variant {
     QString name;
     QList<QRect> rects;
 };
-QList<Variant> variants(const QList<Item> &items, const QSize &area, int active = -1);
+QList<Variant> variants(const QList<Item> &items, const QSize &area, const QList<QRect> &current = {});
 
 } // namespace WindowArranger

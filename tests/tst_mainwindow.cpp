@@ -721,7 +721,7 @@ private slots:
         QVERIFY(big->editor()->send(SCI_LINESONSCREEN) > medium->editor()->send(SCI_LINESONSCREEN));
         // Again within a minute: the next variant, named in the status bar;
         // after the last one the first comes back.
-        QVERIFY(w->statusBar()->currentMessage().contains("Balanced"));
+        QVERIFY(w->statusBar()->currentMessage().contains("Columns"));
         auto layout = [&subs] {
             QList<QRect> r;
             for (QMdiSubWindow *s : subs)
@@ -733,7 +733,7 @@ private slots:
         wide->editor()->sends(SCI_SETTEXT, 0, text(40, 160).constData());
         QCoreApplication::processEvents();
         w->command("window.arrangeNaturally")->trigger();
-        QVERIFY(w->statusBar()->currentMessage().contains("Balanced"));
+        QVERIFY(w->statusBar()->currentMessage().contains("Columns"));
         const QList<QMdiSubWindow *> subs4 = mdi->subWindowList();
         auto layout4 = [&subs4] {
             QList<QRect> r;
@@ -762,7 +762,7 @@ private slots:
             w->command("window.arrangeNaturally")->trigger();
             subs.first()->move(subs.first()->pos() + QPoint(5, 5));
             w->command("window.arrangeNaturally")->trigger();
-            QVERIFY(w->statusBar()->currentMessage().contains("Balanced"));
+            QVERIFY(w->statusBar()->currentMessage().contains("Columns"));
         }
         for (EditorChild *e : {small, medium, big, wide}) {
             e->editor()->send(SCI_SETSAVEPOINT);

@@ -1,6 +1,8 @@
 #include "app/WindowArranger.h"
 
 #include <QCoreApplication>
+#include <QPointF>
+#include <QRectF>
 #include <QtGlobal>
 
 #include <algorithm>
@@ -202,24 +204,6 @@ bool complete(const Item &it, const QRect &r)
     return it.visibleLines(r.size()) >= it.lines && it.visibleColumns(r.size()) >= it.columns;
 }
 
-// One way to weigh the compromises: a main value (higher is better, equal
-// within 0.01) and a tie-breaker.
-struct Objective {
-    const char *name;
-    std::function<std::pair<double, double>(const QList<Item> &, const QList<QRect> &)> value;
-    std::pair<double, double> best{-1e300, -1e300};
-    QList<QRect> rects;
-
-    void offer(const QList<Item> &items, const QList<QRect> &candidate)
-    {
-        const auto v = value(items, candidate);
-        if (v.first > best.first + 0.01 || (v.first > best.first - 0.01 && v.second > best.second)) {
-            best = v;
-            rects = candidate;
-        }
-    }
-};
-
 int completeCount(const QList<Item> &items, const QList<QRect> &rects)
 {
     int c = 0;
@@ -267,6 +251,295 @@ bool sameLayout(const QList<QRect> &a, const QList<QRect> &b)
     return true;
 }
 
+
+double windowScore(const Item &it, const QSize &size)
+{
+    const double width = double(it.visibleColumns(size)) / qMax(1, it.columns);
+    // Lines count most, but a line cut off at a quarter of its width is
+    // hardly readable.
+    return it.visibleLines(size) * (0.3 + 0.7 * width);
+}
+
+double naturalArea(const Item &it)
+{
+    const QSize s = it.natural();
+    return double(s.width()) * s.height();
+}
+
+// Sizes that fill `length` exactly: `split` first, then what is left over
+// goes to the parts in proportion to what they want.
+bool fill(const QList<int> &want, const QList<int> &minimum, int length, QList<int> &size)
+{
+    if (!split(want, minimum, length, size))
+        return false;
+    int left = length - std::accumulate(size.begin(), size.end(), 0);
+    const qint64 total = std::accumulate(want.begin(), want.end(), qint64(0));
+    for (int k = 0; k < size.size() && left > 0; ++k) {
+        const int extra = k == size.size() - 1 ? left : int(qint64(left) * want[k] / qMax<qint64>(1, total));
+        size[k] += extra;
+    }
+    const int sum = std::accumulate(size.begin(), size.end(), 0);
+    size.last() += length - sum;
+    return true;
+}
+
+// --- Recursive split ------------------------------------------------------
+// The region is cut in two, left|right or top|bottom; the windows keep the
+// order they have on screen (by their centres) and each side gets what its
+// windows need. Every cut position (and, for small groups, both
+// directions) is tried; the best-scoring tree wins.
+double slice(const QList<Item> &items, const QList<QPointF> &centre, const QList<int> &group, const QRect &region,
+             QList<QRect> &out)
+{
+    const int n = int(group.size());
+    if (n == 1) {
+        if (region.width() < minimumSize(items[group[0]]).width() || region.height() < minimumSize(items[group[0]]).height())
+            return -1;
+        out[group[0]] = region;
+        return windowScore(items[group[0]], region.size());
+    }
+    double best = -1;
+    QList<QRect> bestOut;
+    const bool wide = region.width() >= region.height();
+    for (const bool across : {true, false}) {   // across: left | right
+        if (n > 6 && across != wide)
+            continue;
+        QList<int> order = group;
+        std::stable_sort(order.begin(), order.end(), [&](int a, int b) {
+            return across ? centre[a].x() < centre[b].x() : centre[a].y() < centre[b].y();
+        });
+        const int length = across ? region.width() : region.height();
+        const int depth = across ? region.height() : region.width();
+        auto need = [&](const QList<int> &g, int &want, int &minimum) {
+            double area = 0;
+            int sum = 0;
+            minimum = 0;
+            for (int i : g) {
+                const QSize nat = items[i].natural(), mn = minimumSize(items[i]);
+                area += naturalArea(items[i]);
+                sum += across ? nat.width() : nat.height();
+                minimum = qMax(minimum, across ? mn.width() : mn.height());
+            }
+            want = qBound(minimum, int(area / qMax(1, depth)) + 1, qMax(minimum, sum));
+        };
+        // Large groups: only the cuts that divide the need most evenly.
+        QList<int> cuts;
+        for (int k = 1; k < n; ++k)
+            cuts << k;
+        if (n > 8) {
+            QList<double> acc{0};
+            for (int i : order)
+                acc << acc.last() + naturalArea(items[i]);
+            std::stable_sort(cuts.begin(), cuts.end(), [&](int x, int y) {
+                return qAbs(acc[x] - acc.last() / 2) < qAbs(acc[y] - acc.last() / 2);
+            });
+            cuts = cuts.mid(0, 3);
+        }
+        for (int k : cuts) {
+            const QList<int> first = order.mid(0, k), second = order.mid(k);
+            int w1, m1, w2, m2;
+            need(first, w1, m1);
+            need(second, w2, m2);
+            QList<int> sizes;
+            if (!fill({w1, w2}, {m1, m2}, length, sizes))
+                continue;
+            QRect r1 = region, r2 = region;
+            if (across) {
+                r1.setWidth(sizes[0]);
+                r2.setLeft(region.left() + sizes[0]);
+            } else {
+                r1.setHeight(sizes[0]);
+                r2.setTop(region.top() + sizes[0]);
+            }
+            QList<QRect> trial = out;
+            const double s1 = slice(items, centre, first, r1, trial);
+            if (s1 < 0)
+                continue;
+            const double s2 = slice(items, centre, second, r2, trial);
+            if (s2 < 0)
+                continue;
+            if (s1 + s2 > best) {
+                best = s1 + s2;
+                bestOut = trial;
+            }
+        }
+    }
+    if (best >= 0)
+        out = bestOut;
+    return best;
+}
+
+// --- Editor columns -------------------------------------------------------
+// Full-height columns of stacked windows (left to right and top to bottom
+// as they are on screen); each column as wide as its widest window needs,
+// each window as high as its text. 1 to 4 columns; the best wins.
+QList<QRect> editorColumns(const QList<Item> &items, const QList<QPointF> &centre, const QSize &area)
+{
+    const int n = int(items.size());
+    QList<int> order(n);
+    std::iota(order.begin(), order.end(), 0);
+    std::stable_sort(order.begin(), order.end(), [&](int a, int b) { return centre[a].x() < centre[b].x(); });
+    double best = -1;
+    QList<QRect> bestRects;
+    const auto tryColumns = [&](const QList<QList<int>> &cols) {
+        QList<int> wantW, minW, widths;
+        for (const QList<int> &c : cols) {
+            int w = 0, m = 0;
+            for (int i : c) {
+                w = qMax(w, items[i].natural().width());
+                m = qMax(m, minimumSize(items[i]).width());
+            }
+            wantW << w;
+            minW << m;
+        }
+        if (!fill(wantW, minW, area.width(), widths))
+            return;
+        QList<QRect> rects(n);
+        int x = 0;
+        for (int c = 0; c < cols.size(); ++c) {
+            QList<int> stack = cols[c];
+            std::stable_sort(stack.begin(), stack.end(), [&](int a, int b) { return centre[a].y() < centre[b].y(); });
+            QList<int> wantH, minH, heights;
+            for (int i : stack) {
+                wantH << items[i].heightFor(widths[c]);
+                minH << minimumSize(items[i]).height();
+            }
+            if (!split(wantH, minH, area.height(), heights))
+                return;
+            // What is left goes to the windows that need more, else the last.
+            int left = area.height() - std::accumulate(heights.begin(), heights.end(), 0);
+            QList<int> hungry;
+            for (int k = 0; k < stack.size(); ++k)
+                if (heights[k] < wantH[k])
+                    hungry << k;
+            if (hungry.isEmpty())
+                hungry << int(stack.size()) - 1;
+            for (int j = 0; j < hungry.size(); ++j) {
+                const int extra = j == hungry.size() - 1 ? left : left / int(hungry.size() - j);
+                heights[hungry[j]] += extra;
+                left -= extra;
+            }
+            int y = 0;
+            for (int k = 0; k < stack.size(); ++k) {
+                rects[stack[k]] = QRect(x, y, widths[c], heights[k]);
+                y += heights[k];
+            }
+            x += widths[c];
+        }
+        const double s = score(items, rects);
+        if (s > best) {
+            best = s;
+            bestRects = rects;
+        }
+    };
+    // Every way to cut the order into 1..4 contiguous columns.
+    const int maxCols = qMin(n, 4);
+    std::function<void(int, int, QList<QList<int>> &)> cut = [&](int from, int colsLeft, QList<QList<int>> &cols) {
+        if (colsLeft == 1) {
+            cols << order.mid(from);
+            tryColumns(cols);
+            cols.removeLast();
+            return;
+        }
+        for (int end = from + 1; end <= n - (colsLeft - 1); ++end) {
+            cols << order.mid(from, end - from);
+            cut(end, colsLeft - 1, cols);
+            cols.removeLast();
+        }
+    };
+    for (int c = 1; c <= maxCols; ++c) {
+        QList<QList<int>> cols;
+        cut(0, c, cols);
+    }
+    return bestRects;
+}
+
+// --- Treemap ----------------------------------------------------------------
+// Squarified treemap: each window gets an area in proportion to its text
+// (between twice its minimum size and the whole area), in strips whose
+// cells are as close to square as possible. Windows that come out below
+// their minimum size get more weight and the map is laid out again.
+QList<QRect> treemap(const QList<Item> &items, const QSize &area)
+{
+    const int n = int(items.size());
+    const double total = double(area.width()) * area.height();
+    QList<double> weight(n);
+    for (int i = 0; i < n; ++i) {
+        const QSize mn = minimumSize(items[i]);
+        weight[i] = qBound(2.0 * mn.width() * mn.height(), naturalArea(items[i]), total);
+    }
+    QList<QRect> rects;
+    for (int attempt = 0; attempt < 6; ++attempt) {
+        QList<int> order(n);
+        std::iota(order.begin(), order.end(), 0);
+        std::stable_sort(order.begin(), order.end(), [&](int a, int b) { return weight[a] > weight[b]; });
+        const double sum = std::accumulate(weight.begin(), weight.end(), 0.0);
+        QList<double> cell(n);
+        for (int i = 0; i < n; ++i)
+            cell[i] = weight[i] / sum * total;
+        QList<QRectF> out(n);
+        QRectF free(0, 0, area.width(), area.height());
+        auto worst = [&](const QList<int> &row, double side) {
+            double s = 0, mx = 0, mn = 1e300;
+            for (int i : row) {
+                s += cell[i];
+                mx = qMax(mx, cell[i]);
+                mn = qMin(mn, cell[i]);
+            }
+            return qMax(side * side * mx / (s * s), s * s / (side * side * mn));
+        };
+        auto layRow = [&](const QList<int> &row, bool last) {
+            double s = 0;
+            for (int i : row)
+                s += cell[i];
+            const bool column = free.width() >= free.height();   // strip along the shorter side
+            const double side = column ? free.height() : free.width();
+            const double thick = last ? (column ? free.width() : free.height()) : s / side;
+            double pos = 0;
+            for (int i : row) {
+                const double len = cell[i] / s * side;
+                out[i] = column ? QRectF(free.left(), free.top() + pos, thick, len)
+                                : QRectF(free.left() + pos, free.top(), len, thick);
+                pos += len;
+            }
+            if (column)
+                free.setLeft(free.left() + thick);
+            else
+                free.setTop(free.top() + thick);
+        };
+        QList<int> row;
+        for (int k = 0; k < n; ++k) {
+            const int i = order[k];
+            const double side = qMin(free.width(), free.height());
+            QList<int> grown = row;
+            grown << i;
+            if (row.isEmpty() || worst(grown, side) <= worst(row, side)) {
+                row = grown;
+            } else {
+                layRow(row, false);
+                row = {i};
+            }
+        }
+        layRow(row, true);
+        // Whole pixels; neighbours share edges because they share the values.
+        rects.clear();
+        bool small = false;
+        for (int i = 0; i < n; ++i) {
+            const int l = qRound(out[i].left()), t = qRound(out[i].top());
+            const int r = qRound(out[i].right()), b = qRound(out[i].bottom());
+            rects << QRect(QPoint(l, t), QPoint(r - 1, b - 1));
+            const QSize mn = minimumSize(items[i]);
+            if (rects[i].width() < mn.width() || rects[i].height() < mn.height()) {
+                weight[i] *= 1.6;
+                small = true;
+            }
+        }
+        if (!small)
+            break;
+    }
+    return rects;
+}
+
 } // namespace
 
 QSize Item::natural() const
@@ -300,13 +573,8 @@ QSize minimumSize(const Item &item)
 double score(const QList<Item> &items, const QList<QRect> &rects)
 {
     double s = 0;
-    for (int i = 0; i < items.size(); ++i) {
-        const Item &it = items[i];
-        const double width = double(it.visibleColumns(rects[i].size())) / qMax(1, it.columns);
-        // Lines count most, but a line cut off at a quarter of its width is
-        // hardly readable.
-        s += it.visibleLines(rects[i].size()) * (0.3 + 0.7 * width);
-    }
+    for (int i = 0; i < items.size(); ++i)
+        s += windowScore(items[i], rects[i].size());
     return s;
 }
 
@@ -315,49 +583,20 @@ QList<QRect> arrange(const QList<Item> &items, const QSize &area)
     return variants(items, area).first().rects;
 }
 
-QList<Variant> variants(const QList<Item> &items, const QSize &area, int active)
+// The columns layout: as many windows complete as possible, the others in
+// a grid in the rest; most readable lines win.
+QList<QRect> columnsLayout(const QList<Item> &items, const QSize &area)
 {
     const int n = int(items.size());
-    // Lines weighted by how much of their width is visible.
-    auto readable = [](const QList<Item> &its, const QList<QRect> &r, int boost) {
-        double s = 0;
-        for (int i = 0; i < its.size(); ++i) {
-            const double width = double(its[i].visibleColumns(r[i].size())) / qMax(1, its[i].columns);
-            s += its[i].visibleLines(r[i].size()) * (0.3 + 0.7 * width) * (i == boost ? 3 : 1);
+    std::pair<double, double> best{-1e300, -1e300};
+    QList<QRect> bestRects;
+    const Sink offer = [&](const QList<QRect> &candidate) {
+        const std::pair<double, double> v(score(items, candidate), double(completeCount(items, candidate)));
+        if (v.first > best.first + 0.01 || (v.first > best.first - 0.01 && v.second > best.second)) {
+            best = v;
+            bestRects = candidate;
         }
-        return s;
     };
-    QList<Objective> objectives{
-        {QT_TRANSLATE_NOOP("WindowArranger", "Balanced"),
-         [](const QList<Item> &its, const QList<QRect> &r) { return std::pair(score(its, r), double(completeCount(its, r))); }},
-        {QT_TRANSLATE_NOOP("WindowArranger", "Active window first"),
-         [&](const QList<Item> &its, const QList<QRect> &r) {
-             const double mine = active >= 0 ? double(its[active].visibleLines(r[active].size())) : 0;
-             return std::pair(mine + (active >= 0 && complete(its[active], r[active]) ? 1e6 : 0), readable(its, r, active));
-         }},
-        {QT_TRANSLATE_NOOP("WindowArranger", "Whole windows"),
-         [](const QList<Item> &its, const QList<QRect> &r) { return std::pair(double(completeCount(its, r)), score(its, r)); }},
-        {QT_TRANSLATE_NOOP("WindowArranger", "Full line width"),
-         [](const QList<Item> &its, const QList<QRect> &r) {
-             // Lines count fully only when not cut off.
-             double s = 0;
-             for (int i = 0; i < its.size(); ++i) {
-                 const double width = double(its[i].visibleColumns(r[i].size())) / qMax(1, its[i].columns);
-                 s += its[i].visibleLines(r[i].size()) * (width >= 1 ? 1.0 : 0.1 * width);
-             }
-             return std::pair(s, score(its, r));
-         }},
-        {QT_TRANSLATE_NOOP("WindowArranger", "Most lines"),
-         [](const QList<Item> &its, const QList<QRect> &r) {
-             double s = 0;
-             for (int i = 0; i < its.size(); ++i)
-                 s += its[i].visibleLines(r[i].size());
-             return std::pair(s, score(its, r));
-         }},
-    };
-    if (active < 0 || n < 2)
-        objectives.removeAt(1);
-
     // Which windows are shown completely: every subset for a handful of
     // windows, else the smallest first.
     QList<QList<int>> subsets;
@@ -379,7 +618,7 @@ QList<Variant> variants(const QList<Item> &items, const QSize &area, int active)
         for (int k = n; k >= 0; --k)
             subsets << bySize.mid(0, k);
     }
-    const auto search = [&](const Sink &offer) {
+    {
         for (const QList<int> &whole : subsets) {
             QList<int> rest;
             for (int i = 0; i < n; ++i)
@@ -397,37 +636,39 @@ QList<Variant> variants(const QList<Item> &items, const QSize &area, int active)
                 placeRest(items, rest, region, rects, offer);
             }
         }
-    };
-    // First the balanced layout; the other variants must stay reasonable
-    // compromises: at least 75% of its readable lines, and no window shrunk
-    // to a sliver (each keeps a third of the lines it gets there).
-    search([&](const QList<QRect> &candidate) { objectives[0].offer(items, candidate); });
-    const QList<QRect> &balanced = objectives[0].rects;
-    const double floor = balanced.isEmpty() ? 0 : 0.75 * score(items, balanced);
-    QList<int> keep(n, 0);
-    for (int i = 0; i < n && !balanced.isEmpty(); ++i)
-        keep[i] = qMin(items[i].visibleLines(balanced[i].size()), qMax(kMinLines, items[i].visibleLines(balanced[i].size()) / 3));
-    if (objectives.size() > 1 && !balanced.isEmpty())
-        search([&](const QList<QRect> &candidate) {
-            if (score(items, candidate) < floor)
-                return;
-            for (int i = 0; i < n; ++i)
-                if (items[i].visibleLines(candidate[i].size()) < keep[i])
-                    return;
-            for (int k = 1; k < objectives.size(); ++k)
-                objectives[k].offer(items, candidate);
-        });
+    }
+    if (!bestRects.isEmpty())
+        fillGaps(items, bestRects, area);
+    return bestRects;
+}
+
+QList<Variant> variants(const QList<Item> &items, const QSize &area, const QList<QRect> &current)
+{
+    const int n = int(items.size());
+    // Where the windows are now (their order is kept), else item order.
+    QList<QPointF> centre;
+    for (int i = 0; i < n; ++i)
+        centre << (current.size() == n ? QPointF(current[i].center()) : QPointF(i, i));
+    QList<std::pair<const char *, QList<QRect>>> layouts;
+    layouts.append({QT_TRANSLATE_NOOP("WindowArranger", "Columns"), columnsLayout(items, area)});
+    {
+        QList<int> all(n);
+        std::iota(all.begin(), all.end(), 0);
+        QList<QRect> rects(n);
+        if (n > 0 && slice(items, centre, all, QRect(QPoint(0, 0), area), rects) >= 0)
+            layouts.append({QT_TRANSLATE_NOOP("WindowArranger", "Recursive split"), rects});
+    }
+    layouts.append({QT_TRANSLATE_NOOP("WindowArranger", "Editor columns"), editorColumns(items, centre, area)});
+    layouts.append({QT_TRANSLATE_NOOP("WindowArranger", "Treemap"), n > 0 ? treemap(items, area) : QList<QRect>()});
     QList<Variant> out;
-    for (const Objective &o : std::as_const(objectives)) {
-        if (o.rects.isEmpty())
+    for (const auto &[name, rects] : std::as_const(layouts)) {
+        if (rects.isEmpty())
             continue;
-        QList<QRect> rects = o.rects;
-        fillGaps(items, rects, area);
         bool seen = false;
         for (const Variant &v : std::as_const(out))
             seen = seen || sameLayout(v.rects, rects);
         if (!seen)
-            out << Variant{QCoreApplication::translate("WindowArranger", o.name), rects};
+            out << Variant{QCoreApplication::translate("WindowArranger", name), rects};
     }
     if (out.isEmpty()) {
         // Nothing fits even at the minimum size: plain vertical tiling.
