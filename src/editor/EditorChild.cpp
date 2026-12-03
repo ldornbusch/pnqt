@@ -1203,10 +1203,14 @@ void EditorChild::updateTitle()
     QString title = !isUntitled() && Prefs::flag(QStringLiteral("general.fullPath"))
                         ? QDir::toNativeSeparators(m_path)
                         : displayName();
+    const bool readOnly = !m_missing && m_active && !m_pendingLoad && m_active->send(SCI_GETREADONLY);
     if (m_missing)
         title += tr(" [not found]");
-    else if (m_active && !m_pendingLoad && m_active->send(SCI_GETREADONLY))
+    else if (readOnly)
         title += tr(" [read only]");
+    // The tab shows a lock instead of the text (DocumentTabBar).
+    setProperty("pnqtReadOnly", readOnly);
+    setProperty("pnqtReadOnlySuffix", tr(" [read only]"));
     if (isModified())
         title += QStringLiteral(" *");
     setWindowTitle(title);
