@@ -7,6 +7,9 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QPixmap>
+#include <QPointer>
+#include <QProxyStyle>
+#include <QStyleOption>
 
 namespace {
 
@@ -24,15 +27,41 @@ const Button kButtons[] = {
     {"file.writeProtect", QT_TRANSLATE_NOOP("MiniToolBar", "Toggle write protect")},
 };
 
+// PN's strip is 17 px high: no frame or margins, buttons just around the icon.
+class CompactStyle : public QProxyStyle {
+public:
+    using QProxyStyle::QProxyStyle;
+    int pixelMetric(PixelMetric m, const QStyleOption *opt, const QWidget *w) const override
+    {
+        switch (m) {
+        case PM_ToolBarFrameWidth:
+        case PM_ToolBarItemMargin:
+            return 0;
+        case PM_ToolBarItemSpacing:
+            return 1;
+        default:
+            return QProxyStyle::pixelMetric(m, opt, w);
+        }
+    }
+    QSize sizeFromContents(ContentsType t, const QStyleOption *opt, const QSize &size, const QWidget *w) const override
+    {
+        if (t == CT_ToolButton)
+            return size + QSize(4, 3);
+        return QProxyStyle::sizeFromContents(t, opt, size, w);
+    }
+};
+
 // Small glyphs drawn in the palette's text colour, so they suit night mode.
-QIcon glyph(const QString &id, const QColor &fg, bool night, qreal dpr)
+// Drawn on a 16-unit grid, scaled to `size` pixels.
+QIcon glyph(const QString &id, const QColor &fg, bool night, qreal dpr, int size = 14)
 {
     const int s = 16;
-    QPixmap px(int(s * dpr), int(s * dpr));
+    QPixmap px(int(size * dpr), int(size * dpr));
     px.setDevicePixelRatio(dpr);
     px.fill(Qt::transparent);
     QPainter p(&px);
     p.setRenderHint(QPainter::Antialiasing);
+    p.scale(size / 16.0, size / 16.0);
     QPen pen(fg, 1.3, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
     p.setPen(pen);
     QFont f = p.font();
@@ -90,14 +119,19 @@ MiniToolBar::MiniToolBar(QWidget *parent) : QToolBar(parent)
     setObjectName(QStringLiteral("editor.miniToolbar"));
     setMovable(false);
     setFloatable(false);
-    setIconSize(QSize(16, 16));
+    setIconSize(QSize(14, 14));
     setToolButtonStyle(Qt::ToolButtonIconOnly);
+    auto *compact = new CompactStyle;
+    compact->setParent(this);
+    setStyle(compact);
     setContentsMargins(0, 0, 0, 0);
     for (const Button &b : kButtons) {
         const QString id = QString::fromLatin1(b.id);
         QAction *a = addAction(QString());
         a->setObjectName(QStringLiteral("editor.mini.") + id);
         a->setCheckable(true);
+        if (QWidget *button = widgetForAction(a))   // a widget's style does not reach its children
+            button->setStyle(style());
         m_texts.insert(id, tr(b.tip));
         m_actions.insert(id, a);
         // The command decides the state; undo Qt's own toggle until it says so.
@@ -113,7 +147,7 @@ MiniToolBar::MiniToolBar(QWidget *parent) : QToolBar(parent)
 QIcon MiniToolBar::lockIcon(const QPalette &palette)
 {
     return glyph(QStringLiteral("file.writeProtect"), palette.color(QPalette::WindowText),
-                 palette.color(QPalette::Window).lightness() < 128, qApp->devicePixelRatio());
+                 palette.color(QPalette::Window).lightness() < 128, qApp->devicePixelRatio(), 12);
 }
 
 QStringList MiniToolBar::commandIds()
