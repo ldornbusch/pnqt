@@ -51,12 +51,12 @@ placeholder), **partial** / **different** (exists but differs from PN).
    (Name / Description / Last Modified, projects included, Yes/No/Cancel) on
    Close All / Close Others / Exit (`PN: TabbingFramework/TabbedMDISave.cpp:1163-1289`).
    PN-Qt asks file by file (`src/editor/EditorChild.cpp:1178-1190`).
-10. **Escape closes output panes — missing.** PN: Esc in the editor hides the
+10. ✅ *Done.* **Escape closes output panes — missing.** PN: Esc in the editor hides the
     per-window output, then Output, then Find Results
     (`PN: childfrm.cpp:2886-2895, mainfrm.cpp:1045-1060`).
-11. **Double-click on empty MDI area — missing.** PN runs Open (or New, setting
+11. ✅ *Done.* **Double-click on empty MDI area — missing.** PN runs Open (or New, setting
     MDIDoubleClickAction) (`PN: mainfrm.cpp:1027-1043`).
-12. **F6 / Shift+F6 next/previous pane — missing** (PN `ID_NEXT_PANE`/`ID_PREV_PANE`).
+12. ✅ *Done.* **F6 / Shift+F6 next/previous pane — missing** (PN `ID_NEXT_PANE`/`ID_PREV_PANE`).
 
 ## B. Printing and export
 

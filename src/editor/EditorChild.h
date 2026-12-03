@@ -173,6 +173,9 @@ public:
     // attribute changed -> write protection follows (unless Options >
     // General allows editing read-only files).
     void checkDisk();
+    // Esc in the text when nothing in the editor wants it (after hiding
+    // the individual output): returns true if it did something.
+    void setEscapeHandler(std::function<bool()> handler) { m_escapeHandler = std::move(handler); }
     // Replaces the text with the file as it is on disk, as one undo step
     // (undo brings the unsaved text back); the document is then unmodified.
     bool loadDiskVersion(QString *error);
@@ -292,5 +295,6 @@ private:
     bool m_missingNoticed = false;
     int m_diskWritable = -1;            // last seen; -1 = not yet
     bool m_checkingDisk = false;
+    std::function<bool()> m_escapeHandler;
     QPointer<OverlaySession> m_session;
 };

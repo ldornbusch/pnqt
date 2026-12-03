@@ -64,6 +64,7 @@
 #include <QDialog>
 #include "features/FindResultsPane.h"
 #include <QMdiArea>
+#include <QFileDialog>
 #include <QCheckBox>
 #include <QDateTime>
 #include <QLabel>
@@ -457,6 +458,59 @@ private slots:
         e->editor()->send(SCI_SETSAVEPOINT);
         QApplication::processEvents();
         QVERIFY(label("status.modified")->text().isEmpty());
+        e->close();
+    }
+
+    // PN: Esc hides the output windows, F6 / Shift+F6 move between panes,
+    // double-click on the empty MDI area opens a file.
+    void escapeF6AndMdiDoubleClick()
+    {
+        EditorChild *e = w->newDocument();
+        w->showNormal();
+        e->showNormal();
+        e->resize(200, 150);
+        e->editor()->setFocus();
+        w->command("view.individualOutput")->trigger();
+        w->command("view.output")->trigger();
+        QApplication::processEvents();
+        auto *out = w->findChild<QDockWidget *>("dock.output");
+        QVERIFY(e->individualOutputVisible());
+        QVERIFY(out && out->isVisible());
+        // F6 goes from the text to the window's output, Shift+F6 back.
+        e->editor()->setFocus();
+        w->command("window.nextPane")->trigger();
+        QVERIFY(e->individualOutput(false)->isAncestorOf(QApplication::focusWidget())
+                || QApplication::focusWidget() == e->individualOutput(false));
+        w->command("window.previousPane")->trigger();
+        QCOMPARE(QApplication::focusWidget(), static_cast<QWidget *>(e->editor()));
+        QCOMPARE(w->command("window.nextPane")->shortcut(), QKeySequence(Qt::Key_F6));
+        // Esc: the window's output first, then the Output pane, then nothing.
+        QTest::keyClick(e->editor(), Qt::Key_Escape);
+        QVERIFY(!e->individualOutputVisible());
+        QVERIFY(out->isVisible());
+        QTest::keyClick(e->editor(), Qt::Key_Escape);
+        QVERIFY(!out->isVisible());
+        QVERIFY(!w->command("view.output")->isChecked());
+        QTest::keyClick(e->editor(), Qt::Key_Escape);   // nothing left: Scintilla gets it
+        // Not while autocomplete is open.
+        w->command("view.output")->trigger();
+        e->editor()->send(SCI_AUTOCSHOW, 0, reinterpret_cast<sptr_t>("alpha beta"));
+        QVERIFY(e->editor()->send(SCI_AUTOCACTIVE));
+        QTest::keyClick(e->editor(), Qt::Key_Escape);
+        QVERIFY(out->isVisible());
+        w->command("view.output")->trigger();
+        // Double-click on the empty MDI area: File > Open.
+        bool opened = false;
+        QTimer::singleShot(0, [&opened] {
+            if (QWidget *d = QApplication::activeModalWidget()) {
+                opened = qobject_cast<QFileDialog *>(d) != nullptr;
+                d->close();
+            }
+        });
+        auto *mdi = w->findChild<QMdiArea *>();
+        QTest::mouseDClick(mdi->viewport(), Qt::LeftButton, {}, QPoint(mdi->viewport()->width() - 10, mdi->viewport()->height() - 10));
+        QVERIFY(opened);
+        e->editor()->send(SCI_SETSAVEPOINT);
         e->close();
     }
 

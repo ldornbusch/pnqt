@@ -72,6 +72,8 @@ public:
     // Asks about files changed outside (PN: when the app or a window is
     // activated and after tools); `only` limits it to one window.
     void checkDiskChanges(EditorChild *only = nullptr);
+    // Window > Next / Previous Pane (F6 / Shift+F6).
+    void focusPane(int step);
     // Opens files (or activates them if already open). Errors are shown.
     void openFiles(const QStringList &paths);
     // Reopens the files of the last session (Options > General); returns
