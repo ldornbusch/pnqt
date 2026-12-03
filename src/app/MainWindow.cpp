@@ -24,6 +24,7 @@
 #include "editor/EditorChild.h"
 #include "editor/EditorCommands.h"
 #include "editor/MiniToolBar.h"
+#include "app/SaveModifiedDialog.h"
 #include "diff/CompareDialog.h"
 #include "tools/ToolDialogs.h"
 #include "tools/ToolRunner.h"
@@ -510,7 +511,13 @@ void MainWindow::createCommands()
         ->setIcon(themedIcon("document-close", QStyle::SP_DialogCloseButton));
     cmd(QStringLiteral("file.closeProject"), tr("Close P&roject(s)"), {}, [this] { closeProjects(); })
         ->setProperty("pnqtDescription", tr("Close all open projects"));
-    docCmd(QStringLiteral("file.closeAll"), tr("Close All"), {}, [this](EditorChild *) { m_mdi->closeAllSubWindows(); });
+    docCmd(QStringLiteral("file.closeAll"), tr("Close All"), {}, [this](EditorChild *) {
+        if (!saveModified(editors(), false))
+            return;
+        m_mdi->closeAllSubWindows();
+        for (EditorChild *e : editors())   // something (a diff window) cancelled
+            e->setSkipSavePrompt(false);
+    });
     later(QStringLiteral("file.print"), tr("&Print..."), laterStr, K{keys(C | Qt::Key_P)});
     later(QStringLiteral("file.printSetup"), tr("Print Set&up..."), laterStr);
     cmd(QStringLiteral("file.exit"), tr("E&xit"), K{keys(A | Qt::Key_F4)}, [this] { close(); });
@@ -3127,9 +3134,16 @@ void MainWindow::arrangeNaturally()
 void MainWindow::closeAllOther()
 {
     QMdiSubWindow *keep = m_mdi->currentSubWindow();
+    QList<EditorChild *> others = editors();
+    others.removeAll(qobject_cast<EditorChild *>(keep));
+    if (!saveModified(others, false))
+        return;
     for (QMdiSubWindow *w : m_mdi->subWindowList())
-        if (w != keep && !w->close())
+        if (w != keep && !w->close()) {
+            for (EditorChild *e : editors())
+                e->setSkipSavePrompt(false);
             return;
+        }
 }
 
 // ------------------------------------------------------------ State
@@ -4030,6 +4044,66 @@ bool MainWindow::saveWorkspaceAs(const QString &fileArg)
     return true;
 }
 
+bool MainWindow::saveModified(const QList<EditorChild *> &docs, bool projects)
+{
+    QList<EditorChild *> modifiedDocs;
+    for (EditorChild *e : docs)
+        if (e->isModified())
+            modifiedDocs << e;
+    const QList<Projects::Project *> modifiedProjects = projects ? m_workspace->modifiedProjects()
+                                                                 : QList<Projects::Project *>();
+    const bool group = projects && m_workspace->modified && !m_workspace->fileName.isEmpty() && !m_workspace->isEmpty();
+    if (modifiedDocs.isEmpty() && modifiedProjects.isEmpty() && !group)
+        return true;
+    QList<SaveModifiedDialog::Item> items;
+    const QIcon docIcon = style()->standardIcon(QStyle::SP_FileIcon);
+    for (EditorChild *e : std::as_const(modifiedDocs)) {
+        SaveModifiedDialog::Item it{e->displayName(), {}, {}, docIcon};
+        if (e->isUntitled()) {
+            it.description = tr("New File: %1").arg(e->scheme()->title);
+        } else {
+            it.description = QDir::toNativeSeparators(e->filePath());
+            it.modified = QFileInfo(e->filePath()).lastModified();
+        }
+        items << it;
+    }
+    const QIcon projectIcon = style()->standardIcon(QStyle::SP_DirIcon);
+    for (Projects::Project *p : modifiedProjects)
+        items << SaveModifiedDialog::Item{p->name, tr("Project: %1").arg(QDir::toNativeSeparators(p->fileName)),
+                                          QFileInfo(p->fileName).lastModified(), projectIcon};
+    if (group)
+        items << SaveModifiedDialog::Item{m_workspace->name,
+                                          tr("Project Group: %1").arg(QDir::toNativeSeparators(m_workspace->fileName)),
+                                          QFileInfo(m_workspace->fileName).lastModified(), projectIcon};
+    SaveModifiedDialog dlg(items, this);
+    const SaveModifiedDialog::Answer answer = dlg.ask();
+    if (answer == SaveModifiedDialog::Cancel)
+        return false;
+    if (answer == SaveModifiedDialog::Yes) {
+        const QList<int> ticked = dlg.ticked();
+        for (int i : ticked) {
+            if (i < modifiedDocs.size()) {
+                EditorChild *e = modifiedDocs.at(i);
+                e->ensureLoaded();
+                if (!e->save())   // Save As cancelled or an error (already shown)
+                    return false;
+            } else if (i < modifiedDocs.size() + modifiedProjects.size()) {
+                QString error;
+                if (!modifiedProjects.at(i - modifiedDocs.size())->save(&error)) {
+                    QMessageBox::warning(this, tr("Projects"), tr("The project could not be saved: %1").arg(error));
+                    return false;
+                }
+            } else if (!saveWorkspaceAs(m_workspace->fileName)) {
+                return false;
+            }
+        }
+    }
+    // Asked once: the windows close without their own question.
+    for (EditorChild *e : std::as_const(modifiedDocs))
+        e->setSkipSavePrompt(true);
+    return true;
+}
+
 bool MainWindow::askSaveProjects()
 {
     for (Projects::Project *p : m_workspace->modifiedProjects()) {
@@ -4217,6 +4291,15 @@ void MainWindow::closeEvent(QCloseEvent *event)
     }
     for (EditorChild *e : editors())
         e->setSkipSavePrompt(hotExit || discard);
+    // PN: one "Save Modified Items" list for the documents and projects.
+    bool projectsAsked = false;
+    if (!hotExit && !discard) {
+        if (!saveModified(editors(), true)) {
+            event->ignore();
+            return;
+        }
+        projectsAsked = true;
+    }
     m_mdi->closeAllSubWindows();
     if (m_mdi->currentSubWindow()) {   // the user cancelled a save prompt
         for (EditorChild *e : editors())
@@ -4224,7 +4307,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
         event->ignore();
         return;
     }
-    if (!askSaveProjects()) {
+    if (!projectsAsked && !askSaveProjects()) {
         event->ignore();
         return;
     }
