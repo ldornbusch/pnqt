@@ -414,6 +414,52 @@ private slots:
         r->close();
     }
 
+    // PN's status bar: [line:col] : lines, Modified, INS/OVR, selection length;
+    // double-click the position for Go To, INS/OVR to switch.
+    void statusBarPanes()
+    {
+        EditorChild *e = w->newDocument();
+        setText(e->editor(), "abc\ndef\nghi");
+        e->editor()->send(SCI_GOTOPOS, 5);
+        QApplication::processEvents();
+        auto label = [this](const char *name) { return w->statusBar()->findChild<QLabel *>(name); };
+        QCOMPARE(label("status.position")->text(), QString("[2:2] : 3"));
+        QCOMPARE(label("status.modified")->text(), QString("Modified"));
+        QCOMPARE(label("status.overtype")->text(), QString("INS"));
+        QVERIFY(label("status.selection")->text().isEmpty());
+        e->editor()->send(SCI_SETSEL, 0, 3);
+        QApplication::processEvents();
+        QCOMPARE(label("status.selection")->text(), QString("3 character(s) selected."));
+        e->editor()->send(SCI_SETSELECTIONMODE, SC_SEL_RECTANGLE);
+        e->editor()->send(SCI_SETRECTANGULARSELECTIONANCHOR, 0);
+        e->editor()->send(SCI_SETRECTANGULARSELECTIONCARET, 6);
+        QApplication::processEvents();
+        QCOMPARE(label("status.selection")->text(), QString("Rectangular Selection."));
+        e->editor()->send(SCI_SETEMPTYSELECTION, 0);
+        // Insert key and double-click switch overtype.
+        e->editor()->setFocus();
+        QTest::keyClick(e->editor(), Qt::Key_Insert);
+        QApplication::processEvents();
+        QCOMPARE(label("status.overtype")->text(), QString("OVR"));
+        QTest::mouseDClick(label("status.overtype"), Qt::LeftButton);
+        QCOMPARE(label("status.overtype")->text(), QString("INS"));
+        QVERIFY(!e->editor()->send(SCI_GETOVERTYPE));
+        // Double-click on the position: Go To Line.
+        bool asked = false;
+        QTimer::singleShot(0, [&asked] {
+            if (QWidget *d = QApplication::activeModalWidget()) {
+                asked = d->windowTitle().startsWith("Go To");
+                d->close();
+            }
+        });
+        QTest::mouseDClick(label("status.position"), Qt::LeftButton);
+        QVERIFY(asked);
+        e->editor()->send(SCI_SETSAVEPOINT);
+        QApplication::processEvents();
+        QVERIFY(label("status.modified")->text().isEmpty());
+        e->close();
+    }
+
     // Focus mode: full screen, panes/toolbars as panels, menu on demand, exact restore.
     void focusMode()
     {

@@ -346,6 +346,9 @@ private:
     QLabel *m_schemeLabel;
     QLabel *m_encodingLabel;
     QLabel *m_eolLabel;
+    QLabel *m_modLabel = nullptr;   // PN: "Modified"
+    QLabel *m_insLabel = nullptr;   // INS / OVR
+    QLabel *m_selLabel = nullptr;   // selection length (left, under messages)
     QString m_lastDir;
     RecentFiles m_recent;
     RecentFiles m_recentProjects;
