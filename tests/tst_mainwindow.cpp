@@ -4,6 +4,8 @@
 #include "editor/EditorChild.h"
 #include "editor/MiniToolBar.h"
 #include "app/SaveModifiedDialog.h"
+#include "app/ToolbarDialog.h"
+#include <QListWidget>
 #include <QDialogButtonBox>
 #include "editor/EditorCommands.h"
 #include "features/OverlaySession.h"
@@ -565,6 +567,61 @@ private slots:
         QCOMPARE(read(pb), QByteArray("b\n"));
         QCOMPARE(w->activeEditor(), keep);
         keep->close();
+    }
+
+    // Tools > Customize Toolbar: add, remove, move, reset; saved; live.
+    void customizeToolbar()
+    {
+        auto *tb = w->findChild<QToolBar *>("toolbar.standard");
+        QVERIFY(tb);
+        const QStringList defaults = MainWindow::defaultToolbarItems();
+        QCOMPARE(w->toolbarItems(), defaults);
+        QVERIFY(w->command("tools.customizeToolbar")->isEnabled());
+        bool checked = false;
+        QTimer::singleShot(0, [&] {
+            auto *dlg = qobject_cast<ToolbarDialog *>(QApplication::activeModalWidget());
+            QVERIFY(dlg);
+            auto *available = dlg->findChild<QListWidget *>("customizeToolbar.available");
+            auto *current = dlg->findChild<QListWidget *>("customizeToolbar.current");
+            auto *filter = dlg->findChild<QLineEdit *>("customizeToolbar.filter");
+            // PN's extra buttons are offered; Zoom In goes after Open.
+            filter->setText("zoom in");
+            QCOMPARE(available->count(), 2);   // Separator + Zoom In
+            available->setCurrentRow(1);
+            current->setCurrentRow(1);
+            dlg->findChild<QPushButton *>("customizeToolbar.add")->click();
+            QCOMPARE(w->toolbarItems().at(2), QString("view.zoomIn"));   // applied at once
+            QVERIFY(tb->actions().contains(w->command("view.zoomIn")));
+            // Move it up before Open, remove the find box.
+            dlg->findChild<QPushButton *>("customizeToolbar.up")->click();
+            QCOMPARE(w->toolbarItems().at(1), QString("view.zoomIn"));
+            current->setCurrentRow(int(w->toolbarItems().indexOf("toolbar.find")));
+            dlg->findChild<QPushButton *>("customizeToolbar.remove")->click();
+            QVERIFY(!w->toolbarItems().contains("toolbar.find"));
+            QVERIFY(Settings::ini().value("toolbar/standard").toStringList() == w->toolbarItems());
+            // The removed widget is offered again.
+            filter->setText("find box");
+            QCOMPARE(available->count(), 2);
+            // Reset: PN's toolbar, nothing saved.
+            dlg->findChild<QPushButton *>("customizeToolbar.reset")->click();
+            QCOMPARE(w->toolbarItems(), defaults);
+            QVERIFY(!Settings::ini().contains("toolbar/standard"));
+            if (qEnvironmentVariableIsSet("PNQT_SHOTS")) {
+                filter->clear();
+                dlg->grab().save(qEnvironmentVariable("PNQT_SHOTS") + "/customize-toolbar.png");
+            }
+            checked = true;
+            dlg->accept();
+        });
+        w->command("tools.customizeToolbar")->trigger();
+        QVERIFY(checked);
+        // The find box survives being taken off and put back.
+        w->setToolbarItems({"toolbar.find"});
+        w->setToolbarItems(defaults);
+        QVERIFY(tb->widgetForAction(tb->actions().at(int(defaults.indexOf("toolbar.find")))));
+        // Right-click menu offers it too.
+        std::unique_ptr<QMenu> menu(w->createPopupMenu());
+        QVERIFY(menu->actions().contains(w->command("tools.customizeToolbar")));
     }
 
     // Focus mode: full screen, panes/toolbars as panels, menu on demand, exact restore.
@@ -1257,7 +1314,7 @@ private slots:
         }
         // Commands: shortcut in the tooltip; disabled later-milestone items explain themselves.
         QVERIFY(w->command("edit.line.duplicate")->toolTip().contains("Ctrl+D"));
-        QVERIFY(w->command("tools.customizeToolbar")->toolTip().contains("Not available yet"));
+        QVERIFY(w->command("file.print")->toolTip().contains("Not available yet"));
         a->editor()->send(SCI_EMPTYUNDOBUFFER);
         w->command("search.find");   // no-op, just make sure states refresh
         a->editor()->send(SCI_SETSEL, 0, 0);
