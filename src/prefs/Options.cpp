@@ -132,9 +132,13 @@ void declareOptions(Registry &r)
         d.check(QStringLiteral("general.tabsBottom"), QStringLiteral("window/tabs_bottom"), false,
                 tr("At the &bottom of the main window"))
             .enabledBy = QStringLiteral("general.tabs");
-        // Session restore (docs/session-restore.md); replaces PN's
-        // "Remember open files/projects" (same setting).
-        d.group = tr("Session");
+    }
+
+    // Session restore (docs/session-restore.md); replaces PN's
+    // "Remember open files/projects" (same setting).
+    page("session", "general", tr("Session"), {tr("restore"), tr("hot exit"), tr("workspace")});
+    {
+        Decl d{r, QStringLiteral("session"), tr("Session")};
         const QStringList sessionWords{tr("session"), tr("restore"), tr("hot exit"), tr("remember"), tr("workspace")};
         d.check(QStringLiteral("general.rememberSession"), QStringLiteral("general/remember_session"), true,
                 tr("&Restore previous session on start"),

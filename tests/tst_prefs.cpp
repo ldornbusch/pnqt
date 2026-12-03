@@ -247,6 +247,9 @@ private slots:
             dlg.showPage(QStringLiteral("general"));
             QTest::qWait(50);
             dlg.grab().save(qEnvironmentVariable("PNQT_SHOTS") + QStringLiteral("/prefs-general.png"));
+            dlg.showPage(QStringLiteral("session"));
+            QTest::qWait(50);
+            dlg.grab().save(qEnvironmentVariable("PNQT_SHOTS") + QStringLiteral("/prefs-session.png"));
         }
         dlg.reject();
     }
