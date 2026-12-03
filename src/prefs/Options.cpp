@@ -324,7 +324,7 @@ void declareOptions(Registry &r)
         d.check(QStringLiteral("interface.miniToolbar"), QStringLiteral("interface/mini_toolbar"), true,
                 tr("Show Mini Editor Toolbar"),
                 tr("Buttons at the bottom of each document window: syntax highlighting, word wrap, line numbers, "
-                   "whitespace, line endings, write protect"),
+                   "whitespace, line endings, minimap, write protect"),
                 {tr("mini toolbar"), tr("editor toolbar"), tr("buttons")});
         d.check(QStringLiteral("interface.commandBar"), QStringLiteral("interface/command_bar"), false,
                 tr("Enable Command Bar"))

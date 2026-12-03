@@ -24,6 +24,7 @@ const Button kButtons[] = {
     {"view.lineNumbers", QT_TRANSLATE_NOOP("MiniToolBar", "Toggle line numbers display")},
     {"view.whitespace", QT_TRANSLATE_NOOP("MiniToolBar", "Toggle visible whitespace characters")},
     {"view.eolMarkers", QT_TRANSLATE_NOOP("MiniToolBar", "Toggle visible line-end characters")},
+    {"view.minimap", QT_TRANSLATE_NOOP("MiniToolBar", "Toggle the minimap")},   // PN-Qt addition
     {"file.writeProtect", QT_TRANSLATE_NOOP("MiniToolBar", "Toggle write protect")},
 };
 
@@ -102,6 +103,15 @@ QIcon glyph(const QString &id, const QColor &fg, bool night, qreal dpr, int size
         f.setPixelSize(13);
         p.setFont(f);
         p.drawText(QRectF(0, 0, s, s), Qt::AlignCenter, QString(QChar(0x00B6)));   // pilcrow
+    } else if (id == QLatin1String("view.minimap")) {
+        // A page of text with the shaded viewport strip on its right.
+        p.drawRect(QRectF(2, 1.5, 12, 13));
+        for (double y : {4.0, 6.5, 9.0, 11.5})
+            p.drawLine(QPointF(4, y), QPointF(y < 8 ? 8.5 : 7.5, y));
+        QColor shade = fg;
+        shade.setAlphaF(0.45);
+        p.fillRect(QRectF(10, 3, 3, 5), shade);
+        p.drawLine(QPointF(10, 1.5), QPointF(10, 14.5));
     } else if (id == QLatin1String("file.writeProtect")) {
         p.drawArc(QRectF(5, 2, 6, 7), 0, 180 * 16);
         p.drawLine(QPointF(5, 5.5), QPointF(5, 7.5));

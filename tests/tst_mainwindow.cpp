@@ -220,7 +220,7 @@ private slots:
         MiniToolBar *bar = a->miniToolBar();
         QVERIFY(bar);
         QVERIFY(Prefs::flag("interface.miniToolbar"));
-        QCOMPARE(MiniToolBar::commandIds().size(), 6);
+        QCOMPARE(MiniToolBar::commandIds().size(), 7);
         auto act = [bar](const char *id) { return bar->findChild<QAction *>(QStringLiteral("editor.mini.") + id); };
         for (const QString &id : MiniToolBar::commandIds())
             QVERIFY2(act(qPrintable(id)) && !act(qPrintable(id))->toolTip().isEmpty(), qPrintable(id));
@@ -235,6 +235,12 @@ private slots:
         // The menu changes the buttons too.
         w->command("view.lineNumbers")->trigger();
         QCOMPARE(act("view.lineNumbers")->isChecked(), a->viewOptions().lineNumbers);
+        act("view.minimap")->trigger();
+        QVERIFY(a->minimapVisible());
+        QVERIFY(act("view.minimap")->isChecked());
+        QVERIFY(w->command("view.minimap")->isChecked());
+        w->command("view.minimap")->trigger();
+        QVERIFY(!act("view.minimap")->isChecked());
         act("file.writeProtect")->trigger();
         QVERIFY(a->isReadOnly());
         QVERIFY(act("file.writeProtect")->isChecked());
