@@ -713,7 +713,52 @@ private slots:
         }
         QVERIFY(small->height() < medium->height());
         QVERIFY(big->editor()->send(SCI_LINESONSCREEN) > medium->editor()->send(SCI_LINESONSCREEN));
-        for (EditorChild *e : {small, medium, big}) {
+        // Again within a minute: the next variant, named in the status bar;
+        // after the last one the first comes back.
+        QVERIFY(w->statusBar()->currentMessage().contains("Balanced"));
+        auto layout = [&subs] {
+            QList<QRect> r;
+            for (QMdiSubWindow *s : subs)
+                r << s->geometry();
+            return r;
+        };
+        // A wide window too: now there are compromises to choose from.
+        EditorChild *wide = w->newDocument();
+        wide->editor()->sends(SCI_SETTEXT, 0, text(40, 160).constData());
+        QCoreApplication::processEvents();
+        w->command("window.arrangeNaturally")->trigger();
+        QVERIFY(w->statusBar()->currentMessage().contains("Balanced"));
+        const QList<QMdiSubWindow *> subs4 = mdi->subWindowList();
+        auto layout4 = [&subs4] {
+            QList<QRect> r;
+            for (QMdiSubWindow *s : subs4)
+                r << s->geometry();
+            return r;
+        };
+        const QList<QRect> first = layout4();
+        QVERIFY2(w->statusBar()->currentMessage().contains("1 of"), qPrintable(w->statusBar()->currentMessage()));
+        if (qEnvironmentVariableIsSet("PNQT_SHOTS"))
+            w->grab().save(qEnvironmentVariable("PNQT_SHOTS") + "/arrange-1.png");
+        {
+            auto layout = layout4;
+            auto &subs = subs4;
+            w->command("window.arrangeNaturally")->trigger();
+            QVERIFY(w->statusBar()->currentMessage().contains("2 of"));
+            QVERIFY(layout() != first);
+            for (int i = 0; i < 6 && layout() != first; ++i) {
+                if (qEnvironmentVariableIsSet("PNQT_SHOTS"))
+                    w->grab().save(qEnvironmentVariable("PNQT_SHOTS") + QString("/arrange-%1.png").arg(i + 2));
+                w->command("window.arrangeNaturally")->trigger();
+            }
+            QCOMPARE(layout(), first);
+            QVERIFY(w->statusBar()->currentMessage().contains("1 of"));
+            // A window moved by hand: start again with the balanced layout.
+            w->command("window.arrangeNaturally")->trigger();
+            subs.first()->move(subs.first()->pos() + QPoint(5, 5));
+            w->command("window.arrangeNaturally")->trigger();
+            QVERIFY(w->statusBar()->currentMessage().contains("Balanced"));
+        }
+        for (EditorChild *e : {small, medium, big, wide}) {
             e->editor()->send(SCI_SETSAVEPOINT);
             e->close();
         }

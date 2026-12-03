@@ -3,6 +3,7 @@
 #include <QList>
 #include <QRect>
 #include <QSize>
+#include <QString>
 
 // Window > Arrange Naturally (PN-Qt addition): sizes document windows by
 // their content at the current zoom. As many windows as possible are shown
@@ -35,7 +36,19 @@ QSize minimumSize(const Item &item);
 // width can be seen. Higher is better.
 double score(const QList<Item> &items, const QList<QRect> &rects);
 
-// The rectangles (in area coordinates, in item order).
+// The rectangles (in area coordinates, in item order): the balanced variant.
 QList<QRect> arrange(const QList<Item> &items, const QSize &area);
+
+// Layouts that weigh the compromises differently (pressing Arrange
+// Naturally again shows the next one): Balanced (most readable lines),
+// Active window first, Whole windows (as many complete windows as
+// possible), Full line width (no cut-off lines), Most lines (cut or not).
+// Identical layouts appear once; the balanced one is always first.
+// `active`: index of the window in use, -1 if none.
+struct Variant {
+    QString name;
+    QList<QRect> rects;
+};
+QList<Variant> variants(const QList<Item> &items, const QSize &area, int active = -1);
 
 } // namespace WindowArranger
