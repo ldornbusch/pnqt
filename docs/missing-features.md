@@ -1,0 +1,196 @@
+# Missing features and differences vs Programmer's Notepad 2.4
+
+Audit of 2026-12-03: every menu and context menu, every Options page, every
+dialog, pane, toolbar, tab bar, document window frame, status bar and command
+line option of PN 2.4 (`/tmp/pn`, `pnwtl/pn.rc` and code) compared with PN-Qt.
+Intentional PN-Qt additions (sessions, diff, overlay, minimap, MCP, Show Me
+How, Replace in Files, ...) are not listed. Each entry: what PN does → what
+PN-Qt does. `PN:` = `/tmp/pn/pnwtl/...`, otherwise paths are ours.
+
+Status keys: **missing** (nothing there), **stub** (greyed "a later version"
+placeholder), **partial** / **different** (exists but differs from PN).
+
+---
+
+## A. High priority (visible every day, PN default behaviour)
+
+1. **Mini editor toolbar per document window — missing.**
+   PN shows a flat 17 px strip at the *bottom* of every document window, on by
+   default (`PN: childfrm.cpp:196-204, 504`), six check buttons kept in sync with
+   the View menu: Syntax highlighting, Word wrap, Line numbers, Visible
+   whitespace, Visible line endings, Write protect (tooltips `pn.rc:1782-1800`).
+   PN-Qt: option `interface.miniToolbar` exists but is disabled ("not
+   available yet") and defaults to *off* (`src/prefs/Options.cpp:324`).
+2. **Tab strip buttons — different.** PN has fixed `[◄][►][×]` at the right end
+   of the tab strip: scroll left/right (always visible, filled when tabs
+   overflow) and one × that closes the *active* tab, with tooltips
+   (`PN: controls/pntabcontrol.cpp:480-500, 663-760`). PN-Qt: a × on every tab,
+   Qt's own scroll arrows only on overflow, no tooltips on them
+   (`src/app/DocumentTabBar.cpp:10-19`) — also breaks our tooltip rule.
+3. **Tab strip double-click — missing.** PN: double-click a tab closes it,
+   double-click the empty strip makes a new document (`PN: pntabs.h:59-70`).
+4. **Tab look — partial.** PN draws the selected tab bold and a read-only icon
+   on the tab; PN-Qt has no bold selected tab and shows "[read only]" as text.
+5. **File changed on disk while running — missing.** PN checks every open file
+   when the app is activated ("File Changed" prompt: reload Yes/No, "Do not
+   check for updates to this file"; missing file → status message; read-only
+   attribute changes picked up) (`PN: childfrm.cpp:2099-2170`). PN-Qt only
+   compares during session restore (`src/session/SessionManager.cpp:635-675`).
+6. **Customize Toolbar — stub** (`src/app/MainWindow.cpp:784`). PN's toolbar is
+   user-adjustable (add/remove/reorder, saved) with extra buttons: New Project,
+   New Project Group, Zoom In/Out, Record/Stop Recording, Revert and the six
+   editor toggles (`PN: include/toolbar.h:45-61, 598-630`).
+7. **Status bar panes — partial.** PN: `[line:col] : lineCount` · Modified ·
+   encoding · line endings · INS/OVR · message pane (menu help, selection
+   length or "rectangular selection", MRU path on hover)
+   (`PN: mainfrm.cpp:894-910, 1230-1255; textview.cpp:561-579`). PN-Qt is missing
+   line count, Modified, INS/OVR and selection length.
+8. **Status bar double-click — missing.** PN: position pane opens Go To, INS
+   pane toggles overtype (`PN: mainfrm.cpp:3426-3456`).
+9. **Save Modified Items dialog — different.** PN asks once with a checklist
+   (Name / Description / Last Modified, projects included, Yes/No/Cancel) on
+   Close All / Close Others / Exit (`PN: TabbingFramework/TabbedMDISave.cpp:1163-1289`).
+   PN-Qt asks file by file (`src/editor/EditorChild.cpp:1178-1190`).
+10. **Escape closes output panes — missing.** PN: Esc in the editor hides the
+    per-window output, then Output, then Find Results
+    (`PN: childfrm.cpp:2886-2895, mainfrm.cpp:1045-1060`).
+11. **Double-click on empty MDI area — missing.** PN runs Open (or New, setting
+    MDIDoubleClickAction) (`PN: mainfrm.cpp:1027-1043`).
+12. **F6 / Shift+F6 next/previous pane — missing** (PN `ID_NEXT_PANE`/`ID_PREV_PANE`).
+
+## B. Printing and export
+
+13. **Print (Ctrl+P) — stub** (`MainWindow.cpp:483`). PN: system print dialog
+    with selection and page range, header/footer and margins from Page Setup
+    (`PN: ScintillaImpl.cpp:1139-1450`). (PN has no print preview.)
+14. **Page Setup — stub** (`MainWindow.cpp:484`). PN dialog: paper,
+    orientation, margins, header/footer with a field menu (%f %d %D %T %c %t %u
+    %p %P) and Printer... (`PN: pn.rc:915-948, 503-521`).
+15. **Export > As RTF / As HTML — stub** (`MainWindow.cpp:471-472`).
+16. **Copy as RTF (Ctrl+Alt+C) — stub** (`MainWindow.cpp:526`).
+
+## C. Dialogs
+
+17. **File Properties — partial (read-only).** PN lets you change Scheme, Line
+    Endings, Encoding and Tab Width there (`PN: docprops.cpp:139-161`).
+18. **Open dialog Encoding combo — missing.** PN: Automatic / UTF-8 / UTF-16 BE /
+    UTF-16 LE / UTF-8 No BOM (`PN: filedialogs.cpp:808-816`). PN-Qt also has no
+    file-type filters in Open.
+19. **Save As "File Format" combo — missing.** PN: No change / CR+LF / LF / CR
+    (`PN: filedialogs.cpp:679-685`).
+20. **Encoding conversion confirmation — missing.** PN asks before converting
+    (Convert / Cancel, "Do not ask me again") (`PN: childfrm.cpp:3165-3195`).
+21. **Save failed on write-protected file — partial.** PN offers Save As... /
+    Overwrite (clears the read-only attribute); PN-Qt shows an error only.
+22. **Jump To — different.** PN: 3 columns Tag / Parent / Line; PN-Qt: one
+    column with a fuzzy filter.
+23. **Text Clip editor — partial.** PN edits the clip in a Scintilla editor;
+    PN-Qt uses a plain text field.
+24. **New Project — different.** PN: icon list of templates; PN-Qt: template
+    combo.
+25. **Project Properties — different.** No Help button; tabs instead of PN's
+    group tree + property list.
+26. **Find dialog details — different.** Regex find helper lacks "Not"; replace
+    helper offers `\0`–`\3` instead of tagged expressions 1–9
+    (`src/features/FindDialog.cpp:240-252`). Not found / bad regex goes to the
+    status line instead of a message box (fine, but different).
+27. **Go To Line** dialog title "Go To" instead of "Go To Line" (cosmetic).
+
+## D. Options pages
+
+28. **Fonts and Colours (top page) — partial.** PN's "Base Style Settings" has
+    no UI here for: Cursor colour, Indentation Guides colour, Selection
+    Background, Selection Foreground + "Don't change the foreground", Mark All
+    highlight, Selected Word highlight, Template Field (`PN: pn.rc:687-695`).
+    The values exist in the theme TOML `[editor]` table, but only by editing files.
+29. **Fonts and Colours > Styles — partial.** Missing per-style Font and Size,
+    the style preview, and Presets (combo + Load + Save) (`PN: pn.rc:1283-1303`).
+30. **Fonts and Colours > Advanced — missing page.** PN: scheme combo with tabs
+    Styles (per-scheme style tree with font/size/colours/preview), Keywords
+    (keyword sets in an editor, Reset, Sort) and More Options (per-scheme
+    cursor/selection/indent-guide colours, Override Indentation: none / tabs /
+    spaces) (`PN: pn.rc:711-753, 894-913`).
+31. **Files — partial.** Missing the File Types list (Match | Scheme, Add / Edit
+    / Remove, editor dialog) — user extension/filename → scheme mapping
+    (`PN: pn.rc:1216-1245`).
+32. **Files > New Files — partial.** Missing SmartStart: enable checkbox, list
+    Starting Phrase | Scheme with Add / Edit / Remove, editor dialog; typing a
+    phrase like `<?php` or `#!/usr/bin/env python` in a new document switches
+    the scheme (`PN: pn.rc:836-857, smartstart.cpp:100-107`).
+33. **Files > Alternate Files — missing page.** PN: list of extension pairs
+    (e.g. `.cpp;.cxx;.c;.cc` ↔ `.h;.hpp`) with Add / Edit / Remove + editor;
+    drives Switch Header/Source. PN-Qt hard-codes the lists in
+    `MainWindow::switchHeader` (`src/app/MainWindow.cpp:1817`).
+34. **Integration — missing (info note only).** PN: Extension + Method (Open /
+    Edit / Edit with PN) + list with conflict marker, "check associations on
+    start", Check Now, "Add 'Edit With...' to Explorer", startup prompt dialog
+    (`PN: pn.rc:1059-1087`); plus command line `--checkassoc`.
+35. **Tools > Project Tools — missing page.** Per project-template tool lists
+    (`PN: OptionsPages.cpp:699-720`).
+36. **Tools — different.** PN edits tools directly on the page; PN-Qt opens a
+    separate Tools dialog (all controls present).
+37. **Visual Help — partial.** Missing current-line colour button, "Blend
+    highlight colour" + alpha slider, long-line colour button (PN-Qt takes them
+    from the theme) (`PN: pn.rc:871-883`).
+38. **Defaults — partial.** Multi-byte character support for ANSI files has only
+    "Default" (PN: Shift-JIS, GBK, Unified Hangul, Big5, Johab).
+39. **Interface — stubs.** Show Mini Editor Toolbar (see 1), Enable Command Bar
+    (see 41), Language (English only).
+40. **Layout differences (cosmetic):** Editing page puts "Auto-scroll caret
+    position limits" in each label instead of a heading with indented rows and
+    does not indent "Strictly enforce"; Autocomplete shows "Characters: [n]
+    characters" and enables it from "autocomplete on" instead of the
+    "AutoComplete After" radio; Keyboard page is a tree grouped by menu instead
+    of PN's flat Group | Command list (Scintilla and Scripts groups of PN
+    folded in).
+
+## E. Menus and commands
+
+41. **Command Mode (Alt+X) and Command Bar — stub** (`MainWindow.cpp:783`;
+    PN: 22 px command box above the mini toolbar, `childfrm.cpp:512-530`).
+42. **Help > Contents — stub** (`MainWindow.cpp:913`).
+43. **Editor context menu "Add to Project" submenu — missing**
+    (`PN: textview.cpp:740-758`).
+44. **Editor context menu "Open URL" — different:** PN removes it when there is
+    no URL; PN-Qt always shows it. "Use As Script" is always enabled in PN-Qt
+    (PN: only when the scheme has scripts).
+45. **Find toolbar button drop-down (Google / Google Groups) — missing**
+    (`PN: pn.rc:426-433, include/toolbar.h:267-283`).
+46. **Explorer shell submenus — missing** in Projects (file), Open Files and
+    File Browser context menus (Windows shell menu; could be a Windows-only
+    feature, elsewhere Open Containing Folder already exists).
+47. **Output pane context menu "Cut" — missing** (our output is read-only).
+48. **New / View > Schemes menus — different:** PN lists schemes flat; PN-Qt
+    groups them by letter. PN's View entry is called "Change Scheme".
+49. **File > Recent Projects** shown always; PN only when the list is not empty.
+50. **Zoom shortcuts — different:** PN Ctrl+NumPad+ / Ctrl+NumPad−; PN-Qt uses
+    the standard ZoomIn/ZoomOut keys (keypad via Scintilla's own map, untested).
+51. **Extensions menu — dropped on purpose** (no plugins).
+
+## F. Panes and window behaviour
+
+52. **Split views — partial.** PN splits can nest without limit; PN-Qt allows
+    one split per window (`src/editor/EditorChild.cpp:940-970`).
+53. **Default dock layout — different.** PN: Find Results and Output tabbed
+    together at the bottom; Text Clips, Projects, Tags, Browser tabbed left;
+    Scripts and Open Files tabbed right. PN-Qt: Find Results and Output not
+    tabbed; Scripts left, Tags right.
+54. **Tags pane — different.** PN shows one root per open saved file (kinds
+    below); PN-Qt shows the active document only.
+55. **Text Clips pane — different.** PN's toolbar is at the bottom; ours at the
+    top beside the combo.
+56. **Quick Find bar — different.** The "reached the starting point" note goes
+    to the status bar instead of a label in the bar.
+
+## G. Command line
+
+57. `--checkassoc` missing (needs Integration, see 34). `--cleancschemes`,
+    `--safemode`, `--findexts`, `--upgrade` not applicable (no compiled schemes,
+    no extensions).
+
+---
+
+## Not counted (intentional, documented in CLAUDE.md)
+Extensions/plugins and PyPN (replaced by the script hook and MCP); Windows
+registry settings (files instead); File Browser uses our own tree instead of
+the Windows shell tree.

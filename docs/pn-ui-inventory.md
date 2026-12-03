@@ -1,6 +1,7 @@
 # PN 2.4 UI Inventory (from pnwtl/pn.rc)
 
-Source of truth for feature parity. Extracted from `pnwtl/pn.rc` and the `OptionsPage*.cpp` files.
+Source of truth for feature parity. Extracted from `pnwtl/pn.rc`, the `OptionsPage*.cpp` files and the window code (`childfrm.cpp`, `mainfrm.cpp`, `include/toolbar.h`, `controls/pntabcontrol.cpp`, `TabbingFramework/`).
+What PN-Qt still lacks or does differently: `docs/missing-features.md` (audit of 2026-12-03).
 
 ## Main menu (document open, IDR_MDICHILD)
 **File**: New (by scheme) · Open · Open Project(s) · Open Workspace · Revert · Save · Save As · Save All · Save Workspace As · Encoding (ANSI, UTF-8, UTF-16 BE, UTF-16 LE, UTF-8 No Mark) · Export (RTF, HTML) · Write protect · Properties · Close · Close Project(s) · Close All · Print · Print Setup · Recent files/projects · Exit
@@ -18,10 +19,33 @@ Source of truth for feature parity. Extracted from `pnwtl/pn.rc` and the `Option
 **Help**: Contents · Home Page · GitHub · Online Help · Check for Updates · Report a Bug · About
 
 ## Context menus
-Editor · Output pane · Tags (ctags) · Regex helper (find/replace) · Find bar dropdown · Project file / folder / magic folder / project / workspace · Remove project · Tabs · File browser · Text clips · Print header/footer fields
+Editor (incl. dynamic "Add to Project" submenu, Open URL only when a URL is selected) · Output pane (Cut, Copy, Word Wrap, Clear, Hide) · Tags (ctags) · Regex helper: find (incl. Not) / replace (tagged expressions 1–9) · Find bar dropdown (Google, Google Groups) · Project file (+ Explorer shell submenu) / folder / magic folder / project / workspace · Remove project · Tabs · Open Files (tab menu + Explorer submenu) · File browser (shell menu + Refresh) · Text clips · Print header/footer fields (%f %d %D %T %c %t %u %p %P)
 
 ## Dialogs
-About · Input box · Options · Tool editor (+ console I/O page) · SmartStart editor · Alternate-file editor · File type editor · Text clip editor · Page setup (header/footer) · File properties · Jump To · Find/Replace/Find in Files (FindEx) · New Project · Project properties · Magic Folder wizard (2 pages) · File association info
+About · Input box · Options · Tool editor (+ console I/O page) · SmartStart editor · Alternate-file editor · File type editor · Text clip editor (Scintilla) · Page setup (header/footer) · Print · File properties (editable: scheme, line endings, encoding, tab width; shows lines/chars/words) · Jump To (Tag / Parent / Line) · Find/Replace/Find in Files (FindEx) · New Project (template icon list) · Project properties · Magic Folder wizard (2 pages) · File association info
+- Open dialog with Encoding combo (Automatic, UTF-8, UTF-16 BE, UTF-16 LE, UTF-8 No BOM) · Save As with File Format combo (No change, CR+LF, LF, CR)
+- Save Modified Items (checklist of modified documents and projects, Yes/No/Cancel) on Close All / Close Others / Exit
+- File Changed (on disk; reload? + "do not check this file again"), checked when the app is activated · Encoding conversion confirmation · Save failed on write-protected file (Save As / Overwrite)
+
+## Main window
+- **Toolbar**: New, Open | Save, Save All | Close | Undo, Redo | Cut, Copy, Paste | Scheme combo | Find in Files, find combo, Find (drop-down: Google, Google Groups). Customizable (add/remove/reorder, saved); extra buttons: New Project, New Project Group, Zoom In/Out, Record/Stop Recording, Revert, the six editor toggles.
+- **Quick Find bar**: close, text (red when not found), Find Next, Find Previous, Match case, "reached the starting point" label.
+- **Status bar**: `[line:col] : lineCount` · Modified · encoding · line endings · INS/OVR · message pane (menu help, selection length / rectangular selection, MRU path on hover). Double-click position → Go To; double-click INS → toggle overtype.
+- **MDI area**: double-click on empty area → Open (or New). Esc in the editor hides per-window output, then Output, then Find Results. F6 / Shift+F6 next / previous pane.
+- **Tab strip**: fixed `[◄][►][×]` at the right end (scroll left/right always shown, × closes the active tab, tooltips); selected tab bold; read-only icon; " *" when modified; middle-click closes; double-click tab closes; double-click empty strip → new document; drag to reorder; context menu.
+- **Default dock layout**: bottom: Find Results + Output tabbed; left: Text Clips, Projects, Tags, Browser tabbed; right: Scripts, Open Files tabbed.
+
+## Document window
+- **Mini editor toolbar** (on by default): flat strip at the bottom of each document window, six check buttons synced with the View menu: Syntax highlighting, Word wrap, Line numbers, Visible whitespace, Visible line endings, Write protect.
+- **Command bar** (optional, off): text box above the mini toolbar (Command Mode, Alt+X).
+- **Split views**: split the focused view, nesting without limit; Close View.
+- **Individual output**: output split inside the window.
+
+## Panes
+- Tags: one root per open saved file, kinds below. Text Clips: scheme combo, tree, 5-button toolbar at the bottom. Open Files: list with state icons. Projects: tree with label editing and drag/drop.
+
+## Command line
+`--reset` · `--cleancschemes` · `--checkassoc` · `--allowmulti` · `--exit` · `--safemode` · `--findexts` · `--upgrade` · per file `-l/--line`, `-c/--col`, `-s/--scheme`, `--readonly` · `.pnproj`/`.ppg` open as projects
 
 ## Options dialog — tree and settings
 **General**
@@ -29,7 +53,6 @@ About · Input box · Options · Tool editor (+ console I/O page) · SmartStart 
 - *Interface* (dialogs): open dialog starts in current file's dir · find dialog hide / semi-transparent · mini editor toolbar · language · command bar
 - *Confirmations*: on re-open file (Re-Open / Ask / Switch) · on dropped open file (Re-Open / Ask / Switch)
 - *Keyboard*: command list · current shortcuts · assign / add / remove
-- *Advanced* (extensions list)
 
 **Editor**
 - *Defaults*: line numbers · word wrap · use tabs · tab width · line endings · encoding · visible line endings · visible whitespace · multi-byte support for ANSI
@@ -37,10 +60,10 @@ About · Input box · Options · Tool editor (+ console I/O page) · SmartStart 
 - *Visual Help*: indentation guides · folding · highlight all instances of selected word · highlight current line + colour/blend · long-line help (none / line at edge / highlight beyond) + column · line padding top/bottom
 - *AutoComplete*: enable · scheme keywords · tags · only when asked · after N characters · auto-close HTML/XML tags
 
-**Styles**
-- *Global styles*: font, size, colours, bold/italic/underline · selection fg/bg · cursor · indentation guides · selected-word highlight · mark-all highlight · template field
-- *Style classes*: per class font/colours/fill to EOL · presets load/save
-- *Schemes*: per scheme → Styles tab (font, size, colours, fill EOL, reset/reset all) · Keywords tab (edit, sort, reset) · Misc tab (selection/cursor/indent-guide colours, indentation override: tabs/spaces)
+**Fonts and Colours**
+- *Base style settings*: font, size, colours, bold/italic/underline · selection fg/bg · cursor · indentation guides · selected-word highlight · mark-all highlight · template field
+- *Styles* (style classes): per class font/size/colours/bold/italic/underline/fill to EOL · preview · presets load/save
+- *Advanced* (schemes): per scheme → Styles tab (font, size, colours, fill EOL, reset/reset all) · Keywords tab (edit, sort, reset) · Misc tab (selection/cursor/indent-guide colours, indentation override: tabs/spaces)
 
 **Files**
 - *New Files*: default scheme · SmartStart (enable + rules)
@@ -50,6 +73,6 @@ About · Input box · Options · Tool editor (+ console I/O page) · SmartStart 
 
 **Tools**: per-scheme tools list (add/edit/remove/reorder, first = default) · Project tools
 
-**Text Clips / Code Templates**: per-scheme keyword clips (add/edit/remove)
+**Extensions**: installed extensions (Name | Version | Enabled) · link to more
 
-**Extensions**: installed extensions
+(PN tree: General > Defaults, Editing, Visual Help, Confirmations, Interface, Keyboard, Autocomplete · Fonts and Colours > Styles, Advanced · Files > New Files, Alternate Files · Integration · Tools > Project Tools · Extensions. The Code Templates page exists in PN's source but is never added to the dialog.)
