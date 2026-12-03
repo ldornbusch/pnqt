@@ -31,7 +31,7 @@ placeholder), **partial** / **different** (exists but differs from PN).
    double-click the empty strip makes a new document (`PN: pntabs.h:59-70`).
 4. ✅ *Done (`DocumentTabStrip`).* **Tab look — partial.** PN draws the selected tab bold and a read-only icon
    on the tab; PN-Qt has no bold selected tab and shows "[read only]" as text.
-5. **File changed on disk while running — missing.** PN checks every open file
+5. ✅ *Done (`EditorChild::checkDisk`).* **File changed on disk while running — missing.** PN checks every open file
    when the app is activated ("File Changed" prompt: reload Yes/No, "Do not
    check for updates to this file"; missing file → status message; read-only
    attribute changes picked up) (`PN: childfrm.cpp:2099-2170`). PN-Qt only

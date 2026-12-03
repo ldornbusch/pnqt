@@ -251,7 +251,13 @@ MainWindow::MainWindow(QWidget *parent)
         m_tagsUnavailable = Tags::unavailableReason();
         updateCommandStates();
     });
+    connect(qApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {
+        if (state == Qt::ApplicationActive)
+            QTimer::singleShot(0, this, [this] { checkDiskChanges(); });
+    });
     connect(m_mdi, &QMdiArea::subWindowActivated, this, [this] {
+        if (EditorChild *e = activeEditor())
+            QTimer::singleShot(0, e, [this, e] { checkDiskChanges(e); });
         if (m_recording)
             recordInto(activeEditor());
         showActiveTags();
@@ -1543,6 +1549,18 @@ void MainWindow::updateNightModeActions()
 
 // ------------------------------------------------------------ Documents
 
+void MainWindow::checkDiskChanges(EditorChild *only)
+{
+    if (m_restoring || m_checkingDisk)
+        return;
+    m_checkingDisk = true;
+    const QList<EditorChild *> list = only ? QList<EditorChild *>{only} : editors();
+    for (const QPointer<EditorChild> e : list)
+        if (e)
+            e->checkDisk();
+    m_checkingDisk = false;
+}
+
 EditorChild *MainWindow::addChild(EditorChild *child)
 {
     // As PN: like the window they replace; the first one as the option says.
@@ -1567,6 +1585,7 @@ EditorChild *MainWindow::addChild(EditorChild *child)
             refreshTags(child);
     });
     connect(child, &EditorChild::outputErrorActivated, this, &MainWindow::openOutputError);
+    connect(child, &EditorChild::statusMessage, this, [this](const QString &text) { statusBar()->showMessage(text, 10000); });
     // Mini toolbar: the same commands as the View/File menus, for that window.
     for (const QString &id : MiniToolBar::commandIds())
         if (QAction *a = command(id))
@@ -3544,6 +3563,8 @@ ToolRun *MainWindow::runTool(const Tools::Tool &tool)
     m_runs << run;
     QPointer<EditorChild> target = e;
     connect(run, &ToolRun::finished, this, [=](int exitCode, bool ok) {
+        // PN: a tool may have changed the files.
+        QTimer::singleShot(0, this, [this] { checkDiskChanges(); });
         if (filter && target) {
             ScintillaEditBase *sci = target->editor();
             if (!ok || exitCode != 0) {
