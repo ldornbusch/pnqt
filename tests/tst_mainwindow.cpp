@@ -2,6 +2,7 @@
 #include "app/DocumentTabBar.h"
 #include "app/MainWindow.h"
 #include "editor/EditorChild.h"
+#include "editor/MiniToolBar.h"
 #include "editor/EditorCommands.h"
 #include "features/OverlaySession.h"
 #include "schemes/SchemeRegistry.h"
@@ -202,6 +203,61 @@ private slots:
         e->close();
     }
 
+    // PN's mini editor toolbar: six buttons at the bottom of each window,
+    // acting on that window and in step with the View/File menus.
+    void miniToolBar()
+    {
+        EditorChild *a = w->newDocument();
+        EditorChild *b = w->newDocument();
+        QCOMPARE(w->activeEditor(), b);
+        MiniToolBar *bar = a->miniToolBar();
+        QVERIFY(bar);
+        QVERIFY(Prefs::flag("interface.miniToolbar"));
+        QCOMPARE(MiniToolBar::commandIds().size(), 6);
+        auto act = [bar](const char *id) { return bar->findChild<QAction *>(QStringLiteral("editor.mini.") + id); };
+        for (const QString &id : MiniToolBar::commandIds())
+            QVERIFY2(act(qPrintable(id)) && !act(qPrintable(id))->toolTip().isEmpty(), qPrintable(id));
+        // A click in the inactive window toggles that window and activates it.
+        const bool wrap = a->viewOptions().wordWrap;
+        act("view.wordWrap")->trigger();
+        QCOMPARE(w->activeEditor(), a);
+        QCOMPARE(a->viewOptions().wordWrap, !wrap);
+        QCOMPARE(act("view.wordWrap")->isChecked(), !wrap);
+        QCOMPARE(w->command("view.wordWrap")->isChecked(), !wrap);
+        QCOMPARE(b->viewOptions().wordWrap, wrap);
+        // The menu changes the buttons too.
+        w->command("view.lineNumbers")->trigger();
+        QCOMPARE(act("view.lineNumbers")->isChecked(), a->viewOptions().lineNumbers);
+        act("file.writeProtect")->trigger();
+        QVERIFY(a->isReadOnly());
+        QVERIFY(act("file.writeProtect")->isChecked());
+        act("file.writeProtect")->trigger();
+        QVERIFY(!a->isReadOnly());
+        // Shortcut in the tooltip once the command has one.
+        w->keymap()->setShortcuts("view.wordWrap", {QKeySequence("Ctrl+Alt+W")});
+        QVERIFY(act("view.wordWrap")->toolTip().contains("Ctrl+Alt+W"));
+        w->keymap()->reset("view.wordWrap");
+        if (qEnvironmentVariableIsSet("PNQT_SHOTS")) {
+            a->showMaximized();
+            setText(a->editor(), "int main()\n{\n    return 0;\n}\n");
+            w->resize(700, 300);
+            QApplication::processEvents();
+            w->grab().save(qEnvironmentVariable("PNQT_SHOTS") + "/mini-toolbar.png");
+            ThemeManager::instance().setMode(ThemeManager::Mode::Night);
+            QApplication::processEvents();
+            w->grab().save(qEnvironmentVariable("PNQT_SHOTS") + "/mini-toolbar-night.png");
+            ThemeManager::instance().setMode(ThemeManager::Mode::Light);
+            a->editor()->send(SCI_SETSAVEPOINT);
+        }
+        // Options > Interface hides it everywhere.
+        Prefs::Registry::instance().setValue("interface.miniToolbar", false);
+        QVERIFY(bar->isHidden() && b->miniToolBar()->isHidden());
+        Prefs::Registry::instance().reset("interface.miniToolbar");
+        QVERIFY(!bar->isHidden());
+        a->close();
+        b->close();
+    }
+
     // Focus mode: full screen, panes/toolbars as panels, menu on demand, exact restore.
     void focusMode()
     {
@@ -249,7 +305,8 @@ private slots:
         QCOMPARE(dock->widget(), content);
         QVERIFY(dock->isVisible());
         for (QToolBar *t : w->findChildren<QToolBar *>())
-            QCOMPARE(t->parentWidget(), w);
+            if (!qobject_cast<MiniToolBar *>(t))   // the documents' own bars stay inside them
+                QCOMPARE(t->parentWidget(), w);
         QCOMPARE(w->saveState(), state);
         e->close();
         dock->hide();

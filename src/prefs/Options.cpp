@@ -321,9 +321,11 @@ void declareOptions(Registry &r)
         d.check(QStringLiteral("find.transparent"), QStringLiteral("find/transparent"), true,
                 tr("Semi-transparent when not active."), {}, {tr("opacity"), tr("alpha")});
         d.group = tr("Other User Interface Options");
-        d.check(QStringLiteral("interface.miniToolbar"), QStringLiteral("interface/mini_toolbar"), false,
-                tr("Show Mini Editor Toolbar"))
-            .unavailable = notYet("there is no mini editor toolbar yet");
+        d.check(QStringLiteral("interface.miniToolbar"), QStringLiteral("interface/mini_toolbar"), true,
+                tr("Show Mini Editor Toolbar"),
+                tr("Buttons at the bottom of each document window: syntax highlighting, word wrap, line numbers, "
+                   "whitespace, line endings, write protect"),
+                {tr("mini toolbar"), tr("editor toolbar"), tr("buttons")});
         d.check(QStringLiteral("interface.commandBar"), QStringLiteral("interface/command_bar"), false,
                 tr("Enable Command Bar"))
             .unavailable = notYet("Command Mode comes later");

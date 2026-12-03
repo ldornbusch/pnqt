@@ -12,6 +12,7 @@
 
 struct ClipContext;
 namespace TextClips { struct Clip; }
+class MiniToolBar;
 class OutputView;
 class OverlaySession;
 class QJsonObject;
@@ -208,6 +209,8 @@ public:
     // reports it through macroRecorded().
     void setRecording(bool on);
     bool isRecording() const { return m_recording; }
+    // PN's mini editor toolbar at the bottom (Options > Interface).
+    MiniToolBar *miniToolBar() const { return m_miniBar; }
     // Edit > Autocomplete with the Options > Autocomplete settings.
     bool showAutocomplete(ScintillaEditBase *sci);
 
@@ -226,6 +229,8 @@ signals:
     void macroRecorded(int message, qint64 wParam, qint64 lParam);
     // A file position clicked in the individual output.
     void outputErrorActivated(const Output::ErrorRef &ref);
+    // A mini toolbar button: run this command for this window.
+    void commandRequested(const QString &id);
 
 protected:
     void closeEvent(QCloseEvent *event) override;
@@ -250,6 +255,7 @@ private:
     void braceMatch(ScintillaEditBase *sci);
     void setActiveView(ScintillaEditBase *sci);
     void setupSystemMenu();
+    void updateMiniToolBar();
 
     QSplitter *m_outer;      // text views above, individual output below
     QSplitter *m_splitter;   // the text views (Window > Split)
@@ -270,7 +276,8 @@ private:
     std::function<void(EditorChild *)> m_pendingLoad;
     bool m_pendingModified = false;
     QWidget *m_infoBar = nullptr;
-    QWidget *m_box = nullptr;   // info bar + m_outer
+    QWidget *m_box = nullptr;   // info bar + m_outer + mini toolbar
+    MiniToolBar *m_miniBar = nullptr;
     quint64 m_contentVersion = 0;
     DiskState m_diskState;
     QPointer<OverlaySession> m_session;

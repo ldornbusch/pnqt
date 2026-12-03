@@ -14,7 +14,7 @@ placeholder), **partial** / **different** (exists but differs from PN).
 
 ## A. High priority (visible every day, PN default behaviour)
 
-1. **Mini editor toolbar per document window — missing.**
+1. ✅ *Done (`src/editor/MiniToolBar`).* **Mini editor toolbar per document window — missing.**
    PN shows a flat 17 px strip at the *bottom* of every document window, on by
    default (`PN: childfrm.cpp:196-204, 504`), six check buttons kept in sync with
    the View menu: Syntax highlighting, Word wrap, Line numbers, Visible

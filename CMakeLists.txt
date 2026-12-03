@@ -45,6 +45,7 @@ add_library(pnqt_core STATIC
     src/editor/EditorCommands.cpp   src/editor/EditorCommands.h
     src/editor/EditorView.cpp       src/editor/EditorView.h
     src/editor/Minimap.cpp          src/editor/Minimap.h
+    src/editor/MiniToolBar.cpp      src/editor/MiniToolBar.h
     src/features/FindDialog.cpp     src/features/FindDialog.h
     src/projects/ProjectTemplate.cpp src/projects/ProjectTemplate.h
     src/projects/Project.cpp        src/projects/Project.h
