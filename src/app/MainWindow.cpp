@@ -825,6 +825,11 @@ void MainWindow::createCommands()
     cmd(QStringLiteral("window.previous"), tr("Pre&vious Window"), K{keys(C | S | Qt::Key_F6)},
         [this] { m_mdi->activatePreviousSubWindow(); })
         ->setProperty("pnqtDescription", tr("Switch to the previous document window"));
+    // PN: F6 / Shift+F6 (ID_NEXT_PANE): the document's views and output, then the visible panes.
+    cmd(QStringLiteral("window.nextPane"), tr("Next &Pane"), K{keys(Qt::Key_F6)}, [this] { focusPane(1); })
+        ->setProperty("pnqtDescription", tr("Switch to the next window pane"));
+    cmd(QStringLiteral("window.previousPane"), tr("Previous P&ane"), K{keys(S | Qt::Key_F6)}, [this] { focusPane(-1); })
+        ->setProperty("pnqtDescription", tr("Switch to the previous window pane"));
     cmd(QStringLiteral("window.tileHorizontal"), tr("Tile &Horizontal"), {}, [this] { tile(Qt::Horizontal); });
     cmd(QStringLiteral("window.tileVertical"), tr("Tile &Vertical"), {}, [this] { tile(Qt::Vertical); });
     cmd(QStringLiteral("window.arrangeIcons"), tr("Arrange &Icons"), {}, [this] { arrangeIcons(); });
@@ -1110,7 +1115,8 @@ void MainWindow::createMenus()
     addAll(m_windowMenu, {"window.cascade", "window.tileHorizontal", "window.tileVertical", "window.arrangeIcons",
                           "window.arrangeNaturally", "",
                           "window.splitHorizontal", "window.splitVertical", "window.closeView", "",
-                          "window.next", "window.previous", "", "window.closeAllOther"});
+                          "window.next", "window.previous", "window.nextPane", "window.previousPane", "",
+                          "window.closeAllOther"});
     // PN-Qt addition: overlay two windows to compare them visually.
     m_windowMenu->addSeparator();
     QMenu *overlay = menu(m_windowMenu, tr("O&verlay on"));
@@ -1567,6 +1573,37 @@ void MainWindow::updateNightModeActions()
 
 // ------------------------------------------------------------ Documents
 
+void MainWindow::focusPane(int step)
+{
+    QList<QWidget *> stops;
+    if (EditorChild *e = activeEditor()) {
+        for (ScintillaEditBase *v : e->views())
+            stops << v;
+        if (e->individualOutputVisible())
+            stops << e->individualOutput(false);
+    }
+    for (QDockWidget *d : findChildren<QDockWidget *>())
+        if (d->isVisible() && d->widget())
+            stops << d->widget();
+    if (stops.isEmpty())
+        return;
+    int at = -1;
+    for (QWidget *f = QApplication::focusWidget(); f && at < 0; f = f->parentWidget())
+        at = int(stops.indexOf(f));
+    const int n = int(stops.size());
+    QWidget *next = stops.at(at < 0 ? 0 : ((at + step) % n + n) % n);
+    if (auto *dock = qobject_cast<QDockWidget *>(next->parentWidget()))
+        dock->raise();
+    // A pane's container takes no focus: its first focusable control does.
+    if (next->focusPolicy() == Qt::NoFocus)
+        for (QWidget *c : next->findChildren<QWidget *>())
+            if (c->isVisible() && c->isEnabled() && (c->focusPolicy() & Qt::TabFocus)) {
+                next = c;
+                break;
+            }
+    next->setFocus(Qt::OtherFocusReason);
+}
+
 void MainWindow::checkDiskChanges(EditorChild *only)
 {
     if (m_restoring || m_checkingDisk)
@@ -1603,6 +1640,15 @@ EditorChild *MainWindow::addChild(EditorChild *child)
             refreshTags(child);
     });
     connect(child, &EditorChild::outputErrorActivated, this, &MainWindow::openOutputError);
+    // PN: Esc in the text hides the window's output, then Output, then Find Results.
+    child->setEscapeHandler([this] {
+        for (QDockWidget *d : {static_cast<QDockWidget *>(m_output), static_cast<QDockWidget *>(m_findResults)})
+            if (d && d->isVisible()) {
+                d->hide();
+                return true;
+            }
+        return false;
+    });
     connect(child, &EditorChild::statusMessage, this, [this](const QString &text) { statusBar()->showMessage(text, 10000); });
     // Mini toolbar: the same commands as the View/File menus, for that window.
     for (const QString &id : MiniToolBar::commandIds())
@@ -3767,6 +3813,12 @@ bool MainWindow::eventFilter(QObject *watched, QEvent *event)
     }
     if (watched == m_mdi->viewport() && event->type() == QEvent::Resize && m_backgroundTimer)
         m_backgroundTimer->start();
+    // PN: double-click on the empty MDI area opens a file.
+    if (watched == m_mdi->viewport() && event->type() == QEvent::MouseButtonDblClick
+        && static_cast<QMouseEvent *>(event)->button() == Qt::LeftButton) {
+        command(QStringLiteral("file.open"))->trigger();
+        return true;
+    }
     // Menus: the shortcut is already shown next to each item, so only
     // disabled items get a tooltip, saying why they are disabled.
     if (event->type() == QEvent::ToolTip) {

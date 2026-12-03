@@ -453,6 +453,16 @@ bool EditorChild::eventFilter(QObject *watched, QEvent *event)
             } else if (ke->key() == Qt::Key_Tab && !(ke->modifiers() & ~Qt::KeypadModifier)
                        && !sci->send(SCI_AUTOCACTIVE) && sci == m_active && expandClipAtCaret()) {
                 return true;
+            } else if (ke->key() == Qt::Key_Escape && ke->modifiers() == Qt::NoModifier && !sci->send(SCI_AUTOCACTIVE)
+                       && !sci->send(SCI_CALLTIPACTIVE) && sci->send(SCI_GETSELECTIONS) == 1) {
+                // PN: Esc closes the output windows (autocomplete, call tips
+                // and extra carets first).
+                if (individualOutputVisible()) {
+                    setIndividualOutputVisible(false);
+                    return true;
+                }
+                if (m_escapeHandler && m_escapeHandler())
+                    return true;
             }
         }
     }
