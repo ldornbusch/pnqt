@@ -110,47 +110,48 @@ private slots:
 
     void variants()
     {
-        // Trade-offs: a long file, a wide file and two small ones in too
-        // little room. Pressing again shows other weighings.
+        // A long file, a wide file and two small ones: four algorithms.
         const QList<Item> items{item(300, 70), item(40, 160), item(8, 30), item(12, 40)};
         const QSize area(1000, 600);
-        const QList<WindowArranger::Variant> v = WindowArranger::variants(items, area, 0);
-        QVERIFY(v.size() >= 2);   // only real compromises are offered
-        QCOMPARE(v.first().name, QString("Balanced"));
+        const QList<WindowArranger::Variant> v = WindowArranger::variants(items, area);
+        QStringList names;
+        for (const WindowArranger::Variant &x : v)
+            names << x.name;
+        QCOMPARE(names, QStringList({"Columns", "Recursive split", "Editor columns", "Treemap"}));
         QCOMPARE(v.first().rects, WindowArranger::arrange(items, area));
+        const qint64 full = qint64(area.width()) * area.height();
         for (int i = 0; i < v.size(); ++i) {
             checkInside(v[i].rects, area);
             for (int j = i + 1; j < v.size(); ++j)
                 QVERIFY2(v[i].rects != v[j].rects, qPrintable(v[i].name + " = " + v[j].name));
-        }
-        // The variants keep their promises.
-        auto find = [&v](const char *name) -> const QList<QRect> * {
-            for (const WindowArranger::Variant &x : v)
-                if (x.name == name)
-                    return &x.rects;
-            return nullptr;
-        };
-        auto lines = [&items](const QList<QRect> &r, int i) { return items[i].visibleLines(r[i].size()); };
-        if (const QList<QRect> *a = find("Active window first"))
-            QVERIFY(lines(*a, 0) >= lines(v.first().rects, 0));
-        if (const QList<QRect> *m = find("Most lines")) {
-            int sm = 0, sb = 0;
-            for (int i = 0; i < items.size(); ++i) {
-                sm += lines(*m, i);
-                sb += lines(v.first().rects, i);
+            for (int k = 0; k < items.size(); ++k) {
+                const QSize mn = WindowArranger::minimumSize(items[k]);
+                QVERIFY2(v[i].rects[k].width() >= mn.width() && v[i].rects[k].height() >= mn.height(),
+                         qPrintable(v[i].name));
             }
-            QVERIFY(sm >= sb);
+            // The last three fill the area: no gaps.
+            if (i > 0) {
+                qint64 covered = 0;
+                for (const QRect &r : v[i].rects)
+                    covered += qint64(r.width()) * r.height();
+                QVERIFY2(covered == full, qPrintable(v[i].name + ": " + QString::number(covered)));
+            }
         }
-        // No active window: no "Active window first".
-        for (const WindowArranger::Variant &x : WindowArranger::variants(items, area))
-            QVERIFY(x.name != "Active window first");
-        // Ten windows stay quick (every subset is tried).
+        // The order on screen is kept: window 0 on the right now stays to
+        // the right of window 1 in a left|right split.
+        const QList<QRect> now{QRect(600, 0, 300, 300), QRect(0, 0, 300, 300), QRect(0, 300, 200, 200),
+                               QRect(300, 300, 200, 200)};
+        const QList<WindowArranger::Variant> kept = WindowArranger::variants(items, area, now);
+        for (const WindowArranger::Variant &x : kept)
+            if (x.name == "Recursive split" || x.name == "Editor columns")
+                QVERIFY2(x.rects[0].left() >= x.rects[1].left(), qPrintable(x.name));
+        // Ten windows stay quick.
         QList<Item> many;
         for (int i = 0; i < 10; ++i)
             many << item(20 + 37 * i % 200, 40 + 13 * i % 90);
         QElapsedTimer t;
         t.start();
-        const QList<WindowArranger::Variant> mv = WindowArranger::variants(many, QSize(1600, 900), 3);
+        const QList<WindowArranger::Variant> mv = WindowArranger::variants(many, QSize(1600, 900));
         QVERIFY2(t.elapsed() < 1500, qPrintable(QString::number(t.elapsed())));
         for (const WindowArranger::Variant &x : mv)
             checkInside(x.rects, QSize(1600, 900));
