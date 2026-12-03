@@ -28,6 +28,7 @@ class QMdiArea;
 class QMenu;
 class QVBoxLayout;
 class DocumentTabBar;
+class DocumentTabStrip;
 class FindResultsPane;
 class ClipsPane;
 class FileBrowserPane;
@@ -258,6 +259,7 @@ private:
     bool m_restoring = false;
     bool m_statusPending = false;   // a deferred updateStatus() is queued   // session restore in progress: no status updates (lazy loading)
     QuickFindBar *m_quickFind;
+    DocumentTabStrip *m_tabStrip;   // m_tabs + PN's scroll/close buttons
     DocumentTabBar *m_tabs;
     QVBoxLayout *m_centralLayout = nullptr;
     QMenu *m_tabMenu = nullptr;

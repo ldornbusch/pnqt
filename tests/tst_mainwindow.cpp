@@ -18,6 +18,7 @@
 #include <QListWidget>
 #include <QGraphicsOpacityEffect>
 #include <QTemporaryDir>
+#include <QSignalSpy>
 #include <QTest>
 #include <QToolBar>
 #include <QClipboard>
@@ -256,6 +257,72 @@ private slots:
         QVERIFY(!bar->isHidden());
         a->close();
         b->close();
+    }
+
+    // PN's tab strip: fixed scroll left/right and close buttons at the end,
+    // double-click closes a tab or makes a new document, bold selected tab,
+    // a lock on write-protected documents.
+    void tabStrip()
+    {
+        auto *strip = w->findChild<DocumentTabStrip *>();
+        QVERIFY(strip);
+        DocumentTabBar *tabs = strip->tabBar();
+        QVERIFY(!tabs->tabsClosable());
+        auto *close = strip->findChild<QToolButton *>("documentTabs.close");
+        QVERIFY(close && close->defaultAction() == w->command("file.close"));
+        QVERIFY(!strip->scrollLeftButton()->toolTip().isEmpty());
+        w->resize(500, 400);
+        QList<EditorChild *> docs;
+        for (int i = 0; i < 3; ++i)
+            docs << w->newDocument();
+        QApplication::processEvents();
+        QVERIFY(strip->isVisible());
+        QVERIFY(!strip->scrollLeftButton()->isEnabled());   // everything fits
+        QVERIFY(!strip->scrollRightButton()->isEnabled());
+        QVERIFY(strip->scrollRightButton()->toolTip().contains('\n'));   // says why
+        for (int i = 0; i < 25; ++i)
+            docs << w->newDocument();
+        QApplication::processEvents();
+        QTRY_VERIFY(strip->scrollLeftButton()->isEnabled() || strip->scrollRightButton()->isEnabled());
+        // The current (last) tab is shown: scroll back to the start.
+        QTRY_VERIFY(strip->scrollLeftButton()->isEnabled());
+        const int x0 = tabs->tabRect(0).x();
+        strip->scrollLeftButton()->click();
+        QApplication::processEvents();
+        QVERIFY(tabs->tabRect(0).x() > x0);
+        // Close: the active document.
+        EditorChild *active = w->activeEditor();
+        QSignalSpy destroyed(active, &QObject::destroyed);
+        close->click();
+        QTRY_COMPARE(destroyed.count(), 1);
+        docs.removeAll(active);
+        // Lock icon instead of "[read only]".
+        EditorChild *e = w->activeEditor();
+        e->setReadOnly(true);
+        const int i = tabs->indexOf(e);
+        QVERIFY(!tabs->tabIcon(i).isNull());
+        QVERIFY(!tabs->tabText(i).contains("read only"));
+        QVERIFY(e->windowTitle().contains("read only"));
+        if (qEnvironmentVariableIsSet("PNQT_SHOTS")) {
+            w->grab().save(qEnvironmentVariable("PNQT_SHOTS") + "/tab-strip.png");
+            strip->grab().save(qEnvironmentVariable("PNQT_SHOTS") + "/tab-strip-only.png");
+        }
+        e->setReadOnly(false);
+        QVERIFY(tabs->tabIcon(i).isNull());
+        // Double-click: on a tab closes it, on the empty strip makes a new document.
+        for (EditorChild *d : docs.mid(2))
+            d->close();
+        docs = docs.mid(0, 2);
+        QTRY_COMPARE(tabs->count(), 2);   // closed windows are deleted later
+        const int before = int(w->editors().size());
+        QTest::mouseDClick(tabs, Qt::LeftButton, {}, QPoint(tabs->width() - 5, tabs->height() / 2));
+        QCOMPARE(int(w->editors().size()), before + 1);
+        EditorChild *fresh = w->activeEditor();
+        QSignalSpy gone(fresh, &QObject::destroyed);
+        QTest::mouseDClick(tabs, Qt::LeftButton, {}, tabs->tabRect(tabs->indexOf(fresh)).center());
+        QTRY_COMPARE(gone.count(), 1);
+        for (EditorChild *d : docs)
+            d->close();
     }
 
     // Focus mode: full screen, panes/toolbars as panels, menu on demand, exact restore.

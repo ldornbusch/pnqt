@@ -17,6 +17,8 @@ public:
 
     // The command ids, left to right (as in PN).
     static QStringList commandIds();
+    // The write-protect lock, for the document tabs.
+    static QIcon lockIcon(const QPalette &palette);
 
     void setChecked(const QString &id, bool on);
     // The command's current shortcut, shown in the tooltip.

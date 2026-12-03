@@ -21,15 +21,15 @@ placeholder), **partial** / **different** (exists but differs from PN).
    whitespace, Visible line endings, Write protect (tooltips `pn.rc:1782-1800`).
    PN-Qt: option `interface.miniToolbar` exists but is disabled ("not
    available yet") and defaults to *off* (`src/prefs/Options.cpp:324`).
-2. **Tab strip buttons — different.** PN has fixed `[◄][►][×]` at the right end
+2. ✅ *Done (`DocumentTabStrip`).* **Tab strip buttons — different.** PN has fixed `[◄][►][×]` at the right end
    of the tab strip: scroll left/right (always visible, filled when tabs
    overflow) and one × that closes the *active* tab, with tooltips
    (`PN: controls/pntabcontrol.cpp:480-500, 663-760`). PN-Qt: a × on every tab,
    Qt's own scroll arrows only on overflow, no tooltips on them
    (`src/app/DocumentTabBar.cpp:10-19`) — also breaks our tooltip rule.
-3. **Tab strip double-click — missing.** PN: double-click a tab closes it,
+3. ✅ *Done (`DocumentTabStrip`).* **Tab strip double-click — missing.** PN: double-click a tab closes it,
    double-click the empty strip makes a new document (`PN: pntabs.h:59-70`).
-4. **Tab look — partial.** PN draws the selected tab bold and a read-only icon
+4. ✅ *Done (`DocumentTabStrip`).* **Tab look — partial.** PN draws the selected tab bold and a read-only icon
    on the tab; PN-Qt has no bold selected tab and shows "[read only]" as text.
 5. **File changed on disk while running — missing.** PN checks every open file
    when the app is activated ("File Changed" prompt: reload Yes/No, "Do not

@@ -1,6 +1,7 @@
 #include "editor/MiniToolBar.h"
 
 #include <QAction>
+#include <QApplication>
 #include <QEvent>
 #include <QIcon>
 #include <QPainter>
@@ -107,6 +108,12 @@ MiniToolBar::MiniToolBar(QWidget *parent) : QToolBar(parent)
         updateToolTip(id);
     }
     updateIcons();
+}
+
+QIcon MiniToolBar::lockIcon(const QPalette &palette)
+{
+    return glyph(QStringLiteral("file.writeProtect"), palette.color(QPalette::WindowText),
+                 palette.color(QPalette::Window).lightness() < 128, qApp->devicePixelRatio());
 }
 
 QStringList MiniToolBar::commandIds()

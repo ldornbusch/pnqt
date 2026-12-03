@@ -811,7 +811,7 @@ int SessionManager::restore(const QJsonObject &json)
     // lazily restored document. One update at the end.
     w->m_restoring = true;
     w->m_mdi->setUpdatesEnabled(false);
-    w->m_tabs->hide();
+    w->m_tabStrip->hide();
     if (Prefs::flag(QStringLiteral("general.restoreFindResults")) && json.contains(QStringLiteral("findResults")))
         w->findResultsPane()->restoreResults(json.value(QStringLiteral("findResults")).toObject());
     const auto restoring = qScopeGuard([w] {

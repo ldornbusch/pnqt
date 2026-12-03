@@ -117,7 +117,7 @@ QString milestoneNote(const QString &when)
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), m_mdi(new QMdiArea(this)), m_quickFind(new QuickFindBar(this)),
-      m_tabs(new DocumentTabBar(this))
+      m_tabStrip(new DocumentTabStrip(this)), m_tabs(m_tabStrip->tabBar())
 {
     m_workspace = new Projects::Workspace;   // first: command states look at it
     m_workspace->setParent(this);
@@ -131,7 +131,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_centralLayout = layout;
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
-    layout->addWidget(m_tabs);
+    layout->addWidget(m_tabStrip);
     layout->addWidget(m_mdi, 1);
     layout->addWidget(m_quickFind);
     connect(m_tabs, &DocumentTabBar::editorActivated, this, [this](QMdiSubWindow *w) {
@@ -142,6 +142,7 @@ MainWindow::MainWindow(QWidget *parent)
             w->widget()->setFocus();
     });
     connect(m_tabs, &DocumentTabBar::editorCloseRequested, this, [](QMdiSubWindow *w) { w->close(); });
+    connect(m_tabs, &DocumentTabBar::newDocumentRequested, this, [this] { newDocument(); });
     connect(m_tabs, &DocumentTabBar::editorContextMenu, this, [this](QMdiSubWindow *, const QPoint &pos) {
         updateCommandStates();
         m_tabMenu->exec(pos);
@@ -202,6 +203,7 @@ MainWindow::MainWindow(QWidget *parent)
                     e->miniToolBar()->setShortcut(id, a->shortcut());
         }
     });
+    m_tabStrip->setCloseAction(command(QStringLiteral("file.close")));
     createToolbar();
     createOverlayToolbar();
     createEditorContextMenu();
@@ -1482,15 +1484,15 @@ void MainWindow::updateTabBar()
     const bool bottom = Prefs::flag(QStringLiteral("general.tabsBottom"));
     QMdiSubWindow *cur = m_mdi->currentSubWindow();
     if (m_restoring) {
-        m_tabs->hide();   // a hidden tab bar does not lay out every added tab
+        m_tabStrip->hide();   // a hidden tab bar does not lay out every added tab
         return;
     }
-    m_tabs->setVisible(show && m_tabs->count() > 0 && (!onlyMaximized || (cur && cur->isMaximized())));
+    m_tabStrip->setVisible(show && m_tabs->count() > 0 && (!onlyMaximized || (cur && cur->isMaximized())));
     m_tabs->setShape(bottom ? QTabBar::RoundedSouth : QTabBar::RoundedNorth);
     const int wanted = bottom ? 1 : 0;   // above or below the MDI area
-    if (m_centralLayout->indexOf(m_tabs) != wanted) {
-        m_centralLayout->removeWidget(m_tabs);
-        m_centralLayout->insertWidget(wanted, m_tabs);
+    if (m_centralLayout->indexOf(m_tabStrip) != wanted) {
+        m_centralLayout->removeWidget(m_tabStrip);
+        m_centralLayout->insertWidget(wanted, m_tabStrip);
     }
 }
 
