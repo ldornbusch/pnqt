@@ -342,10 +342,24 @@ QWidget *PreferencesDialog::createControl(const Option &o, QWidget *parent, QLab
     case Type::Int: {
         auto *s = new QSpinBox(parent);
         s->setRange(o.min, o.max > o.min ? o.max : 1000000);
-        s->setSuffix(o.suffix);
         connect(s, &QSpinBox::valueChanged, this, [changed](int v) { changed(v); });
         w = s;
         *label = new QLabel(o.label, parent);
+        if (o.suffix.trimmed().isEmpty())
+            break;
+        // The unit / rest of the sentence is a label after the box (as in PN), not text
+        // inside the spin box, where it looked editable.
+        auto *box = new QWidget(parent);
+        auto *h = new QHBoxLayout(box);
+        h->setContentsMargins(0, 0, 0, 0);
+        s->setParent(box);
+        s->setObjectName(id + QStringLiteral(".spin"));
+        auto *unit = new QLabel(o.suffix.trimmed(), box);
+        unit->setObjectName(id + QStringLiteral(".suffix"));
+        h->addWidget(s);
+        h->addWidget(unit);
+        box->setFocusProxy(s);
+        w = box;
         break;
     }
     case Type::String: {
@@ -462,6 +476,8 @@ void PreferencesDialog::updateControl(const QString &id)
         e->setText(v.toString());
     } else if (auto *combo = qobject_cast<QComboBox *>(w)) {
         combo->setCurrentIndex(combo->findData(v));
+    } else if (auto *sb = w->findChild<QSpinBox *>()) {   // number with a unit label
+        sb->setValue(v.toInt());
     } else if (auto *le = w->findChild<QLineEdit *>()) {   // text with a picker
         le->setText(v.toString());
     } else {
