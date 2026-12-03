@@ -40,12 +40,12 @@ placeholder), **partial** / **different** (exists but differs from PN).
    user-adjustable (add/remove/reorder, saved) with extra buttons: New Project,
    New Project Group, Zoom In/Out, Record/Stop Recording, Revert and the six
    editor toggles (`PN: include/toolbar.h:45-61, 598-630`).
-7. **Status bar panes — partial.** PN: `[line:col] : lineCount` · Modified ·
+7. ✅ *Done.* **Status bar panes — partial.** PN: `[line:col] : lineCount` · Modified ·
    encoding · line endings · INS/OVR · message pane (menu help, selection
    length or "rectangular selection", MRU path on hover)
    (`PN: mainfrm.cpp:894-910, 1230-1255; textview.cpp:561-579`). PN-Qt is missing
    line count, Modified, INS/OVR and selection length.
-8. **Status bar double-click — missing.** PN: position pane opens Go To, INS
+8. ✅ *Done.* **Status bar double-click — missing.** PN: position pane opens Go To, INS
    pane toggles overtype (`PN: mainfrm.cpp:3426-3456`).
 9. **Save Modified Items dialog — different.** PN asks once with a checklist
    (Name / Description / Last Modified, projects included, Yes/No/Cancel) on

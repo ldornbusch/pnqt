@@ -159,13 +159,31 @@ MainWindow::MainWindow(QWidget *parent)
     m_schemeLabel = new QLabel(this);
     m_encodingLabel = new QLabel(this);
     m_eolLabel = new QLabel(this);
+    m_modLabel = new QLabel(this);
+    m_insLabel = new QLabel(this);
+    m_selLabel = new QLabel(this);
+    m_posLabel->setObjectName(QStringLiteral("status.position"));
+    m_modLabel->setObjectName(QStringLiteral("status.modified"));
+    m_schemeLabel->setObjectName(QStringLiteral("status.scheme"));
+    m_encodingLabel->setObjectName(QStringLiteral("status.encoding"));
+    m_eolLabel->setObjectName(QStringLiteral("status.lineEndings"));
+    m_insLabel->setObjectName(QStringLiteral("status.overtype"));
+    m_selLabel->setObjectName(QStringLiteral("status.selection"));
+    // PN's panes and their double-clicks.
+    m_posLabel->setToolTip(tr("[line:column] : lines. Double-click: Go To Line"));
+    m_insLabel->setToolTip(tr("Insert or overtype mode (Insert key). Double-click to switch"));
+    m_modLabel->setMinimumWidth(m_modLabel->fontMetrics().horizontalAdvance(tr("Modified")) + 12);
+    m_insLabel->setMinimumWidth(m_insLabel->fontMetrics().horizontalAdvance(QStringLiteral("OVR")) + 12);
+    m_posLabel->installEventFilter(this);
+    m_insLabel->installEventFilter(this);
+    statusBar()->addWidget(m_selLabel, 1);
     m_recLabel = new QLabel(tr("● REC"), this);
     m_recLabel->setObjectName(QStringLiteral("status.recording"));
     m_recLabel->setStyleSheet(QStringLiteral("color: #d03030; font-weight: bold"));
     m_recLabel->setToolTip(tr("Recording a macro: Tools > Stop Recording saves it"));
     m_recLabel->hide();
     statusBar()->addPermanentWidget(m_recLabel);
-    for (QLabel *l : {m_posLabel, m_schemeLabel, m_encodingLabel, m_eolLabel}) {
+    for (QLabel *l : {m_posLabel, m_modLabel, m_schemeLabel, m_encodingLabel, m_eolLabel, m_insLabel}) {
         l->setContentsMargins(6, 0, 6, 0);
         statusBar()->addPermanentWidget(l);
     }
@@ -3705,12 +3723,22 @@ void MainWindow::updateStatus()
         }
     }
     if (!e) {
-        for (QLabel *l : {m_posLabel, m_schemeLabel, m_encodingLabel, m_eolLabel})
+        for (QLabel *l : {m_posLabel, m_modLabel, m_schemeLabel, m_encodingLabel, m_eolLabel, m_insLabel, m_selLabel})
             l->clear();
         setWindowTitle(tr("Programmer's Notepad"));
         return;
     }
-    m_posLabel->setText(tr("[%1:%2]").arg(e->caretLine()).arg(e->caretColumn()));
+    ScintillaEditBase *sci = e->editor();
+    m_posLabel->setText(tr("[%1:%2] : %3").arg(e->caretLine()).arg(e->caretColumn()).arg(sci->send(SCI_GETLINECOUNT)));
+    m_modLabel->setText(e->isModified() ? tr("Modified") : QString());
+    m_insLabel->setText(sci->send(SCI_GETOVERTYPE) ? tr("OVR") : tr("INS"));
+    // PN: the selection length in the message pane.
+    QString sel;
+    if (sci->send(SCI_GETSELECTIONMODE) != SC_SEL_STREAM && !sci->send(SCI_GETSELECTIONEMPTY))
+        sel = tr("Rectangular Selection.");
+    else if (const sptr_t n = sci->send(SCI_COUNTCHARACTERS, sci->send(SCI_GETSELECTIONSTART), sci->send(SCI_GETSELECTIONEND)); n > 0)
+        sel = tr("%n character(s) selected.", nullptr, int(n));
+    m_selLabel->setText(sel);
     m_schemeLabel->setText(e->scheme()->title);
     m_encodingLabel->setText(TextFile::encodingName(e->encoding()));
     m_eolLabel->setText(TextFile::eolName(e->eol()));
@@ -3726,6 +3754,17 @@ void MainWindow::about()
 
 bool MainWindow::eventFilter(QObject *watched, QEvent *event)
 {
+    if (event->type() == QEvent::MouseButtonDblClick && (watched == m_posLabel || watched == m_insLabel)) {
+        if (EditorChild *e = activeEditor()) {
+            if (watched == m_posLabel) {
+                command(QStringLiteral("edit.goto"))->trigger();
+            } else {
+                e->editor()->send(SCI_EDITTOGGLEOVERTYPE);
+                updateStatus();
+            }
+        }
+        return true;
+    }
     if (watched == m_mdi->viewport() && event->type() == QEvent::Resize && m_backgroundTimer)
         m_backgroundTimer->start();
     // Menus: the shortcut is already shown next to each item, so only
