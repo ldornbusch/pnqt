@@ -25,6 +25,7 @@
 #include "editor/EditorCommands.h"
 #include "editor/MiniToolBar.h"
 #include "app/SaveModifiedDialog.h"
+#include "app/ToolbarDialog.h"
 #include "diff/CompareDialog.h"
 #include "tools/ToolDialogs.h"
 #include "tools/ToolRunner.h"
@@ -51,6 +52,7 @@
 #include <QActionGroup>
 #include <functional>
 #include <QApplication>
+#include <QWidgetAction>
 #include <QClipboard>
 #include <QCloseEvent>
 #include <QComboBox>
@@ -819,7 +821,8 @@ void MainWindow::createCommands()
         }
     })->setProperty("pnqtDescription", tr("Stop recording and save the macro"));
     later(QStringLiteral("tools.commandMode"), tr("Command &Mode"), laterStr, K{keys(A | Qt::Key_X)});
-    later(QStringLiteral("tools.customizeToolbar"), tr("&Customize Toolbar"), laterStr);
+    cmd(QStringLiteral("tools.customizeToolbar"), tr("&Customize Toolbar..."), {}, [this] { customizeToolbar(); })
+        ->setProperty("pnqtDescription", tr("Choose the buttons on the toolbar and their order"));
     cmd(QStringLiteral("tools.options"), tr("&Options"), {}, [this] { optionsDialog(); })
         ->setProperty("pnqtDescription", tr("Change the settings (with a search box)"));
 
@@ -1147,33 +1150,30 @@ void MainWindow::createToolbar()
 {
     // PN's default toolbar: New, Open | Save, Save All | Close | Undo, Redo |
     // Cut, Copy, Paste | scheme | Find in Files, find box, Find.
+    // Tools > Customize Toolbar changes the buttons (saved in the settings).
     QToolBar *tb = addToolBar(tr("Standard"));
+    m_toolbar = tb;
     tb->setObjectName(QStringLiteral("toolbar.standard"));
     tb->setIconSize(QSize(16, 16));
+    // The widgets on it are actions of their own, so they can be moved too.
+    auto widgetAction = [this](const QString &id, QWidget *w, const QString &text) {
+        auto *a = new QWidgetAction(this);
+        a->setObjectName(id);
+        a->setText(text);
+        a->setDefaultWidget(w);
+        m_toolbarWidgets.insert(id, a);
+    };
 
-    auto *newButton = new QToolButton(tb);
+    auto *newButton = new QToolButton;
+    newButton->setObjectName(QStringLiteral("toolbar.new"));
     newButton->setDefaultAction(command(QStringLiteral("file.new")));
     newButton->setMenu(m_newMenu);
     newButton->setPopupMode(QToolButton::MenuButtonPopup);
     newButton->setToolTip(tr("New document (Ctrl+N)\nThe arrow picks the scheme"));
-    tb->addWidget(newButton);
-    auto add = [&](const char *id) { tb->addAction(command(QString::fromLatin1(id))); };
-    add("file.open");
-    tb->addSeparator();
-    add("file.save");
-    add("file.saveAll");
-    tb->addSeparator();
-    add("file.close");
-    tb->addSeparator();
-    add("edit.undo");
-    add("edit.redo");
-    tb->addSeparator();
-    add("edit.cut");
-    add("edit.copy");
-    add("edit.paste");
-    tb->addSeparator();
+    newButton->setAutoRaise(true);
+    widgetAction(QStringLiteral("file.new"), newButton, tr("New (with the scheme menu)"));
 
-    m_schemeCombo = new QComboBox(tb);
+    m_schemeCombo = new QComboBox;
     m_schemeCombo->setObjectName(QStringLiteral("toolbar.scheme"));
     m_schemeCombo->setToolTip(tr("Scheme (syntax highlighting) of the current document"));
     m_schemeCombo->setSizeAdjustPolicy(QComboBox::AdjustToContents);
@@ -1183,12 +1183,10 @@ void MainWindow::createToolbar()
             e->editor()->setFocus();
         }
     });
-    tb->addWidget(m_schemeCombo);
+    widgetAction(QStringLiteral("toolbar.scheme"), m_schemeCombo, tr("Scheme Box"));
     updateSchemeCombo();
-    tb->addSeparator();
 
-    add("search.findInFiles");
-    m_findCombo = new QComboBox(tb);
+    m_findCombo = new QComboBox;
     m_findCombo->setObjectName(QStringLiteral("toolbar.find"));
     m_findCombo->setEditable(true);
     m_findCombo->setInsertPolicy(QComboBox::NoInsert);
@@ -1196,12 +1194,13 @@ void MainWindow::createToolbar()
     m_findCombo->lineEdit()->setPlaceholderText(tr("Find"));
     m_findCombo->setToolTip(tr("Text to find in the current document; Enter finds the next match"));
     connect(m_findCombo->lineEdit(), &QLineEdit::returnPressed, this, &MainWindow::toolbarFind);
-    tb->addWidget(m_findCombo);
+    widgetAction(QStringLiteral("toolbar.find"), m_findCombo, tr("Find Box"));
     QAction *findGo = cmd(QStringLiteral("toolbar.findGo"), tr("Find"), {}, [this] { toolbarFind(); });
     findGo->setIcon(themedIcon("edit-find", QStyle::SP_ArrowRight));
     findGo->setProperty("pnqtDescription", tr("Find the text in the box"));
     m_docActions << findGo;
-    tb->addAction(findGo);
+    const QStringList saved = Settings::ini().value(QStringLiteral("toolbar/standard")).toStringList();
+    setToolbarItems(saved.isEmpty() ? defaultToolbarItems() : saved);
 
     QAction *tbAct = tb->toggleViewAction();
     tbAct->setText(tr("&Toolbar"));
@@ -1211,6 +1210,120 @@ void MainWindow::createToolbar()
         view->insertAction(m_toolbarSlot, tbAct);
         m_toolbarSlot->setVisible(false);
     }
+}
+
+QStringList MainWindow::defaultToolbarItems()
+{
+    // PN's default toolbar: New, Open | Save, Save All | Close | Undo, Redo |
+    // Cut, Copy, Paste | scheme | Find in Files, find box, Find.
+    return {QStringLiteral("file.new"),   QStringLiteral("file.open"),   QStringLiteral("-"),
+            QStringLiteral("file.save"),  QStringLiteral("file.saveAll"), QStringLiteral("-"),
+            QStringLiteral("file.close"), QStringLiteral("-"),
+            QStringLiteral("edit.undo"),  QStringLiteral("edit.redo"),   QStringLiteral("-"),
+            QStringLiteral("edit.cut"),   QStringLiteral("edit.copy"),   QStringLiteral("edit.paste"),
+            QStringLiteral("-"),          QStringLiteral("toolbar.scheme"), QStringLiteral("-"),
+            QStringLiteral("search.findInFiles"), QStringLiteral("toolbar.find"), QStringLiteral("toolbar.findGo")};
+}
+
+QStringList MainWindow::toolbarItems() const
+{
+    QStringList out;
+    for (QAction *a : m_toolbar->actions())
+        out << (a->isSeparator() ? QStringLiteral("-") : a->objectName());
+    return out;
+}
+
+void MainWindow::setToolbarItems(const QStringList &ids)
+{
+    for (QAction *a : m_toolbar->actions()) {
+        m_toolbar->removeAction(a);
+        if (a->isSeparator() && a->parent() == m_toolbar)
+            delete a;
+    }
+    for (const QString &id : ids) {
+        if (id == QLatin1String("-"))
+            m_toolbar->addSeparator();
+        else if (QWidgetAction *wa = m_toolbarWidgets.value(id))
+            m_toolbar->addAction(wa);
+        else if (QAction *a = command(id))
+            m_toolbar->addAction(a);   // unknown ids (an old command) are left out
+    }
+    QSettings &ini = Settings::ini();
+    if (ids == defaultToolbarItems())
+        ini.remove(QStringLiteral("toolbar/standard"));
+    else
+        ini.setValue(QStringLiteral("toolbar/standard"), ids);
+}
+
+void MainWindow::customizeToolbar()
+{
+    // PN's extra buttons first, then every other command in menu order.
+    const QStringList pnExtras{QStringLiteral("file.new.project"), QStringLiteral("file.new.projectGroup"),
+                               QStringLiteral("view.zoomIn"), QStringLiteral("view.zoomOut"),
+                               QStringLiteral("tools.recordScript"), QStringLiteral("tools.stopRecording"),
+                               QStringLiteral("file.revert")};
+    // Names with their menu path ("File > New > Project"): one walk of the menus.
+    auto plain = [](QString t) {
+        t.remove(QRegularExpression(QStringLiteral("&(?!&)")));
+        t.remove(QRegularExpression(QStringLiteral("\\.\\.\\.$")));
+        return t.trimmed();
+    };
+    QHash<QAction *, QString> paths;
+    std::function<void(QMenu *, const QString &)> walk = [&](QMenu *menu, const QString &prefix) {
+        const QString here = prefix + plain(menu->title());
+        for (QAction *a : menu->actions()) {
+            if (a->menu())
+                walk(a->menu(), here + QStringLiteral(" > "));
+            else if (!a->isSeparator() && !paths.contains(a))
+                paths.insert(a, here + QStringLiteral(" > ") + plain(a->text()));
+        }
+    };
+    for (QAction *top : menuBar()->actions())
+        if (top->menu())
+            walk(top->menu(), QString());
+    QList<ToolbarDialog::Item> all;
+    QStringList seen;
+    auto addItem = [&](const QString &id) {
+        if (seen.contains(id))
+            return;
+        QString text;
+        QIcon icon;
+        if (QWidgetAction *wa = m_toolbarWidgets.value(id)) {
+            text = wa->text();
+        } else if (QAction *a = command(id)) {
+            text = paths.value(a, plain(a->text()));
+            icon = a->icon();
+        } else {
+            return;
+        }
+        seen << id;
+        all << ToolbarDialog::Item{id, text, icon};
+    };
+    for (const QString &id : defaultToolbarItems())
+        if (id != QLatin1String("-"))
+            addItem(id);
+    for (const QString &id : pnExtras)
+        addItem(id);
+    for (const QString &id : MiniToolBar::commandIds())   // PN's editor toggles
+        addItem(id);
+    for (QAction *a : m_keymap->commands())
+        addItem(a->objectName());
+    ToolbarDialog dlg(all, toolbarItems(), defaultToolbarItems(), this);
+    connect(&dlg, &ToolbarDialog::changed, this, &MainWindow::setToolbarItems);
+    m_toolbar->show();
+    dlg.exec();
+}
+
+QMenu *MainWindow::createPopupMenu()
+{
+    // Right-click on a toolbar or pane title: the toolbars and panes, then
+    // Customize Toolbar (as on Windows).
+    QMenu *menu = QMainWindow::createPopupMenu();
+    if (menu) {
+        menu->addSeparator();
+        menu->addAction(command(QStringLiteral("tools.customizeToolbar")));
+    }
+    return menu;
 }
 
 void MainWindow::createOverlayToolbar()

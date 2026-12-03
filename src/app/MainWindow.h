@@ -48,6 +48,7 @@ class SessionManager;
 class QuickFindBar;
 class QSlider;
 class QToolBar;
+class QWidgetAction;
 class ScintillaEditBase;
 struct Scheme;
 
@@ -75,6 +76,13 @@ public:
     // PN's "Save Modified Items" for `docs` (and the projects): false if
     // cancelled. Afterwards those windows close without asking again.
     bool saveModified(const QList<EditorChild *> &docs, bool projects);
+    // The standard toolbar as ids ("-" = separator); Tools > Customize Toolbar.
+    static QStringList defaultToolbarItems();
+    QStringList toolbarItems() const;
+    void setToolbarItems(const QStringList &ids);
+    void customizeToolbar();
+    // Right-click on toolbars/panes: QMainWindow's menu + Customize Toolbar.
+    QMenu *createPopupMenu() override;
     // Window > Next / Previous Pane (F6 / Shift+F6).
     void focusPane(int step);
     // Opens files (or activates them if already open). Errors are shown.
@@ -347,6 +355,8 @@ private:
     QPointer<OverlaySession> m_trackedOverlay;
     QComboBox *m_schemeCombo = nullptr;
     QComboBox *m_findCombo = nullptr;
+    QToolBar *m_toolbar = nullptr;   // the standard toolbar
+    QHash<QString, QWidgetAction *> m_toolbarWidgets;   // New button, scheme box, find box
     QLabel *m_posLabel;
     QLabel *m_schemeLabel;
     QLabel *m_encodingLabel;

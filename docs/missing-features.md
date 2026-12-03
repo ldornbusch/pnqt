@@ -36,7 +36,7 @@ placeholder), **partial** / **different** (exists but differs from PN).
    check for updates to this file"; missing file → status message; read-only
    attribute changes picked up) (`PN: childfrm.cpp:2099-2170`). PN-Qt only
    compares during session restore (`src/session/SessionManager.cpp:635-675`).
-6. **Customize Toolbar — stub** (`src/app/MainWindow.cpp:784`). PN's toolbar is
+6. ✅ *Done (`ToolbarDialog`).* **Customize Toolbar — stub** (`src/app/MainWindow.cpp:784`). PN's toolbar is
    user-adjustable (add/remove/reorder, saved) with extra buttons: New Project,
    New Project Group, Zoom In/Out, Record/Stop Recording, Revert and the six
    editor toggles (`PN: include/toolbar.h:45-61, 598-630`).
