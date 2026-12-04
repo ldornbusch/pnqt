@@ -17,7 +17,7 @@ import re
 import shutil
 import sys
 
-CATEGORIES = ["", "guides", "menus", "dialogs", "panes", "windows", "options"]
+CATEGORIES = ["", "menus", "dialogs", "panes", "windows", "options", "guides"]
 LABELS = {
     "en": {"": "Overview", "guides": "Guides", "menus": "Menus", "dialogs": "Dialogs", "panes": "Panes", "windows": "Windows and bars", "options": "Options"},
     "de": {"": "Übersicht", "guides": "Anleitungen", "menus": "Menüs", "dialogs": "Dialoge", "panes": "Fenster", "windows": "Fenster und Leisten", "options": "Optionen"},
