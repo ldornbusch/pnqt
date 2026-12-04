@@ -3673,14 +3673,15 @@ void MainWindow::updateToolActions(bool force)
     EditorChild *e = activeEditor();
     const QString scheme = e ? e->schemeName() : QString();
     const bool projectOpen = m_workspace && m_workspace->activeProject() != nullptr;
-    const QString key = scheme + QLatin1Char('|') + QString::number(projectOpen);
+    const QString projectTemplate = projectOpen ? m_workspace->activeProject()->typeId : QString();
+    const QString key = scheme + QLatin1Char('|') + QString::number(projectOpen) + QLatin1Char('|') + projectTemplate;
     if (!force && key == m_toolActionsKey)
         return;
     m_toolActionsKey = key;
     qDeleteAll(m_toolActions);
     m_toolActions.clear();
     QAction *before = command(QStringLiteral("tools.addTools"));
-    const QList<Tools::Tool> list = m_tools.menuTools(scheme, projectOpen);
+    const QList<Tools::Tool> list = m_tools.menuTools(scheme, projectOpen, projectTemplate);
     for (int i = 0; i < list.size(); ++i) {
         const Tools::Tool t = list.at(i);
         auto *a = new QAction(t.name, this);
@@ -3771,6 +3772,28 @@ void MainWindow::registerOptionPages()
          },
          {}});
     Prefs::PreferencesDialog::setCustomPage(
+        QStringLiteral("tools.projectTools"),
+        {[this, note](QWidget *parent) {
+             auto [w, l] = note(parent, tr("Project tools appear in the Tools menu while a project is open: the "
+                                           "tools for all projects, and those for projects of the active "
+                                           "project's template (Project Properties > Template)."));
+             auto *edit = new QPushButton(tr("&Edit Project Tools..."), w);
+             edit->setObjectName(QStringLiteral("prefs.projectTools.edit"));
+             edit->setToolTip(tr("Add, edit or remove project tools (PN: Tools > Project Tools)"));
+             connect(edit, &QPushButton::clicked, this, [this] {
+                 const Projects::Project *p = m_workspace ? m_workspace->activeProject() : nullptr;
+                 toolsDialog(p && !p->typeId.isEmpty() ? Tools::projectGroup(p->typeId) : Tools::kAllProjects);
+             });
+             l->addWidget(edit, 0, Qt::AlignLeft);
+             l->addStretch();
+             return w;
+         },
+         [this] {
+             return QList<Prefs::SearchEntry>{{{}, QStringLiteral("prefs.projectTools.edit"), tr("Edit Project Tools"),
+                                               tr("project tools template build external tools")}};
+         },
+         {}});
+    Prefs::PreferencesDialog::setCustomPage(
         QStringLiteral("integration"),
         {[note](QWidget *parent) {
              auto [w, l] = note(parent, tr("<p>Making PN-Qt the default editor for file types (PN's File "
@@ -3807,10 +3830,10 @@ void MainWindow::optionsDialog(const QString &optionId)
     m_optionsDialog = nullptr;
 }
 
-void MainWindow::toolsDialog()
+void MainWindow::toolsDialog(const QString &group)
 {
     EditorChild *e = activeEditor();
-    ToolsDialog dlg(m_tools, e ? e->schemeName() : Tools::kGlobal,
+    ToolsDialog dlg(m_tools, !group.isEmpty() ? group : e ? e->schemeName() : Tools::kGlobal,
                     [this](const QKeySequence &k) { return shortcutUser(k); }, this);
     if (dlg.exec() == QDialog::Accepted)
         setToolStore(dlg.store());

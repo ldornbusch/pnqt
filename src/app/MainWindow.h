@@ -263,7 +263,7 @@ public:
     ScintillaEditBase *openDocumentEditor(const QString &file) const;
 private:
     void updateToolActions(bool force = false);
-    void toolsDialog();
+    void toolsDialog(const QString &group = QString());   // "" = the active scheme
     void registerOptionPages();
     void stopTools();
     void openOutputError(const Output::ErrorRef &ref);
