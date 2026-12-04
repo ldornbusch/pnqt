@@ -2597,6 +2597,30 @@ private slots:
         QCOMPARE(dup->shortcuts(), QList<QKeySequence>{ctrlD});   // F11 taken back
         QVERIFY(!Settings::ini().contains("keys/edit.line.duplicate"));
     }
+
+    // Missing features F53: PN's default dock layout.
+    void dockLayoutF()
+    {
+        QHash<QDockWidget *, bool> before;
+        for (QDockWidget *d : w->findChildren<QDockWidget *>())
+            before.insert(d, d->isVisible());
+        const bool hadOutput = w->findChild<OutputPane *>() != nullptr;
+        const bool hadFind = w->findChild<FindResultsPane *>() != nullptr;
+        QCOMPARE(w->dockWidgetArea(w->tagsPane()), Qt::LeftDockWidgetArea);
+        QCOMPARE(w->dockWidgetArea(w->scriptsPane()), Qt::RightDockWidgetArea);
+        // Output and Find Results share the bottom as tabs (when no saved place).
+        QDockWidget *out = w->outputPane();
+        out->show();
+        QApplication::processEvents();
+        QDockWidget *find = w->findResultsPane();
+        QCOMPARE(w->dockWidgetArea(find), Qt::BottomDockWidgetArea);
+        // Tabbed with Output unless a saved layout placed it (the test config may keep one).
+        if (!hadOutput && !hadFind && !Settings::ini().contains(QStringLiteral("window/state")))
+            QVERIFY(w->tabifiedDockWidgets(out).contains(find));
+        for (QDockWidget *d : w->findChildren<QDockWidget *>())
+            d->setVisible(before.value(d, false));
+        QApplication::processEvents();
+    }
 };
 
 QTEST_MAIN(TstMainWindow)
