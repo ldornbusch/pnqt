@@ -20,6 +20,11 @@
 #include <ScintillaEditBase.h>
 
 #include <QDialog>
+#include <QAbstractScrollArea>
+#include <QAbstractSpinBox>
+#include <QAbstractSlider>
+#include <QGroupBox>
+#include <QScrollBar>
 #include <QAbstractItemView>
 #include <QComboBox>
 #include <QFileSystemModel>
@@ -485,6 +490,90 @@ private slots:
             qInfo("unknown id: %s", qPrintable(u));
         QVERIFY2(unknown.isEmpty(), qPrintable(QString("%1 ids in the help that the app does not have").arg(unknown.size())));
     }
+
+    // Every greyed-out command and control says why in its hover text (the
+    // tooltip rule in CLAUDE.md). Runs after idsExist, which opened the panes.
+    void disabledHaveReasons()
+    {
+        QStringList missing;
+        int commands = 0, controls = 0;
+        auto plain = [](QString t) { return t.remove('&').remove(QStringLiteral("...")).trimmed(); };
+        // Commands (menus, toolbar, command bar): as things are now, and again
+        // with a document open.
+        auto checkCommands = [&] {
+            for (QAction *a : w->commands()) {
+                if (a->isEnabled() || !a->isVisible())
+                    continue;
+                ++commands;
+                // The reason is set with setCommandEnabled/later and shown in
+                // the tooltip below the description.
+                const QString reason = a->property("pnqtReason").toString();
+                if (reason.isEmpty() || !a->toolTip().contains(reason))
+                    missing << "command " + a->objectName() + " (" + plain(a->text()) + ")";
+            }
+        };
+        checkCommands();
+        QTemporaryDir tmp;
+        w->openFiles({writeExample(tmp.path())});
+        QApplication::processEvents();
+        checkCommands();
+        // Controls: the first tooltip up the parent chain is what hovering shows.
+        auto tipOf = [](QWidget *c, QWidget *top) {
+            for (QWidget *p = c; p; p = p->parentWidget()) {
+                if (!p->toolTip().isEmpty())
+                    return p->toolTip();
+                if (p == top)
+                    break;
+            }
+            return QString();
+        };
+        auto check = [&](QWidget *top, const QString &where) {
+            for (QWidget *c : top->findChildren<QWidget *>()) {
+                if (c->isEnabled() || !c->isVisibleTo(top))
+                    continue;
+                // Only the outermost greyed-out control counts, and only real controls.
+                if (c->parentWidget() && !c->parentWidget()->isEnabled() && c->parentWidget() != top
+                    && !qobject_cast<QAbstractScrollArea *>(c->parentWidget()))
+                    continue;
+                if (!qobject_cast<QAbstractButton *>(c) && !qobject_cast<QLineEdit *>(c) && !qobject_cast<QComboBox *>(c)
+                    && !qobject_cast<QAbstractSpinBox *>(c) && !qobject_cast<QAbstractSlider *>(c)
+                    && !qobject_cast<QAbstractItemView *>(c) && !qobject_cast<QGroupBox *>(c))
+                    continue;
+                if (qobject_cast<QScrollBar *>(c) || c->objectName().startsWith(QLatin1String("qt_")))
+                    continue;
+                ++controls;
+                QString text;
+                if (auto *b = qobject_cast<QAbstractButton *>(c))
+                    text = b->text();
+                const QString tip = tipOf(c, top);
+                if (tip.isEmpty() || plain(tip) == plain(text))
+                    missing << where + ": " + QString::fromLatin1(c->metaObject()->className()) + " "
+                                   + (c->objectName().isEmpty() ? plain(text) : c->objectName());
+            }
+        };
+        for (QDockWidget *d : w->findChildren<QDockWidget *>())
+            if (d->isVisible())
+                check(d, d->objectName());
+        for (QWidget *top : QApplication::topLevelWidgets())
+            if (top->isVisible() && top != w)
+                check(top, top->objectName());
+        check(w, QStringLiteral("main window"));
+        forEachDialog(QDir::tempPath(), [&](QWidget *dlg, const QString &png) {
+            if (auto *prefs = qobject_cast<Prefs::PreferencesDialog *>(dlg)) {
+                for (const Prefs::Page &p : Prefs::Registry::instance().pages()) {
+                    prefs->showPage(p.id);
+                    QApplication::processEvents();
+                    check(dlg, "options " + p.id);
+                }
+            } else {
+                check(dlg, png);
+            }
+        });
+        missing.removeDuplicates();
+        qInfo("Greyed out: %d commands and %d controls checked", commands, controls);
+        QVERIFY2(missing.isEmpty(), qPrintable("\n" + missing.join('\n')));
+    }
+
 
     // What is written so far is complete: every command of a menu with a
     // page, every option of an options page with one, every control of the

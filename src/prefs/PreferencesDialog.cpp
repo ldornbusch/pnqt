@@ -610,7 +610,7 @@ QString PreferencesDialog::disabledReason(const Option *o, int depth) const
                 QStringList labels;
                 for (const Choice &c : by ? by->allChoices() : QList<Choice>())
                     if (values.contains(c.value.toString()))
-                        labels << c.label;
+                        labels << c.label.section(QLatin1Char(':'), 0, 0).remove(QLatin1Char('&')).trimmed();   // "Full control: also ..." -> "Full control"
                 reason = tr("Used when \"%1\" is %2").arg(by ? by->plainLabel() : byId,
                                                            labels.isEmpty() ? values.join(QLatin1Char('/')) : labels.join(tr(" or ")));
             }

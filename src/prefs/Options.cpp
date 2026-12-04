@@ -18,8 +18,6 @@ namespace {
 
 QString tr(const char *s) { return QCoreApplication::translate("Prefs", s); }
 
-// Reasons for options that exist in PN but not (yet) here.
-QString notYet(const char *what) { return tr("Not available yet: %1").arg(tr(what)); }
 
 struct Decl {
     Registry &r;
@@ -113,10 +111,10 @@ void declareOptions(Registry &r)
                 {tr("ctrl+tab"), tr("ctrl+f6"), tr("next window"), tr("window order")});
         d.check(QStringLiteral("general.checkUpdates"), QStringLiteral("general/check_updates"), false,
                 tr("Check for &updates"))
-            .unavailable = notYet("there is no update service; your package manager updates PN-Qt");
+            .unavailable = tr("Not available: PN-Qt has no update service; your package manager or installer keeps it up to date");
         Option &testing = d.check(QStringLiteral("general.testingReleases"), QStringLiteral("general/testing_releases"),
                                   false, tr("Look for testing releases"));
-        testing.unavailable = notYet("there is no update service");
+        testing.unavailable = tr("Not available: PN-Qt has no update service");
         testing.enabledBy = QStringLiteral("general.checkUpdates");
         d.check(QStringLiteral("general.backups"), QStringLiteral("general/backups"), false,
                 tr("Create backup files when saving"), tr("Keeps the previous version as <file>.bak"),
