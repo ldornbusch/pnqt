@@ -15,6 +15,8 @@ struct RoleStyle {
     std::optional<bool> italic;
     std::optional<bool> underline;
     std::optional<bool> eolFilled;   // background extends to the end of the line
+    std::optional<QString> font;     // own font family (PN: per-style font); unset = the theme's
+    std::optional<double> size;      // own size in points; unset = the theme's
 
     void inheritFrom(const RoleStyle &parent);
 };

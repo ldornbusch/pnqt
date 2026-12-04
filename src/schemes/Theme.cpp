@@ -12,6 +12,8 @@ void RoleStyle::inheritFrom(const RoleStyle &p)
     if (!italic) italic = p.italic;
     if (!underline) underline = p.underline;
     if (!eolFilled) eolFilled = p.eolFilled;
+    if (!font) font = p.font;
+    if (!size) size = p.size;
 }
 
 RoleStyle Theme::resolve(const QString &role) const
@@ -142,6 +144,8 @@ bool Theme::parse(const QByteArray &toml, const QString &fallbackName, Theme *ou
             if (auto b = (*def)["italic"].value<bool>()) rs.italic = *b;
             if (auto b = (*def)["underline"].value<bool>()) rs.underline = *b;
             if (auto b = (*def)["eol_filled"].value<bool>()) rs.eolFilled = *b;
+            if (auto f = (*def)["font"].value<std::string>(); f && !f->empty()) rs.font = QString::fromStdString(*f);
+            if (auto z = (*def)["size"].value<double>(); z && *z > 0) rs.size = *z;
             t.roles.insert(name, rs);
         }
     }

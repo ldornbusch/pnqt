@@ -43,6 +43,10 @@ void setStyle(ScintillaEditBase *sci, int style, const RoleStyle &rs)
     sci->send(SCI_STYLESETITALIC, style, *rs.italic);
     sci->send(SCI_STYLESETUNDERLINE, style, *rs.underline);
     sci->send(SCI_STYLESETEOLFILLED, style, *rs.eolFilled);
+    if (rs.font)
+        sci->sends(SCI_STYLESETFONT, style, rs.font->toUtf8().constData());
+    if (rs.size)
+        sci->send(SCI_STYLESETSIZEFRACTIONAL, style, sptr_t(*rs.size * SC_FONT_SIZE_MULTIPLIER));
 }
 
 void applyChrome(ScintillaEditBase *sci, const Theme &theme)

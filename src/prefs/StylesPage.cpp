@@ -23,6 +23,10 @@
 #include <QLabel>
 #include <QListWidget>
 #include <QMessageBox>
+#include <QLineEdit>
+#include <QRegularExpression>
+#include <QFileDialog>
+#include <QInputDialog>
 #include <QPushButton>
 #include <QSaveFile>
 #include <QSpinBox>
@@ -186,19 +190,80 @@ StylesPage::StylesPage(QWidget *parent) : QWidget(parent), m_doc(std::make_uniqu
                 setRoleValue(field, state == Qt::PartiallyChecked ? QVariant() : QVariant(state == Qt::Checked));
         });
     }
+    // PN: a font and size per style, and a preview.
+    m_ownFont = new QCheckBox(tr("F&ont:"), this);
+    m_ownFont->setObjectName(QStringLiteral("styles.ownFont"));
+    m_roleFont = new QFontComboBox(this);
+    m_roleFont->setObjectName(QStringLiteral("styles.roleFont"));
+    m_roleSize = new QSpinBox(this);
+    m_roleSize->setObjectName(QStringLiteral("styles.roleSize"));
+    m_roleSize->setRange(4, 72);
+    m_roleSize->setSuffix(tr(" pt"));
+    m_preview = new QLabel(tr("AaBbCcXxYyZz 0123"), this);
+    m_preview->setObjectName(QStringLiteral("styles.preview"));
+    m_preview->setAlignment(Qt::AlignCenter);
+    m_preview->setFrameShape(QFrame::StyledPanel);
+    m_preview->setMinimumHeight(44);
+    m_preview->setAutoFillBackground(true);
+    m_preview->setToolTip(tr("Preview of the selected style"));
+    connect(m_ownFont, &QCheckBox::toggled, this, [this](bool on) {
+        if (!m_updating)
+            setRoleFont(on ? m_roleFont->currentFont().family() : QString(), m_roleSize->value());
+    });
+    connect(m_roleFont, &QFontComboBox::currentFontChanged, this, [this](const QFont &f) {
+        if (!m_updating && m_ownFont->isChecked())
+            setRoleFont(f.family(), m_roleSize->value());
+    });
+    connect(m_roleSize, &QSpinBox::valueChanged, this, [this](int size) {
+        if (!m_updating && m_ownFont->isChecked())
+            setRoleFont(m_roleFont->currentFont().family(), size);
+    });
+    // PN's presets: our themes. Save the current one under a new name, or
+    // import a theme file.
+    m_saveAs = new QPushButton(tr("&Save As..."), this);
+    m_saveAs->setObjectName(QStringLiteral("styles.saveAs"));
+    m_saveAs->setToolTip(tr("Save this theme with all its styles under a new name (PN: save preset)"));
+    m_import = new QPushButton(tr("&Load..."), this);
+    m_import->setObjectName(QStringLiteral("styles.import"));
+    m_import->setToolTip(tr("Add a theme file (.toml) to your themes (PN: load preset)"));
+    connect(m_saveAs, &QPushButton::clicked, this, [this] {
+        bool ok = false;
+        const QString title = QInputDialog::getText(this, tr("Save Theme As"), tr("Name of the new theme:"),
+                                                    QLineEdit::Normal, m_theme->currentText() + tr(" (mine)"), &ok);
+        if (ok && !title.trimmed().isEmpty())
+            saveThemeAs(title.trimmed());
+    });
+    connect(m_import, &QPushButton::clicked, this, [this] {
+        const QString path = QFileDialog::getOpenFileName(this, tr("Load Theme"), QString(), tr("Themes (*.toml)"));
+        if (!path.isEmpty() && importTheme(path).isEmpty())
+            QMessageBox::warning(this, tr("Load Theme"), tr("%1 is not a PN-Qt theme.").arg(QDir::toNativeSeparators(path)));
+    });
+
     m_resetRole = new QPushButton(tr("&Reset Style"), this);
     m_resetRole->setObjectName(QStringLiteral("styles.resetRole"));
     m_resetTheme = new QPushButton(tr("Reset T&heme"), this);
     m_resetTheme->setObjectName(QStringLiteral("styles.resetTheme"));
-    for (QPushButton *b : {m_fg, m_bg, m_resetRole, m_resetTheme})
+    for (QPushButton *b : {m_fg, m_bg, m_resetRole, m_resetTheme, m_saveAs, m_import})
         b->setAutoDefault(false);
     m_where = new QLabel(this);
     m_where->setWordWrap(true);
     m_where->setObjectName(QStringLiteral("styles.where"));
 
+    // Combos must not widen the page (it is in a scroll area).
+    for (QComboBox *combo : std::initializer_list<QComboBox *>{m_theme, m_font, m_roleFont}) {
+        combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+        combo->setMinimumContentsLength(12);
+    }
+
     // Layout: theme + font on top, roles list left, style fields right.
     auto *top = new QFormLayout;
-    top->addRow(tr("T&heme:"), m_theme);
+    auto *themeRow = new QHBoxLayout;
+    themeRow->addWidget(m_theme, 1);
+    themeRow->addWidget(m_import);
+    themeRow->addWidget(m_saveAs);
+    auto *themeLabel = new QLabel(tr("T&heme:"), this);
+    themeLabel->setBuddy(m_theme);
+    top->addRow(themeLabel, themeRow);
     auto *fontRow = new QHBoxLayout;
     fontRow->addWidget(m_font, 1);
     fontRow->addWidget(m_size);
@@ -219,12 +284,18 @@ StylesPage::StylesPage(QWidget *parent) : QWidget(parent), m_doc(std::make_uniqu
     fs->addWidget(m_underline, 1, 0);
     fields->addWidget(fontStyle, 2, 0, 1, 2);
     fields->addWidget(m_eol, 3, 0, 1, 2);
+    auto *roleFontRow = new QHBoxLayout;
+    roleFontRow->addWidget(m_roleFont, 1);
+    roleFontRow->addWidget(m_roleSize);
+    fields->addWidget(m_ownFont, 4, 0);
+    fields->addLayout(roleFontRow, 4, 1);
+    fields->addWidget(m_preview, 5, 0, 1, 2);
     auto *resets = new QHBoxLayout;
     resets->addWidget(m_resetRole);
     resets->addWidget(m_resetTheme);
     resets->addStretch();
-    fields->addLayout(resets, 4, 0, 1, 2);
-    fields->setRowStretch(5, 1);
+    fields->addLayout(resets, 6, 0, 1, 2);
+    fields->setRowStretch(7, 1);
 
     auto *middle = new QHBoxLayout;
     middle->addWidget(m_roles, 1);
@@ -390,7 +461,8 @@ void StylesPage::updateRoleControls()
     const QString role = selectedRole();
     const Theme *t = SchemeRegistry::instance().theme(m_doc->name);
     const bool have = !role.isEmpty() && t;
-    for (QWidget *w : std::initializer_list<QWidget *>{m_ownFg, m_fg, m_ownBg, m_bg, m_bold, m_italic, m_underline, m_eol})
+    for (QWidget *w : std::initializer_list<QWidget *>{m_ownFg, m_fg, m_ownBg, m_bg, m_bold, m_italic, m_underline, m_eol,
+                                                       m_ownFont, m_roleFont, m_roleSize, m_preview})
         w->setEnabled(have);
     if (!have)
         return;
@@ -420,6 +492,26 @@ void StylesPage::updateRoleControls()
     m_italic->setCheckState(flag("italic"));
     m_underline->setCheckState(flag("underline"));
     m_eol->setCheckState(flag("eol_filled"));
+    const std::optional<std::string> ownFamily = own ? (*own)["font"].value<std::string>() : std::nullopt;
+    m_ownFont->setChecked(ownFamily.has_value());
+    m_ownFont->setToolTip(tr("Off: the font of the parent style (in the end the theme's editor font)"));
+    m_roleFont->setEnabled(ownFamily.has_value());
+    m_roleSize->setEnabled(ownFamily.has_value());
+    const QString why = tr("Check \"Font\" to give this style its own font");
+    m_roleFont->setToolTip(ownFamily ? tr("Font of this style") : why);
+    m_roleSize->setToolTip(ownFamily ? tr("Size of this style") : why);
+    m_roleFont->setCurrentFont(QFont(rs.font.value_or(t->fontFamily)));
+    m_roleSize->setValue(int(rs.size.value_or(t->fontSize)));
+    QFont pf(rs.font.value_or(t->fontFamily));
+    pf.setPointSizeF(rs.size.value_or(t->fontSize));
+    pf.setBold(*rs.bold);
+    pf.setItalic(*rs.italic);
+    pf.setUnderline(*rs.underline);
+    m_preview->setFont(pf);
+    QPalette pal = m_preview->palette();
+    pal.setColor(QPalette::Window, *rs.bg);
+    pal.setColor(QPalette::WindowText, *rs.fg);
+    m_preview->setPalette(pal);
     // "default" has nothing to inherit from: its colours must stay set.
     const bool isDefault = role == QLatin1String("default");
     m_ownFg->setEnabled(!isDefault);
@@ -481,6 +573,85 @@ void StylesPage::setRoleValue(const QString &field, const QVariant &value)
     if (r->empty() && role != QLatin1String("default"))
         m_doc->roles()->erase(role.toStdString());
     save();
+}
+
+void StylesPage::setRoleFont(const QString &family, double size)
+{
+    const QString role = selectedRole();
+    if (role.isEmpty())
+        return;
+    toml::table *r = m_doc->role(role, true);
+    if (family.isEmpty()) {
+        r->erase("font");
+        r->erase("size");
+    } else {
+        r->insert_or_assign("font", family.toStdString());
+        r->insert_or_assign("size", size);
+    }
+    if (r->empty() && role != QLatin1String("default"))
+        m_doc->roles()->erase(role.toStdString());
+    save();
+}
+
+QString StylesPage::saveThemeAs(const QString &title)
+{
+    // A file name from the title: "My Night" -> "my-night", unique.
+    QString base = title.toLower();
+    base.replace(QRegularExpression(QStringLiteral("[^a-z0-9]+")), QStringLiteral("-"));
+    base = base.remove(QRegularExpression(QStringLiteral("^-+|-+$")));
+    if (base.isEmpty())
+        base = QStringLiteral("theme");
+    QString name = base;
+    for (int i = 2; SchemeRegistry::instance().theme(name) || QFileInfo::exists(userFile(name)); ++i)
+        name = base + QLatin1Char('-') + QString::number(i);
+    toml::table root = m_doc->root;
+    if (!root["theme"].as_table())
+        root.insert_or_assign("theme", toml::table{});
+    toml::table *th = root["theme"].as_table();
+    th->insert_or_assign("name", name.toStdString());
+    th->insert_or_assign("title", title.toStdString());
+    std::ostringstream out;
+    out << "# Theme \"" << title.toStdString() << "\", saved from \"" << m_doc->name.toStdString()
+        << "\" (Tools > Options > Fonts and Colours > Styles).\n\n"
+        << root << '\n';
+    const std::string text = out.str();
+    QDir().mkpath(Settings::userThemesDir());
+    QSaveFile f(userFile(name));
+    if (!f.open(QIODevice::WriteOnly) || f.write(text.data(), qint64(text.size())) != qint64(text.size()) || !f.commit())
+        return QString();
+    SchemeRegistry::instance().load();
+    m_theme->addItem(title, name);
+    load(name);
+    return name;
+}
+
+QString StylesPage::importTheme(const QString &path)
+{
+    toml::table root;
+    if (!readToml(path, &root) || !root["roles"].as_table())
+        return QString();
+    QString name = QString::fromStdString(root["theme"]["name"].value_or(std::string()));
+    if (name.isEmpty())
+        name = QFileInfo(path).completeBaseName();
+    QDir().mkpath(Settings::userThemesDir());
+    const QString target = userFile(name);
+    if (QFileInfo(target).absoluteFilePath() != QFileInfo(path).absoluteFilePath()) {
+        if (QFileInfo::exists(target)
+            && QMessageBox::question(this, tr("Load Theme"), tr("Replace your theme \"%1\"?").arg(name)) != QMessageBox::Yes)
+            return QString();
+        QFile::remove(target);
+        if (!QFile::copy(path, target))
+            return QString();
+    }
+    SchemeRegistry::instance().load();
+    if (!SchemeRegistry::instance().theme(name))
+        return QString();
+    if (m_theme->findData(name) < 0) {
+        const Theme *t = SchemeRegistry::instance().theme(name);
+        m_theme->addItem(t->title.isEmpty() ? name : t->title, name);
+    }
+    load(name);
+    return name;
 }
 
 void StylesPage::setFont(const QString &family, int size)
