@@ -519,6 +519,13 @@ void declareOptions(Registry &r)
     page("files.alternate", "files", tr("Alternate Files"),
          {tr("header"), tr("source"), tr("switch"), tr("companion file"), tr("extensions")});
     page("integration", "", tr("Integration"), {tr("file associations"), tr("default editor"), tr("open with")});
+    {
+        Decl d{r, QStringLiteral("integration"), tr("File Associations")};
+        d.check(QStringLiteral("integration.checkOnStart"), QStringLiteral("integration/check_on_start"), false,
+                tr("PN-Qt should &check the associations when starting"),
+                tr("Asks to associate the extensions below again when another program took them over"),
+                {tr("file associations"), tr("default editor")});
+    }
 
     // ------------------------------------------------------------ Tools
     page("tools", "", tr("Tools"), {tr("external tools"), tr("compiler"), tr("run")});

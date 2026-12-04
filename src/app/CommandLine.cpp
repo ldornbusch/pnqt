@@ -84,6 +84,8 @@ Args parse(const QStringList &args, const QString &cwd)
             out.session = value();
             out.allowMulti = true;   // its own window, even if PN-Qt is running
         }
+        else if (name == QLatin1String("checkassoc"))
+            out.checkAssoc = true;
         else if (name == QLatin1String("startup-time")) {
             out.startupTime = true;
             out.allowMulti = true;
@@ -119,6 +121,7 @@ QString usage()
               "  --no-session        start without a session: nothing restored, nothing saved\n"
               "  --new-session       start empty; the session is saved over on quit\n"
               "  --startup-time      print the time to first paint and quit\n"
+              "  --checkassoc        check the file associations (Options > Integration) now\n"
               "  --mcp               MCP server on stdio for AI clients (connects to the running editor, starts it if needed)\n"
               "  --import-scheme F   convert a Programmer's Notepad .scheme file (with --output-dir, --force)\n"
               "  -h, --help          this text\n"

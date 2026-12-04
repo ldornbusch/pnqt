@@ -3,6 +3,8 @@
 #include "app/FileDialogs.h"
 #include "schemes/FileAssoc.h"
 #include "prefs/PairListPage.h"
+#include "app/IntegrationPage.h"
+#include "app/FileAssociations.h"
 #include "prefs/SchemeOptionsPage.h"
 #include "app/PageSetupDialog.h"
 #include "editor/Exporter.h"
@@ -3793,18 +3795,7 @@ void MainWindow::registerOptionPages()
                                                tr("project tools template build external tools")}};
          },
          {}});
-    Prefs::PreferencesDialog::setCustomPage(
-        QStringLiteral("integration"),
-        {[note](QWidget *parent) {
-             auto [w, l] = note(parent, tr("<p>Making PN-Qt the default editor for file types (PN's File "
-                                           "Associations) is not available yet: it comes with the installers "
-                                           "(milestone 7).</p><p>On Linux, \"Open With\" in the file manager "
-                                           "works once a <i>.desktop</i> file is installed.</p>"));
-             l->addStretch();
-             return w;
-         },
-         {},
-         {}});
+    Prefs::PreferencesDialog::setCustomPage(QStringLiteral("integration"), IntegrationPage::customPage());
     Prefs::PreferencesDialog::setCustomPage(
         QStringLiteral("extensions"),
         {[note](QWidget *parent) {
@@ -3828,6 +3819,36 @@ void MainWindow::optionsDialog(const QString &optionId)
     m_optionsDialog = &dlg;
     dlg.exec();
     m_optionsDialog = nullptr;
+}
+
+void MainWindow::checkAssociations(bool force)
+{
+    const QList<FileAssociations::Entry> list = FileAssociations::load();
+    if (list.isEmpty() || (!force && !Prefs::flag(QStringLiteral("integration.checkOnStart"))))
+        return;
+    const QList<FileAssociations::Entry> missing = FileAssociations::conflicts(list);
+    if (missing.isEmpty())
+        return;
+    // PN's IDD_FILEASSOC_INFO.
+    QStringList names;
+    for (const auto &e : missing)
+        names << QStringLiteral(".") + e.extension;
+    QMessageBox box(QMessageBox::Question, tr("PN-Qt File Associations"),
+                    tr("PN-Qt is not the handler for these extensions:\n\n%1\n\n"
+                       "Do you want to associate these extensions with PN-Qt now?")
+                        .arg(names.join(QStringLiteral("  "))),
+                    QMessageBox::Yes | QMessageBox::No, this);
+    box.setObjectName(QStringLiteral("dialog.fileAssociations"));
+    auto *dontAsk = new QCheckBox(tr("Do not &ask me again"), &box);
+    box.setCheckBox(dontAsk);
+    const int answer = box.exec();
+    if (dontAsk->isChecked())
+        Prefs::Registry::instance().setValue(QStringLiteral("integration.checkOnStart"), false);
+    if (answer != QMessageBox::Yes)
+        return;
+    QString error;
+    if (!FileAssociations::apply(list, &error))
+        QMessageBox::warning(this, tr("PN-Qt File Associations"), error);
 }
 
 void MainWindow::toolsDialog(const QString &group)
