@@ -111,6 +111,9 @@ public:
 
     QAction *command(const QString &id) const { return m_commands.value(id); }
     QList<QAction *> commands() const { return m_commands.values(); }
+    // The command bar (Alt+X): runs one line, returns what to show next to it.
+    QString runCommandLine(EditorChild *e, const QString &line, bool *ok);
+    QStringList commandLineCompletions() const;
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;

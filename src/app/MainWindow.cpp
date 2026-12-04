@@ -36,6 +36,7 @@
 #include "app/DocumentTabBar.h"
 
 #include "editor/EditorChild.h"
+#include "editor/CommandBar.h"
 #include "editor/EditorCommands.h"
 #include "editor/MiniToolBar.h"
 #include "app/SaveModifiedDialog.h"
@@ -282,6 +283,7 @@ MainWindow::MainWindow(QWidget *parent)
             m_tagsPane->setMessage(tr("No tags: %1").arg(message));
         updateCommandStates();
     });
+    CommandBar::setCompletionProvider([this] { return commandLineCompletions(); });
     EditorChild::setAutocompleteWordsHook([this](const EditorChild *e) {
         QStringList words;
         for (const Tags::Tag &t : m_tagsManager->tags(const_cast<EditorChild *>(e)))
@@ -851,7 +853,9 @@ void MainWindow::createCommands()
             statusBar()->showMessage(tr("Recording discarded"), 4000);
         }
     })->setProperty("pnqtDescription", tr("Stop recording and save the macro"));
-    later(QStringLiteral("tools.commandMode"), tr("Command &Mode"), laterStr, K{keys(A | Qt::Key_X)});
+    docCmd(QStringLiteral("tools.commandMode"), tr("Command &Mode"), K{keys(A | Qt::Key_X)},
+           [](EditorChild *e) { e->activateCommandBar(); })
+        ->setProperty("pnqtDescription", tr("Type a command: names with completion, :42, /find, s/old/new/g, w, q"));
     cmd(QStringLiteral("tools.customizeToolbar"), tr("&Customize Toolbar..."), {}, [this] { customizeToolbar(); })
         ->setProperty("pnqtDescription", tr("Choose the buttons on the toolbar and their order"));
     cmd(QStringLiteral("tools.options"), tr("&Options"), {}, [this] { optionsDialog(); })
@@ -1838,6 +1842,23 @@ EditorChild *MainWindow::addChild(EditorChild *child)
     for (const QString &id : MiniToolBar::commandIds())
         if (QAction *a = command(id))
             child->miniToolBar()->setShortcut(id, a->shortcut());
+    connect(child, &EditorChild::commandLineEntered, this, [this, child](const QString &line) {
+        if (m_mdi->activeSubWindow() != child)
+            m_mdi->setActiveSubWindow(child);
+        QPointer<EditorChild> guard(child);
+        CommandBar *bar = child->commandBar();
+        bool ok = true;
+        const QString message = runCommandLine(child, line, &ok);
+        if (!guard)
+            return;   // q closed it
+        bar->setMessage(message, !ok);
+        if (ok) {
+            if (!Prefs::flag(QStringLiteral("interface.commandBar")))
+                bar->hide();
+            if (EditorChild *e = activeEditor())
+                e->editor()->setFocus();
+        }
+    });
     connect(child, &EditorChild::commandRequested, this, [this, child](const QString &id) {
         if (m_mdi->activeSubWindow() != child)
             m_mdi->setActiveSubWindow(child);
@@ -4958,4 +4979,218 @@ Guidance::Guide *MainWindow::guide()
     if (!m_guide)
         m_guide = new Guidance::Guide(this);
     return m_guide;
+}
+
+// ------------------------------------------------------------ Command bar
+
+QStringList MainWindow::commandLineCompletions() const
+{
+    QStringList out;
+    auto add = [&out](const QAction *a) {
+        QString text = a->text();
+        text.remove(QLatin1Char('&'));
+        if (text.endsWith(QLatin1String("...")))
+            text.chop(3);
+        if (text.trimmed().isEmpty() || a->objectName().isEmpty() || a->menu())
+            return;
+        out << QStringLiteral("%1 (%2)").arg(text.trimmed(), a->objectName());
+    };
+    for (const QAction *a : m_commands)
+        if (!a->objectName().startsWith(QLatin1String("toolbar.")) && a->objectName() != QLatin1String("tools.commandMode"))
+            add(a);
+    for (const QAction *a : m_toolActions)
+        add(a);
+    for (const Scripts::Script &s : Scripts::scan())
+        out << tr("Script: %1").arg(s.name);
+    out.sort(Qt::CaseInsensitive);
+    return out;
+}
+
+namespace {
+
+// "s/old/new/gi" (any delimiter after the s; "\/" escapes it).
+bool parseSubstitute(const QString &line, QString *find, QString *replace, QString *flags)
+{
+    int i = line.startsWith(QLatin1Char('%')) ? 1 : 0;
+    if (line.size() < i + 2 || line[i] != QLatin1Char('s') || line[i + 1].isLetterOrNumber() || line[i + 1].isSpace())
+        return false;
+    const QChar delim = line[i + 1];
+    QStringList parts{QString()};
+    for (int p = i + 2; p < line.size(); ++p) {
+        const QChar c = line[p];
+        if (c == QLatin1Char('\\') && p + 1 < line.size() && line[p + 1] == delim) {
+            parts.last() += delim;
+            ++p;
+        } else if (c == delim && parts.size() < 3) {
+            parts << QString();
+        } else {
+            parts.last() += c;
+        }
+    }
+    if (parts.size() < 2)
+        return false;
+    *find = parts.at(0);
+    *replace = parts.at(1);
+    *flags = parts.value(2);
+    return !find->isEmpty();
+}
+
+} // namespace
+
+QString MainWindow::runCommandLine(EditorChild *e, const QString &input, bool *ok)
+{
+    *ok = true;
+    const QString line = input.trimmed();
+    auto fail = [ok](const QString &m) {
+        *ok = false;
+        return m;
+    };
+    if (line.isEmpty())
+        return QString();
+    // Commands work on the active window: make it `e`.
+    if (e && m_mdi->activeSubWindow() != e)
+        m_mdi->setActiveSubWindow(e);
+    ScintillaEditBase *sci = e ? e->editor() : nullptr;
+
+    // :42 / :$  go to line.
+    if (line.startsWith(QLatin1Char(':')) && sci) {
+        const QString arg = line.mid(1).trimmed();
+        const sptr_t lines = sci->send(SCI_GETLINECOUNT);
+        bool num = false;
+        const int n = arg == QLatin1String("$") ? int(lines) : arg.toInt(&num);
+        if (arg != QLatin1String("$") && !num)
+            return fail(tr("Not a line number: %1").arg(arg));
+        const sptr_t target = std::clamp<sptr_t>(sptr_t(n) - 1, 0, lines - 1);
+        sci->send(SCI_ENSUREVISIBLEENFORCEPOLICY, target);
+        sci->send(SCI_GOTOLINE, target);
+        return tr("Line %1").arg(target + 1);
+    }
+    // /text  ?text  find (regular expression).
+    if ((line.startsWith(QLatin1Char('/')) || line.startsWith(QLatin1Char('?'))) && sci) {
+        Search::Options opt;
+        opt.findText = line.mid(1);
+        opt.regex = true;
+        opt.matchCase = true;
+        opt.searchUp = line.startsWith(QLatin1Char('?'));
+        if (opt.findText.isEmpty())
+            opt = m_lastSearch;
+        const Search::Result r = Search::findNext(sci, opt);
+        m_lastSearch = opt;
+        m_lastSearch.searchUp = false;
+        m_lastSearchAllDocs = false;
+        switch (r) {
+        case Search::Result::Found: return tr("Found");
+        case Search::Result::FoundAfterWrap: return tr("Found (passed the end of the document)");
+        case Search::Result::NotFound: return fail(tr("Not found: %1").arg(opt.findText));
+        case Search::Result::BadPattern:
+            return fail(tr("Invalid regular expression: %1").arg(Regex::errorText(Regex::compile(opt.findText, true, false))));
+        }
+    }
+    // s/old/new/gi  replace (regular expression) in the selection or the document.
+    QString find, replace, flags;
+    if (sci && parseSubstitute(line, &find, &replace, &flags)) {
+        Search::Options opt;
+        opt.findText = find;
+        opt.replaceText = replace;
+        opt.regex = true;
+        opt.matchCase = !flags.contains(QLatin1Char('i'));
+        opt.inSelection = !line.startsWith(QLatin1Char('%')) && sci->send(SCI_GETSELECTIONEMPTY) == 0;
+        if (flags.contains(QLatin1Char('g'))) {
+            const int n = Search::replaceAll(sci, opt);
+            if (n < 0)
+                return fail(tr("Invalid regular expression: %1").arg(Regex::errorText(Regex::compile(find, true, false))));
+            return n == 0 ? fail(tr("Not found: %1").arg(find)) : tr("%n replacement(s)", nullptr, n);
+        }
+        // Without g: the next match from the caret.
+        const sptr_t caret = sci->send(SCI_GETCURRENTPOS);
+        sci->send(SCI_SETSEL, caret, caret);
+        if (Search::findNext(sci, opt) == Search::Result::BadPattern)
+            return fail(tr("Invalid regular expression: %1").arg(Regex::errorText(Regex::compile(find, true, false))));
+        if (sci->send(SCI_GETSELECTIONEMPTY))
+            return fail(tr("Not found: %1").arg(find));
+        Search::replace(sci, opt);
+        return tr("1 replacement");
+    }
+    // ex-style file commands.
+    const QString word = line.section(QLatin1Char(' '), 0, 0);
+    const QString rest = line.section(QLatin1Char(' '), 1).trimmed();
+    if (e && (word == QLatin1String("w") || word == QLatin1String("wq") || word == QLatin1String("x"))) {
+        command(QStringLiteral("file.save"))->trigger();
+        if (e->isModified())
+            return fail(tr("Not saved"));
+        if (word != QLatin1String("w"))
+            command(QStringLiteral("file.close"))->trigger();
+        return tr("Saved");
+    }
+    if (e && word == QLatin1String("q")) {
+        command(QStringLiteral("file.close"))->trigger();
+        return QString();
+    }
+    if (word == QLatin1String("e") && !rest.isEmpty()) {
+        QString path = rest;
+        if (QFileInfo(path).isRelative() && e && !e->filePath().isEmpty())
+            path = QFileInfo(e->filePath()).dir().filePath(path);
+        openFiles({path});
+        return tr("Opened %1").arg(QFileInfo(path).fileName());
+    }
+
+    // A command: "Text (id)" from the completion, the id, or the menu text.
+    QString id = line;
+    static const QRegularExpression tail(QStringLiteral("\\(([\\w.:-]+)\\)$"));
+    if (const QRegularExpressionMatch m = tail.match(line); m.hasMatch())
+        id = m.captured(1);
+    auto plain = [](QString t) {
+        t.remove(QLatin1Char('&'));
+        if (t.endsWith(QLatin1String("...")))
+            t.chop(3);
+        return t.trimmed();
+    };
+    QList<QAction *> all = m_commands.values();
+    all += m_toolActions;
+    QAction *found = nullptr;
+    for (QAction *a : std::as_const(all))
+        if (a->objectName() == id) {
+            found = a;
+            break;
+        }
+    if (!found)
+        for (QAction *a : std::as_const(all))
+            if (plain(a->text()).compare(line, Qt::CaseInsensitive) == 0 && !a->menu()) {
+                found = a;
+                break;
+            }
+    if (!found && line.startsWith(tr("Script: "))) {
+        const QString name = line.mid(tr("Script: ").size());
+        for (const Scripts::Script &s : Scripts::scan())
+            if (s.name == name) {
+                runScript(s);
+                return tr("Ran %1").arg(name);
+            }
+    }
+    if (!found) {
+        // A unique partial match runs; else say what fits.
+        QList<QAction *> partial;
+        for (QAction *a : std::as_const(all))
+            if (!a->menu() && !plain(a->text()).isEmpty() && plain(a->text()).contains(line, Qt::CaseInsensitive))
+                partial << a;
+        if (partial.size() == 1)
+            found = partial.first();
+        else if (partial.isEmpty())
+            return fail(tr("Unknown command: %1").arg(line));
+        else {
+            QStringList names;
+            for (int i = 0; i < qMin(4, int(partial.size())); ++i)
+                names << plain(partial[i]->text());
+            return fail(tr("Which one? %1%2").arg(names.join(QStringLiteral(", ")),
+                                                   partial.size() > 4 ? QStringLiteral(", ...") : QString()));
+        }
+    }
+    updateCommandStates();
+    if (!found->isEnabled()) {
+        const QString why = found->property("pnqtReason").toString();
+        return fail(why.isEmpty() ? tr("%1 is not available now").arg(plain(found->text()))
+                                  : tr("%1: %2").arg(plain(found->text()), why));
+    }
+    found->trigger();
+    return plain(found->text());
 }

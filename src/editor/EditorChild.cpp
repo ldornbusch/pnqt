@@ -1,4 +1,6 @@
 #include "editor/EditorChild.h"
+
+#include "editor/CommandBar.h"
 #include "schemes/FileAssoc.h"
 #include "app/FileDialogs.h"
 #include "editor/MiniToolBar.h"
@@ -91,6 +93,8 @@ EditorChild::EditorChild(QWidget *parent)
     m_miniBar = new MiniToolBar(m_box);
     boxLayout->addWidget(m_miniBar);
     m_miniBar->setVisible(Prefs::flag(QStringLiteral("interface.miniToolbar")));
+    if (Prefs::flag(QStringLiteral("interface.commandBar")))
+        commandBar()->show();
     connect(m_miniBar, &MiniToolBar::commandRequested, this, &EditorChild::commandRequested);
     connect(this, &EditorChild::stateChanged, this, &EditorChild::updateMiniToolBar);
     setWidget(m_box);
@@ -130,6 +134,11 @@ void EditorChild::preferenceChanged(const QString &id)
         applyStyles();
     } else if (id == QLatin1String("interface.miniToolbar")) {
         m_miniBar->setVisible(Prefs::flag(id));
+    } else if (id == QLatin1String("interface.commandBar")) {
+        if (Prefs::flag(id))
+            commandBar()->show();
+        else if (m_commandBar)
+            m_commandBar->hide();
     } else if (id == QLatin1String("general.fullPath")) {
         updateTitle();
     } else if (id == QLatin1String("view.minimapWidth") && m_minimap) {
@@ -1689,6 +1698,33 @@ void EditorChild::restoreUnsavedText(const QByteArray &utf8)
 }
 
 // ------------------------------------------------------------ Mini toolbar
+
+CommandBar *EditorChild::commandBar()
+{
+    if (!m_commandBar) {
+        m_commandBar = new CommandBar(m_box);
+        m_commandBar->hide();
+        // Between the text and the mini toolbar, as in PN.
+        static_cast<QVBoxLayout *>(m_box->layout())->insertWidget(m_box->layout()->indexOf(m_miniBar), m_commandBar);
+        connect(m_commandBar, &CommandBar::submitted, this, [this](const QString &line) {
+            emit commandLineEntered(line);
+        });
+        connect(m_commandBar, &CommandBar::dismissed, this, [this] {
+            if (!Prefs::flag(QStringLiteral("interface.commandBar")))
+                m_commandBar->hide();
+            if (m_active)
+                m_active->setFocus();
+        });
+    }
+    return m_commandBar;
+}
+
+void EditorChild::activateCommandBar()
+{
+    if (isMinimized())
+        showNormal();
+    commandBar()->activate();
+}
 
 void EditorChild::updateMiniToolBar()
 {

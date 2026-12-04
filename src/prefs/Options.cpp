@@ -358,8 +358,10 @@ void declareOptions(Registry &r)
                    "whitespace, line endings, minimap, write protect"),
                 {tr("mini toolbar"), tr("editor toolbar"), tr("buttons")});
         d.check(QStringLiteral("interface.commandBar"), QStringLiteral("interface/command_bar"), false,
-                tr("Enable Command Bar"))
-            .unavailable = notYet("Command Mode comes later");
+                tr("Enable Command Bar"),
+                tr("A command box at the bottom of each document window: command names with completion, "
+                   ":42, /find, s/old/new/g, w, q (Alt+X focuses it, also when this is off)"),
+                {tr("command bar"), tr("command mode"), tr("palette"), tr("vi"), tr("ex")});
     }
 
     // Where PN-Qt behaves differently from PN 2.4 on purpose (usually an

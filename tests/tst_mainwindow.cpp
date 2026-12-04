@@ -1,4 +1,6 @@
 #include "testconfig.h"
+#include <QStyleOption>
+#include "editor/CommandBar.h"
 #include <QJsonObject>
 #include <QSplitter>
 #include "features/QuickFindBar.h"
@@ -539,6 +541,105 @@ private slots:
         for (QDockWidget *dock : w->findChildren<QDockWidget *>())
             dock->hide();
         QApplication::processEvents();
+    }
+
+    // A minimized window opened while another one is maximized comes up
+    // maximized; Restore (showNormal) must give it a normal size, not
+    // the icon again.
+    void restoreAfterMinimized()
+    {
+        EditorChild *other = w->newDocument();
+        EditorChild *e = w->newDocument();
+        e->showNormal();
+        e->resize(400, 300);
+        e->showMinimized();
+        QTRY_VERIFY(e->isMinimized());
+        other->showMaximized();
+        QTRY_VERIFY(other->isMaximized());
+        w->findChild<QMdiArea *>()->setActiveSubWindow(e);   // tab strip, Window menu, Ctrl+Tab
+        QTest::qWait(60);
+        qDebug() << "activated:" << e->windowState() << e->geometry();
+        QVERIFY(!e->isMinimized());
+        e->showNormal();   // the Restore button
+        QTest::qWait(60);
+        qDebug() << "restored:" << e->windowState() << e->geometry();
+        QVERIFY(!e->isMinimized());
+        QVERIFY(e->height() > 100);
+        for (EditorChild *d : {e, other}) {
+            d->showNormal();
+            d->editor()->send(SCI_SETSAVEPOINT);
+            d->close();
+        }
+    }
+
+    // Missing features 41: the command bar (Alt+X).
+    void commandBar()
+    {
+        EditorChild *e = w->newDocument();
+        setText(e->editor(), "alpha\nbeta\ngamma a\n");
+        auto *sci = e->editor();
+        QVERIFY(!e->findChild<CommandBar *>() || !e->findChild<CommandBar *>()->isVisible());
+        QVERIFY(w->command("tools.commandMode")->isEnabled());
+        w->command("tools.commandMode")->trigger();
+        CommandBar *bar = e->commandBar();
+        QVERIFY(bar->isVisible());
+        // Through the box: Enter runs, the bar goes away again (option off).
+        QTest::keyClicks(bar->edit(), ":2");
+        QTest::keyClick(bar->edit(), Qt::Key_Return);
+        QCOMPARE(int(sci->send(SCI_LINEFROMPOSITION, sci->send(SCI_GETCURRENTPOS))), 1);
+        QVERIFY(!bar->isVisible());
+        QCOMPARE(CommandBar::history().value(0), QStringLiteral(":2"));
+        bool ok = false;
+        QCOMPARE(w->runCommandLine(e, ":$", &ok), QStringLiteral("Line 4"));
+        QVERIFY(ok);
+        w->runCommandLine(e, ":1", &ok);
+        w->runCommandLine(e, "/gam+a", &ok);
+        QVERIFY(ok);
+        QCOMPARE(Search::wordAtCaret(sci), QStringLiteral("gamma"));
+        w->runCommandLine(e, "/nothere", &ok);
+        QVERIFY(!ok);
+        sci->send(SCI_SETSEL, 0, 0);
+        QCOMPARE(w->runCommandLine(e, "s/a/A/g", &ok), QStringLiteral("6 replacement(s)"));
+        QCOMPARE(EditorCommands::text(sci), QByteArray("AlphA\nbetA\ngAmmA A\n"));
+        sci->send(SCI_GOTOPOS, 0);
+        w->runCommandLine(e, "s#A#a#", &ok);   // no g: the next match only, any delimiter
+        QCOMPARE(EditorCommands::text(sci), QByteArray("alphA\nbetA\ngAmmA A\n"));
+        w->runCommandLine(e, "s/(/x/g", &ok);
+        QVERIFY(!ok);
+        // Commands: by id, by menu text, unknown.
+        sci->send(SCI_GOTOPOS, 0);
+        w->runCommandLine(e, "Duplicate Line (edit.line.duplicate)", &ok);
+        QVERIFY(ok);
+        QVERIFY(EditorCommands::text(sci).startsWith("alphA\nalphA\n"));
+        w->runCommandLine(e, "duplicate line", &ok);
+        QVERIFY(ok);
+        QVERIFY(EditorCommands::text(sci).startsWith("alphA\nalphA\nalphA\n"));
+        QVERIFY(w->runCommandLine(e, "no such thing", &ok).startsWith("Unknown command"));
+        QVERIFY(!ok);
+        QVERIFY(w->commandLineCompletions().contains(QStringLiteral("Duplicate Line (edit.line.duplicate)")));
+        // Esc goes back to the text.
+        w->command("tools.commandMode")->trigger();
+        QVERIFY(bar->isVisible());
+        QTest::keyClick(bar->edit(), Qt::Key_Escape);
+        QVERIFY(!bar->isVisible());
+        // The option shows it in every window.
+        Prefs::Registry::instance().setValue(QStringLiteral("interface.commandBar"), true);
+        QVERIFY(bar->isVisible());
+        EditorChild *e2 = w->newDocument();
+        QVERIFY(e2->commandBar()->isVisible());
+        if (qEnvironmentVariableIsSet("PNQT_SHOTS")) {
+            e2->commandBar()->setMessage(QStringLiteral("6 replacement(s)"), false);
+            e2->commandBar()->edit()->setText(QStringLiteral("s/a/A/g"));
+            QTest::qWait(50);
+            e2->grab().save(qEnvironmentVariable("PNQT_SHOTS") + QStringLiteral("/command-bar.png"));
+        }
+        Prefs::Registry::instance().reset(QStringLiteral("interface.commandBar"));
+        QVERIFY(!bar->isVisible());
+        e2->editor()->send(SCI_SETSAVEPOINT);
+        w->runCommandLine(e2, "q", &ok);   // closes the window
+        QTRY_VERIFY(!w->editors().contains(e2));
+        sci->send(SCI_SETSAVEPOINT);
+        e->close();
     }
 
     // Missing features F55/56: Quick Find note in the bar; clip buttons below (classic).
