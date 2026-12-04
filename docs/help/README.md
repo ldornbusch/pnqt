@@ -30,6 +30,9 @@ The app finds the help for what you are on through object names, written as HTML
 
 - Write for someone using the editor, in plain words. Say what the item does and why you would use it; leave out how it is built.
 - Write flowing text, not a list of one-line headings. Items that belong together share one entry: pairs such as Scroll Left and Scroll Right or Next and Previous Difference, and families such as Add Files, Add New Folder and Add Magic Folder. Give the entry a heading that names the group ("Adding files and folders") and a short paragraph that covers them all.
+- Group by task, the way the menu or dialog groups its items (usually what sits between two separators): undo and the clipboard, opening, saving, closing. Say each thing once; if saving project groups is explained under saving, don't repeat it under opening.
+- Every menu, dialog and pane page starts with a short introduction (one to five sentences) on what it is for.
+- Describe the feature as it is. Comparisons with the original Programmer's Notepad belong in the project docs, not in the help.
 - Add a heading only where someone would look something up. Something that needs no explanation can be a half sentence inside a related entry.
 - Keep entries to a few sentences. If something needs more, write a guide and link to it.
 - Set the exact names from the application in bold: menu commands and paths (**View > Windows > Tags**), buttons (**OK**, **Add Files...** as **Add Files**), field and option labels (**Match case**). Shortcuts stay plain in brackets: (Ctrl+F).
