@@ -3,6 +3,7 @@
 #include <QWidget>
 
 class QCheckBox;
+class QLabel;
 class QLineEdit;
 
 // PN's Quick Find (Ctrl+/): a slim bar under the editors that searches as
@@ -18,6 +19,9 @@ public:
     bool wholeWord() const;
     // Red background while nothing matches.
     void setNotFound(bool notFound);
+    // PN: a note at the right of the bar ("Passed the end of the document"); "" clears it.
+    void setMessage(const QString &message);
+    QString message() const;
 
 signals:
     // incremental: typed (search from the start of the current match).
@@ -31,4 +35,5 @@ private:
     QLineEdit *m_edit;
     QCheckBox *m_matchCase;
     QCheckBox *m_wholeWord;
+    QLabel *m_message;
 };

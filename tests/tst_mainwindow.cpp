@@ -1,4 +1,5 @@
 #include "testconfig.h"
+#include "features/QuickFindBar.h"
 #include <algorithm>
 #include "app/FileAssociations.h"
 #include "schemes/FileAssoc.h"
@@ -538,6 +539,37 @@ private slots:
         QApplication::processEvents();
     }
 
+    // Missing features F55/56: Quick Find note in the bar; clip buttons below (classic).
+    void panesF()
+    {
+        EditorChild *e = w->newDocument();
+        setText(e->editor(), "abc");
+        e->editor()->send(SCI_GOTOPOS, 0);
+        w->command("search.quickFind")->trigger();
+        auto *bar = w->findChild<QuickFindBar *>();
+        auto *edit = bar->findChild<QLineEdit *>();
+        QTest::keyClicks(edit, "abc");
+        QTest::keyClick(edit, Qt::Key_Return);
+        QCOMPARE(bar->message(), QStringLiteral("Passed the end of the document"));
+        QTest::keyClicks(edit, "zz");
+        QCOMPARE(bar->message(), QStringLiteral("Not found"));
+        QTest::keyClick(edit, Qt::Key_Escape);
+        e->editor()->send(SCI_SETSAVEPOINT);
+        e->close();
+
+        ClipsPane *clips = w->clipsPane();
+        auto *toolbar = clips->findChild<QToolBar *>(QStringLiteral("clips.toolbar"));
+        auto *tree = clips->findChild<QTreeWidget *>(QStringLiteral("clips.tree"));
+        clips->show();
+        QApplication::processEvents();
+        QVERIFY(toolbar->geometry().bottom() < tree->geometry().top() + 2);   // beside the combo, above the list
+        Prefs::Registry::instance().setValue(QStringLiteral("classic.clipsToolbarBottom"), true);
+        QApplication::processEvents();
+        QVERIFY(toolbar->geometry().top() >= tree->geometry().bottom() - 2);   // PN: below the list
+        Prefs::Registry::instance().reset(QStringLiteral("classic.clipsToolbarBottom"));
+        clips->hide();
+    }
+
     void splitSharesDocument()
     {
         EditorChild *e = w->newDocument();
@@ -1046,7 +1078,8 @@ private slots:
         QCOMPARE(dock->widget(), content);
         QVERIFY(dock->isVisible());
         for (QToolBar *t : w->findChildren<QToolBar *>())
-            if (!qobject_cast<MiniToolBar *>(t))   // the documents' own bars stay inside them
+            if (!qobject_cast<MiniToolBar *>(t) && !qobject_cast<QDockWidget *>(t->window()) && !t->parentWidget()->inherits("QDockWidget")
+                && t->objectName() != QLatin1String("clips.toolbar"))   // documents' and panes' own bars stay inside them
                 QCOMPARE(t->parentWidget(), w);
         QCOMPARE(w->saveState(), state);
         e->close();

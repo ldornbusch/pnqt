@@ -382,6 +382,10 @@ void declareOptions(Registry &r)
                 tr("Tags pane: show the tags of all open files"),
                 tr("PN 2.4 lists every open saved file with its tags; PN-Qt shows the active document only"),
                 {tr("tags"), tr("outline"), tr("all files")});
+        d.check(QStringLiteral("classic.clipsToolbarBottom"), QStringLiteral("classic/clips_toolbar_bottom"), false,
+                tr("Text Clips pane: buttons below the list"),
+                tr("PN 2.4 has the clip buttons at the bottom of the pane; PN-Qt puts them beside the clip set box"),
+                {tr("text clips"), tr("toolbar"), tr("buttons")});
         d.check(QStringLiteral("classic.hideOpenUrl"), QStringLiteral("classic/hide_open_url"), false,
                 tr("Editor context menu: leave out \"Open URL\" when there is no URL"),
                 tr("PN 2.4 removes the entry; PN-Qt shows it greyed out with the reason"),
