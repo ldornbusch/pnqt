@@ -46,6 +46,9 @@ public:
     ToolsDialog(const Tools::Store &store, const QString &scheme,
                 std::function<QString(const QKeySequence &)> usedShortcut, QWidget *parent = nullptr);
     Tools::Store store() const { return m_store; }
+    // As a page inside another window (Options > Tools, as in PN): no
+    // OK/Cancel of its own; the owner takes store() when it is accepted.
+    void embed();
 
 private:
     QString group() const;
