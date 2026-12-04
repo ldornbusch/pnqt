@@ -95,6 +95,7 @@ add_library(pnqt_core STATIC
     src/prefs/Options.cpp
     src/prefs/PreferencesDialog.cpp src/prefs/PreferencesDialog.h
     src/prefs/PairListPage.cpp      src/prefs/PairListPage.h
+    src/prefs/SchemeOptionsPage.cpp src/prefs/SchemeOptionsPage.h
     src/prefs/Keymap.cpp            src/prefs/Keymap.h
     src/prefs/KeyboardPage.cpp      src/prefs/KeyboardPage.h
     src/prefs/StylesPage.cpp        src/prefs/StylesPage.h

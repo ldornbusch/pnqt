@@ -491,6 +491,8 @@ void declareOptions(Registry &r)
 
     page("styles.edit", "styles", tr("Styles"),
          {tr("font"), tr("colour"), tr("color"), tr("bold"), tr("italic"), tr("syntax highlighting")});
+    page("styles.advanced", "styles", tr("Advanced"),
+         {tr("keywords"), tr("scheme"), tr("language"), tr("override indentation"), tr("per scheme")});
 
     // ------------------------------------------------------------ Files
     page("files", "", tr("Files"));

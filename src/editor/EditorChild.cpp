@@ -877,8 +877,19 @@ const Scheme *EditorChild::scheme() const
 
 void EditorChild::setScheme(const QString &name)
 {
+    const bool changed = name != m_schemeName;
     m_schemeName = name;
     applyStyles();
+    // The scheme's own indentation (PN: Override indentation), when it
+    // gets the scheme; later changes of the user stay.
+    if (changed) {
+        const Scheme *s = scheme();
+        if (s->useTabs)
+            for (ScintillaEditBase *sci : m_views)
+                sci->send(SCI_SETUSETABS, *s->useTabs);
+        if (s->tabWidth > 0)
+            setTabWidth(s->tabWidth);
+    }
     emit stateChanged();
 }
 

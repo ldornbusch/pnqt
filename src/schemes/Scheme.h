@@ -6,6 +6,7 @@
 #include <QVector>
 
 #include <map>
+#include <optional>
 
 // A language scheme, loaded from one TOML file (data/schemes/<name>.toml).
 //
@@ -44,6 +45,10 @@ struct Scheme {
     QStringList keywords;
     std::map<QString, QString> properties;
     QHash<int, QString> styles;
+    // PN's "Override indentation" (Fonts and Colours > Advanced > More
+    // Options): [scheme] use_tabs = true|false, tab_width = n (0 = keep).
+    std::optional<bool> useTabs;
+    int tabWidth = 0;
     QString sourcePath;
 
     // Parses TOML text. Returns false and fills *error on failure.
