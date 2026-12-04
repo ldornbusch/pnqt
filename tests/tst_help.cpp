@@ -1,4 +1,5 @@
 #include "testconfig.h"
+#include "uitour.h"
 
 #include "app/MainWindow.h"
 #include "editor/EditorChild.h"
@@ -130,8 +131,7 @@ class TstHelp : public QObject {
     QSet<QString> m_commands;
     QList<MenuItem> m_items;
 
-    // The time shown for the demo files in screenshots (no real dates).
-    static QDateTime demoTime() { return QDateTime(QDate(2026, 1, 15), QTime(10, 30), Qt::UTC); }
+    static QDateTime demoTime() { return UiTour::demoTime(); }
 
     // Screenshots show the demo home as /home/user: replaces the real demo
     // path in every label, line edit and combo box of `top`.
@@ -185,103 +185,10 @@ class TstHelp : public QObject {
         return out;
     }
 
-    // A small C++ file in `dir` (for Jump To, the Diff window, screenshots).
-    static QString writeExample(const QString &dir)
-    {
-        QDir().mkpath(dir);
-        const QString file = dir + "/example.cpp";
-        QFile f(file);
-        if (f.open(QIODevice::WriteOnly))
-            f.write("#include <cstdio>\n\nstruct Point {\n    int x, y;\n    int length() const;\n};\n\n"
-                    "int Point::length() const\n{\n    return x * x + y * y;\n}\n\nint main()\n{\n"
-                    "    Point p{3, 4};\n    std::printf(\"%d\\n\", p.length());\n}\n");
-        return file;
-    }
-
-    // Opens every dialog in turn (modal or not) and calls `fn` while it shows,
-    // then closes it. `home` is used for the file dialogs' sidebar.
+    static QString writeExample(const QString &dir) { return UiTour::writeExample(dir); }
     void forEachDialog(const QString &home, const std::function<void(QWidget *, const QString &)> &fn)
     {
-        auto run = [&](const std::function<void()> &open, const QString &name, const QString &png) {
-            bool done = false;
-            QTimer poll;
-            poll.setInterval(20);
-            connect(&poll, &QTimer::timeout, this, [&] {
-                for (QWidget *top : QApplication::topLevelWidgets())
-                    if (top->isVisible() && top->objectName() == name) {
-                        poll.stop();
-                        if (auto *fd = qobject_cast<QFileDialog *>(top))
-                            fd->setSidebarUrls({QUrl::fromLocalFile(home), QUrl::fromLocalFile(home + "/projects")});
-                        QApplication::processEvents();
-                        fn(top, png);
-                        if (auto *d = qobject_cast<QDialog *>(top))
-                            d->reject();
-                        else
-                            top->hide();
-                        done = true;
-                        return;
-                    }
-            });
-            poll.start();
-            open();
-            QTRY_VERIFY2_WITH_TIMEOUT(done, qPrintable(name), 5000);
-            poll.stop();
-        };
-        auto command = [this](const char *id) { return [this, id] { w->command(id)->trigger(); }; };
-        run(command("tools.options"), "dialog.preferences", "options");
-        run(command("file.printSetup"), "dialog.pageSetup", "page-setup");
-        run(command("tools.compareFiles"), "dialog.compare", "compare");
-        run(command("tools.customizeToolbar"), "dialog.customizeToolbar", "customize-toolbar");
-        run(command("file.properties"), "dialog.fileProperties", "file-properties");
-        run(command("file.new.project"), "dialog.newProject", "new-project");
-        run(command("file.open"), "dialog.open", "open");
-        run(command("file.saveAs"), "dialog.saveAs", "save-as");
-        run(command("tools.addTools"), "dialog.tools", "tools");
-        run(command("help.showMeHow"), "showMeHow", "show-me-how");
-        run(command("help.about"), "dialog.about", "about");
-        if (!QStandardPaths::findExecutable("ctags").isEmpty())
-            run(command("edit.jumpTo"), "dialog.jumpTo", "jump-to");
-        run([this] {
-            SaveModifiedDialog d({{"example.cpp", "/home/user/projects/example.cpp", demoTime(), {}},
-                                  {"notes.txt", "New File: Plain Text", {}, {}}}, w);
-            d.exec();
-        }, "dialog.saveModified", "save-modified");
-        run([this] {
-            TextClips::Clip clip;
-            clip.name = "for loop";
-            clip.shortcut = "for";
-            clip.text = "for (int ${1:i} = 0; $1 < ${2:count}; ++$1) {\n    $0\n}\n";
-            ClipEditorDialog d(clip, "cpp", w);
-            d.exec();
-        }, "dialog.textClip", "text-clip");
-        run([this, home] {
-            Projects::Project p;
-            p.name = "Example";
-            p.fileName = home + "/projects/example.pnproj";
-            NodePropertiesDialog d(&p, w);
-            d.exec();
-        }, "dialog.projectProperties", "project-properties");
-        run([this, home] {
-            Projects::Project p;
-            p.name = "Example";
-            p.fileName = home + "/projects/example.pnproj";
-            auto magic = std::make_unique<Projects::Node>();
-            magic->kind = Projects::Node::MagicFolderNode;
-            magic->name = "src";
-            magic->path = home + "/projects";
-            magic->filter = "*.cpp;*.h";
-            Projects::Node *node = p.add(std::move(magic));
-            NodePropertiesDialog d(node, w);
-            d.exec();
-        }, "dialog.projectProperties", "magic-folder-properties");
-        run([this] {
-            Tools::Tool tool;
-            tool.name = "Make";
-            tool.command = "make";
-            tool.params = "-C %d";
-            ToolEditorDialog d(tool, false, [](const QKeySequence &) { return QString(); }, w);
-            d.exec();
-        }, "dialog.tool", "tool");
+        UiTour::forEachDialog(w, this, home, fn);
     }
 
 private slots:

@@ -282,7 +282,7 @@ bool Project::fromXml(const QByteArray &xml, const QString &file, QString *error
             if (!seenProject) {
                 if (tag != QLatin1String("Project")) {
                     if (error)
-                        *error = tr("Not a project file");
+                        *error = QCoreApplication::translate("Projects", "Not a project file");
                     return false;
                 }
                 seenProject = true;
@@ -319,7 +319,7 @@ bool Project::fromXml(const QByteArray &xml, const QString &file, QString *error
     }
     if (r.hasError() || !seenProject) {
         if (error)
-            *error = r.hasError() ? tr("Line %1: %2").arg(r.lineNumber()).arg(r.errorString()) : tr("Not a project file");
+            *error = r.hasError() ? QCoreApplication::translate("Projects", "Line %1: %2").arg(r.lineNumber()).arg(r.errorString()) : QCoreApplication::translate("Projects", "Not a project file");
         return false;
     }
     if (name.isEmpty())
@@ -539,7 +539,7 @@ bool Workspace::load(const QString &file, QString *error)
         if (!seen) {
             if (r.name() != QLatin1String("Workspace")) {
                 if (error)
-                    *error = tr("Not a project group file");
+                    *error = QCoreApplication::translate("Projects", "Not a project group file");
                 return false;
             }
             seen = true;
@@ -550,7 +550,7 @@ bool Workspace::load(const QString &file, QString *error)
     }
     if (r.hasError() || !seen) {
         if (error)
-            *error = r.hasError() ? tr("Line %1: %2").arg(r.lineNumber()).arg(r.errorString()) : tr("Not a project group file");
+            *error = r.hasError() ? QCoreApplication::translate("Projects", "Line %1: %2").arg(r.lineNumber()).arg(r.errorString()) : QCoreApplication::translate("Projects", "Not a project group file");
         return false;
     }
     clear();

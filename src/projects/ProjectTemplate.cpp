@@ -13,7 +13,7 @@ namespace Projects {
 
 namespace {
 
-QString tr(const char *s) { return QCoreApplication::translate("ProjectTemplate", s); }
+QString tr(const char *s) { return QCoreApplication::translate("Projects", s); }
 
 TemplateProperty::Type typeOf(QStringView tag, bool *ok)
 {

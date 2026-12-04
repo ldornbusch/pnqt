@@ -5,7 +5,7 @@
 
 <!-- id: interface.language, interface.openInCurrentDir -->
 ### Language and file dialogs
-**Language** chooses the language of the help: the system's, English or German; the menus and dialogs are not translated yet. With **Open dialog should start in the directory of the current file.** on, **File > Open** starts in the active document's folder; otherwise it starts where you were last.
+**Language** chooses the language of PN-Qt: the system's, English or German. The help switches at once, the menus and dialogs at the next start. With **Open dialog should start in the directory of the current file.** on, **File > Open** starts in the active document's folder; otherwise it starts where you were last.
 
 <!-- id: find.hideOnFindNext, find.transparent -->
 ### Find dialog

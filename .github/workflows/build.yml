@@ -53,7 +53,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends build-essential cmake ninja-build file \
-            qt6-base-dev qt6-tools-dev qt6-5compat-dev libgl1-mesa-dev libxcb1-dev qt6-qpa-plugins
+            qt6-base-dev qt6-tools-dev qt6-l10n-tools qt6-5compat-dev libgl1-mesa-dev libxcb1-dev qt6-qpa-plugins
       - name: Build
         run: |
           cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr

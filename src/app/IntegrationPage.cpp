@@ -26,7 +26,7 @@ namespace {
 
 QString tr(const char *s)
 {
-    return QCoreApplication::translate("IntegrationPage", s);
+    return QCoreApplication::translate("Prefs", s);
 }
 
 QString cleanExtension(QString e)

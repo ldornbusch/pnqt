@@ -157,7 +157,7 @@ NodePropertiesDialog::NodePropertiesDialog(Node *node, QWidget *parent) : QDialo
         l->setWordWrap(true);
         return l;
     };
-    const char *kinds[] = {"Project", "Folder", "Magic Folder", "File"};
+    const char *kinds[] = {QT_TR_NOOP("Project"), QT_TR_NOOP("Folder"), QT_TR_NOOP("Magic Folder"), QT_TR_NOOP("File")};
     form->addRow(tr("Type:"), readOnly(tr(kinds[node->kind])));
     if (node->kind == Node::FileNode || node->generated) {
         form->addRow(tr("Name:"), readOnly(node->displayName()));
