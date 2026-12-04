@@ -1,4 +1,5 @@
 #include "testconfig.h"
+#include <QTemporaryDir>
 #include <QApplication>
 #include <QTimer>
 #include <QPushButton>
@@ -323,11 +324,35 @@ private slots:
             QVERIFY(SchemeRegistry::instance().theme("light")->editor.contains("caret"));
             page.setFont(QString(), 14);
             QCOMPARE(SchemeRegistry::instance().theme("light")->fontSize, 14);
+            // PN's per-style font, inherited by sub-roles.
+            QVERIFY(page.selectRole(QStringLiteral("comment")));
+            page.setRoleFont(QStringLiteral("Serif"), 13);
+            const RoleStyle doc = SchemeRegistry::instance().theme("light")->resolve("comment.doc");
+            QCOMPARE(doc.font.value_or(QString()), QStringLiteral("Serif"));
+            QCOMPARE(doc.size.value_or(0), 13.0);
+            page.setRoleFont(QString(), 0);
+            QVERIFY(!SchemeRegistry::instance().theme("light")->resolve("comment").font.has_value());
+            QVERIFY(page.selectRole(QStringLiteral("keyword")));
             page.resetRole();
             QCOMPARE(*SchemeRegistry::instance().theme("light")->resolve("keyword").fg, original);
             page.resetTheme();
             QVERIFY(!QFile::exists(file));
             QCOMPARE(SchemeRegistry::instance().theme("light")->fontSize, 10);
+            // PN's presets: save as a new theme, load a theme file.
+            const QString mine = page.saveThemeAs(QStringLiteral("My Light"));
+            QCOMPARE(mine, QStringLiteral("my-light"));
+            QVERIFY(SchemeRegistry::instance().theme(mine));
+            QCOMPARE(SchemeRegistry::instance().theme(mine)->title, QStringLiteral("My Light"));
+            QCOMPARE(page.themeName(), mine);
+            QTemporaryDir dir;
+            QVERIFY(QFile::copy(StylesPage::userFile(mine), dir.filePath("other.toml")));
+            QFile::remove(StylesPage::userFile(mine));
+            SchemeRegistry::instance().load();
+            QVERIFY(!SchemeRegistry::instance().theme(mine));
+            QCOMPARE(page.importTheme(dir.filePath("other.toml")), mine);
+            QVERIFY(SchemeRegistry::instance().theme(mine));
+            QFile::remove(StylesPage::userFile(mine));
+            SchemeRegistry::instance().load();
         }
         // Cancel in the dialog puts the files back.
         PreferencesDialog::setCustomPage(QStringLiteral("styles.edit"), StylesPage::customPage());

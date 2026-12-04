@@ -43,6 +43,12 @@ public:
     // Field: "fg", "bg" (colour or invalid = inherit), "bold", "italic",
     // "underline", "eol_filled" (bool, or invalid = inherit).
     void setRoleValue(const QString &field, const QVariant &value);
+    // PN's per-style font: family empty = inherit (and the size with it).
+    void setRoleFont(const QString &family, double size);
+    // PN's presets: the current theme saved under a new name; a theme file
+    // copied into the user themes. Return the new theme's name ("" = failed).
+    QString saveThemeAs(const QString &title);
+    QString importTheme(const QString &path);
     void resetRole();
     void resetTheme();
     static QString userFile(const QString &themeName);
@@ -70,6 +76,12 @@ private:
     QCheckBox *m_italic;
     QCheckBox *m_underline;
     QCheckBox *m_eol;
+    QCheckBox *m_ownFont;
+    QFontComboBox *m_roleFont;
+    QSpinBox *m_roleSize;
+    QLabel *m_preview;
+    QPushButton *m_saveAs;
+    QPushButton *m_import;
     QPushButton *m_resetRole;
     QPushButton *m_resetTheme;
     QLabel *m_where;
