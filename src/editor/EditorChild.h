@@ -9,6 +9,7 @@
 #include <QString>
 
 #include <functional>
+#include <optional>
 
 struct ClipContext;
 namespace TextClips { struct Clip; }
@@ -68,7 +69,8 @@ public:
     void ensureLoaded();
 
     // Loads a file; picks the scheme from the file name.
-    bool load(const QString &path, QString *error);
+    // `encoding`: decode as this instead of detecting (File > Open).
+    bool load(const QString &path, QString *error, std::optional<TextFile::Encoding> encoding = std::nullopt);
     // Reloads from disk, keeping the scheme. Undo history is lost.
     bool revert(QString *error);
     // Writes to path, keeping encoding and line endings. On success the
@@ -95,6 +97,8 @@ public:
     void setEncoding(TextFile::Encoding enc);   // takes effect on next save
     TextFile::Eol eol() const { return m_eol; }
     void setEol(TextFile::Eol eol, bool convertExisting);
+    int tabWidth() const;
+    void setTabWidth(int width);   // this document only (File > Properties)
 
     bool isReadOnly() const;
     void setReadOnly(bool on);       // File > Write protect

@@ -92,6 +92,31 @@ Decoded decode(const QByteArray &raw, Eol defaultEol)
     return d;
 }
 
+Decoded decodeAs(const QByteArray &raw, Encoding encoding, Eol defaultEol)
+{
+    Decoded d;
+    d.encoding = encoding;
+    switch (encoding) {
+    case Encoding::Utf8:
+    case Encoding::Utf8Bom: {
+        const QByteArray body = raw.startsWith(kBomUtf8) ? raw.mid(3) : raw;
+        d.utf8 = isValidUtf8(body) ? body : QString::fromUtf8(body).toUtf8();
+        break;
+    }
+    case Encoding::Utf16LE:
+        d.utf8 = fromUtf16(raw.startsWith(kBomUtf16LE) ? raw.mid(2) : raw, QStringConverter::Utf16LE);
+        break;
+    case Encoding::Utf16BE:
+        d.utf8 = fromUtf16(raw.startsWith(kBomUtf16BE) ? raw.mid(2) : raw, QStringConverter::Utf16BE);
+        break;
+    case Encoding::Ansi:
+        d.utf8 = ansiCodec()->toUnicode(raw).toUtf8();
+        break;
+    }
+    d.eol = detectEol(d.utf8, defaultEol);
+    return d;
+}
+
 QByteArray encode(const QByteArray &utf8, Encoding encoding)
 {
     switch (encoding) {

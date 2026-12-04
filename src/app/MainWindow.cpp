@@ -1,9 +1,11 @@
 #include "app/MainWindow.h"
 
+#include "app/FileDialogs.h"
 #include "app/PageSetupDialog.h"
 #include "editor/Exporter.h"
 #include "editor/Printing.h"
 #include <QMimeData>
+#include <QSpinBox>
 #include <QPrintDialog>
 #include <QPrinter>
 #include "app/AboutDialog.h"
@@ -508,7 +510,7 @@ void MainWindow::createCommands()
     for (const auto &enc : encodings) {
         const TextFile::Encoding value = enc.enc;
         QAction *a = checkable(docCmd(QString::fromLatin1(enc.id), enc.text, {},
-                                      [value](EditorChild *e) { e->setEncoding(value); }));
+                                      [this, value](EditorChild *e) { changeEncoding(e, value); }));
         a->setData(int(value));
         m_encodingGroup->addAction(a);
     }
@@ -1922,7 +1924,7 @@ bool MainWindow::reopenExisting(EditorChild *existing, bool dropped)
     return true;
 }
 
-void MainWindow::openFilesAs(const QStringList &paths, bool dropped)
+void MainWindow::openFilesAs(const QStringList &paths, bool dropped, std::optional<TextFile::Encoding> encoding)
 {
     for (const QString &path : paths) {
         // Projects and project groups open as such (as PN).
@@ -1943,7 +1945,7 @@ void MainWindow::openFilesAs(const QStringList &paths, bool dropped)
 
         auto *child = new EditorChild;
         QString error;
-        if (!child->load(path, &error)) {
+        if (!child->load(path, &error, encoding)) {
             delete child;
             QMessageBox::critical(this, tr("Open"),
                                   tr("Could not open %1:\n%2").arg(QDir::toNativeSeparators(path), error));
@@ -1963,9 +1965,9 @@ void MainWindow::openDialog()
     if (EditorChild *e = activeEditor();
         e && !e->isUntitled() && Prefs::flag(QStringLiteral("interface.openInCurrentDir")))
         dir = QFileInfo(e->filePath()).absolutePath();
-    const QStringList files = QFileDialog::getOpenFileNames(this, tr("Open"), dir);
-    if (!files.isEmpty())
-        openFiles(files);
+    const FileDialogs::OpenResult r = FileDialogs::open(this, dir);
+    if (!r.files.isEmpty())
+        openFilesAs(r.files, false, r.encoding);
 }
 
 void MainWindow::saveAll()
@@ -1991,8 +1993,41 @@ void MainWindow::revert(EditorChild *e)
                               tr("Could not reload %1:\n%2").arg(QDir::toNativeSeparators(e->filePath()), error));
 }
 
+bool MainWindow::changeEncoding(EditorChild *e, TextFile::Encoding encoding)
+{
+    // PN asks before converting between Unicode and ANSI. Here the text stays
+    // Unicode while editing (undo is kept), so only a change to ANSI that
+    // would lose characters is worth a question.
+    if (encoding == TextFile::Encoding::Ansi && e->encoding() != encoding
+        && Prefs::flag(QStringLiteral("confirm.encodingConversion"))
+        && !TextFile::canEncode(EditorCommands::text(e->editor()), encoding)) {
+        QMessageBox box(QMessageBox::Warning, tr("Encoding Conversion"),
+                        tr("%1 contains characters that ANSI cannot represent; they will be saved as '?'.\n\n"
+                           "Convert to ANSI anyway?").arg(e->displayName()),
+                        QMessageBox::NoButton, this);
+        box.setObjectName(QStringLiteral("dialog.encodingConversion"));
+        QPushButton *convert = box.addButton(tr("&Convert"), QMessageBox::AcceptRole);
+        box.addButton(QMessageBox::Cancel);
+        box.setDefaultButton(QMessageBox::Cancel);
+        auto *noAsk = new QCheckBox(tr("Do not ask me again."), &box);
+        box.setCheckBox(noAsk);
+        box.exec();
+        if (box.clickedButton() != convert) {
+            updateCommandStates();   // the menu tick goes back
+            return false;
+        }
+        if (noAsk->isChecked())
+            Prefs::Registry::instance().setValue(QStringLiteral("confirm.encodingConversion"), false);
+    }
+    e->setEncoding(encoding);
+    return true;
+}
+
 void MainWindow::showProperties(EditorChild *e)
 {
+    // PN's File Properties: counts at the top, then the settings of this
+    // document that can be changed (scheme, line endings, encoding, tab
+    // width; all but the scheme only when not write protected).
     ScintillaEditBase *sci = e->editor();
     const QByteArray text = EditorCommands::text(sci);
     const QString s = QString::fromUtf8(text);
@@ -2006,6 +2041,7 @@ void MainWindow::showProperties(EditorChild *e)
     }
     QLocale loc;
     QDialog dlg(this);
+    dlg.setObjectName(QStringLiteral("dialog.fileProperties"));
     dlg.setWindowTitle(tr("%1 Properties").arg(e->displayName()));
     auto *form = new QFormLayout;
     auto row = [&](const QString &label, const QString &value) {
@@ -2020,19 +2056,75 @@ void MainWindow::showProperties(EditorChild *e)
         row(tr("Size on disk:"), loc.formattedDataSize(fi.size()));
         row(tr("Modified:"), loc.toString(fi.lastModified(), QLocale::LongFormat));
     }
-    row(tr("Scheme:"), e->scheme()->title);
-    row(tr("Encoding:"), TextFile::encodingName(e->encoding()));
-    row(tr("Line endings:"), TextFile::eolName(e->eol()));
     row(tr("Lines:"), loc.toString(qlonglong(sci->send(SCI_GETLINECOUNT))));
-    row(tr("Words:"), loc.toString(words));
     row(tr("Characters:"), loc.toString(qlonglong(s.size())));
-    row(tr("Write protected:"), e->isReadOnly() ? tr("Yes") : tr("No"));
-    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dlg);
+    row(tr("Words:"), loc.toString(words));
+    auto *line = new QFrame(&dlg);
+    line->setFrameShape(QFrame::HLine);
+    line->setFrameShadow(QFrame::Sunken);
+    form->addRow(line);
+
+    auto *scheme = new QComboBox(&dlg);
+    scheme->setObjectName(QStringLiteral("fileProperties.scheme"));
+    std::vector<const Scheme *> schemes = SchemeRegistry::instance().schemes();
+    std::sort(schemes.begin(), schemes.end(), [](const Scheme *a, const Scheme *b) {
+        return a->title.compare(b->title, Qt::CaseInsensitive) < 0;
+    });
+    for (const Scheme *sc : std::as_const(schemes))
+        scheme->addItem(sc->title, sc->name);
+    scheme->setCurrentIndex(qMax(0, scheme->findData(e->schemeName())));
+    form->addRow(tr("&Scheme:"), scheme);
+
+    auto *eol = new QComboBox(&dlg);
+    eol->setObjectName(QStringLiteral("fileProperties.lineEndings"));
+    eol->addItem(tr("Windows (CRLF)"), int(TextFile::Eol::CrLf));
+    eol->addItem(tr("Unix (LF)"), int(TextFile::Eol::Lf));
+    eol->addItem(tr("Macintosh (CR)"), int(TextFile::Eol::Cr));
+    eol->setCurrentIndex(eol->findData(int(e->eol())));
+    form->addRow(tr("&Line Endings:"), eol);
+
+    auto *enc = new QComboBox(&dlg);
+    enc->setObjectName(QStringLiteral("fileProperties.encoding"));
+    for (const TextFile::Encoding v : {TextFile::Encoding::Ansi, TextFile::Encoding::Utf16BE, TextFile::Encoding::Utf16LE,
+                                       TextFile::Encoding::Utf8Bom, TextFile::Encoding::Utf8})
+        enc->addItem(TextFile::encodingName(v), int(v));
+    enc->setCurrentIndex(enc->findData(int(e->encoding())));
+    form->addRow(tr("&Encoding:"), enc);
+
+    auto *tabs = new QSpinBox(&dlg);
+    tabs->setObjectName(QStringLiteral("fileProperties.tabWidth"));
+    tabs->setRange(1, 64);
+    tabs->setValue(e->tabWidth());
+    form->addRow(tr("&Tab Width:"), tabs);
+
+    if (e->isReadOnly()) {
+        const QString why = tr("The document is write protected (File > Write Protect)");
+        for (QWidget *w : {static_cast<QWidget *>(eol), static_cast<QWidget *>(enc), static_cast<QWidget *>(tabs)}) {
+            w->setEnabled(false);
+            w->setToolTip(why);
+        }
+    }
+
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
+    connect(buttons, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
     auto *layout = new QVBoxLayout(&dlg);
     layout->addLayout(form);
     layout->addWidget(buttons);
-    dlg.exec();
+    if (dlg.exec() != QDialog::Accepted || !e)
+        return;
+    if (scheme->currentData().toString() != e->schemeName())
+        e->setScheme(scheme->currentData().toString());
+    if (e->isReadOnly())
+        return;
+    const auto newEol = TextFile::Eol(eol->currentData().toInt());
+    if (newEol != e->eol())
+        e->setEol(newEol, true);   // PN converts the existing line ends
+    const auto newEnc = TextFile::Encoding(enc->currentData().toInt());
+    if (newEnc != e->encoding())
+        changeEncoding(e, newEnc);
+    if (tabs->value() != e->tabWidth())
+        e->setTabWidth(tabs->value());
 }
 
 // ------------------------------------------------------------ Edit
@@ -2041,7 +2133,7 @@ void MainWindow::gotoLineDialog(EditorChild *e)
 {
     const int lines = int(e->editor()->send(SCI_GETLINECOUNT));
     bool ok = false;
-    const int line = QInputDialog::getInt(this, tr("Go To"), tr("Line number (1 - %1):").arg(lines), e->caretLine(),
+    const int line = QInputDialog::getInt(this, tr("Go To Line"), tr("Line number (1 - %1):").arg(lines), e->caretLine(),
                                           1, lines, 1, &ok);
     if (ok) {
         EditorCommands::gotoLine(e->editor(), line);
@@ -3008,6 +3100,21 @@ void MainWindow::reportFind(Search::Result r, const QString &text)
         statusBar()->showMessage(msg, 4000);
     if (m_findDialog && m_findDialog->isVisible())
         m_findDialog->setStatus(msg, error);
+    if (r == Search::Result::NotFound && Prefs::flag(QStringLiteral("classic.findMessageBox"))) {
+        QWidget *parent = m_findDialog && m_findDialog->isVisible() ? static_cast<QWidget *>(m_findDialog) : this;
+        QMessageBox box(QMessageBox::Information, tr("Programmer's Notepad"),
+                        tr("The specified text '%1' was not found.").arg(text), QMessageBox::Ok, parent);
+        box.setObjectName(QStringLiteral("dialog.findNotFound"));
+        box.exec();
+    }
+}
+
+void MainWindow::findNextWith(const Search::Options &opt)
+{
+    m_lastSearch = opt;
+    m_lastSearchAllDocs = false;
+    m_lastSearchProject = false;
+    reportFind(find(opt, false), opt.findText);
 }
 
 void MainWindow::dialogFindNext()

@@ -1,4 +1,8 @@
 #include "testconfig.h"
+#include <functional>
+#include "editor/TextFile.h"
+#include <QAbstractButton>
+#include <QSpinBox>
 #include "app/DocumentTabBar.h"
 #include "app/MainWindow.h"
 #include "editor/EditorChild.h"
@@ -196,6 +200,130 @@ private slots:
             QVERIFY2(!w->command(id)->toolTip().contains(QStringLiteral("Not available yet")), id);
         e->editor()->send(SCI_SETSAVEPOINT);
         e->close();
+    }
+
+    // Missing features C: dialogs.
+    void dialogsC()
+    {
+        // A modal dialog (by object name) gets `fn` once it is open.
+        auto onModal = [](const QString &name, std::function<void(QWidget *)> fn) {
+            QTimer::singleShot(0, [name, fn] {
+                QWidget *d = QApplication::activeModalWidget();
+                QVERIFY2(d && d->objectName() == name, qPrintable(d ? d->objectName() : QStringLiteral("none")));
+                fn(d);
+            });
+        };
+        // 17. File Properties changes scheme, line endings and tab width.
+        EditorChild *e = w->newDocument();
+        setText(e->editor(), "a\r\nb\r\n");
+        e->setEol(TextFile::Eol::CrLf, false);
+        onModal(QStringLiteral("dialog.fileProperties"), [](QWidget *d) {
+            auto *scheme = d->findChild<QComboBox *>("fileProperties.scheme");
+            scheme->setCurrentIndex(scheme->findData(QStringLiteral("cpp")));
+            auto *eol = d->findChild<QComboBox *>("fileProperties.lineEndings");
+            eol->setCurrentIndex(eol->findData(int(TextFile::Eol::Lf)));
+            d->findChild<QSpinBox *>("fileProperties.tabWidth")->setValue(7);
+            qobject_cast<QDialog *>(d)->accept();
+        });
+        w->command("file.properties")->trigger();
+        QCOMPARE(e->schemeName(), QStringLiteral("cpp"));
+        QCOMPARE(e->eol(), TextFile::Eol::Lf);
+        QCOMPARE(EditorCommands::text(e->editor()), QByteArray("a\nb\n"));
+        QCOMPARE(e->tabWidth(), 7);
+
+        // 20. Converting text ANSI cannot hold asks first (Cancel keeps it).
+        setText(e->editor(), "\xe6\x97\xa5\xe6\x9c\xac");   // 日本
+        e->setEncoding(TextFile::Encoding::Utf8);
+        onModal(QStringLiteral("dialog.encodingConversion"), [](QWidget *d) {
+            qobject_cast<QMessageBox *>(d)->button(QMessageBox::Cancel)->click();
+        });
+        w->command("file.encoding.ansi")->trigger();
+        QCOMPARE(e->encoding(), TextFile::Encoding::Utf8);
+        QVERIFY(w->command("file.encoding.utf8NoMark")->isChecked());
+        onModal(QStringLiteral("dialog.encodingConversion"), [](QWidget *d) {
+            auto *box = qobject_cast<QMessageBox *>(d);
+            for (QAbstractButton *b : box->buttons())
+                if (b->text().contains(QStringLiteral("Convert")))
+                    b->click();
+        });
+        w->command("file.encoding.ansi")->trigger();
+        QCOMPARE(e->encoding(), TextFile::Encoding::Ansi);
+        e->editor()->send(SCI_SETSAVEPOINT);
+        e->close();
+
+        // 21. Saving over a write-protected file: Overwrite removes the protection.
+        const QString ro = writeFile(QStringLiteral("readonly.txt"), "old\n");
+        w->openFiles({ro});
+        EditorChild *r = w->activeEditor();
+        QVERIFY(r && r->filePath().endsWith(QStringLiteral("readonly.txt")));
+        QFile::setPermissions(ro, QFileDevice::ReadOwner | QFileDevice::ReadUser);
+        r->setReadOnly(false);
+        setText(r->editor(), "new\n");
+        onModal(QStringLiteral("dialog.saveReadOnly"), [](QWidget *d) {
+            for (QAbstractButton *b : qobject_cast<QMessageBox *>(d)->buttons())
+                if (b->text().contains(QStringLiteral("Overwrite")))
+                    b->click();
+        });
+        QVERIFY(r->save());
+        QFile f(ro);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        QCOMPARE(f.readAll(), QByteArray("new\n"));
+        r->close();
+
+        // 18. Open with a chosen encoding: UTF-16 LE without a byte order mark.
+        const QString utf16 = writeFile(QStringLiteral("nobom16.txt"), QByteArray("h\0i\0", 4));
+        onModal(QStringLiteral("dialog.open"), [utf16](QWidget *d) {
+            auto *fd = qobject_cast<QFileDialog *>(d);
+            QVERIFY(fd->nameFilters().first().startsWith(QStringLiteral("All Files")));
+            QVERIFY(fd->nameFilters().join(QLatin1Char('|')).contains(QStringLiteral("*.cpp")));
+            auto *enc = fd->findChild<QComboBox *>("open.encoding");
+            enc->setCurrentIndex(enc->findData(int(TextFile::Encoding::Utf16LE)));
+            fd->selectFile(utf16);
+            QMetaObject::invokeMethod(fd, "accept");
+        });
+        w->command("file.open")->trigger();
+        EditorChild *o = w->activeEditor();
+        QVERIFY(o->filePath().endsWith(QStringLiteral("nobom16.txt")));
+        QCOMPARE(EditorCommands::text(o->editor()), QByteArray("hi"));
+        QCOMPARE(o->encoding(), TextFile::Encoding::Utf16LE);
+        o->close();
+
+        // 19. Save As with "Ensure Unix Format (LF)".
+        EditorChild *n = w->newDocument();
+        setText(n->editor(), "x\r\ny\r\n");
+        n->setEol(TextFile::Eol::CrLf, false);
+        const QString target = m_dir.filePath(QStringLiteral("saved-as.txt"));
+        onModal(QStringLiteral("dialog.saveAs"), [target](QWidget *d) {
+            auto *fd = qobject_cast<QFileDialog *>(d);
+            auto *format = fd->findChild<QComboBox *>("saveAs.format");
+            format->setCurrentIndex(format->findData(int(TextFile::Eol::Lf)));
+            fd->selectFile(target);
+            QMetaObject::invokeMethod(fd, "accept");
+        });
+        QVERIFY(n->saveAs());
+        QFile saved(target);
+        QVERIFY(saved.open(QIODevice::ReadOnly));
+        QCOMPARE(saved.readAll(), QByteArray("x\ny\n"));
+        n->close();
+
+        // 26. Not found: status line; the classic option adds PN's message box.
+        EditorChild *s = w->newDocument();
+        setText(s->editor(), "abc");
+        Search::Options opt;
+        opt.findText = QStringLiteral("zzz");
+        w->findNextWith(opt);
+        QVERIFY(w->statusBar()->currentMessage().contains(QStringLiteral("zzz")));
+        Prefs::Registry::instance().setValue(QStringLiteral("classic.findMessageBox"), true);
+        bool boxShown = false;
+        onModal(QStringLiteral("dialog.findNotFound"), [&boxShown](QWidget *d) {
+            boxShown = qobject_cast<QMessageBox *>(d)->text().contains(QStringLiteral("was not found"));
+            qobject_cast<QMessageBox *>(d)->accept();
+        });
+        w->findNextWith(opt);
+        QVERIFY(boxShown);
+        Prefs::Registry::instance().setValue(QStringLiteral("classic.findMessageBox"), false);
+        s->editor()->send(SCI_SETSAVEPOINT);
+        s->close();
     }
 
     void splitSharesDocument()
@@ -985,8 +1113,12 @@ private slots:
         w->command("edit.jumpTo")->trigger();
         auto *dlg = w->findChild<JumpToDialog *>("dialog.jumpTo");
         QVERIFY(dlg);
+        QCOMPARE(dlg->list()->headerItem()->text(0), QStringLiteral("Parent"));   // PN's columns
+        QCOMPARE(dlg->list()->headerItem()->text(2), QStringLiteral("Line"));
         QTest::keyClicks(dlg->filter(), "hlpf");
-        QCOMPARE(dlg->list()->count(), 1);
+        QCOMPARE(dlg->list()->topLevelItemCount(), 1);
+        QCOMPARE(dlg->list()->topLevelItem(0)->text(1), QStringLiteral("helperFunction"));
+        QVERIFY(!dlg->list()->topLevelItem(0)->icon(1).isNull());
         QTest::keyClick(dlg->filter(), Qt::Key_Return);
         QTRY_VERIFY(!w->findChild<JumpToDialog *>("dialog.jumpTo"));
         QCOMPARE(Search::wordAtCaret(lib->editor()), QStringLiteral("helperFunction"));
@@ -1869,7 +2001,7 @@ private slots:
             QVERIFY(dlg);
             dlg->findChild<QLineEdit *>("clip.shortcut")->setText("hw");
             dlg->findChild<QLineEdit *>("clip.hint")->setText("Hello");
-            dlg->findChild<QPlainTextEdit *>("clip.text")->setPlainText("hello ${1:world}$0");
+            qobject_cast<ClipEditorDialog *>(dlg)->textEditor()->send(SCI_SETTEXT, 0, reinterpret_cast<sptr_t>("hello ${1:world}$0"));
             dlg->accept();
         });
         pane->findChild<QAction *>("clips.add")->trigger();

@@ -12,10 +12,13 @@
 class QCheckBox;
 class QComboBox;
 class QLineEdit;
+class QListWidget;
 class QTabWidget;
+class QTreeWidget;
 
-// PN's New Project dialog: name and folder (plus: start with a magic
-// folder of that folder, so the project shows its files at once).
+// PN's New Project dialog: the project templates as an icon list, name and
+// folder (plus: start with a magic folder of that folder, so the project
+// shows its files at once).
 class NewProjectDialog : public QDialog {
     Q_OBJECT
 public:
@@ -31,20 +34,23 @@ private:
     QLineEdit *m_name;
     QComboBox *m_folder;
     QCheckBox *m_magic;
-    QComboBox *m_template;
+    QListWidget *m_template;
     QPushButton *m_ok;
 };
 
 // Properties of a project node: name and path, magic-folder filters, and
 // the settings of the project's template (PN's project/file properties):
-// projects choose their template; each template group is a tab.
+// projects choose their template. As PN: a tree of the pages (General and
+// each template group, with its categories) on the left, the page on the
+// right; plus a Help button.
 class NodePropertiesDialog : public QDialog {
     Q_OBJECT
 public:
     explicit NodePropertiesDialog(Projects::Node *node, QWidget *parent = nullptr);
     // Applies the edits; true if something changed.
     bool apply(Projects::Node *node) const;
-    QTabWidget *tabs() const { return m_tabs; }
+    QTabWidget *tabs() const { return m_tabs; }   // the pages (tab bar hidden)
+    QTreeWidget *pageTree() const { return m_pages; }
 
 private:
     struct Field {
@@ -54,10 +60,12 @@ private:
         QString initial;
     };
     void buildTemplateTabs(const Projects::ProjectTemplate *t);
+    void syncPageTree();
     static QString fieldValue(const Field &f);
 
     Projects::Node *m_node;
     QTabWidget *m_tabs = nullptr;
+    QTreeWidget *m_pages = nullptr;
     QComboBox *m_template = nullptr;
     QVector<Field> m_fields;
     QString m_ns;

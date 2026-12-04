@@ -303,6 +303,10 @@ void declareOptions(Registry &r)
         d.choice(QStringLiteral("confirm.dropped"), QStringLiteral("confirm/dropped"), QStringLiteral("switch"),
                  tr("When an open file is dropped:"), actions, {}, {tr("drag and drop"), tr("already open")})
             .radio = true;
+        d.check(QStringLiteral("confirm.encodingConversion"), QStringLiteral("general/ask_before_encoding_conversion"), true,
+                tr("Ask before converting to an encoding that loses characters"),
+                tr("Changing a document with characters ANSI cannot represent to ANSI asks first"),
+                {tr("encoding"), tr("ansi"), tr("convert")});
     }
 
     page("general.interface", "general", tr("Interface"));
@@ -329,6 +333,19 @@ void declareOptions(Registry &r)
         d.check(QStringLiteral("interface.commandBar"), QStringLiteral("interface/command_bar"), false,
                 tr("Enable Command Bar"))
             .unavailable = notYet("Command Mode comes later");
+    }
+
+    // Where PN-Qt behaves differently from PN 2.4 on purpose (usually an
+    // improvement), the old behaviour can be switched back on here.
+    page("general.classic", "general", tr("Classic or Modern"),
+         {tr("pn 2.4"), tr("old"), tr("legacy"), tr("oldschool"), tr("original"), tr("compatibility")});
+    {
+        Decl d{r, QStringLiteral("general.classic"), tr("Behave like Programmer's Notepad 2.4")};
+        d.check(QStringLiteral("classic.findMessageBox"), QStringLiteral("classic/find_message_box"), false,
+                tr("Show a message box when the text is not found"),
+                tr("PN 2.4 shows \"The specified text was not found\" in a box you have to close; "
+                   "PN-Qt says it in the status bar and the Find dialog"),
+                {tr("not found"), tr("find"), tr("message")});
     }
 
     page("general.keyboard", "general", tr("Keyboard"),

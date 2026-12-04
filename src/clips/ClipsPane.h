@@ -8,22 +8,24 @@
 class QAction;
 class QComboBox;
 class QLineEdit;
-class QPlainTextEdit;
+class ScintillaEditBase;
 class QTreeWidget;
 class QTreeWidgetItem;
 
-// PN's "Text Clip Editor": Shortcut, Hint and the clip text.
+// PN's "Text Clip Editor": Shortcut, Hint and the clip text, edited in a
+// Scintilla editor with the colours of the clip set's scheme (as PN).
 class ClipEditorDialog : public QDialog {
     Q_OBJECT
 public:
-    explicit ClipEditorDialog(const TextClips::Clip &clip, QWidget *parent = nullptr);
+    explicit ClipEditorDialog(const TextClips::Clip &clip, const QString &scheme = QString(), QWidget *parent = nullptr);
+    ScintillaEditBase *textEditor() const { return m_text; }
     TextClips::Clip clip() const;
 
 private:
     void validate();
     QLineEdit *m_shortcut;
     QLineEdit *m_hint;
-    QPlainTextEdit *m_text;
+    ScintillaEditBase *m_text;
     QPushButton *m_ok;
 };
 
