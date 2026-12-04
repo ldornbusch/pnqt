@@ -90,6 +90,8 @@ void collect(QMenu *menu, const QString &top, const QSet<QString> &commands, QLi
 int sentences(const QString &markdown)
 {
     QString t = Index::displayMarkdown(markdown);
+    // Bullet lists are reference material for looking things up, not prose.
+    t.remove(QRegularExpression(QStringLiteral("^\\s*[-*] .*$"), QRegularExpression::MultilineOption));
     t.remove(QRegularExpression(QStringLiteral("`[^`]*`")));
     t.remove(QRegularExpression(QStringLiteral("\\]\\([^)]*\\)")));
     t.replace(QRegularExpression(QStringLiteral("\\b(e\\.g|i\\.e|z\\.B|d\\.h|bzw|etc|usw|ca|vs)\\.")), QStringLiteral("x"));

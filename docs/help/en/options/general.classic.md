@@ -1,9 +1,7 @@
 <!-- ui: prefs.page.general.classic -->
 # Classic or Modern
 
-**Tools > Options > General > Classic or Modern**: where PN-Qt behaves differently from Programmer's Notepad 2.4 on purpose. Tick an option to get the old behaviour back.
-
-## Behave like Programmer's Notepad 2.4
+**Tools > Options > General > Classic or Modern** collects the places where PN-Qt behaves differently from Programmer's Notepad 2.4 on purpose. If you are used to the old way, tick an option to get it back.
 
 <!-- id: classic.findMessageBox -->
 ### Text not found

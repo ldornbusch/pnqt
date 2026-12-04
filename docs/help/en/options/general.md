@@ -1,36 +1,20 @@
 <!-- ui: prefs.page.general -->
 # General
 
-**Tools > Options > General**: how PN-Qt starts, opens and saves files, and how the document tabs look.
+**Tools > Options > General** decides how PN-Qt starts, how it opens and saves files, and how the document windows and their tabs behave. Its sub-pages cover the interface, sessions, confirmations, the keyboard and the editor itself.
 
-## Settings
-
-<!-- id: general.multipleInstances, general.newFileOnStart -->
+<!-- id: general.multipleInstances, general.newFileOnStart, general.mruSize, general.checkUpdates, general.testingReleases -->
 ### Starting PN-Qt
-With **Allow multiple instances of Programmer's Notepad to start** off, opening a file while PN-Qt is already running sends it to the running window. Turn it on if you want a separate window each time; `pnqt --allowmulti` does this for a single start. **Start with a new, blank document** opens an empty document when PN-Qt starts without files to open and no session to restore.
+With **Allow multiple instances of Programmer's Notepad to start** off, opening a file while PN-Qt is already running sends it to the running window; turn it on for a separate window each time, or start once with `pnqt --allowmulti`. **Start with a new, blank document** opens an empty document when there are no files to open and no session to restore, and **Recent files list length** sets how many files **File > Recent Files** remembers. **Check for updates** and **Look for testing releases** stay greyed out, because your package manager or installer keeps PN-Qt up to date.
 
-<!-- id: general.maximizeNew, general.fullPath -->
+<!-- id: general.maximizeNew, general.fullPath, general.tabOrderRecent -->
 ### Document windows
-**Maximize new document windows** opens new windows maximized; when a window is already open, new ones follow it, maximized or not. **Show full file path in document windows** puts the whole path in the window titles instead of just the file name, which helps when several open files have the same name.
-
-<!-- id: general.tabOrderRecent -->
-### Tab order controlled by recent use
-With this on, Ctrl+Tab and Ctrl+F6 go to the window you used last, like switching programs. Turn it off to step through the windows in the order they were opened.
+**Maximize new document windows** opens new windows maximized; once a window is open, new ones follow it, maximized or not. **Show full file path in document windows** puts the whole path in the window titles, which helps when several files have the same name. With **Tab order controlled by recent use**, Ctrl+Tab and Ctrl+F6 go to the window you used last, like switching programs; without it they step through the windows in the order they were opened.
 
 <!-- id: general.backups, general.editReadOnly -->
 ### Backups and read-only files
-**Create backup files when saving** keeps the previous version of a file as *name.bak* next to it each time you save. With **Allow editing of read only files** off, files you have no permission to write open write-protected (**File > Write Protect**), so you don't change them by accident. Turn it on to edit them anyway; saving then offers another location or removing the protection.
-
-<!-- id: general.mruSize -->
-### Recent files list length
-How many files **File > Recent Files** remembers.
-
-<!-- id: general.checkUpdates, general.testingReleases -->
-### Updates
-**Check for updates** and **Look for testing releases** are not available: PN-Qt has no update service, and your package manager or installer keeps it up to date.
-
-## Tabs
+**Create backup files when saving** keeps the previous version of a file as *name.bak* next to it each time you save. With **Allow editing of read only files** off, files you have no permission to write open write-protected, so you don't change them by accident; with it on you can edit them, and saving then offers another location or removing the protection.
 
 <!-- id: general.tabs, general.tabsOnlyMaximized, general.tabsBottom -->
-### Document tabs
-**Show Tabs** shows a tab for each open document above the windows. **Only show with maximized document windows** hides them while the windows are tiled or cascaded, when you can see the windows anyway, and **At the bottom of the main window** puts the tabs below the document windows instead of above them.
+### Tabs
+**Show Tabs** shows a tab for each open document above the windows. **Only show with maximized document windows** hides them while the windows are tiled or cascaded and you can see them anyway, and **At the bottom of the main window** puts the tabs below the windows.
