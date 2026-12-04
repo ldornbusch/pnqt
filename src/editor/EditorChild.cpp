@@ -331,15 +331,17 @@ EditorChild::~EditorChild()
         m_session->stop();
 }
 
-ScintillaEditBase *EditorChild::createView()
+ScintillaEditBase *EditorChild::createView(QSplitter *into)
 {
-    auto *sci = new EditorView(m_splitter);
+    if (!into)
+        into = m_splitter;
+    auto *sci = new EditorView(into);
     if (!m_views.isEmpty()) {
         // Same document, own view (caret, scroll position, selection).
         sci->send(SCI_SETDOCPOINTER, 0, m_views.first()->send(SCI_GETDOCPOINTER));
     }
     m_views.append(sci);
-    m_splitter->addWidget(sci);
+    into->addWidget(sci);
     setupView(sci);
     if (m_minimap)
         new Minimap(sci);
@@ -1007,19 +1009,34 @@ void EditorChild::setUseTabs(bool on)
 void EditorChild::split(Qt::Orientation dividerOrientation)
 {
     // "Split Horizontal" = horizontal divider = views above each other.
-    m_splitter->setOrientation(dividerOrientation == Qt::Horizontal ? Qt::Vertical : Qt::Horizontal);
+    const Qt::Orientation orientation = dividerOrientation == Qt::Horizontal ? Qt::Vertical : Qt::Horizontal;
+    ScintillaEditBase *first = m_active ? m_active : m_views.first();
+    QSplitter *into = m_splitter;
     if (m_views.size() == 1) {
-        ScintillaEditBase *first = m_views.first();
-        ScintillaEditBase *second = createView();
-        const Scheme &s = m_viewOptions.highlighting ? *scheme() : *SchemeRegistry::instance().plainText();
-        StyleApplier::apply(second, s, *ThemeManager::instance().currentTheme());
-        updateMargins(second, true);
-        second->send(SCI_SETFIRSTVISIBLELINE, first->send(SCI_GETFIRSTVISIBLELINE));
-        second->send(SCI_GOTOPOS, first->send(SCI_GETCURRENTPOS));
-        const int total = m_splitter->orientation() == Qt::Vertical ? m_splitter->height() : m_splitter->width();
-        m_splitter->setSizes({total / 2, total - total / 2});
-        second->setFocus();
+        m_splitter->setOrientation(orientation);
+    } else {
+        // PN: the active view is split again, in a splitter of its own.
+        auto *parent = qobject_cast<QSplitter *>(first->parentWidget());
+        if (!parent)
+            return;
+        const QList<int> sizes = parent->sizes();
+        into = new QSplitter(orientation);
+        into->setChildrenCollapsible(false);
+        parent->insertWidget(parent->indexOf(first), into);
+        into->addWidget(first);
+        parent->setSizes(sizes);
     }
+    ScintillaEditBase *second = createView(into);
+    const Scheme &s = m_viewOptions.highlighting ? *scheme() : *SchemeRegistry::instance().plainText();
+    StyleApplier::apply(second, s, *ThemeManager::instance().currentTheme());
+    applyPreferences(second);
+    updateMargins(second, true);
+    second->send(SCI_SETFIRSTVISIBLELINE, first->send(SCI_GETFIRSTVISIBLELINE));
+    second->send(SCI_GOTOPOS, first->send(SCI_GETCURRENTPOS));
+    const int total = orientation == Qt::Vertical ? into->height() : into->width();
+    into->setSizes({total / 2, total - total / 2});
+    setActiveView(second);   // also without window focus (focus-in sets it otherwise)
+    second->setFocus();
     emit stateChanged();
 }
 
@@ -1030,9 +1047,87 @@ void EditorChild::closeView()
     ScintillaEditBase *gone = m_active;
     m_views.removeOne(gone);
     m_active = m_views.first();
+    auto *parent = qobject_cast<QSplitter *>(gone->parentWidget());
+    gone->hide();
+    gone->setParent(nullptr);
     gone->deleteLater();   // releases its reference to the document
+    // A nested splitter left with one pane gives it back to its parent.
+    if (parent && parent != m_splitter && parent->count() == 1) {
+        if (auto *grand = qobject_cast<QSplitter *>(parent->parentWidget())) {
+            const QList<int> sizes = grand->sizes();
+            QWidget *only = parent->widget(0);
+            grand->insertWidget(grand->indexOf(parent), only);
+            parent->setParent(nullptr);
+            parent->deleteLater();
+            grand->setSizes(sizes);
+        }
+    }
+    // The outer splitter left with one nested splitter: take its panes over.
+    if (m_splitter->count() == 1)
+        if (auto *nested = qobject_cast<QSplitter *>(m_splitter->widget(0))) {
+            const QList<int> sizes = nested->sizes();
+            m_splitter->setOrientation(nested->orientation());
+            while (nested->count() > 0)
+                m_splitter->addWidget(nested->widget(0));
+            nested->setParent(nullptr);
+            nested->deleteLater();
+            m_splitter->setSizes(sizes);
+        }
     m_active->setFocus();
     emit stateChanged();
+}
+
+QJsonObject EditorChild::splitLayout(QWidget *w) const
+{
+    if (auto *sci = qobject_cast<ScintillaEditBase *>(w))
+        return {{QStringLiteral("view"), int(m_views.indexOf(sci))}};
+    auto *sp = qobject_cast<QSplitter *>(w);
+    QJsonObject o;
+    if (!sp)
+        return o;
+    o.insert(QStringLiteral("orientation"), sp->orientation() == Qt::Vertical ? QStringLiteral("vertical") : QStringLiteral("horizontal"));
+    QJsonArray children, sizes;
+    for (int i = 0; i < sp->count(); ++i)
+        children.append(splitLayout(sp->widget(i)));
+    for (int s : sp->sizes())
+        sizes.append(s);
+    o.insert(QStringLiteral("children"), children);
+    o.insert(QStringLiteral("sizes"), sizes);
+    return o;
+}
+
+void EditorChild::buildSplit(const QJsonObject &node, QSplitter *into, QHash<int, ScintillaEditBase *> *views)
+{
+    into->setOrientation(node.value(QStringLiteral("orientation")).toString() == QLatin1String("vertical") ? Qt::Vertical
+                                                                                                          : Qt::Horizontal);
+    for (const QJsonValue &v : node.value(QStringLiteral("children")).toArray()) {
+        const QJsonObject child = v.toObject();
+        if (child.contains(QStringLiteral("view"))) {
+            const int index = child.value(QStringLiteral("view")).toInt();
+            ScintillaEditBase *sci = nullptr;
+            if (views->isEmpty() && !m_views.isEmpty()) {   // the window's first view
+                sci = m_views.first();
+                into->addWidget(sci);
+            } else {
+                sci = createView(into);
+                const Scheme &s = m_viewOptions.highlighting ? *scheme() : *SchemeRegistry::instance().plainText();
+                StyleApplier::apply(sci, s, *ThemeManager::instance().currentTheme());
+                applyPreferences(sci);
+                updateMargins(sci, true);
+            }
+            views->insert(index, sci);
+        } else {
+            auto *nested = new QSplitter;
+            nested->setChildrenCollapsible(false);
+            into->addWidget(nested);
+            buildSplit(child, nested, views);
+        }
+    }
+    QList<int> sizes;
+    for (const QJsonValue &s : node.value(QStringLiteral("sizes")).toArray())
+        sizes << s.toInt();
+    if (sizes.size() == into->count())
+        into->setSizes(sizes);
 }
 
 bool EditorChild::load(const QString &path, QString *error, std::optional<TextFile::Encoding> encoding)
@@ -1454,6 +1549,7 @@ QJsonObject EditorChild::sessionState() const
         for (int s : m_splitter->sizes())
             sizes.append(s);
         j.insert(QStringLiteral("splitSizes"), sizes);
+        j.insert(QStringLiteral("splitLayout"), splitLayout(m_splitter));   // nested splits (PN)
     }
     // Folds: the contracted fold headers. Bookmarks: plain and numbered.
     QJsonArray folds;
@@ -1533,7 +1629,18 @@ void EditorChild::applySessionState(const QJsonObject &j)
 
     const QJsonArray views = j.value(QStringLiteral("views")).toArray();
     const QString split = j.value(QStringLiteral("split")).toString();
-    if (views.size() > 1 && !split.isEmpty() && m_views.size() == 1) {
+    if (views.size() > 1 && j.contains(QStringLiteral("splitLayout")) && m_views.size() == 1) {
+        QHash<int, ScintillaEditBase *> byIndex;
+        buildSplit(j.value(QStringLiteral("splitLayout")).toObject(), m_splitter, &byIndex);
+        QList<ScintillaEditBase *> ordered;
+        for (int i = 0; i < views.size(); ++i)
+            if (ScintillaEditBase *v = byIndex.value(i))
+                ordered << v;
+        for (ScintillaEditBase *v : std::as_const(m_views))
+            if (!ordered.contains(v))
+                ordered << v;
+        m_views = ordered;
+    } else if (views.size() > 1 && !split.isEmpty() && m_views.size() == 1) {
         this->split(split == QLatin1String("horizontal") ? Qt::Horizontal : Qt::Vertical);
         QList<int> sizes;
         for (const QJsonValue &s : j.value(QStringLiteral("splitSizes")).toArray())

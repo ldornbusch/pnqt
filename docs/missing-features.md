@@ -173,17 +173,17 @@ placeholder), **partial** / **different** (exists but differs from PN).
 
 ## F. Panes and window behaviour
 
-52. **Split views — partial.** PN splits can nest without limit; PN-Qt allows
+52. ✅ *Done: the active view splits again in a nested splitter; Close View folds empty splitters away; sessions keep the split tree (`splitLayout`).* **Split views — partial.** PN splits can nest without limit; PN-Qt allows
     one split per window (`src/editor/EditorChild.cpp:940-970`).
-53. **Default dock layout — different.** PN: Find Results and Output tabbed
+53. ✅ *Done: Output + Find Results tabbed at the bottom, Tags left (tabbed with Clips/Projects), Scripts right; only for panes the saved layout does not know yet.* **Default dock layout — different.** PN: Find Results and Output tabbed
     together at the bottom; Text Clips, Projects, Tags, Browser tabbed left;
     Scripts and Open Files tabbed right. PN-Qt: Find Results and Output not
     tabbed; Scripts left, Tags right.
-54. **Tags pane — different.** PN shows one root per open saved file (kinds
+54. ✅ *Done as a Classic or Modern switch (`classic.tagsAllFiles`, default: active document only); a click jumps into that file.* **Tags pane — different.** PN shows one root per open saved file (kinds
     below); PN-Qt shows the active document only.
-55. **Text Clips pane — different.** PN's toolbar is at the bottom; ours at the
+55. ✅ *Done as a Classic or Modern switch (`classic.clipsToolbarBottom`, default: beside the combo).* **Text Clips pane — different.** PN's toolbar is at the bottom; ours at the
     top beside the combo.
-56. **Quick Find bar — different.** The "reached the starting point" note goes
+56. ✅ *Done: the note ("Passed the end of the document", "Not found") shows at the right of the bar, and the status bar keeps it too.* **Quick Find bar — different.** The "reached the starting point" note goes
     to the status bar instead of a label in the bar.
 
 ## G. Command line

@@ -110,7 +110,8 @@ public:
     void setViewOptions(const ViewOptions &opt);
 
     // Window > Split Horizontal (views above each other) / Split Vertical
-    // (side by side). Splitting a split window changes its orientation.
+    // (side by side). As in PN, splits nest: a split window splits its
+    // active view again.
     void split(Qt::Orientation dividerOrientation);
     bool isSplit() const { loadIfPending(); return m_views.size() > 1; }
     void closeView();                // Window > Close View
@@ -255,7 +256,9 @@ protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
-    ScintillaEditBase *createView();
+    ScintillaEditBase *createView(QSplitter *into = nullptr);
+    QJsonObject splitLayout(QWidget *w) const;            // session: the split tree
+    void buildSplit(const QJsonObject &node, QSplitter *into, QHash<int, ScintillaEditBase *> *views);
     void insertClipRange(const TextClips::Clip &clip, sptr_t start, sptr_t end);
     void setupView(ScintillaEditBase *sci);
     void applyViewOptions(ScintillaEditBase *sci);
