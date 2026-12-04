@@ -1,5 +1,7 @@
 #pragma once
 
+#include "schemes/Theme.h"
+
 #include <QHash>
 #include <QString>
 #include <QStringList>
@@ -49,6 +51,10 @@ struct Scheme {
     // Options): [scheme] use_tabs = true|false, tab_width = n (0 = keep).
     std::optional<bool> useTabs;
     int tabWidth = 0;
+    // Own colours of this language, over the theme's roles (PN: colours per
+    // scheme): [colours.light] / [colours.night], style number =
+    // { fg, bg, bold, italic, underline, eol_filled }. Index 0 light, 1 night.
+    QHash<int, RoleStyle> colours[2];
     QString sourcePath;
 
     // Parses TOML text. Returns false and fills *error on failure.

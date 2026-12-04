@@ -46,7 +46,7 @@ const QByteArray kScheme = R"x(<?xml version="1.0" encoding="UTF-8"?>
       <group name="g" class="whatever">
         <style name="Doc Comment" key="3"/>
       </group>
-      <style name="Keyword" key="5" class="keyword"/>
+      <style name="Keyword" key="5" class="keyword" fore="7F007F" back="#efefff" bold="true"/>
     </use-styles>
   </language>
   <language name="nolexer" title="No Lexer">
@@ -97,6 +97,13 @@ private slots:
         QCOMPARE(s.styles.value(1), QStringLiteral("comment"));
         QCOMPARE(s.styles.value(3), QStringLiteral("comment.doc"));   // from the name, inside a group
         QCOMPARE(s.styles.value(5), QStringLiteral("keyword"));
+        // PN's own colours: light as they were, night adjusted for a dark background.
+        QCOMPARE(*s.colours[0].value(5).fg, QColor("#7f007f"));
+        QCOMPARE(*s.colours[0].value(5).bg, QColor("#efefff"));
+        QCOMPARE(s.colours[0].value(5).bold, std::optional<bool>(true));
+        QVERIFY(s.colours[1].value(5).bg->lightnessF() < 0.5);
+        QVERIFY(s.colours[1].value(5).fg->lightnessF() > 0.5);
+        QVERIFY(!s.colours[0].contains(1));
         QVERIFY(!s.styles.contains(8));                                 // unknown: the lexer decides
         QVERIFY(!s.styles.contains(32));
         QVERIFY(c.warnings.join(' ').contains("8 \"Strange\""));

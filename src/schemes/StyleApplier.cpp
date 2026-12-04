@@ -190,7 +190,15 @@ void apply(ScintillaEditBase *sci, const Scheme &scheme, const Theme &theme)
         if (style >= STYLE_DEFAULT && style <= STYLE_LASTPREDEFINED)
             continue;
         const QString tags = style < named ? QString::fromUtf8(lexer->TagsOfStyle(style)) : QString();
-        setStyle(sci, style, theme.resolve(roleForStyle(scheme, style, tags)));
+        RoleStyle rs = theme.resolve(roleForStyle(scheme, style, tags));
+        // The language's own colours (Fonts and Colours > Advanced) over the role.
+        if (const auto own = scheme.colours[theme.dark ? 1 : 0].constFind(style);
+            own != scheme.colours[theme.dark ? 1 : 0].cend()) {
+            RoleStyle mine = *own;
+            mine.inheritFrom(rs);
+            rs = mine;
+        }
+        setStyle(sci, style, rs);
     }
 
     applyChrome(sci, theme);

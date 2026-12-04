@@ -1,5 +1,7 @@
 #include "schemes/PnSchemeImport.h"
 
+#include "prefs/ColourPair.h"
+
 #include "schemes/Scheme.h"
 #include "schemes/SchemeRegistry.h"
 #include "settings/Settings.h"
@@ -8,6 +10,7 @@
 #include <Lexilla.h>
 #include "schemes/lexers/Lexers.h"
 
+#include <QColor>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -17,6 +20,7 @@
 #include <QXmlStreamReader>
 
 #include <map>
+#include <tuple>
 #include <memory>
 
 namespace PnSchemeImport {
@@ -180,7 +184,42 @@ struct KeywordClasses {
 struct StyleDef {
     QString name;
     QString cls;
+    QHash<QString, QString> attrs;   // PN's own colours: fore, back, bold, italic, underline, eolfilled
 };
+
+QColor pnColour(QString v)
+{
+    v = v.trimmed();
+    if (v.startsWith(QLatin1Char('#')))
+        v.remove(0, 1);
+    if (v.startsWith(QLatin1String("0x"), Qt::CaseInsensitive))
+        v.remove(0, 2);
+    const QColor c(QLatin1Char('#') + v);
+    return c.isValid() ? c : QColor();
+}
+
+// "{ fg = "#..", bold = true }" of PN's explicit style attributes; `night`
+// adapts the colours for a dark background.
+QString colourLine(const QHash<QString, QString> &a, bool night)
+{
+    QStringList parts;
+    const QColor white(Qt::white), dark(0x1e, 0x1e, 0x1e);
+    for (const auto &[attr, key, text] : {std::tuple{"fore", "fg", true}, std::tuple{"back", "bg", false}}) {
+        QColor c = pnColour(a.value(QLatin1String(attr)));
+        if (!c.isValid())
+            continue;
+        if (night)
+            c = ColourPair::adapt(c, text, white, dark);
+        parts << QStringLiteral("%1 = \"%2\"").arg(QLatin1String(key), c.name());
+    }
+    for (const auto &[attr, key] : {std::pair{"bold", "bold"}, std::pair{"italic", "italic"},
+                                    std::pair{"underline", "underline"}, std::pair{"eolfilled", "eol_filled"}}) {
+        const QString v = a.value(QLatin1String(attr)).toLower();
+        if (v == QLatin1String("true") || v == QLatin1String("false"))
+            parts << QStringLiteral("%1 = %2").arg(QLatin1String(key), v);
+    }
+    return parts.isEmpty() ? QString() : QStringLiteral("{ %1 }").arg(parts.join(QStringLiteral(", ")));
+}
 
 struct Language {
     QString lexer;
@@ -202,8 +241,13 @@ void collectStyles(const El &parent, Language *lang)
             continue;
         bool ok = false;
         const int key = s.attr("key").toInt(&ok);
-        if (ok)
-            lang->styles[key] = {s.attr("name"), s.attr("class")};
+        if (!ok)
+            continue;
+        QHash<QString, QString> own;
+        for (const char *a : {"fore", "back", "bold", "italic", "underline", "eolfilled"})
+            if (s.attrs.contains(QLatin1String(a)))
+                own.insert(QLatin1String(a), s.attr(a));
+        lang->styles[key] = {s.attr("name"), s.attr("class"), own};
     }
 }
 
@@ -325,7 +369,7 @@ QList<Converted> convert(const QByteArray &xml, const QByteArray &master, const 
         QString t;
         QTextStream s(&t);
         s << "# Converted from Programmer's Notepad's \"" << conv.title << "\" scheme (pnqt --import-scheme).\n"
-          << "# Colours come from the theme; the [styles] below map PN's styles to roles.\n\n";
+          << "# Colours come from the theme; the [styles] below map PN's styles to roles,\n# [colours.*] keeps PN's own colours of this language.\n\n";
         s << "[scheme]\n";
         s << "name = " << tomlString(conv.name) << '\n';
         s << "title = " << tomlString(conv.title) << '\n';
@@ -403,6 +447,27 @@ QList<Converted> convert(const QByteArray &xml, const QByteArray &master, const 
         if (!styleLines.isEmpty()) {
             s << "\n[styles]\n";
             for (const QString &l2 : std::as_const(styleLines))
+                s << l2 << '\n';
+        }
+        // PN's own colours of this language: light as PN had them, night
+        // adjusted for a dark background (Fonts and Colours > Advanced).
+        QStringList light, night;
+        for (const auto &[key, def] : lang.styles) {
+            if (key >= 32 && key <= 39)
+                continue;
+            const QString l = colourLine(def.attrs, false);
+            if (l.isEmpty())
+                continue;
+            light << QStringLiteral("%1 = %2   # %3").arg(key).arg(l, def.name);
+            night << QStringLiteral("%1 = %2").arg(key).arg(colourLine(def.attrs, true));
+        }
+        if (!light.isEmpty()) {
+            s << "\n# PN's own colours for this language (night: adjusted from them). Delete to use the theme's.\n";
+            s << "[colours.light]\n";
+            for (const QString &l2 : std::as_const(light))
+                s << l2 << '\n';
+            s << "\n[colours.night]\n";
+            for (const QString &l2 : std::as_const(night))
                 s << l2 << '\n';
         }
         if (!unmapped.isEmpty())
