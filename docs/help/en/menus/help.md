@@ -1,9 +1,9 @@
 <!-- ui: menu.help -->
 # Help menu
 
-![The Help menu](../images/menus/help.png)
-
 The Help menu opens this help and shows you where things are in PN-Qt. You can also press F1 almost anywhere, on a menu, a dialog, a pane or an option, to open the help for exactly that.
+
+![The Help menu](../images/menus/help.png)
 
 <!-- id: help.contents, help.showMeHow -->
 ### Contents and Show Me How
@@ -15,4 +15,4 @@ These commands open a page in your web browser. **PN-Qt Home Page** is the proje
 
 <!-- id: help.about -->
 ### About
-**About Programmer's Notepad** shows the version of PN-Qt and the Qt it was built with, above a little legend that scrolls by ([About](../dialogs/about.md)).
+**About Programmer's Notepad** shows the current version and licence of the app.

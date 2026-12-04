@@ -1,34 +1,21 @@
 <!-- ui: dialog.projectProperties -->
 # Project Properties
 
+Right-click a project, folder, magic folder or file in the [Projects pane](../panes/projects.md) and choose **Properties** to see what the item is and where it lives. Here you rename projects and folders, choose a project's template, and set which files a magic folder shows; the dialog also opens by itself when you add a magic folder.
+
 ![The Project Properties dialog](../images/dialogs/project-properties.png)
 
-Right-click a project, folder, magic folder or file in the [Projects pane](../panes/projects.md) and choose **Properties**. The dialog shows what the item is and where it lives, and lets you rename it or, for a magic folder, choose which files it shows. It also opens by itself when you add a magic folder. **Help** opens this page, and so does F1.
-
-<!-- id: props.pages -->
-### Page list
-Every item has the **General** page. A project with a template, and the files you added to it, get further pages with the template's settings.
-
-## General
-
-The page starts with read-only facts: the type of the item, its file or path, and the number of files in it (for a file: its size and date). A project that could not be loaded shows the reason here.
-
-<!-- id: props.name -->
-### Name
-The name shown in the Projects pane, for projects and plain folders. Files and the folders inside a magic folder take their names from the disk.
-
-<!-- id: props.template -->
-### Template
-For a project: the project template whose settings the project and its files get. Choosing another one changes the pages in the list at once.
-
-For a magic folder the General page also has its filters:
-
-![Properties of a magic folder](../images/dialogs/magic-folder-properties.png)
+<!-- id: props.pages, props.name, props.template -->
+### The General page
+Every item has a **General** page, which starts with read-only facts: the kind of item, its file or path and how many files it holds (for a file, its size and date), or why a project could not be loaded. **Name** is the name shown in the Projects pane; files and the folders inside a magic folder take theirs from the disk. For a project, **Template** chooses the project template, and a project with a template, and the files you added to it, get further pages in the list on the left.
 
 <!-- id: props.filter, props.excludeFiles, props.excludeFolders -->
 ### Magic folder filters
-**Include files** sets which files the magic folder shows, as masks separated by `;`, for example `*.cpp;*.h`; leave it empty to show all files. **Exclude files** leaves files out even when they match, for example `*.o;*.tmp`, and **Exclude folders** names folders that are skipped, such as `.git` or `.svn`.
+For a magic folder the General page also sets which files show up:
 
-## Template pages
+![Properties of a magic folder](../images/dialogs/magic-folder-properties.png)
 
-Each setting of a template is a control on its own page. Hover one to see the name a tool uses to read it, such as `$(ProjectProp:Build.Options.Target)`; see [Tools and scripts](../guides/tools-and-scripts.md). Only the values you change are stored, the rest keep the template's defaults. Templates are `.pnpt` files in the `projects` folder of PN-Qt's settings.
+**Include files** takes masks separated by `;`, for example `*.cpp;*.h`, or stays empty to show every file. **Exclude files** leaves files out even when they match, such as `*.o;*.tmp`, and **Exclude folders** names folders to skip, such as `.git` or `.svn`.
+
+### Template pages
+Each setting of a template is a control on its own page. Hover one to see the name a tool uses to read it, such as `$(ProjectProp:Build.Options.Target)` ([Tools and scripts](../guides/tools-and-scripts.md)); only the values you change are stored, the rest keep the template's defaults. Templates are `.pnpt` files in the `projects` folder of PN-Qt's settings.

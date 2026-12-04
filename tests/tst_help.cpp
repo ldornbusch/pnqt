@@ -482,9 +482,9 @@ private slots:
         QVERIFY(hw->browser()->toPlainText().contains("Duplicate Line"));
         QVERIFY(hw->contents()->topLevelItemCount() >= 4);
         // A relative link with an anchor.
-        emit hw->browser()->anchorClicked(QUrl("../dialogs/find.md#regular-expression"));
+        emit hw->browser()->anchorClicked(QUrl("../dialogs/find.md#search-options"));
         QCOMPARE(hw->currentPage(), QStringLiteral("dialogs/find"));
-        QVERIFY(hw->browser()->textCursor().block().text().contains("Regular expression"));
+        QVERIFY(hw->browser()->textCursor().block().text().contains("Search options"));
         if (qEnvironmentVariableIsSet("PNQT_SHOTS"))
             hw->grab().save(qEnvironmentVariable("PNQT_SHOTS") + "/help-find.png");
         // Back.
@@ -612,7 +612,7 @@ private slots:
         auto [entry, e2] = call("help_for_ui", {{"id", "find.regex"}});
         QVERIFY(e2.isEmpty());
         QCOMPARE(entry.value("page").toString(), QStringLiteral("dialogs/find"));
-        QVERIFY(entry.value("text").toString().contains("regular expression"));
+        QVERIFY(entry.value("text").toString().contains("Regular expression"));
         auto [page, e3] = call("help_page", {{"id", "edit.undo"}});
         QVERIFY(page.value("markdown").toString().contains("# Edit menu"));
         QVERIFY(!page.value("markdown").toString().contains("<!--"));
@@ -658,6 +658,8 @@ private slots:
         }
         // Dialogs.
         forEachDialog(home, [&dir](QWidget *dlg, const QString &png) {
+            if (png == "about")   // the About dialog stays a surprise
+                return;
             dlg->grab().save(dir + "/dialogs/" + png + ".png");
         });
         Prefs::Registry::instance().reset("view.nightMode");
