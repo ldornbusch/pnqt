@@ -158,7 +158,7 @@ SchemeOptionsPage::SchemeOptionsPage(QWidget *parent) : QWidget(parent)
     roleRow->addWidget(role, 1);
     sv->addLayout(roleRow);
     // PN: colours per scheme. Over the role, for this language only.
-    m_ownColours = new QCheckBox(tr("Own &colours for this language"), stylesPage);
+    m_ownColours = new QCheckBox(tr("&Own colours for this language"), stylesPage);
     m_ownColours->setObjectName(QStringLiteral("advanced.ownColours"));
     sv->addWidget(m_ownColours);
     auto *cg = new QGridLayout;

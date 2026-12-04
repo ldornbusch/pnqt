@@ -157,12 +157,12 @@ PreferencesDialog::PreferencesDialog(QWidget *parent) : QDialog(parent)
     splitter->setSizes({220, 520});
     splitter->setChildrenCollapsible(false);
 
-    m_resetPage = new QPushButton(tr("&Reset Page"), this);
+    m_resetPage = new QPushButton(tr("Reset &Page"), this);
     m_resetPage->setObjectName(QStringLiteral("prefs.resetPage"));
     m_resetPage->setToolTip(tr("Set the options on this page back to their defaults"));
     m_resetPage->setAutoDefault(false);
     connect(m_resetPage, &QPushButton::clicked, this, &PreferencesDialog::resetPage);
-    auto *resetAll = new QPushButton(tr("Reset &All"), this);
+    auto *resetAll = new QPushButton(tr("Reset All Pa&ges"), this);
     resetAll->setObjectName(QStringLiteral("prefs.resetAll"));
     resetAll->setToolTip(tr("Set all options back to their defaults"));
     resetAll->setAutoDefault(false);

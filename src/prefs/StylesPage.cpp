@@ -250,7 +250,7 @@ void StylesPage::buildColumn(Mode m)
     c.preview->setToolTip(tr("Preview of the selected style in the %1 theme").arg(mode));
     c.resetRole = new QPushButton(night ? tr("Reset Style") : tr("&Reset Style"), this);
     c.resetRole->setObjectName(name("resetRole"));
-    c.resetTheme = new QPushButton(night ? tr("Reset Theme") : tr("Reset T&heme"), this);
+    c.resetTheme = new QPushButton(night ? tr("Reset Theme") : tr("Reset The&me"), this);
     c.resetTheme->setObjectName(name("resetTheme"));
     for (QPushButton *b : {c.fg, c.bg, c.resetRole, c.resetTheme, c.saveAs, c.import})
         b->setAutoDefault(false);

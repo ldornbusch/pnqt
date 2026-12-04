@@ -491,7 +491,7 @@ void MainWindow::createCommands()
         ->setIcon(themedIcon("document-new", QStyle::SP_FileIcon));
     cmd(QStringLiteral("file.new.project"), tr("&Project"), {}, [this] { newProjectDialog(); })
         ->setProperty("pnqtDescription", tr("Create a new project"));
-    cmd(QStringLiteral("file.new.projectGroup"), tr("&Project Group"), {}, [this] { newProjectGroup(); })
+    cmd(QStringLiteral("file.new.projectGroup"), tr("Project &Group"), {}, [this] { newProjectGroup(); })
         ->setProperty("pnqtDescription", tr("Start a new, empty project group"));
     cmd(QStringLiteral("file.open"), tr("&Open..."), K{keys(C | Qt::Key_O)}, [this] { openDialog(); })
         ->setIcon(themedIcon("document-open", QStyle::SP_DialogOpenButton));
@@ -606,7 +606,7 @@ void MainWindow::createCommands()
         ->setProperty("pnqtDescription", tr("Copy the selection with its colours (RTF and HTML), e.g. for a word processor"));
     sciMsg(QStringLiteral("edit.paste"), tr("&Paste"), K{keys(C | Qt::Key_V), keys(C | S | Qt::Key_V), keys(S | Qt::Key_Insert)}, SCI_PASTE)
         ->setIcon(themedIcon("edit-paste"));
-    sciCmd(QStringLiteral("edit.clipboardSwap"), tr("Clipboard S&wap"), K{keys(C | S | Qt::Key_C)}, EditorCommands::clipboardSwap);
+    sciCmd(QStringLiteral("edit.clipboardSwap"), tr("Clip&board Swap"), K{keys(C | S | Qt::Key_C)}, EditorCommands::clipboardSwap);
     sciMsg(QStringLiteral("edit.delete"), tr("&Delete"), {}, SCI_CLEAR);
     sciMsg(QStringLiteral("edit.line.cut"), tr("Cu&t Line"), K{keys(C | Qt::Key_L)}, SCI_LINECUT);
     sciMsg(QStringLiteral("edit.line.copy"), tr("&Copy Line"), K{keys(C | S | Qt::Key_T)}, SCI_LINECOPY);
@@ -623,7 +623,7 @@ void MainWindow::createCommands()
     sciCmd(QStringLiteral("edit.selection.splitLines"), tr("Spli&t Lines"), {},
            [](ScintillaEditBase *sci) { EditorCommands::splitLines(sci, 0); });
     sciMsg(QStringLiteral("edit.lowercase"), tr("Lo&wercase"), K{keys(C | Qt::Key_U)}, SCI_LOWERCASE);
-    sciMsg(QStringLiteral("edit.uppercase"), tr("U&ppercase"), K{keys(C | S | Qt::Key_U)}, SCI_UPPERCASE);
+    sciMsg(QStringLiteral("edit.uppercase"), tr("Upp&ercase"), K{keys(C | S | Qt::Key_U)}, SCI_UPPERCASE);
     sciMsg(QStringLiteral("edit.selectAll"), tr("&Select All"), K{keys(C | Qt::Key_A)}, SCI_SELECTALL);
     docCmd(QStringLiteral("edit.comments.line"), tr("&Line"), K{keys(C | Qt::Key_Period)},
            [this](EditorChild *e) { commentCommand(e, EditorCommands::commentLine); });
@@ -677,7 +677,7 @@ void MainWindow::createCommands()
     docCmd(QStringLiteral("search.findNext"), tr("Find &Next"), K{keys(Qt::Key_F3)}, [this](EditorChild *) { findAgain(false); });
     docCmd(QStringLiteral("search.findNextCurrentWord"), tr("Find Next Current &Word"), K{keys(C | Qt::Key_F3)},
            [this](EditorChild *) { findCurrentWord(false); });
-    docCmd(QStringLiteral("search.findPreviousCurrentWord"), tr("Find Previous C&urrent Word"), K{keys(C | S | Qt::Key_F3)},
+    docCmd(QStringLiteral("search.findPreviousCurrentWord"), tr("Find Previous &Current Word"), K{keys(C | S | Qt::Key_F3)},
            [this](EditorChild *) { findCurrentWord(true); });
     docCmd(QStringLiteral("search.findPrevious"), tr("Find Pre&vious"), K{keys(S | Qt::Key_F3)}, [this](EditorChild *) { findAgain(true); });
     cmd(QStringLiteral("search.findInFiles"), tr("F&ind in Files"), K{keys(C | S | Qt::Key_F)},
@@ -761,7 +761,7 @@ void MainWindow::createCommands()
         bool VO::*member;
     } toggles[] = {
         {"view.eolMarkers", tr("Line &End Markers"), &VO::eolMarkers},
-        {"view.lineNumbers", tr("Line &Numbers"), &VO::lineNumbers},
+        {"view.lineNumbers", tr("&Line Numbers"), &VO::lineNumbers},
         {"view.whitespace", tr("&Mark WhiteSpace"), &VO::whitespace},
         {"view.syntaxHighlighting", tr("Syntax &Highlighting"), &VO::highlighting},
         {"view.wordWrap", tr("Word W&rap"), &VO::wordWrap},
@@ -773,7 +773,7 @@ void MainWindow::createCommands()
         }));
     }
     sciCmd(QStringLiteral("view.bookmarks.toggle"), tr("Toggle &Bookmark"), K{keys(C | Qt::Key_F2)}, EditorCommands::toggleBookmark);
-    sciCmd(QStringLiteral("view.bookmarks.next"), tr("Next B&ookmark"), K{keys(Qt::Key_F2)}, EditorCommands::nextBookmark);
+    sciCmd(QStringLiteral("view.bookmarks.next"), tr("Next Boo&kmark"), K{keys(Qt::Key_F2)}, EditorCommands::nextBookmark);
     sciCmd(QStringLiteral("view.bookmarks.previous"), tr("&Previous Bookmark"), K{keys(S | Qt::Key_F2)}, EditorCommands::previousBookmark);
     sciCmd(QStringLiteral("view.bookmarks.clear"), tr("&Clear Bookmarks"), {}, EditorCommands::clearBookmarks);
     for (int n = 0; n < 10; ++n) {
@@ -799,7 +799,7 @@ void MainWindow::createCommands()
            K{keys(C | A | Qt::Key_Plus), keys(C | A | Qt::KeypadModifier | Qt::Key_Plus)}, EditorCommands::expandAllFolds);
     // PN-Qt addition: minimap beside the views of the active window (like
     // Line Numbers; Options > Minimap is the default for new windows).
-    checkable(docCmd(QStringLiteral("view.minimap"), tr("&Minimap"), {},
+    checkable(docCmd(QStringLiteral("view.minimap"), tr("Minim&ap"), {},
                      [](EditorChild *e) { e->setMinimapVisible(!e->minimapVisible()); }))
         ->setProperty("pnqtDescription", tr("Show an overview of the whole file beside this window's text"));
     checkable(docCmd(QStringLiteral("view.individualOutput"), tr("&Individual Output"), K{keys(S | Qt::Key_F8)},
@@ -877,18 +877,18 @@ void MainWindow::createCommands()
     // the order follows Options > General "Tab order controlled by recent use".
     cmd(QStringLiteral("window.next"), tr("Ne&xt Window"), K{keys(C | Qt::Key_F6)}, [this] { m_mdi->activateNextSubWindow(); })
         ->setProperty("pnqtDescription", tr("Switch to the next document window"));
-    cmd(QStringLiteral("window.previous"), tr("Pre&vious Window"), K{keys(C | S | Qt::Key_F6)},
+    cmd(QStringLiteral("window.previous"), tr("Previo&us Window"), K{keys(C | S | Qt::Key_F6)},
         [this] { m_mdi->activatePreviousSubWindow(); })
         ->setProperty("pnqtDescription", tr("Switch to the previous document window"));
     // PN: F6 / Shift+F6 (ID_NEXT_PANE): the document's views and output, then the visible panes.
-    cmd(QStringLiteral("window.nextPane"), tr("Next &Pane"), K{keys(Qt::Key_F6)}, [this] { focusPane(1); })
+    cmd(QStringLiteral("window.nextPane"), tr("Nex&t Pane"), K{keys(Qt::Key_F6)}, [this] { focusPane(1); })
         ->setProperty("pnqtDescription", tr("Switch to the next window pane"));
     cmd(QStringLiteral("window.previousPane"), tr("Previous P&ane"), K{keys(S | Qt::Key_F6)}, [this] { focusPane(-1); })
         ->setProperty("pnqtDescription", tr("Switch to the previous window pane"));
     cmd(QStringLiteral("window.tileHorizontal"), tr("Tile &Horizontal"), {}, [this] { tile(Qt::Horizontal); });
-    cmd(QStringLiteral("window.tileVertical"), tr("Tile &Vertical"), {}, [this] { tile(Qt::Vertical); });
+    cmd(QStringLiteral("window.tileVertical"), tr("Tile Ve&rtical"), {}, [this] { tile(Qt::Vertical); });
     cmd(QStringLiteral("window.arrangeIcons"), tr("Arrange &Icons"), {}, [this] { arrangeIcons(); });
-    cmd(QStringLiteral("window.arrangeNaturally"), tr("Arrange &Naturally"), {}, [this] { arrangeNaturally(); })
+    cmd(QStringLiteral("window.arrangeNaturally"), tr("Arran&ge Naturally"), {}, [this] { arrangeNaturally(); })
         ->setProperty("pnqtDescription", tr("Size the windows by their content: as many as possible shown completely, "
                                             "the rest sharing the space"));
     docCmd(QStringLiteral("window.splitHorizontal"), tr("&Split Horizontal"), {}, [](EditorChild *e) { e->split(Qt::Horizontal); });
@@ -903,7 +903,7 @@ void MainWindow::createCommands()
                 fn(s);
         });
     };
-    overlayCmd("window.overlay.swap", tr("S&wap Overlay Windows"), {}, [](OverlaySession *s) { s->swap(); })
+    overlayCmd("window.overlay.swap", tr("Swap Over&lay Windows"), {}, [](OverlaySession *s) { s->swap(); })
         ->setIcon(themedIcon("object-flip-vertical", QStyle::SP_BrowserReload));
     // Next/previous difference: in the Diff window or the window overlay.
     auto difference = [this](bool next) {
@@ -942,7 +942,7 @@ void MainWindow::createCommands()
     // ---- Diff (PN-Qt addition)
     cmd(QStringLiteral("tools.compareFiles"), tr("Compare &Files..."), K{keys(C | A | Qt::Key_D)}, [this] { compareDialog(); })
         ->setProperty("pnqtDescription", tr("Compare two files or open windows side by side"));
-    docCmd(QStringLiteral("tools.compareSaved"), tr("Compare with &Saved Version"), {}, [this](EditorChild *e) {
+    docCmd(QStringLiteral("tools.compareSaved"), tr("Compare with Saved &Version"), {}, [this](EditorChild *e) {
         QString error;
         const DiffWindow::Source saved = DiffWindow::fromSavedVersion(e, &error);
         if (!error.isEmpty()) {
@@ -951,7 +951,7 @@ void MainWindow::createCommands()
         }
         openDiff(saved, DiffWindow::fromEditor(e));
     })->setProperty("pnqtDescription", tr("What did I change? Compare the document with its file on disk"));
-    docCmd(QStringLiteral("tools.compareClipboard"), tr("Compare with C&lipboard"), {}, [this](EditorChild *e) {
+    docCmd(QStringLiteral("tools.compareClipboard"), tr("Compare &with Clipboard"), {}, [this](EditorChild *e) {
         openDiff(DiffWindow::fromText(tr("Clipboard"), QApplication::clipboard()->text().toUtf8()), DiffWindow::fromEditor(e));
     });
     auto diffCmd = [this](const char *id, const QString &text, const QList<QKeySequence> &k,
@@ -969,7 +969,7 @@ void MainWindow::createCommands()
         ->setIcon(themedIcon("go-next", QStyle::SP_ArrowRight));
     diffCmd("diff.copyAllToLeft", tr("Copy All to Left"), {}, [](DiffWindow *d) { d->copyAllTo(DiffWindow::Left); });
     diffCmd("diff.copyAllToRight", tr("Copy All to Right"), {}, [](DiffWindow *d) { d->copyAllTo(DiffWindow::Right); });
-    checkable(diffCmd("diff.ignoreWhitespace", tr("Ignore &Whitespace"), {},
+    checkable(diffCmd("diff.ignoreWhitespace", tr("&Ignore Whitespace"), {},
                       [](DiffWindow *d) { d->setIgnoreWhitespace(!d->ignoreWhitespace()); }))
         ->setProperty("pnqtDescription", tr("Ignore differences in spaces and tabs"));
     checkable(diffCmd("diff.ignoreCase", tr("Ignore &Case"), {}, [](DiffWindow *d) { d->setIgnoreCase(!d->ignoreCase()); }))
@@ -1094,7 +1094,7 @@ void MainWindow::createMenus()
     updateNewMenu();
     addAll(file, {"file.open", "file.openProject", "file.openWorkspace", "file.revert", "",
                   "file.save", "file.saveAs", "file.saveAll", "file.saveWorkspaceAs"});
-    QMenu *enc = menu(file, tr("Enco&ding"));
+    QMenu *enc = menu(file, tr("Encodin&g"));
     m_docActions << enc->menuAction();
     addAll(enc, {"file.encoding.ansi", "file.encoding.utf8", "file.encoding.utf16be",
                  "file.encoding.utf16le", "file.encoding.utf8NoMark"});
@@ -1102,9 +1102,9 @@ void MainWindow::createMenus()
     addAll(exp, {"file.export.rtf", "file.export.html"});
     addAll(file, {"file.writeProtect", "", "file.properties", "", "file.close", "file.closeProject",
                   "file.closeAll", "", "file.print", "file.printSetup", ""});
-    m_recentMenu = menu(file, tr("&Recent Files"));
+    m_recentMenu = menu(file, tr("Recent &Files"));
     updateRecentMenu();
-    m_recentProjectsMenu = menu(file, tr("Recent Pro&jects"));
+    m_recentProjectsMenu = menu(file, tr("Recent Projects"));
     updateRecentProjectsMenu();
     m_sessionsMenu = menu(file, tr("Sess&ions"));
     connect(m_sessionsMenu, &QMenu::aboutToShow, this, &MainWindow::updateSessionsMenu);
@@ -1148,11 +1148,11 @@ void MainWindow::createMenus()
     addAll(view, {"view.statusBar", "view.focusMode", "", "view.eolMarkers", "view.lineNumbers", "view.whitespace",
                   "view.syntaxHighlighting", "view.wordWrap", "view.minimap", "", "view.bookmarks.toggle", "view.bookmarks.next",
                   "view.bookmarks.previous", "view.bookmarks.clear", "", "view.zoomIn", "view.zoomOut"});
-    QMenu *folding = menu(view, tr("&Folding"));
+    QMenu *folding = menu(view, tr("Fol&ding"));
     m_docActions << folding->menuAction();
     addAll(folding, {"view.folding.toggle", "view.folding.collapseAll", "view.folding.expandAll"});
     view->addSeparator();
-    m_schemeMenu = menu(view, tr("C&hange Scheme"));   // PN's name
+    m_schemeMenu = menu(view, tr("Chan&ge Scheme"));   // PN's name
     m_schemeMenu->setObjectName(QStringLiteral("menu.schemes"));
     connect(m_schemeMenu, &QMenu::aboutToShow, this, &MainWindow::updateSchemeMenu);
     m_docActions << m_schemeMenu->menuAction();

@@ -1645,7 +1645,7 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>&amp;Project Group</source>
+        <source>Project &amp;Group</source>
         <translation type="unfinished">Projekt&amp;gruppe</translation>
     </message>
     <message>
@@ -1905,12 +1905,7 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">&amp;Einfügen</translation>
     </message>
     <message>
-        <location line="+2"/>
-        <source>Clipboard S&amp;wap</source>
-        <translation type="unfinished">Zwischenablage &amp;tauschen</translation>
-    </message>
-    <message>
-        <location line="+1"/>
+        <location line="+3"/>
         <source>&amp;Delete</source>
         <translation type="unfinished">Lösc&amp;hen</translation>
     </message>
@@ -1985,12 +1980,7 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">Klei&amp;nbuchstaben</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>U&amp;ppercase</source>
-        <translation type="unfinished">Gr&amp;oßbuchstaben</translation>
-    </message>
-    <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>&amp;Select All</source>
         <translation type="unfinished">A&amp;lles auswählen</translation>
     </message>
@@ -2134,12 +2124,7 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">&amp;Aktuelles Wort weitersuchen</translation>
     </message>
     <message>
-        <location line="+2"/>
-        <source>Find Previous C&amp;urrent Word</source>
-        <translation type="unfinished">Aktuelles W&amp;ort rückwärts suchen</translation>
-    </message>
-    <message>
-        <location line="+2"/>
+        <location line="+4"/>
         <source>Find Pre&amp;vious</source>
         <translation type="unfinished">&amp;Rückwärts suchen</translation>
     </message>
@@ -2264,12 +2249,7 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">&amp;Zeilenende-Markierungen</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>Line &amp;Numbers</source>
-        <translation type="unfinished">Zeilen&amp;nummern</translation>
-    </message>
-    <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>&amp;Mark WhiteSpace</source>
         <translation type="unfinished">Leer&amp;raum markieren</translation>
     </message>
@@ -2289,12 +2269,7 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">&amp;Lesezeichen umschalten</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>Next B&amp;ookmark</source>
-        <translation type="unfinished">Nä&amp;chstes Lesezeichen</translation>
-    </message>
-    <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>&amp;Previous Bookmark</source>
         <translation type="unfinished">V&amp;orheriges Lesezeichen</translation>
     </message>
@@ -2344,12 +2319,7 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">Alle Faltungen ausklappen</translation>
     </message>
     <message>
-        <location line="+4"/>
-        <source>&amp;Minimap</source>
-        <translation type="unfinished">&amp;Minimap</translation>
-    </message>
-    <message>
-        <location line="+2"/>
+        <location line="+6"/>
         <source>Show an overview of the whole file beside this window&apos;s text</source>
         <translation type="unfinished">Eine Übersicht der ganzen Datei neben dem Text dieses Fensters anzeigen</translation>
     </message>
@@ -2510,22 +2480,12 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">Zum nächsten Dokumentfenster wechseln</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>Pre&amp;vious Window</source>
-        <translation type="unfinished">V&amp;orheriges Fenster</translation>
-    </message>
-    <message>
-        <location line="+2"/>
+        <location line="+3"/>
         <source>Switch to the previous document window</source>
         <translation type="unfinished">Zum vorherigen Dokumentfenster wechseln</translation>
     </message>
     <message>
-        <location line="+2"/>
-        <source>Next &amp;Pane</source>
-        <translation type="unfinished">Nächster &amp;Bereich</translation>
-    </message>
-    <message>
-        <location line="+1"/>
+        <location line="+3"/>
         <source>Switch to the next window pane</source>
         <translation type="unfinished">Zum nächsten Bereich wechseln</translation>
     </message>
@@ -2545,22 +2505,12 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">&amp;Untereinander anordnen</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>Tile &amp;Vertical</source>
-        <translation type="unfinished">Neben&amp;einander anordnen</translation>
-    </message>
-    <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>Arrange &amp;Icons</source>
         <translation type="unfinished">&amp;Symbole anordnen</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>Arrange &amp;Naturally</source>
-        <translation type="unfinished">Natürl&amp;ich anordnen</translation>
-    </message>
-    <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>Size the windows by their content: as many as possible shown completely, the rest sharing the space</source>
         <translation type="unfinished">Die Fenster nach ihrem Inhalt anordnen: möglichst viele vollständig sichtbar, der Rest teilt sich den Platz</translation>
     </message>
@@ -2585,12 +2535,7 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">Überlagerung sto&amp;ppen</translation>
     </message>
     <message>
-        <location line="+9"/>
-        <source>S&amp;wap Overlay Windows</source>
-        <translation type="unfinished">Überlagerte Fenster &amp;tauschen</translation>
-    </message>
-    <message>
-        <location line="+9"/>
+        <location line="+18"/>
         <source>&amp;Next Difference</source>
         <translation type="unfinished">&amp;Nächster Unterschied</translation>
     </message>
@@ -2657,12 +2602,7 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">Zwei Dateien oder geöffnete Fenster nebeneinander vergleichen</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>Compare with &amp;Saved Version</source>
-        <translation type="unfinished">Mit &amp;gespeicherter Version vergleichen</translation>
-    </message>
-    <message>
-        <location line="+4"/>
+        <location line="+5"/>
         <location line="+3569"/>
         <source>Compare</source>
         <translation type="unfinished">Vergleichen</translation>
@@ -2673,12 +2613,7 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">Was habe ich geändert? Das Dokument mit seiner Datei auf der Festplatte vergleichen</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>Compare with C&amp;lipboard</source>
-        <translation type="unfinished">Mit Zwischen&amp;ablage vergleichen</translation>
-    </message>
-    <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>Clipboard</source>
         <translation type="unfinished">Zwischenablage</translation>
     </message>
@@ -2703,12 +2638,7 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">Alles nach rechts kopieren</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>Ignore &amp;Whitespace</source>
-        <translation type="unfinished">Leerraum &amp;ignorieren</translation>
-    </message>
-    <message>
-        <location line="+2"/>
+        <location line="+3"/>
         <source>Ignore differences in spaces and tabs</source>
         <translation type="unfinished">Unterschiede bei Leerzeichen und Tabulatoren ignorieren</translation>
     </message>
@@ -2993,27 +2923,12 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">&amp;Neu</translation>
     </message>
     <message>
-        <location line="+6"/>
-        <source>Enco&amp;ding</source>
-        <translation type="unfinished">&amp;Kodierung</translation>
-    </message>
-    <message>
-        <location line="+4"/>
+        <location line="+10"/>
         <source>&amp;Export</source>
         <translation type="unfinished">E&amp;xportieren</translation>
     </message>
     <message>
-        <location line="+4"/>
-        <source>&amp;Recent Files</source>
-        <translation type="unfinished">Zuletzt &amp;geöffnete Dateien</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Recent Pro&amp;jects</source>
-        <translation type="unfinished">Zuletzt geöffnete Pr&amp;ojekte</translation>
-    </message>
-    <message>
-        <location line="+2"/>
+        <location line="+8"/>
         <source>Sess&amp;ions</source>
         <translation type="unfinished">S&amp;itzungen</translation>
     </message>
@@ -3049,17 +2964,7 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">&amp;Fenster</translation>
     </message>
     <message>
-        <location line="+7"/>
-        <source>&amp;Folding</source>
-        <translation type="unfinished">Faltun&amp;g</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>C&amp;hange Scheme</source>
-        <translation type="unfinished">Sch&amp;ema ändern</translation>
-    </message>
-    <message>
-        <location line="+5"/>
+        <location line="+16"/>
         <source>&amp;Night Mode</source>
         <translation type="unfinished">Nachtmo&amp;dus</translation>
     </message>
@@ -4445,12 +4350,103 @@ Möchten Sie diese Endungen jetzt mit PN-Qt verknüpfen?</translation>
         <translation type="unfinished">Noch keine Projekte geöffnet</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="-3742"/>
+        <location line="+3750"/>
         <source>Recent Projects</source>
-        <translation type="unfinished">Zuletzt geöffnete Projekte</translation>
+        <translation type="unfinished">Zuletzt geöffnete Pr&amp;ojekte</translation>
     </message>
     <message>
-        <location line="+31"/>
+        <location line="-4248"/>
+        <source>Clip&amp;board Swap</source>
+        <translation type="unfinished">Zwischenablage &amp;tauschen</translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>Upp&amp;ercase</source>
+        <translation type="unfinished">Gr&amp;oßbuchstaben</translation>
+    </message>
+    <message>
+        <location line="+54"/>
+        <source>Find Previous &amp;Current Word</source>
+        <translation type="unfinished">Aktuelles W&amp;ort rückwärts suchen</translation>
+    </message>
+    <message>
+        <location line="+84"/>
+        <source>&amp;Line Numbers</source>
+        <translation type="unfinished">Zeilen&amp;nummern</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Next Boo&amp;kmark</source>
+        <translation type="unfinished">Nä&amp;chstes Lesezeichen</translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <source>Minim&amp;ap</source>
+        <translation type="unfinished">&amp;Minimap</translation>
+    </message>
+    <message>
+        <location line="+78"/>
+        <source>Previo&amp;us Window</source>
+        <translation type="unfinished">V&amp;orheriges Fenster</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Nex&amp;t Pane</source>
+        <translation type="unfinished">Nächster &amp;Bereich</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Tile Ve&amp;rtical</source>
+        <translation type="unfinished">Neben&amp;einander anordnen</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Arran&amp;ge Naturally</source>
+        <translation type="unfinished">Natürl&amp;ich anordnen</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Swap Over&amp;lay Windows</source>
+        <translation type="unfinished">Überlagerte Fenster &amp;tauschen</translation>
+    </message>
+    <message>
+        <location line="+39"/>
+        <source>Compare with Saved &amp;Version</source>
+        <translation type="unfinished">Mit &amp;gespeicherter Version vergleichen</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Compare &amp;with Clipboard</source>
+        <translation type="unfinished">Mit Zwischen&amp;ablage vergleichen</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>&amp;Ignore Whitespace</source>
+        <translation type="unfinished">Leerraum &amp;ignorieren</translation>
+    </message>
+    <message>
+        <location line="+125"/>
+        <source>Encodin&amp;g</source>
+        <translation type="unfinished">&amp;Kodierung</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Recent &amp;Files</source>
+        <translation type="unfinished">Zuletzt &amp;geöffnete Dateien</translation>
+    </message>
+    <message>
+        <location line="+46"/>
+        <source>Fol&amp;ding</source>
+        <translation type="unfinished">Faltun&amp;g</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Chan&amp;ge Scheme</source>
+        <translation type="unfinished">Sch&amp;ema ändern</translation>
+    </message>
+    <message>
+        <location line="+3733"/>
         <source>Exit and Discard Unsaved</source>
         <translation type="unfinished">Beenden und Ungespeichertes verwerfen</translation>
     </message>
@@ -6654,12 +6650,7 @@ Geändert</translation>
         <translation type="unfinished">Nur bei maximierten Dokumentfenstern an&amp;zeigen</translation>
     </message>
     <message>
-        <location line="+3"/>
-        <source>At the &amp;bottom of the main window</source>
-        <translation type="unfinished">Am u&amp;nteren Rand des Hauptfensters</translation>
-    </message>
-    <message>
-        <location line="+6"/>
+        <location line="+9"/>
         <location line="+2"/>
         <source>Session</source>
         <translation type="unfinished">Sitzung</translation>
@@ -6915,11 +6906,6 @@ Geändert</translation>
     </message>
     <message>
         <location line="+2"/>
-        <source>Visible Line &amp;Endings</source>
-        <translation type="unfinished">Zeilenen&amp;den sichtbar</translation>
-    </message>
-    <message>
-        <location line="+0"/>
         <location line="+2"/>
         <source>For new windows</source>
         <translation type="unfinished">Für neue Fenster</translation>
@@ -6944,12 +6930,17 @@ Geändert</translation>
         <translation type="unfinished">Zeilenumbruch</translation>
     </message>
     <message>
-        <location line="-77"/>
-        <source>Visible &amp;Whitespace Characters</source>
-        <translation type="unfinished">&amp;Leerzeichen sichtbar</translation>
+        <location line="-137"/>
+        <source>At the bottom of the main &amp;window</source>
+        <translation type="unfinished">Am u&amp;nteren Rand des Hauptfensters</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="+58"/>
+        <source>Visible Line En&amp;dings</source>
+        <translation type="unfinished">Zeilenen&amp;den sichtbar</translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <location line="+3"/>
         <source>spaces</source>
         <translation type="unfinished">Leerzeichen</translation>
@@ -6963,6 +6954,11 @@ Geändert</translation>
         <location line="+0"/>
         <source>dots</source>
         <translation type="unfinished">Punkte</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Visible W&amp;hitespace Characters</source>
+        <translation type="unfinished">&amp;Leerzeichen sichtbar</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -9003,19 +8999,19 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Ctrl+
         <translation type="unfinished">Optionsseiten</translation>
     </message>
     <message>
-        <location line="+35"/>
-        <source>&amp;Reset Page</source>
-        <translation type="unfinished">Se&amp;ite zurücksetzen</translation>
-    </message>
-    <message>
-        <location line="+2"/>
+        <location line="+37"/>
         <location line="+95"/>
         <source>Set the options on this page back to their defaults</source>
         <translation type="unfinished">Die Optionen dieser Seite auf ihre Standardwerte zurücksetzen</translation>
     </message>
     <message>
-        <location line="-92"/>
-        <source>Reset &amp;All</source>
+        <location line="-97"/>
+        <source>Reset &amp;Page</source>
+        <translation type="unfinished">Se&amp;ite zurücksetzen</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Reset All Pa&amp;ges</source>
         <translation type="unfinished">Alle zurü&amp;cksetzen</translation>
     </message>
     <message>
@@ -9171,7 +9167,7 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Ctrl+
     </message>
     <message>
         <location line="-67"/>
-        <source>Own &amp;colours for this language</source>
+        <source>&amp;Own colours for this language</source>
         <translation type="unfinished">Eigene &amp;Farben für diese Sprache</translation>
     </message>
     <message>
@@ -9579,7 +9575,7 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Ctrl+
     </message>
     <message>
         <location line="+0"/>
-        <source>Reset T&amp;heme</source>
+        <source>Reset The&amp;me</source>
         <translation type="unfinished">Desig&amp;n zurücksetzen</translation>
     </message>
     <message>
@@ -11091,7 +11087,7 @@ Skripte sind Dateien in %1 (Unterordner sind Gruppen)</translation>
     </message>
     <message>
         <location line="+3"/>
-        <source>&amp;Clear</source>
+        <source>C&amp;lear</source>
         <translation type="unfinished">&amp;Leeren</translation>
     </message>
     <message>
