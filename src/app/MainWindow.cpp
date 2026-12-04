@@ -37,6 +37,8 @@
 
 #include "editor/EditorChild.h"
 #include "editor/CommandBar.h"
+#include "help/HelpContext.h"
+#include "help/HelpWindow.h"
 #include "editor/EditorCommands.h"
 #include "editor/MiniToolBar.h"
 #include "app/SaveModifiedDialog.h"
@@ -285,6 +287,7 @@ MainWindow::MainWindow(QWidget *parent)
         updateCommandStates();
     });
     CommandBar::setCompletionProvider([this] { return commandLineCompletions(); });
+    Help::Context::install();   // F1, Help buttons in dialogs, "?" on panes
     EditorChild::setAutocompleteWordsHook([this](const EditorChild *e) {
         QStringList words;
         for (const Tags::Tag &t : m_tagsManager->tags(const_cast<EditorChild *>(e)))
@@ -992,7 +995,13 @@ void MainWindow::createCommands()
         m_docActions << command(QString::fromLatin1(id));
 
     // ---- Help
-    later(QStringLiteral("help.contents"), tr("&Contents"), laterStr);
+    {
+        QAction *contents = cmd(QStringLiteral("help.contents"), tr("&Contents"), K{keys(Qt::Key_F1)}, [] { HelpWindow::open(); });
+        contents->setProperty("pnqtDescription",
+                              tr("The help: every menu, dialog, pane and option, and guides (F1 anywhere: help for what you are on)"));
+        // Plain F1 is context help (help/HelpContext takes it before the
+        // shortcut); mapped to another key, this opens the contents.
+    }
     auto url = [](const QString &u) { return [u] { QDesktopServices::openUrl(QUrl(u)); }; };
     const QString project = QString::fromLatin1(kProjectUrl);
     cmd(QStringLiteral("help.homePage"), tr("PN-Qt &Home Page"), {}, url(project));
@@ -1021,6 +1030,11 @@ void MainWindow::createMenus()
     auto menu = [this](QMenu *parent, const QString &title) {
         QMenu *m = parent ? parent->addMenu(title) : menuBar()->addMenu(title);
         m->installEventFilter(this);   // tooltips explaining disabled items, see eventFilter()
+        // "menu.edit", "menu.edit.line": the help pages and F1 find menus by it.
+        QString name = title.toLower();
+        name.remove(QLatin1Char('&'));
+        name.remove(QRegularExpression(QStringLiteral("[^a-z0-9]+")));
+        m->setObjectName((parent ? parent->objectName() : QStringLiteral("menu")) + QLatin1Char('.') + name);
         return m;
     };
 
@@ -4940,6 +4954,7 @@ void MainWindow::updateMcp()
             "apply_patch for small changes and read the document again after editing. Edits are not saved until "
             "save_document."));
         Mcp::registerReadTools(*m_mcp, this);
+        Mcp::registerHelpTools(*m_mcp);
         Mcp::registerWriteTools(*m_mcp, this);
         m_mcpHttp = new Mcp::HttpTransport(m_mcp, this);
         m_mcpLabel = new QLabel(this);

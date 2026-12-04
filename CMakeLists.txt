@@ -103,6 +103,9 @@ add_library(pnqt_core STATIC
     src/prefs/KeyboardPage.cpp      src/prefs/KeyboardPage.h
     src/prefs/StylesPage.cpp        src/prefs/StylesPage.h
     src/prefs/ColourPair.cpp        src/prefs/ColourPair.h
+    src/help/HelpIndex.cpp          src/help/HelpIndex.h
+    src/help/HelpWindow.cpp         src/help/HelpWindow.h
+    src/help/HelpContext.cpp        src/help/HelpContext.h
     src/settings/Settings.cpp       src/settings/Settings.h)
 set_target_properties(pnqt_core PROPERTIES AUTOMOC ON)
 
@@ -115,6 +118,13 @@ qt_add_resources(pnqt_core pnqt_data PREFIX / BASE ${CMAKE_CURRENT_SOURCE_DIR}/d
 # Help > About: the legend on the scroll (:/about/the-legend-of-mdi.md).
 qt_add_resources(pnqt_core pnqt_about PREFIX /about BASE ${CMAKE_CURRENT_SOURCE_DIR}/docs/images
     FILES docs/images/the-legend-of-mdi.md)
+# The help (Help > Contents, F1, MCP): docs/help/<language>/**/*.md as
+# :/help/<language>/..., the same files the wiki is made from.
+file(GLOB_RECURSE PNQT_HELP CONFIGURE_DEPENDS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR}/docs/help
+    docs/help/*.md docs/help/*.png)
+list(TRANSFORM PNQT_HELP PREPEND docs/help/)
+qt_add_resources(pnqt_core pnqt_help PREFIX /help BASE ${CMAKE_CURRENT_SOURCE_DIR}/docs/help
+    FILES ${PNQT_HELP})
 target_include_directories(pnqt_core PUBLIC src)
 # Our own lexers (src/schemes/lexers) use Lexilla's lexlib.
 target_include_directories(pnqt_core PRIVATE third_party/lexilla/lexlib)

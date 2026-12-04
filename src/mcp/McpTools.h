@@ -20,6 +20,8 @@ class Server;
 // always offered while the server runs; write tools only with "Full
 // control" (Server::access()).
 void registerReadTools(Server &server, MainWindow *window);
+// help_search, help_page, help_for_ui: the built-in help (docs/help).
+void registerHelpTools(Server &server);
 // Editing, files, commands, tools, settings, projects (McpWriteTools.cpp).
 void registerWriteTools(Server &server, MainWindow *window);
 

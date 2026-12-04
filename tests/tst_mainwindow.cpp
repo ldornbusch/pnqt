@@ -1934,9 +1934,9 @@ private slots:
                     QVERIFY2(act->toolTip().contains('\n'), qPrintable(act->objectName() + ": no reason: " + act->toolTip()));
             }
         }
-        // Commands: shortcut in the tooltip; disabled later-milestone items explain themselves.
+        // Commands: shortcut in the tooltip.
         QVERIFY(w->command("edit.line.duplicate")->toolTip().contains("Ctrl+D"));
-        QVERIFY(w->command("help.contents")->toolTip().contains("Not available yet"));
+        QVERIFY(w->command("help.contents")->toolTip().contains("F1"));
         a->editor()->send(SCI_EMPTYUNDOBUFFER);
         w->command("search.find");   // no-op, just make sure states refresh
         a->editor()->send(SCI_SETSEL, 0, 0);

@@ -1,5 +1,7 @@
 #include "features/FindDialog.h"
 
+#include "help/HelpContext.h"
+
 #include "settings/Settings.h"
 
 #include <QCheckBox>
@@ -165,6 +167,10 @@ FindDialog::FindDialog(QWidget *parent) : QDialog(parent)
     m_scopeProject = new QRadioButton(tr("Current pro&ject"), scopeBox);
     m_scopeSelection = new QRadioButton(tr("In &selection"), scopeBox);
     m_scopeDoc->setChecked(true);
+    m_scopeDoc->setObjectName(QStringLiteral("find.scope.document"));
+    m_scopeAll->setObjectName(QStringLiteral("find.scope.allDocuments"));
+    m_scopeProject->setObjectName(QStringLiteral("find.scope.project"));
+    m_scopeSelection->setObjectName(QStringLiteral("find.scope.selection"));
     auto *scopeLayout = new QVBoxLayout(scopeBox);
     for (QRadioButton *r : {m_scopeDoc, m_scopeAll, m_scopeProject, m_scopeSelection})
         scopeLayout->addWidget(r);
@@ -207,8 +213,14 @@ FindDialog::FindDialog(QWidget *parent) : QDialog(parent)
             emit replaceAllRequested();
     });
     connect(close, &QPushButton::clicked, this, &QDialog::hide);
+    close->setToolTip(tr("Close the dialog (Esc); the search stays for F3"));
+    auto *help = new QPushButton(tr("Help"), this);
+    help->setObjectName(QStringLiteral("dialog.help"));
+    help->setToolTip(tr("Help for this dialog (F1)"));
+    help->setAutoDefault(false);
+    connect(help, &QPushButton::clicked, this, [this] { Help::Context::showFor(this); });
     auto *buttons = new QVBoxLayout;
-    for (QPushButton *b : {m_findNext, m_markAll, m_replaceBtn, m_replaceAll, close})
+    for (QPushButton *b : {m_findNext, m_markAll, m_replaceBtn, m_replaceAll, close, help})
         buttons->addWidget(b);
     buttons->addStretch();
 
