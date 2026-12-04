@@ -12,6 +12,8 @@
 #include "prefs/PreferencesDialog.h"
 #include "prefs/Registry.h"
 #include "prefs/StylesPage.h"
+#include "prefs/ColourPair.h"
+#include <QToolButton>
 #include "schemes/Theme.h"
 #include "schemes/ThemeManager.h"
 #include "schemes/SchemeRegistry.h"
@@ -317,6 +319,24 @@ private slots:
             const Theme *t = SchemeRegistry::instance().theme("light");
             QCOMPARE(*t->resolve("keyword").fg, QColor(0x12, 0x34, 0x56));
             QCOMPARE(page.selectedRole(), QStringLiteral("keyword"));   // kept after the reload
+            // Light and night side by side: the arrows copy across.
+            QCOMPARE(page.themeName(StylesPage::Night), QStringLiteral("night"));
+            const QString nightFile = StylesPage::userFile(QStringLiteral("night"));
+            QFile::remove(nightFile);
+            page.copyColour(QStringLiteral("fg"), true, true);   // Shift+click: exact
+            QCOMPARE(*SchemeRegistry::instance().theme("night")->resolve("keyword").fg, QColor(0x12, 0x34, 0x56));
+            page.copyColour(QStringLiteral("fg"), true, false);   // adjusted: readable on the dark background
+            const Theme *nt = SchemeRegistry::instance().theme("night");
+            const QColor adapted = *nt->resolve("keyword").fg;
+            QVERIFY(adapted != QColor(0x12, 0x34, 0x56));
+            QVERIFY(ColourPair::contrast(adapted, *nt->resolve("default").bg) >= 4.5);
+            QVERIFY(qAbs(adapted.toHsl().hslHue() - QColor(0x12, 0x34, 0x56).toHsl().hslHue()) <= 2);   // same hue
+            QCOMPARE(page.current(), StylesPage::Night);
+            QVERIFY(page.findChild<QToolButton *>("styles.copy.fg.toNight")->toolTip().contains("Shift+click"));
+            QFile::remove(nightFile);
+            SchemeRegistry::instance().load();
+            page.setTheme(QStringLiteral("light"));
+            QVERIFY(page.selectRole(QStringLiteral("keyword")));
             page.setRoleValue(QStringLiteral("bold"), false);
             QCOMPARE(*SchemeRegistry::instance().theme("light")->resolve("keyword").bold, false);
             page.setRoleValue(QStringLiteral("bold"), true);
@@ -383,6 +403,52 @@ private slots:
         }
         QVERIFY(!QFile::exists(file));
         QCOMPARE(SchemeRegistry::instance().theme("light")->fontSize, 10);
+    }
+
+    // Light and night options side by side, arrows copy across.
+    void lightNightPairs()
+    {
+        ThemeManager::instance().init();
+        Registry &reg = Registry::instance();
+        PreferencesDialog dlg;
+        dlg.resize(820, 600);
+        dlg.show();
+        dlg.showPage(QStringLiteral("styles"));
+        QVERIFY(dlg.findChild<QWidget *>("colors.night.caret"));
+        QVERIFY(!dlg.findChild<QLabel *>("colors.night.caret.label"));   // one label for the pair
+        reg.setValue(QStringLiteral("colors.light.caret"), QStringLiteral("#102030"));
+        auto *toNight = dlg.findChild<QToolButton *>("colors.light.caret.toNight");
+        QVERIFY(toNight);
+        QVERIFY(toNight->toolTip().contains("Shift+click"));
+        toNight->click();
+        const QColor adapted(reg.value(QStringLiteral("colors.night.caret")).toString());
+        QVERIFY(adapted.isValid());
+        const Theme *night = SchemeRegistry::instance().theme(ThemeManager::instance().nightThemeName());
+        QVERIFY(ColourPair::contrast(adapted, *night->resolve("default").bg) >= 4.5);
+        QTest::mouseClick(toNight, Qt::LeftButton, Qt::ShiftModifier);
+        QCOMPARE(reg.value(QStringLiteral("colors.night.caret")).toString(), QStringLiteral("#102030"));
+        // Empty (the theme's colour) copies as empty.
+        reg.setValue(QStringLiteral("colors.night.selection_bg"), QStringLiteral("#333333"));
+        dlg.findChild<QToolButton *>("colors.light.selection_bg.toNight")->click();
+        QCOMPARE(reg.value(QStringLiteral("colors.night.selection_bg")).toString(), QString());
+        // Window Background: pairs too.
+        dlg.showPage(QStringLiteral("styles.background"));
+        QVERIFY(dlg.findChild<QWidget *>("background.night.mode"));
+        auto *bgArrow = dlg.findChild<QToolButton *>("background.light.color1.toNight");
+        QVERIFY(bgArrow);
+        QVERIFY(!bgArrow->isEnabled());   // "Gradient from the theme": no own colours
+        QVERIFY(!bgArrow->toolTip().contains("Shift+click"));
+        if (qEnvironmentVariableIsSet("PNQT_SHOTS")) {
+            dlg.showPage(QStringLiteral("styles"));
+            QTest::qWait(50);
+            dlg.grab().save(qEnvironmentVariable("PNQT_SHOTS") + QStringLiteral("/prefs-base-styles.png"));
+            dlg.showPage(QStringLiteral("styles.background"));
+            QTest::qWait(50);
+            dlg.grab().save(qEnvironmentVariable("PNQT_SHOTS") + QStringLiteral("/prefs-background.png"));
+        }
+        dlg.reject();
+        for (const char *id : {"colors.light.caret", "colors.night.caret", "colors.night.selection_bg"})
+            reg.reset(QString::fromLatin1(id));
     }
 
     // Fonts and Colours > Advanced: per-scheme keywords, style roles, indentation.

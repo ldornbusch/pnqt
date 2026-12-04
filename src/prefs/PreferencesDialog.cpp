@@ -1,6 +1,10 @@
 #include "prefs/PreferencesDialog.h"
 
 #include "prefs/Registry.h"
+#include "prefs/ColourPair.h"
+#include "schemes/SchemeRegistry.h"
+#include "schemes/Theme.h"
+#include "schemes/ThemeManager.h"
 #include "settings/Settings.h"
 
 #include <QAbstractButton>
@@ -13,6 +17,8 @@
 #include <QColorDialog>
 #include <QDialogButtonBox>
 #include <QFormLayout>
+#include <QGridLayout>
+#include <QGuiApplication>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -288,19 +294,90 @@ QWidget *PreferencesDialog::buildPage(const QString &pageId)
     }
     QGroupBox *box = nullptr;
     QFormLayout *form = nullptr;
+    QGridLayout *grid = nullptr;   // groups with light/night pairs: label | light | arrows | night
     QString group;
+    QSet<QString> twins;
+    QSet<QString> groupsWithTwins;
+    for (const Option *o : options)
+        if (!o->twin.isEmpty()) {
+            twins.insert(o->twin);
+            groupsWithTwins.insert(o->group);
+        }
     for (const Option *o : options) {
+        if (twins.contains(o->id))
+            continue;   // shown in its light twin's row
         if (!box || o->group != group) {
             group = o->group;
             box = new QGroupBox(group, content);
-            form = new QFormLayout(box);
-            form->setFieldGrowthPolicy(QFormLayout::FieldsStayAtSizeHint);
+            form = nullptr;
+            grid = nullptr;
+            if (groupsWithTwins.contains(group)) {
+                grid = new QGridLayout(box);
+                grid->setColumnStretch(1, 1);
+                grid->setColumnStretch(3, 1);
+                for (int c : {1, 3}) {
+                    auto *h = new QLabel(QStringLiteral("<b>%1</b>").arg(c == 1 ? tr("Light") : tr("Night")), box);
+                    grid->addWidget(h, 0, c);
+                }
+            } else {
+                form = new QFormLayout(box);
+                form->setFieldGrowthPolicy(QFormLayout::FieldsStayAtSizeHint);
+            }
             layout->addWidget(box);
         }
         QLabel *label = nullptr;
         QWidget *control = createControl(*o, box, &label);
         m_controls.insert(o->id, control);
         const int indent = o->enabledBy.isEmpty() ? 0 : 20;
+        if (grid) {
+            const int row = grid->rowCount();
+            if (label) {
+                label->setBuddy(control->focusProxy() ? control->focusProxy() : control);
+                label->setObjectName(o->id + QStringLiteral(".label"));
+                label->setToolTip(control->toolTip());
+                if (indent)
+                    label->setContentsMargins(indent, 0, 0, 0);
+                grid->addWidget(label, row, 0);
+            }
+            const Option *twin = o->twin.isEmpty() ? nullptr : Registry::instance().option(o->twin);
+            if (!twin) {
+                if (label)
+                    grid->addWidget(control, row, 1, 1, 3);
+                else
+                    grid->addWidget(control, row, 0, 1, 4);
+                updateControl(o->id);
+                continue;
+            }
+            grid->addWidget(control, row, 1);
+            QLabel *unused = nullptr;
+            QWidget *night = createControl(*twin, box, &unused);
+            delete unused;   // the light row's label names both
+            m_controls.insert(twin->id, night);
+            grid->addWidget(night, row, 3);
+            if (o->editor == QLatin1String("color")) {
+                auto *arrows = new QHBoxLayout;
+                arrows->setSpacing(0);
+                const QString what = o->plainLabel().toLower();
+                for (bool toNight : {true, false}) {
+                    QToolButton *b = ColourPair::copyButton(toNight, what, box);
+                    b->setObjectName(o->id + (toNight ? QStringLiteral(".toNight") : QStringLiteral(".toLight")));
+                    connect(b, &QToolButton::clicked, this,
+                            [this, lightId = o->id, nightId = twin->id, text = o->twinText, toNight] {
+                        copyTwin(toNight ? lightId : nightId, toNight ? nightId : lightId, text, toNight,
+                                 QGuiApplication::keyboardModifiers() & Qt::ShiftModifier);
+                    });
+                    b->setProperty("pnqtFrom", toNight ? o->id : twin->id);
+                    b->setProperty("pnqtTo", toNight ? twin->id : o->id);
+                    b->setProperty("pnqtTip", b->toolTip());
+                    m_twinArrows.append(b);
+                    arrows->addWidget(b);
+                }
+                grid->addLayout(arrows, row, 2);
+            }
+            updateControl(o->id);
+            updateControl(twin->id);
+            continue;
+        }
         if (label) {
             label->setBuddy(control->focusProxy() ? control->focusProxy() : control);
             label->setObjectName(o->id + QStringLiteral(".label"));
@@ -323,6 +400,31 @@ QWidget *PreferencesDialog::buildPage(const QString &pageId)
     }
     layout->addStretch();
     return content;
+}
+
+void PreferencesDialog::copyTwin(const QString &from, const QString &to, bool text, bool toNight, bool exact)
+{
+    // Empty (the theme's colour) stays empty.
+    const QColor c(Registry::instance().value(from).toString().trimmed());
+    QString value;
+    if (c.isValid()) {
+        QColor out = c;
+        if (!exact) {
+            const SchemeRegistry &reg = SchemeRegistry::instance();
+            const Theme *light = reg.theme(ThemeManager::instance().lightThemeName());
+            const Theme *night = reg.theme(ThemeManager::instance().nightThemeName());
+            const QColor lightBg = light ? *light->resolve(QStringLiteral("default")).bg : QColor(Qt::white);
+            const QColor nightBg = night ? *night->resolve(QStringLiteral("default")).bg : QColor(30, 30, 30);
+            out = ColourPair::adapt(c, text, toNight ? lightBg : nightBg, toNight ? nightBg : lightBg);
+        }
+        value = out.name();
+    }
+    remember(to);
+    m_updating = true;
+    Registry::instance().setValue(to, value);
+    m_updating = false;
+    updateControl(to);
+    updateEnabled();
 }
 
 QWidget *PreferencesDialog::createControl(const Option &o, QWidget *parent, QLabel **label)
@@ -544,6 +646,15 @@ void PreferencesDialog::updateEnabled()
             label->setEnabled(reason.isEmpty());
             label->setToolTip(tip);
         }
+    }
+    // Copy arrows: only while both colours can be changed; else why not.
+    for (QToolButton *b : std::as_const(m_twinArrows)) {
+        const Option *from = Registry::instance().option(b->property("pnqtFrom").toString());
+        const Option *to = Registry::instance().option(b->property("pnqtTo").toString());
+        const QString reason = from && to ? (disabledReason(to).isEmpty() ? disabledReason(from) : disabledReason(to))
+                                          : QString();
+        b->setEnabled(reason.isEmpty());
+        b->setToolTip(reason.isEmpty() ? b->property("pnqtTip").toString() : reason);
     }
 }
 
