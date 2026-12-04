@@ -114,6 +114,10 @@ public:
     // The command bar (Alt+X): runs one line, returns what to show next to it.
     QString runCommandLine(EditorChild *e, const QString &line, bool *ok);
     QStringList commandLineCompletions() const;
+    // Document windows' normal size (also while minimized or maximized).
+    void trackNormalGeometry(QMdiSubWindow *w);
+    QRect normalGeometryOf(QMdiSubWindow *w) const;
+    static bool looksIconic(QMdiSubWindow *w, const QRect &r);
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;

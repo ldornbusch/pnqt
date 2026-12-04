@@ -149,7 +149,8 @@ QJsonObject SessionManager::captureWindow(QMdiSubWindow *w)
     QJsonObject j;
     j.insert(QStringLiteral("id"), windowId(w));
     // The normal geometry also for maximised/minimised windows.
-    const QRect normal = w->isMaximized() || w->isMinimized() ? w->normalGeometry() : w->geometry();
+    // (MainWindow tracks it: QWidget::normalGeometry() is for top-level windows only.)
+    const QRect normal = w->isMaximized() || w->isMinimized() ? m_window->normalGeometryOf(w) : w->geometry();
     j.insert(QStringLiteral("geometry"), rectJson(normal.isValid() ? normal : w->geometry()));
     j.insert(QStringLiteral("state"), stateName(w));
     if (auto *e = qobject_cast<EditorChild *>(w)) {
@@ -866,10 +867,15 @@ int SessionManager::restore(const QJsonObject &json)
     QMdiSubWindow *active = nullptr;
     bool activeMaximized = false;
     for (const Restored &r : restored) {
-        const QRect g = jsonRect(r.json.value(QStringLiteral("geometry")));
+        QRect g = jsonRect(r.json.value(QStringLiteral("geometry")));
+        // Sessions saved before the fix kept minimized windows at icon size.
+        if (g.isValid() && MainWindow::looksIconic(r.window, g))
+            g = w->normalGeometryOf(r.window);
         r.window->showNormal();
-        if (g.isValid())
+        if (g.isValid()) {
             r.window->setGeometry(g);
+            r.window->setProperty("pnqtNormalGeometry", g);
+        }
         if (r.json.value(QStringLiteral("active")).toBool()) {
             active = r.window;
             activeMaximized = r.json.value(QStringLiteral("state")).toString() == QLatin1String("maximized");
