@@ -3,6 +3,7 @@
 #include "app/FileDialogs.h"
 #include "schemes/FileAssoc.h"
 #include "prefs/PairListPage.h"
+#include "prefs/SchemeOptionsPage.h"
 #include "app/PageSetupDialog.h"
 #include "editor/Exporter.h"
 #include "editor/Printing.h"
@@ -3724,6 +3725,7 @@ void MainWindow::registerOptionPages()
     Prefs::PreferencesDialog::setCustomPage(QStringLiteral("general.keyboard"),
                                             Prefs::KeyboardPage::customPage(m_keymap));
     Prefs::PreferencesDialog::setCustomPage(QStringLiteral("styles.edit"), Prefs::StylesPage::customPage());
+    Prefs::PreferencesDialog::setCustomPage(QStringLiteral("styles.advanced"), Prefs::SchemeOptionsPage::customPage());
     // PN's lists on the Files pages.
     Prefs::PreferencesDialog::setCustomPage(
         QStringLiteral("files"),

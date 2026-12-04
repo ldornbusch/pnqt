@@ -34,6 +34,10 @@ bool Scheme::parse(const QByteArray &toml, const QString &fallbackName, Scheme *
         }
     }
 
+    if (auto b = head["use_tabs"].value<bool>())
+        s.useTabs = *b;
+    s.tabWidth = int(head["tab_width"].value_or(int64_t(0)));
+
     const auto comments = root["comments"];
     s.lineComment = TomlUtil::str(comments["line"]);
     const QStringList block = TomlUtil::strList(comments["block"]);

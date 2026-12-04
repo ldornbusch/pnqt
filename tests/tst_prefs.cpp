@@ -1,4 +1,8 @@
 #include "testconfig.h"
+#include <QTabWidget>
+#include <QComboBox>
+#include "schemes/Scheme.h"
+#include "prefs/SchemeOptionsPage.h"
 #include <QTemporaryDir>
 #include <QApplication>
 #include <QTimer>
@@ -379,6 +383,47 @@ private slots:
         }
         QVERIFY(!QFile::exists(file));
         QCOMPARE(SchemeRegistry::instance().theme("light")->fontSize, 10);
+    }
+
+    // Fonts and Colours > Advanced: per-scheme keywords, style roles, indentation.
+    void schemeOptions()
+    {
+        const QString file = SchemeOptionsPage::userFile(QStringLiteral("cpp"));
+        QFile::remove(file);
+        SchemeRegistry::instance().load();
+        SchemeOptionsPage page;
+        page.setScheme(QStringLiteral("cpp"));
+        QCOMPARE(page.tabs()->count(), 3);
+        if (qEnvironmentVariableIsSet("PNQT_SHOTS")) {
+            page.resize(560, 460);
+            page.show();
+            for (int t = 0; t < 2; ++t) {
+                page.tabs()->setCurrentIndex(t);
+                QTest::qWait(30);
+                page.grab().save(qEnvironmentVariable("PNQT_SHOTS") + QStringLiteral("/prefs-advanced-%1.png").arg(t));
+            }
+        }
+        auto *sets = page.findChild<QComboBox *>(QStringLiteral("advanced.keywordSet"));
+        QVERIFY(sets->count() >= 2);
+        QVERIFY(sets->itemText(0).contains(QStringLiteral("Primary")));
+        page.setKeywords(0, QStringLiteral("zeta alpha  mid"));
+        QVERIFY(QFile::exists(file));
+        QCOMPARE(SchemeRegistry::instance().scheme("cpp")->keywords[0], QStringLiteral("zeta alpha mid"));
+        page.sortKeywords();
+        QCOMPARE(SchemeRegistry::instance().scheme("cpp")->keywords[0], QStringLiteral("alpha mid zeta"));
+        // The rest of the scheme survives the rewrite.
+        QVERIFY(SchemeRegistry::instance().scheme("cpp")->extensions.contains(QStringLiteral("cpp")));
+        page.setStyleRole(5, QStringLiteral("string"));
+        QCOMPARE(SchemeRegistry::instance().scheme("cpp")->styles.value(5), QStringLiteral("string"));
+        page.setIndentation(QStringLiteral("spaces"), 2);
+        QCOMPARE(SchemeRegistry::instance().scheme("cpp")->useTabs, std::optional<bool>(false));
+        QCOMPARE(SchemeRegistry::instance().scheme("cpp")->tabWidth, 2);
+        QVERIFY(page.findChild<QRadioButton *>(QStringLiteral("advanced.indent.spaces"))->isChecked());
+        page.setIndentation(QStringLiteral("none"), 2);
+        QVERIFY(!SchemeRegistry::instance().scheme("cpp")->useTabs);
+        page.resetScheme();
+        QVERIFY(!QFile::exists(file));
+        QVERIFY(SchemeRegistry::instance().scheme("cpp")->keywords[0].contains(QStringLiteral("while")));
     }
 };
 
