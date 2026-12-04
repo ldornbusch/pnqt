@@ -1,5 +1,6 @@
 #include "testconfig.h"
 #include "editor/TextFile.h"
+#include "prefs/Registry.h"
 
 #include <QTest>
 
@@ -8,6 +9,25 @@ using namespace TextFile;
 class TstTextFile : public QObject {
     Q_OBJECT
 private slots:
+    // PN's multi-byte support for ANSI files (Options > Defaults).
+    void multiByteAnsi()
+    {
+        const auto pages = TextFile::multiByteCodePages();
+        bool hasSjis = false;
+        for (const auto &p : pages)
+            hasSjis = hasSjis || p.second == QLatin1String("Shift_JIS");
+        if (!hasSjis)
+            QSKIP("no Shift-JIS codec");
+        const QByteArray sjis("\x93\xfa\x96\x7b", 4);   // 日本
+        Prefs::Registry::instance().setValue(QStringLiteral("editor.ansiCharset"), QStringLiteral("Shift_JIS"));
+        const TextFile::Decoded d = TextFile::decode(sjis, TextFile::Eol::Lf);
+        QCOMPARE(d.encoding, TextFile::Encoding::Ansi);
+        QCOMPARE(QString::fromUtf8(d.utf8), QStringLiteral("\u65e5\u672c"));
+        QCOMPARE(TextFile::encode(d.utf8, TextFile::Encoding::Ansi), sjis);
+        Prefs::Registry::instance().reset(QStringLiteral("editor.ansiCharset"));
+        QVERIFY(QString::fromUtf8(TextFile::decode(sjis, TextFile::Eol::Lf).utf8) != QStringLiteral("\u65e5\u672c"));
+    }
+
     void utf8NoMark()
     {
         const QByteArray raw = "h\xC3\xA9llo\n";

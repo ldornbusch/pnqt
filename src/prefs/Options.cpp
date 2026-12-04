@@ -5,6 +5,7 @@
 
 #include "schemes/SchemeRegistry.h"
 #include "schemes/StyleApplier.h"
+#include "editor/TextFile.h"
 
 #include <QCoreApplication>
 
@@ -216,9 +217,19 @@ void declareOptions(Registry &r)
                   {tr("UTF-16 BE"), QStringLiteral("utf16be")},
                   {tr("ANSI (Latin-1)"), QStringLiteral("ansi")}},
                  tr("For new files; opened files keep theirs"), {tr("charset"), tr("unicode"), tr("codepage")});
-        d.choice(QStringLiteral("editor.ansiCharset"), QStringLiteral("editor/ansi_charset"), QStringLiteral("default"),
-                 tr("&Multi-Byte Character Support for ANSI files:"), {{tr("Default"), QStringLiteral("default")}})
-            .unavailable = notYet("ANSI files are read as Latin-1");
+        // PN: Default, Shift-JIS, GBK, Unified Hangul, Big5, Johab; only
+        // the code pages this system's Qt can convert are offered.
+        Option &mb = d.choice(QStringLiteral("editor.ansiCharset"), QStringLiteral("editor/ansi_charset"),
+                              QStringLiteral("default"), tr("&Multi-Byte Character Support for ANSI files:"), {},
+                              tr("How files that are not Unicode are read and written. Default: Windows-1252 "
+                                 "(the system code page on Windows)"),
+                              {tr("japanese"), tr("chinese"), tr("korean"), tr("dbcs"), tr("codepage"), tr("charset")});
+        mb.dynamicChoices = [] {
+            QList<Choice> out{{tr("Default"), QStringLiteral("default")}};
+            for (const auto &[label, codec] : TextFile::multiByteCodePages())
+                out.append({label, codec});
+            return out;
+        };
         d.group = tr("Minimap");
         d.check(QStringLiteral("view.minimap"), QStringLiteral("view/minimap"), false,
                 tr("Show the minimap in new windows"), tr("Default for new windows; View > Minimap switches it for the active window"), {tr("overview")});

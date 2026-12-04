@@ -1,6 +1,8 @@
 #pragma once
 
 #include <QByteArray>
+#include <QList>
+#include <QPair>
 #include <QString>
 
 // Decoding/encoding of text files to and from the UTF-8 that Scintilla works
@@ -42,5 +44,9 @@ QString eolName(Eol eol);
 // "utf8"/"utf8bom"/"utf16le"/"utf16be"/"ansi". Unknown: platform EOL / UTF-8.
 Eol eolFromName(const QString &name);
 Encoding encodingFromName(const QString &name);
+
+// PN's multi-byte code pages for ANSI files that this system can convert:
+// (label, codec name) - Shift-JIS, GBK, Unified Hangul, Big5, Johab.
+QList<QPair<QString, QString>> multiByteCodePages();
 
 } // namespace TextFile
