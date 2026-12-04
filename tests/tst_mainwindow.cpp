@@ -1,4 +1,5 @@
 #include "testconfig.h"
+#include "app/FileAssociations.h"
 #include "schemes/FileAssoc.h"
 #include <functional>
 #include "editor/TextFile.h"
@@ -396,6 +397,60 @@ private slots:
         for (EditorChild *c : w->editors())
             if (c->filePath() == inc || c->filePath() == pas || c->filePath() == dfm)
                 c->close();
+    }
+
+    // Missing features D34: file associations (Linux: desktop entry + xdg-mime).
+    void fileAssociationsIntegration()
+    {
+#ifndef Q_OS_WIN
+        QTemporaryDir data;
+        const QByteArray oldData = qgetenv("XDG_DATA_HOME");
+        qputenv("XDG_DATA_HOME", data.path().toLocal8Bit());
+        QStringList calls;
+        QHash<QString, QString> defaults;   // mime -> desktop file
+        FileAssociations::setRunner([&](const QString &program, const QStringList &args) {
+            calls << program + QLatin1Char(' ') + args.join(QLatin1Char(' '));
+            if (program == QLatin1String("xdg-mime") && args.value(0) == QLatin1String("default"))
+                defaults.insert(args.value(2), args.value(1));
+            if (program == QLatin1String("xdg-mime") && args.value(0) == QLatin1String("query"))
+                return defaults.value(args.value(2), QStringLiteral("other.desktop")) + QLatin1Char('\n');
+            return QStringLiteral("");
+        });
+        const QList<FileAssociations::Entry> list{{QStringLiteral("py"), FileAssociations::Method::Open},
+                                                  {QStringLiteral("md"), FileAssociations::Method::EditWith}};
+        FileAssociations::save(list);
+        QCOMPARE(FileAssociations::load(), list);
+        QCOMPARE(FileAssociations::conflicts(list).size(), 2);
+        QVERIFY(FileAssociations::apply(list));
+        QVERIFY(FileAssociations::desktopFilePath().startsWith(data.path()));
+        QFile desktop(FileAssociations::desktopFilePath());
+        QVERIFY(desktop.open(QIODevice::ReadOnly));
+        const QString text = QString::fromUtf8(desktop.readAll());
+        QVERIFY(text.contains(FileAssociations::mimeType(QStringLiteral("py")) + QLatin1Char(';')));
+        QVERIFY(text.contains(FileAssociations::mimeType(QStringLiteral("md")) + QLatin1Char(';')));
+        QVERIFY(calls.contains(QStringLiteral("xdg-mime default pn-qt.desktop ") + FileAssociations::mimeType(QStringLiteral("py"))));
+        QVERIFY(FileAssociations::conflicts(list).isEmpty());
+
+        // The startup question when another program took one over.
+        defaults.insert(FileAssociations::mimeType(QStringLiteral("py")), QStringLiteral("other.desktop"));
+        bool asked = false;
+        QTimer::singleShot(0, [&asked] {
+            auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+            QVERIFY(box && box->objectName() == QStringLiteral("dialog.fileAssociations"));
+            asked = box->text().contains(QStringLiteral(".py"));
+            box->button(QMessageBox::Yes)->click();
+        });
+        w->checkAssociations(true);
+        QVERIFY(asked);
+        QCOMPARE(defaults.value(FileAssociations::mimeType(QStringLiteral("py"))), FileAssociations::desktopName());
+
+        FileAssociations::save({});
+        FileAssociations::setRunner(nullptr);
+        if (oldData.isNull())
+            qunsetenv("XDG_DATA_HOME");
+        else
+            qputenv("XDG_DATA_HOME", oldData);
+#endif
     }
 
     void splitSharesDocument()

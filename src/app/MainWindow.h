@@ -264,6 +264,12 @@ public:
 private:
     void updateToolActions(bool force = false);
     void toolsDialog(const QString &group = QString());   // "" = the active scheme
+public:
+    // PN's startup question: extensions of Options > Integration that do
+    // not open in PN-Qt (any more); offers to associate them again.
+    // `force` (--checkassoc): ask even if "Do not ask again" was chosen.
+    void checkAssociations(bool force);
+private:
     void registerOptionPages();
     void stopTools();
     void openOutputError(const Output::ErrorRef &ref);

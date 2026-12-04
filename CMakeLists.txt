@@ -51,6 +51,8 @@ add_library(pnqt_core STATIC
     src/editor/Printing.cpp         src/editor/Printing.h
     src/editor/Exporter.cpp         src/editor/Exporter.h
     src/app/PageSetupDialog.cpp     src/app/PageSetupDialog.h
+    src/app/FileAssociations.cpp src/app/FileAssociations.h
+    src/app/IntegrationPage.cpp     src/app/IntegrationPage.h
     src/app/FileDialogs.cpp         src/app/FileDialogs.h
     src/features/FindDialog.cpp     src/features/FindDialog.h
     src/projects/ProjectTemplate.cpp src/projects/ProjectTemplate.h

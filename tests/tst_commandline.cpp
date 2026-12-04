@@ -1,4 +1,5 @@
 #include "testconfig.h"
+#include <QDir>
 
 #include "app/CommandLine.h"
 #include "app/MainWindow.h"
@@ -22,6 +23,11 @@ class TstCommandLine : public QObject {
     Q_OBJECT
 
 private slots:
+    void checkAssoc()
+    {
+        QVERIFY(CommandLine::parse({QStringLiteral("--checkassoc")}, QDir::tempPath()).checkAssoc);
+        QVERIFY(!CommandLine::parse({}, QDir::tempPath()).checkAssoc);
+    }
     void initTestCase() { SchemeRegistry::instance().load(); }
 
     void parse()

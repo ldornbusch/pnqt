@@ -164,7 +164,11 @@ int main(int argc, char *argv[])
         if (args.startupTime) {
             qInfo("startup: %lld ms to first paint", static_cast<long long>(startup.elapsed()));
             QTimer::singleShot(0, &app, &QApplication::quit);
+            return;
         }
+        // PN: check the file associations at start (option) or when asked.
+        if (args.checkAssoc || Prefs::flag(QStringLiteral("integration.checkOnStart")))
+            QTimer::singleShot(500, &window, [&window, force = args.checkAssoc] { window.checkAssociations(force); });
     });
     return app.exec();
 }

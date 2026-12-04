@@ -12,6 +12,7 @@
 //   --reset             move the settings aside (config dir -> *.bak-<time>), quit
 //   --exit              quit after the switches (with --reset)
 //   --startup-time      print the time to first paint and quit (implies --allowmulti)
+//   --checkassoc        check the file associations (Options > Integration) now
 //   -h, --help / -v, --version
 //   -z X                ignored with its argument (Windows "replace Notepad")
 //   per file, before it (PN):
@@ -37,6 +38,7 @@ struct Args {
     bool reset = false;
     bool exit = false;
     bool startupTime = false;
+    bool checkAssoc = false;  // --checkassoc: check the file associations now (PN)
     bool noSession = false;   // --no-session: neither restore nor save a session
     bool newSession = false;  // --new-session: start empty, save to the session on quit
     QString session;          // --session <name>
