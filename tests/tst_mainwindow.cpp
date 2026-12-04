@@ -326,6 +326,29 @@ private slots:
         s->close();
     }
 
+    // Missing features D28/37: base style colours over the theme, blended current line.
+    void colourOverrides()
+    {
+        auto &reg = Prefs::Registry::instance();
+        EditorChild *e = w->newDocument();
+        ScintillaEditBase *sci = e->editor();
+        const QString mode = ThemeManager::instance().currentTheme()->dark ? QStringLiteral("night") : QStringLiteral("light");
+        const QString caret = QStringLiteral("colors.%1.caret").arg(mode);
+        reg.setValue(caret, QStringLiteral("#123456"));
+        QCOMPARE(sci->send(SCI_GETELEMENTCOLOUR, SC_ELEMENT_CARET) & 0xffffff, sptr_t(0x563412));
+        reg.reset(caret);
+        QVERIFY((sci->send(SCI_GETELEMENTCOLOUR, SC_ELEMENT_CARET) & 0xffffff) != sptr_t(0x563412));
+
+        reg.setValue(QStringLiteral("editor.highlightLineBlend"), true);
+        reg.setValue(QStringLiteral("editor.highlightLineAlpha"), 77);
+        QCOMPARE((sci->send(SCI_GETELEMENTCOLOUR, SC_ELEMENT_CARET_LINE_BACK) >> 24) & 0xff, sptr_t(77));
+        QCOMPARE(sci->send(SCI_GETCARETLINELAYER), sptr_t(SC_LAYER_UNDER_TEXT));
+        reg.reset(QStringLiteral("editor.highlightLineBlend"));
+        reg.reset(QStringLiteral("editor.highlightLineAlpha"));
+        QCOMPARE(sci->send(SCI_GETCARETLINELAYER), sptr_t(SC_LAYER_BASE));
+        e->close();
+    }
+
     void splitSharesDocument()
     {
         EditorChild *e = w->newDocument();

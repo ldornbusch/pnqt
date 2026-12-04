@@ -4,6 +4,7 @@
 #include "prefs/Registry.h"
 
 #include "schemes/SchemeRegistry.h"
+#include "schemes/StyleApplier.h"
 
 #include <QCoreApplication>
 
@@ -269,8 +270,18 @@ void declareOptions(Registry &r)
         d.check(QStringLiteral("editor.highlightWord"), QStringLiteral("editor/highlight_word"), true,
                 tr("Highlight all instances of selected word"), {}, {tr("smart highlight"), tr("occurrences")});
         d.check(QStringLiteral("editor.highlightLine"), QStringLiteral("editor/highlight_line"), true,
-                tr("Highlight current editor line"), tr("The colour comes from the theme (current_line)"),
+                tr("Highlight current editor line"),
+                tr("The colour: Fonts and Colours > Base Style Settings > Current line (else the theme's)"),
                 {tr("caret line"), tr("current line")});
+        Option &blend = d.check(QStringLiteral("editor.highlightLineBlend"), QStringLiteral("editor/highlight_line_blend"),
+                                false, tr("Blend highlight colour"),
+                                tr("Draw the current line colour see-through over the text background"),
+                                {tr("alpha"), tr("transparent"), tr("current line")});
+        blend.enabledBy = QStringLiteral("editor.highlightLine");
+        Option &alpha = d.number(QStringLiteral("editor.highlightLineAlpha"), QStringLiteral("editor/highlight_line_alpha"),
+                                 60, 0, 255, tr("Alpha:"), {}, tr("0 = invisible, 255 = solid"),
+                                 {tr("alpha"), tr("transparent"), tr("current line")});
+        alpha.enabledBy = QStringLiteral("editor.highlightLineBlend");
         d.group = tr("Line Padding");
         d.number(QStringLiteral("editor.paddingTop"), QStringLiteral("editor/padding_top"), 1, 0, 20, tr("Top:"),
                  tr(" pixels"), tr("Extra space above each line"), {tr("line spacing"), tr("line height")});
@@ -397,6 +408,22 @@ void declareOptions(Registry &r)
                                  QStringLiteral("night"), tr("Night theme:"), {}, light.help,
                                  {tr("dark"), tr("colors"), tr("palette")});
         night.dynamicChoices = themeChoices;
+    }
+
+    // PN's "Base Style Settings": editor colours over the theme, separately
+    // for light and night mode (empty: the theme's colour).
+    for (const char *modeName : {"light", "night"}) {
+        const QString m = QString::fromLatin1(modeName);
+        Decl d{r, QStringLiteral("styles"),
+               m == QLatin1String("night") ? tr("Base Style Settings (Night Mode)") : tr("Base Style Settings (Light Mode)")};
+        for (const StyleApplier::ColourKey &k : StyleApplier::userColourKeys()) {
+            const QString key = QString::fromLatin1(k.key);
+            Option &o = d.add(QStringLiteral("colors.%1.%2").arg(m, key), QStringLiteral("colors/%1_%2").arg(m, key),
+                              Type::String, QString(), QCoreApplication::translate("StyleApplier", k.label),
+                              tr("Empty: the colour of the theme"),
+                              {tr("colour"), tr("color"), m, key, tr("base style")});
+            o.editor = QStringLiteral("color");
+        }
     }
 
     // PN-Qt addition: the background behind the document windows (MDI area),
