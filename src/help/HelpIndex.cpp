@@ -20,6 +20,7 @@ QList<QPair<QString, QString>> categories()
             {QStringLiteral("menus"), QCoreApplication::translate("Help", "Menus")},
             {QStringLiteral("dialogs"), QCoreApplication::translate("Help", "Dialogs")},
             {QStringLiteral("panes"), QCoreApplication::translate("Help", "Panes")},
+            {QStringLiteral("windows"), QCoreApplication::translate("Help", "Windows and bars")},
             {QStringLiteral("options"), QCoreApplication::translate("Help", "Options")}};
 }
 
@@ -100,9 +101,24 @@ const Page *Index::page(const QString &path) const
     return it == m_pages.cend() ? nullptr : &*it;
 }
 
-const Entry *Index::entry(const QString &id) const
+const Entry *Index::entry(const QString &id, const QStringList &context) const
 {
-    const Page *p = page(m_entryPage.value(id));
+    const QStringList paths = m_entryPage.values(id);
+    if (paths.isEmpty())
+        return nullptr;
+    const Page *p = nullptr;
+    for (const QString &path : paths)
+        if (const Page *candidate = page(path))
+            for (const QString &c : context)
+                if (candidate->ui.contains(c))
+                    p = candidate;
+    if (!p) {   // no match: the first in contents order
+        for (const Page *candidate : pages())
+            if (paths.contains(candidate->path)) {
+                p = candidate;
+                break;
+            }
+    }
     if (!p)
         return nullptr;
     for (const Entry &e : p->entries)

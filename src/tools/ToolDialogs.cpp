@@ -348,7 +348,9 @@ ToolsDialog::ToolsDialog(const Store &store, const QString &scheme,
     connect(box, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(box, &QDialogButtonBox::rejected, this, &QDialog::reject);
     auto *top = new QHBoxLayout;
-    top->addWidget(new QLabel(tr("&Scheme:")));
+    auto *schemeLabel = new QLabel(tr("&Scheme:"));
+    schemeLabel->setBuddy(m_scheme);
+    top->addWidget(schemeLabel);
     top->addWidget(m_scheme, 1);
     auto *layout = new QVBoxLayout(this);
     layout->addLayout(top);

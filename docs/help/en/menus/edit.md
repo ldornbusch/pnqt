@@ -2,6 +2,8 @@
 <!-- order: 2 -->
 # Edit menu
 
+![The Edit menu](../images/menus/edit.png)
+
 Editing commands for the active document. The keys are the defaults; Tools > Options > Keyboard changes them.
 
 <!-- id: edit.undo -->

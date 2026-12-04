@@ -195,6 +195,11 @@ MainWindow::MainWindow(QWidget *parent)
     // PN's panes and their double-clicks.
     m_posLabel->setToolTip(tr("[line:column] : lines. Double-click: Go To Line"));
     m_insLabel->setToolTip(tr("Insert or overtype mode (Insert key). Double-click to switch"));
+    m_modLabel->setToolTip(tr("Shows Modified while the document has unsaved changes"));
+    m_schemeLabel->setToolTip(tr("The document's scheme (View > Change Scheme)"));
+    m_encodingLabel->setToolTip(tr("How the file is stored on disk (File > Encoding)"));
+    m_eolLabel->setToolTip(tr("The document's line endings (Tools > Line Endings)"));
+    m_selLabel->setToolTip(tr("The selection and messages from commands"));
     m_modLabel->setMinimumWidth(m_modLabel->fontMetrics().horizontalAdvance(tr("Modified")) + 12);
     m_insLabel->setMinimumWidth(m_insLabel->fontMetrics().horizontalAdvance(QStringLiteral("OVR")) + 12);
     m_posLabel->installEventFilter(this);
@@ -1006,7 +1011,8 @@ void MainWindow::createCommands()
     const QString project = QString::fromLatin1(kProjectUrl);
     cmd(QStringLiteral("help.homePage"), tr("PN-Qt &Home Page"), {}, url(project));
     cmd(QStringLiteral("help.github"), tr("Original PN on &Github"), {}, url(QString::fromLatin1(kOriginalPnUrl)));
-    cmd(QStringLiteral("help.onlineHelp"), tr("&Online Help"), {}, url(project + QStringLiteral("#readme")));
+    cmd(QStringLiteral("help.onlineHelp"), tr("&Online Help"), {}, url(project + QStringLiteral("/wiki")))
+        ->setProperty("pnqtDescription", tr("The help in the project wiki, in your browser"));
     cmd(QStringLiteral("help.checkForUpdates"), tr("Check for &Updates"), {}, url(project + QStringLiteral("/releases")));
     cmd(QStringLiteral("help.reportBug"), tr("Report a &bug..."), {}, url(project + QStringLiteral("/issues")));
     cmd(QStringLiteral("help.about"), tr("&About Programmer's Notepad..."), {}, [this] { about(); });
@@ -1014,6 +1020,47 @@ void MainWindow::createCommands()
         Guidance::ShowMeHowDialog dlg(guide(), this);
         dlg.exec();
     })->setProperty("pnqtDescription", tr("Find a command or setting and see step by step where it is"));
+
+    // Tooltips for commands whose name alone says little (set where none was given).
+    const QList<QPair<const char *, QString>> descriptions = {
+        {"file.revert", tr("Reload the file from disk, discarding your changes")},
+        {"file.saveAll", tr("Save every modified document")},
+        {"file.writeProtect", tr("Protect this document from changes, or allow them again")},
+        {"file.properties", tr("File name, size, scheme, encoding and line endings of this document")},
+        {"file.closeAll", tr("Close every document window")},
+        {"file.exit", tr("Quit; open documents, including unsaved changes, come back next time")},
+        {"file.exit.discard", tr("Quit and throw away all unsaved changes")},
+        {"search.findNext", tr("Find the next match of the last search")},
+        {"search.findPrevious", tr("Find the previous match of the last search")},
+        {"search.findNextCurrentWord", tr("Find the next occurrence of the word at the caret")},
+        {"search.findPreviousCurrentWord", tr("Find the previous occurrence of the word at the caret")},
+        {"search.quickFind", tr("Search as you type, in a bar at the bottom of the window")},
+        {"window.cascade", tr("Arrange the windows overlapping, one behind the other")},
+        {"window.tileHorizontal", tr("Arrange the windows one above the other")},
+        {"window.tileVertical", tr("Arrange the windows side by side")},
+        {"window.arrangeIcons", tr("Line up the minimized windows at the bottom")},
+        {"window.splitHorizontal", tr("Show this document a second time, below")},
+        {"window.splitVertical", tr("Show this document a second time, beside it")},
+        {"window.closeView", tr("Close the active view of a split window")},
+        {"window.closeAllOther", tr("Close every window except the active one")},
+        {"window.stopOverlay", tr("End the overlay and move the windows apart")},
+        {"window.overlay.moreTransparent", tr("Let more of the window underneath shine through")},
+        {"window.overlay.lessTransparent", tr("Let less of the window underneath shine through")},
+        {"diff.next", tr("Go to the next difference")},
+        {"diff.previous", tr("Go to the previous difference")},
+        {"tools.compareClipboard", tr("Compare this document with the text on the clipboard")},
+        {"diff.copyToLeft", tr("Copy the change at the caret to the left side")},
+        {"diff.copyToRight", tr("Copy the change at the caret to the right side")},
+        {"diff.copyAllToLeft", tr("Copy every change to the left side")},
+        {"diff.copyAllToRight", tr("Copy every change to the right side")},
+        {"diff.swap", tr("Swap the left and right side")},
+        {"diff.copyPatch", tr("Copy the differences as a patch (unified diff) to the clipboard")},
+    };
+    for (const auto &[id, text] : descriptions)
+        if (QAction *a = command(QString::fromLatin1(id)); a && a->property("pnqtDescription").toString().isEmpty()) {
+            a->setProperty("pnqtDescription", text);
+            updateToolTip(a);
+        }
 }
 
 void MainWindow::createMenus()
@@ -3954,7 +4001,7 @@ void MainWindow::registerOptionPages()
              auto [w, l] = note(parent, tr("<p>PN-Qt has no extensions (PN's plugins and PyPN are not carried "
                                            "over).</p><p>Instead: tools with text filters (Tools > Add Tools), "
                                            "script hooks, and the built-in MCP server for AI assistants "
-                                           "(milestone 5).</p>"));
+                                           "(Options > MCP Server).</p>"));
              l->addStretch();
              return w;
          },

@@ -8,6 +8,11 @@
 #include "mcp/McpServer.h"
 #include "mcp/McpTools.h"
 #include "prefs/PreferencesDialog.h"
+#include "app/SaveModifiedDialog.h"
+#include "clips/ClipsPane.h"
+#include "projects/Project.h"
+#include "projects/ProjectsPane.h"
+#include "tools/ToolDialogs.h"
 #include "prefs/Registry.h"
 #include "schemes/SchemeRegistry.h"
 #include "schemes/ThemeManager.h"
@@ -15,6 +20,12 @@
 #include <ScintillaEditBase.h>
 
 #include <QDialog>
+#include <QFileDialog>
+#include <QTemporaryDir>
+#include <QClipboard>
+#include <QMdiArea>
+#include <QTimer>
+#include <QStandardPaths>
 #include <QDialogButtonBox>
 #include <QDir>
 #include <QDirIterator>
@@ -42,6 +53,7 @@ using namespace Help;
 namespace {
 
 struct MenuItem {
+    QString top;    // the top menu's object name ("menu.file")
     QString menu;   // the menu's object name
     QString id;
     QString text;
@@ -58,18 +70,18 @@ QString plain(QString t)
 }
 
 // Every command in the menus (dynamic lists such as Recent Files left out).
-void collect(QMenu *menu, const QSet<QString> &commands, QList<MenuItem> *out)
+void collect(QMenu *menu, const QString &top, const QSet<QString> &commands, QList<MenuItem> *out)
 {
     for (QAction *a : menu->actions()) {
         if (a->isSeparator())
             continue;
         if (a->menu()) {
-            collect(a->menu(), commands, out);
+            collect(a->menu(), top, commands, out);
             continue;
         }
         if (!commands.contains(a->objectName()))
             continue;
-        out->append({menu->objectName(), a->objectName(), plain(a->text()),
+        out->append({top, menu->objectName(), a->objectName(), plain(a->text()),
                      a->shortcut().toString(QKeySequence::NativeText), a->property("pnqtDescription").toString()});
     }
 }
@@ -103,6 +115,105 @@ class TstHelp : public QObject {
     QSet<QString> m_commands;
     QList<MenuItem> m_items;
 
+    // A small C++ file in `dir` (for Jump To, the Diff window, screenshots).
+    static QString writeExample(const QString &dir)
+    {
+        QDir().mkpath(dir);
+        const QString file = dir + "/example.cpp";
+        QFile f(file);
+        if (f.open(QIODevice::WriteOnly))
+            f.write("#include <cstdio>\n\nstruct Point {\n    int x, y;\n    int length() const;\n};\n\n"
+                    "int Point::length() const\n{\n    return x * x + y * y;\n}\n\nint main()\n{\n"
+                    "    Point p{3, 4};\n    std::printf(\"%d\\n\", p.length());\n}\n");
+        return file;
+    }
+
+    // Opens every dialog in turn (modal or not) and calls `fn` while it shows,
+    // then closes it. `home` is used for the file dialogs' sidebar.
+    void forEachDialog(const QString &home, const std::function<void(QWidget *, const QString &)> &fn)
+    {
+        auto run = [&](const std::function<void()> &open, const QString &name, const QString &png) {
+            bool done = false;
+            QTimer poll;
+            poll.setInterval(20);
+            connect(&poll, &QTimer::timeout, this, [&] {
+                for (QWidget *top : QApplication::topLevelWidgets())
+                    if (top->isVisible() && top->objectName() == name) {
+                        poll.stop();
+                        if (auto *fd = qobject_cast<QFileDialog *>(top))
+                            fd->setSidebarUrls({QUrl::fromLocalFile(home), QUrl::fromLocalFile(home + "/projects")});
+                        QApplication::processEvents();
+                        fn(top, png);
+                        if (auto *d = qobject_cast<QDialog *>(top))
+                            d->reject();
+                        else
+                            top->hide();
+                        done = true;
+                        return;
+                    }
+            });
+            poll.start();
+            open();
+            QTRY_VERIFY2_WITH_TIMEOUT(done, qPrintable(name), 5000);
+            poll.stop();
+        };
+        auto command = [this](const char *id) { return [this, id] { w->command(id)->trigger(); }; };
+        run(command("tools.options"), "dialog.preferences", "options");
+        run(command("file.printSetup"), "dialog.pageSetup", "page-setup");
+        run(command("tools.compareFiles"), "dialog.compare", "compare");
+        run(command("tools.customizeToolbar"), "dialog.customizeToolbar", "customize-toolbar");
+        run(command("file.properties"), "dialog.fileProperties", "file-properties");
+        run(command("file.new.project"), "dialog.newProject", "new-project");
+        run(command("file.open"), "dialog.open", "open");
+        run(command("file.saveAs"), "dialog.saveAs", "save-as");
+        run(command("tools.addTools"), "dialog.tools", "tools");
+        run(command("help.showMeHow"), "showMeHow", "show-me-how");
+        run(command("help.about"), "dialog.about", "about");
+        if (!QStandardPaths::findExecutable("ctags").isEmpty())
+            run(command("edit.jumpTo"), "dialog.jumpTo", "jump-to");
+        run([this] {
+            SaveModifiedDialog d({{"example.cpp", "/home/me/src/example.cpp", QDateTime::currentDateTime(), {}},
+                                  {"notes.txt", "New File: Plain Text", {}, {}}}, w);
+            d.exec();
+        }, "dialog.saveModified", "save-modified");
+        run([this] {
+            TextClips::Clip clip;
+            clip.name = "for loop";
+            clip.shortcut = "for";
+            clip.text = "for (int ${1:i} = 0; $1 < ${2:count}; ++$1) {\n    $0\n}\n";
+            ClipEditorDialog d(clip, "cpp", w);
+            d.exec();
+        }, "dialog.textClip", "text-clip");
+        run([this, home] {
+            Projects::Project p;
+            p.name = "Example";
+            p.fileName = home + "/projects/example.pnproj";
+            NodePropertiesDialog d(&p, w);
+            d.exec();
+        }, "dialog.projectProperties", "project-properties");
+        run([this, home] {
+            Projects::Project p;
+            p.name = "Example";
+            p.fileName = home + "/projects/example.pnproj";
+            auto magic = std::make_unique<Projects::Node>();
+            magic->kind = Projects::Node::MagicFolderNode;
+            magic->name = "src";
+            magic->path = home + "/projects";
+            magic->filter = "*.cpp;*.h";
+            Projects::Node *node = p.add(std::move(magic));
+            NodePropertiesDialog d(node, w);
+            d.exec();
+        }, "dialog.projectProperties", "magic-folder-properties");
+        run([this] {
+            Tools::Tool tool;
+            tool.name = "Make";
+            tool.command = "make";
+            tool.params = "-C %d";
+            ToolEditorDialog d(tool, false, [](const QKeySequence &) { return QString(); }, w);
+            d.exec();
+        }, "dialog.tool", "tool");
+    }
+
 private slots:
     void initTestCase()
     {
@@ -116,7 +227,7 @@ private slots:
             m_commands.insert(a->objectName());
         for (QAction *a : w->menuBar()->actions())
             if (a->menu())
-                collect(a->menu(), m_commands, &m_items);
+                collect(a->menu(), a->menu()->objectName(), m_commands, &m_items);
         QVERIFY(m_items.size() > 100);
     }
     void cleanupTestCase()
@@ -126,13 +237,12 @@ private slots:
         delete w;
     }
 
-    // Every page of every language parses; English and German have the same
-    // pages and entries.
+    // Every page of every language parses; every language has the same pages
+    // and entries as English. No page is left with a TODO.
     void pagesAndParity()
     {
         const QStringList langs = languages();
         QVERIFY(langs.contains("en"));
-        QVERIFY(langs.contains("de"));
         QMap<QString, QMap<QString, QStringList>> ids;   // lang -> page -> entry ids
         for (const QString &lang : langs) {
             QDirIterator it(":/help/" + lang, {"*.md"}, QDir::Files, QDirIterator::Subdirectories);
@@ -144,6 +254,7 @@ private slots:
                 path.chop(3);
                 const Page page = Index::parse(path, QString::fromUtf8(f.readAll()));
                 QVERIFY2(!page.title.isEmpty(), qPrintable(file));
+                QVERIFY2(!page.markdown.contains("TODO"), qPrintable(file + " still has a TODO"));
                 QStringList list;
                 for (const Entry &e : page.entries) {
                     QVERIFY2(!e.text.isEmpty(), qPrintable(file + ": " + e.id + " has no text"));
@@ -194,6 +305,11 @@ private slots:
                     const QString target = m.next().captured(1);
                     if (target.startsWith("http") || target.startsWith("mailto:"))
                         continue;
+                    if (target.endsWith(".png")) {   // images: files next to the pages
+                        const QString img = QDir::cleanPath(":/help/" + lang + "/" + QFileInfo(p->path).path() + "/" + target);
+                        QVERIFY2(QFile::exists(img), qPrintable(QString("%1/%2: missing image %3").arg(lang, p->path, target)));
+                        continue;
+                    }
                     QString path = target.section('#', 0, 0);
                     const QString anchor = target.section('#', 1);
                     if (!path.isEmpty()) {
@@ -227,10 +343,45 @@ private slots:
             known.insert(o.id);
         for (const Prefs::Page &p : Prefs::Registry::instance().pages())
             known.insert("prefs.page." + p.id);
-        // Create the dialogs and panes so their controls exist.
+        // Create the dialogs, panes, bars and options pages so their controls exist.
+        QTemporaryDir tmp;
+        w->openFiles({writeExample(tmp.path())});
+        QApplication::processEvents();
+        EditorChild *example = w->activeEditor();
+        QVERIFY(example && example->filePath().endsWith("example.cpp"));
+        example->activateCommandBar();
+        if (!w->command("view.minimap")->isChecked())
+            w->command("view.minimap")->trigger();
+        if (!w->command("view.output")->isChecked())
+            w->command("view.output")->trigger();
+        QApplication::clipboard()->setText("int main() {}\n");
+        w->command("tools.compareClipboard")->trigger();
+        QApplication::processEvents();
+        if (QStandardPaths::findExecutable("ctags").isEmpty())   // Jump To needs ctags
+            known << "dialog.jumpTo" << "jumpTo.filter" << "jumpTo.list";
+        // Message boxes, only there while they ask (EditorChild).
+        known << "dialog.fileChanged" << "dialog.saveReadOnly";
+        if (auto *mdi = w->findChild<QMdiArea *>())
+            mdi->setActiveSubWindow(example);
+        QApplication::processEvents();
+        if (!w->command("view.individualOutput")->isChecked())
+            w->command("view.individualOutput")->trigger();
         w->command("search.find")->trigger();
-        w->command("view.windows.tags")->trigger();
-        w->command("view.windows.project")->trigger();
+        for (QAction *a : w->commands())
+            if (a->objectName().startsWith("view.windows.") && a->isCheckable() && !a->isChecked())
+                a->trigger();
+        auto collect = [&known](QWidget *top) {
+            known.insert(top->objectName());
+            for (QWidget *c : top->findChildren<QWidget *>())
+                if (!c->objectName().isEmpty())
+                    known.insert(c->objectName());
+        };
+        forEachDialog(QDir::tempPath(), [&](QWidget *dlg, const QString &) {
+            if (auto *prefs = qobject_cast<Prefs::PreferencesDialog *>(dlg))
+                for (const Prefs::Page &p : Prefs::Registry::instance().pages())
+                    prefs->pageWidget(p.id);
+            collect(dlg);
+        });
         for (QWidget *top : QApplication::allWidgets())
             if (!top->objectName().isEmpty())
                 known.insert(top->objectName());
@@ -249,11 +400,11 @@ private slots:
             }
         }
         Index::instance().load("en");
-        w->command("view.windows.tags")->trigger();
-        w->command("view.windows.project")->trigger();
         if (QWidget *find = w->findChild<QDialog *>("dialog.find"))
             find->hide();
-        QVERIFY2(unknown.isEmpty(), qPrintable("Ids in the help that the app does not have:\n" + unknown.join('\n')));
+        for (const QString &u : std::as_const(unknown))
+            qInfo("unknown id: %s", qPrintable(u));
+        QVERIFY2(unknown.isEmpty(), qPrintable(QString("%1 ids in the help that the app does not have").arg(unknown.size())));
     }
 
     // What is written so far is complete: every command of a menu with a
@@ -267,13 +418,12 @@ private slots:
         int total = 0, covered = 0;
         for (const MenuItem &i : std::as_const(m_items)) {
             ++total;
-            const QString top = i.menu.section('.', 0, 1);
+            const QString &top = i.top;
             if (index.entry(i.id)) {
                 ++covered;
                 continue;
             }
-            if (index.pageForUi(top))
-                missing << i.id + " (" + top + ")";
+            missing << i.id + " (" + top + ")";
         }
         for (const Prefs::Option &o : Prefs::Registry::instance().options()) {
             ++total;
@@ -281,8 +431,7 @@ private slots:
                 ++covered;
                 continue;
             }
-            if (index.pageForUi("prefs.page." + o.page))
-                missing << o.id + " (options " + o.page + ")";
+            missing << o.id + " (options " + o.page + ")";
         }
         w->command("search.find")->trigger();
         auto *find = w->findChild<QDialog *>("dialog.find");
@@ -291,8 +440,23 @@ private slots:
             if (c->objectName().startsWith("find.") && c->objectName() != "find.tabs" && !index.entry(c->objectName()))
                 missing << c->objectName() + " (Find dialog)";
         find->hide();
+        // Every pane, options page and dialog has a page.
+        QStringList pages;
+        for (QDockWidget *d : w->findChildren<QDockWidget *>())
+            pages << d->objectName();
+        for (const Prefs::Page &p : Prefs::Registry::instance().pages())
+            pages << "prefs.page." + p.id;
+        pages << "dialog.find" << "dialog.preferences" << "dialog.pageSetup" << "dialog.compare" << "dialog.customizeToolbar"
+              << "dialog.fileProperties" << "dialog.jumpTo" << "dialog.newProject" << "dialog.projectProperties"
+              << "dialog.open" << "dialog.saveAs" << "dialog.saveModified" << "dialog.fileChanged" << "dialog.textClip"
+              << "dialog.tools" << "dialog.tool" << "showMeHow" << "dialog.about";
+        for (const QString &ui : std::as_const(pages))
+            if (!ui.isEmpty() && !index.pageForUi(ui))
+                missing << "no page for " + ui;
         qInfo("Help coverage: %d of %d commands and options have an entry", covered, total);
-        QVERIFY2(missing.isEmpty(), qPrintable("Missing help entries:\n" + missing.join('\n')));
+        for (const QString &m : std::as_const(missing))
+            qInfo("missing: %s", qPrintable(m));
+        QVERIFY2(missing.isEmpty(), qPrintable(QString("%1 help entries missing").arg(missing.size())));
     }
 
     void helpWindow()
@@ -321,11 +485,9 @@ private slots:
         QCOMPARE(HelpWindow::wikiUrl("options/editor.visualHelp", "en"),
                  QStringLiteral("https://github.com/ldornbusch/pnqt/wiki/options-editor-visualHelp"));
         QCOMPARE(HelpWindow::wikiUrl("index", "en"), QStringLiteral("https://github.com/ldornbusch/pnqt/wiki/Home"));
-        // German.
-        Prefs::Registry::instance().setValue("interface.language", "de");
+        // Images next to the pages load.
         hw = HelpWindow::open("menus/edit");
-        QVERIFY(hw->browser()->toPlainText().contains("Zeile verdoppeln"));
-        Prefs::Registry::instance().reset("interface.language");
+        QVERIFY(!hw->browser()->document()->resource(QTextDocument::ImageResource, QUrl("../images/menus/edit.png")).isNull());
         hw->close();
         QTRY_VERIFY(!HelpWindow::instance());
     }
@@ -366,12 +528,21 @@ private slots:
             QVERIFY(Context::lookup(c, &page, &id));
             QCOMPARE(id, QStringLiteral("editor.highlightLine"));
             // Another control on that page: the page.
+            // An id with entries on two pages: the options page here ...
+            QWidget *minimap = dlg.control("view.minimap");
+            QVERIFY(minimap);
+            QVERIFY(Context::lookup(minimap, &page, &id));
+            QCOMPARE(id, QStringLiteral("view.minimap"));
+            QCOMPARE(page, QStringLiteral("options/editor"));
+            // ... the View menu in the menu.
+            QCOMPARE(Index::instance().entry("view.minimap", {"menu.view"})->page, QStringLiteral("menus/view"));
             dlg.showPage("editor.visualHelp");
             QVERIFY(Context::lookup(dlg.pageWidget("editor.visualHelp"), &page, &id));
             QCOMPARE(page, QStringLiteral("options/editor.visualHelp"));
         }
         // The Tags pane: "?" in its title bar.
-        w->command("view.windows.tags")->trigger();
+        if (!w->command("view.windows.tags")->isChecked())
+            w->command("view.windows.tags")->trigger();
         auto *tags = w->findChild<QDockWidget *>("dock.tags");
         QVERIFY(tags && tags->isVisible());
         auto *q = tags->findChild<QToolButton *>("dock.tags.help");
@@ -435,6 +606,51 @@ private slots:
         Prefs::Registry::instance().reset("interface.language");
     }
 
+    // PNQT_HELP_SHOTS=<docs/help/en/images>: screenshots of every menu and
+    // dialog for the help pages (light theme); else skipped.
+    void screenshots()
+    {
+        const QString dir = qEnvironmentVariable("PNQT_HELP_SHOTS");
+        if (dir.isEmpty())
+            QSKIP("PNQT_HELP_SHOTS not set");
+        QDir().mkpath(dir + "/menus");
+        QDir().mkpath(dir + "/dialogs");
+        Prefs::Registry::instance().setValue("view.nightMode", "light");
+        // A demo home, so no real folders or names appear (file dialogs).
+        const QString home = "/tmp/pnqt-help/demo";
+        QDir(home).removeRecursively();
+        QDir().mkpath(home + "/projects");
+        const QByteArray realHome = qgetenv("HOME");
+        qputenv("HOME", home.toUtf8());
+        const QString file = writeExample(home + "/projects");
+        w->openFiles({file});
+        QApplication::processEvents();
+        if (EditorChild *e = w->activeEditor())
+            e->editor()->send(SCI_SETSEL, 21, 26);   // "Point": Cut, Copy, ... enabled
+        QApplication::processEvents();
+        // Menus: each top menu opened under the menu bar.
+        for (QAction *a : w->menuBar()->actions()) {
+            QMenu *m = a->menu();
+            if (!m || m->objectName().isEmpty())
+                continue;
+            m->popup(w->mapToGlobal(w->menuBar()->actionGeometry(a).bottomLeft()));
+            QTRY_VERIFY(m->isVisible());
+            QApplication::processEvents();
+            m->grab().save(dir + "/menus/" + m->objectName().section('.', 1) + ".png");
+            m->hide();
+        }
+        // Dialogs.
+        forEachDialog(home, [&dir](QWidget *dlg, const QString &png) {
+            dlg->grab().save(dir + "/dialogs/" + png + ".png");
+        });
+        Prefs::Registry::instance().reset("view.nightMode");
+        for (EditorChild *e : w->editors())
+            if (e->filePath() == file)
+                e->close();
+        qputenv("HOME", realHome);
+        QDir("/tmp/pnqt-help").removeRecursively();
+    }
+
     // PNQT_HELP_SKELETON=<dir>: writes stub pages for every menu and options
     // page (the starting point for writing the help); else skipped.
     void skeleton()
@@ -443,11 +659,20 @@ private slots:
         if (dir.isEmpty())
             QSKIP("PNQT_HELP_SKELETON not set");
         QMap<QString, QString> menus;   // top menu object name -> text
+        QMap<QString, QString> lastMenu;
+        QMap<QString, QString> menuTitles;
+        for (QMenu *m : w->findChildren<QMenu *>())
+            menuTitles[m->objectName()] = plain(m->title());
         for (const MenuItem &i : std::as_const(m_items)) {
-            const QString top = i.menu.section(QLatin1Char('.'), 0, 1);
+            const QString &top = i.top;
             QString &md = menus[top];
+            const QString name = top.section(QLatin1Char('.'), 1);
             if (md.isEmpty())
-                md = QStringLiteral("<!-- ui: %1 -->\n# %2 menu\n\n").arg(top, top.section(QLatin1Char('.'), 1));
+                md = QStringLiteral("<!-- ui: %1 -->\n# %2 menu\n\n![The %2 menu](../images/menus/%3.png)\n\nTODO intro\n\n")
+                         .arg(top, menuTitles.value(top), name);
+            if (i.menu != top && lastMenu[top] != i.menu)
+                md += QStringLiteral("<!-- ui: %1 -->\n## %2\n\n").arg(i.menu, menuTitles.value(i.menu));
+            lastMenu[top] = i.menu;
             md += QStringLiteral("<!-- id: %1 -->\n### %2\n%3%4\n\n")
                       .arg(i.id, i.text, i.description.isEmpty() ? QStringLiteral("TODO") : i.description,
                            i.shortcut.isEmpty() ? QString() : QStringLiteral(" (`%1`)").arg(i.shortcut));
@@ -460,13 +685,16 @@ private slots:
         }
         QDir().mkpath(dir + QStringLiteral("/options"));
         for (const Prefs::Page &p : Prefs::Registry::instance().pages()) {
-            QString md = QStringLiteral("<!-- ui: prefs.page.%1 -->\n# %2\n\n").arg(p.id, p.title);
+            QString md = QStringLiteral("<!-- ui: prefs.page.%1 -->\n# %2\n\nTODO intro\n\n").arg(p.id, p.title);
             QString group;
             for (const Prefs::Option *o : Prefs::Registry::instance().pageOptions(p.id)) {
                 if (o->group != group && !o->group.isEmpty())
                     md += QStringLiteral("## %1\n\n").arg(o->group);
                 group = o->group;
-                md += QStringLiteral("<!-- id: %1 -->\n### %2\n%3\n\n").arg(o->id, o->plainLabel(), o->help.isEmpty() ? QStringLiteral("TODO") : o->help);
+                QString label = o->plainLabel();
+                if (label.isEmpty())
+                    label = o->group;
+                md += QStringLiteral("<!-- id: %1 -->\n### %2\n%3\n\n").arg(o->id, label, o->help.isEmpty() ? QStringLiteral("TODO") : "TODO " + o->help);
             }
             QFile f(dir + QStringLiteral("/options/") + p.id + QStringLiteral(".md"));
             QVERIFY(f.open(QIODevice::WriteOnly));

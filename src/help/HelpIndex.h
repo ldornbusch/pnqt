@@ -61,7 +61,10 @@ public:
 
     QList<const Page *> pages() const;   // contents order
     const Page *page(const QString &path) const;
-    const Entry *entry(const QString &id) const;
+    // The entry for `id`. An id can have entries on several pages (a command
+    // and the option of the same name); then the page whose ui markers name
+    // one of `context` (the menus or windows around the control) wins.
+    const Entry *entry(const QString &id, const QStringList &context = {}) const;
     const Page *pageForUi(const QString &uiId) const;
     // Entries and pages matching all words of `query` (title, id, text).
     QList<Hit> search(const QString &query, int max = 30) const;
@@ -78,7 +81,7 @@ public:
 private:
     QString m_language;
     QHash<QString, Page> m_pages;
-    QHash<QString, QString> m_entryPage;   // id -> page path
+    QMultiHash<QString, QString> m_entryPage;   // id -> page paths
     QHash<QString, QString> m_uiPage;      // ui id -> page path
 };
 

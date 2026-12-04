@@ -87,7 +87,7 @@ void ScriptsPane::refresh()
     if (m_scripts.isEmpty()) {
         auto *hint = new QTreeWidgetItem(m_tree, {tr("No scripts yet")});
         hint->setData(0, kScriptRole, -1);
-        hint->setToolTip(0, tr("Right-click > New Script, Tools > Record Script, or Edit > Use As Script"));
+        hint->setToolTip(0, tr("Right-click > New Script, Tools > Record Script, or Use As Script in the editor's right-click menu"));
         hint->setFlags(Qt::ItemIsEnabled);
     }
     m_tree->expandAll();

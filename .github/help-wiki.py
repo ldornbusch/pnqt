@@ -17,10 +17,10 @@ import re
 import shutil
 import sys
 
-CATEGORIES = ["", "guides", "menus", "dialogs", "panes", "options"]
+CATEGORIES = ["", "guides", "menus", "dialogs", "panes", "windows", "options"]
 LABELS = {
-    "en": {"": "Overview", "guides": "Guides", "menus": "Menus", "dialogs": "Dialogs", "panes": "Panes", "options": "Options"},
-    "de": {"": "Übersicht", "guides": "Anleitungen", "menus": "Menüs", "dialogs": "Dialoge", "panes": "Fenster", "options": "Optionen"},
+    "en": {"": "Overview", "guides": "Guides", "menus": "Menus", "dialogs": "Dialogs", "panes": "Panes", "windows": "Windows and bars", "options": "Options"},
+    "de": {"": "Übersicht", "guides": "Anleitungen", "menus": "Menüs", "dialogs": "Dialoge", "panes": "Fenster", "windows": "Fenster und Leisten", "options": "Optionen"},
 }
 LANGUAGE_NAMES = {"en": "English", "de": "Deutsch", "it": "Italiano", "es": "Español", "fr": "Français", "zh": "中文"}
 COMMENT = re.compile(r"<!--.*?-->\n?", re.S)

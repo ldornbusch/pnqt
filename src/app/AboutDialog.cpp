@@ -584,6 +584,7 @@ void LegendScroll::paintEvent(QPaintEvent *)
 
 AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent), m_scroll(new LegendScroll(this))
 {
+    setObjectName(QStringLiteral("dialog.about"));
     setWindowTitle(tr("About Cute Programmer's Notepad"));
     QFile f(QStringLiteral(":/about/the-legend-of-mdi.md"));
     if (f.open(QIODevice::ReadOnly))
