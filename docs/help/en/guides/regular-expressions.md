@@ -34,6 +34,7 @@ Each group `( )` in the pattern is numbered from the left. In **Replace with** y
 | `$1`, `\1` ... `$9` | the text of group 1 to 9 |
 | `${name}` | a named group, written `(?<name>...)` in the pattern |
 | `\n` `\t` | a line break, a tab |
+| `\x41`, `\x{20AC}` | a character by its hex code (here `A` and `€`) |
 | `\U...\E`, `\L...\E` | everything between them in upper or lower case |
 | `\u`, `\l` | the next character in upper or lower case |
 | `$$` | a dollar sign |

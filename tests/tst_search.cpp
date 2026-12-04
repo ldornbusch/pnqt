@@ -128,6 +128,13 @@ private slots:
         QCOMPARE(Search::replaceAll(&sci, o), 2);
         QCOMPARE(EditorCommands::text(&sci), QByteArray("Hello World"));
 
+        // \xHH and \x{HHHH} insert a character by its code.
+        setText("a-b");
+        o.findText = QStringLiteral("-");
+        o.replaceText = QStringLiteral("\\x41\\x{e9}\\x{1F600}\\xZZ");
+        QCOMPARE(Search::replaceAll(&sci, o), 1);
+        QCOMPARE(EditorCommands::text(&sci), QString::fromUtf8("aAé😀xZZb").toUtf8());
+
         // Non-ASCII before the match: positions must still line up.
         setText("Grüße 😀 aus Köln");
         o.findText = QStringLiteral("K\\w+");

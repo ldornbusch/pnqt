@@ -95,6 +95,20 @@ QString expand(const QRegularExpressionMatch &m, const QString &t, const QString
             case 'n': put(QStringLiteral("\n")); break;
             case 'r': put(cr); break;
             case 't': put(QStringLiteral("\t")); break;
+            case 'x': {   // \xHH or \x{HHHH}: the character with that code
+                const bool braced = i + 1 < t.size() && t.at(i + 1) == QLatin1Char('{');
+                const int close = braced ? int(t.indexOf(QLatin1Char('}'), i + 2)) : -1;
+                const QString hex = braced ? (close > 0 ? t.mid(i + 2, close - i - 2) : QString()) : t.mid(i + 1, 2);
+                bool ok = false;
+                const uint code = hex.toUInt(&ok, 16);
+                if (ok && (braced || hex.size() == 2) && code <= 0x10FFFF) {
+                    put(QString::fromUcs4(reinterpret_cast<const char32_t *>(&code), 1));
+                    i = braced ? close : i + 2;
+                } else {
+                    put(QStringLiteral("x"));
+                }
+                break;
+            }
             case 'U': mode = Case::Upper; break;
             case 'L': mode = Case::Lower; break;
             case 'E': mode = Case::None; break;

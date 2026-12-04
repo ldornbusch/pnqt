@@ -66,10 +66,10 @@ OpenResult open(QWidget *parent, const QString &dir)
     dlg.setNameFilters(schemeFilters());
     QComboBox *enc = addCombo(dlg, QFileDialog::tr("&Encoding:"), QStringLiteral("open.encoding"));
     enc->addItem(QFileDialog::tr("Automatic"), -1);
-    enc->addItem(TextFile::encodingName(TextFile::Encoding::Utf8Bom), int(TextFile::Encoding::Utf8Bom));
-    enc->addItem(TextFile::encodingName(TextFile::Encoding::Utf16BE), int(TextFile::Encoding::Utf16BE));
-    enc->addItem(TextFile::encodingName(TextFile::Encoding::Utf16LE), int(TextFile::Encoding::Utf16LE));
     enc->addItem(TextFile::encodingName(TextFile::Encoding::Utf8), int(TextFile::Encoding::Utf8));
+    enc->addItem(TextFile::encodingName(TextFile::Encoding::Utf8Bom), int(TextFile::Encoding::Utf8Bom));
+    enc->addItem(TextFile::encodingName(TextFile::Encoding::Utf16LE), int(TextFile::Encoding::Utf16LE));
+    enc->addItem(TextFile::encodingName(TextFile::Encoding::Utf16BE), int(TextFile::Encoding::Utf16BE));
     enc->addItem(TextFile::encodingName(TextFile::Encoding::Ansi), int(TextFile::Encoding::Ansi));
     enc->setToolTip(QFileDialog::tr("Automatic: from the byte order mark, else UTF-8 if valid, else ANSI"));
     OpenResult r;

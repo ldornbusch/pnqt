@@ -1123,8 +1123,6 @@ QMenu *ProjectsPane::contextMenu(QTreeWidgetItem *item, QWidget *parent)
             disabled(save, tr("The project has no unsaved changes"));
         menu->addSeparator();
         add(tr("&Remove Project"), [this, p] { removeNode(p); });
-        QAction *del = add(tr("&Delete Project"), [] {});
-        disabled(del, tr("Delete the .pnproj file yourself; Remove Project takes it out of the group"));
         menu->addSeparator();
         needLoaded << add(tr("Re&name"), [this, item] { startRename(item); });
         needLoaded << add(tr("&Properties"), [this, node] { showProperties(node); });
