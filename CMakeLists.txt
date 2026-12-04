@@ -110,9 +110,10 @@ add_library(pnqt_core STATIC
 set_target_properties(pnqt_core PROPERTIES AUTOMOC ON)
 
 # Built-in schemes, themes and text clips (from PN 2.4, BSD), compiled in as
-# :/schemes/*.toml, :/themes/*.toml and :/clips/<scheme>/*.clips.
+# :/schemes/*.toml, :/themes/*.toml and :/clips/<scheme>/*.clips, and the
+# application icon as :/icons/pnqt-<size>.png (data/icons/render.sh).
 file(GLOB PNQT_DATA CONFIGURE_DEPENDS
-    data/schemes/*.toml data/themes/*.toml data/clips/*/*.clips data/projects/*.pnpt)
+    data/schemes/*.toml data/themes/*.toml data/clips/*/*.clips data/projects/*.pnpt data/icons/pnqt-*.png)
 qt_add_resources(pnqt_core pnqt_data PREFIX / BASE ${CMAKE_CURRENT_SOURCE_DIR}/data
     FILES ${PNQT_DATA})
 # Help > About: the legend on the scroll (:/about/the-legend-of-mdi.md).
@@ -160,6 +161,10 @@ install(TARGETS pnqt RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 if(LINUX)
     install(FILES data/linux/pnqt.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
     install(FILES data/icons/pnqt.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
+    foreach(size 16 24 32 48 64 128 256)
+        install(FILES data/icons/pnqt-${size}.png DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/${size}x${size}/apps
+                RENAME pnqt.png)
+    endforeach()
     install(FILES LICENSE README.md DESTINATION ${CMAKE_INSTALL_DOCDIR})
 endif()
 set(CPACK_PACKAGE_NAME pnqt)

@@ -11,6 +11,7 @@
 #include "schemes/ThemeManager.h"
 
 #include <QApplication>
+#include <QIcon>
 #include <QCommandLineParser>
 #include <QDateTime>
 #include <QDir>
@@ -101,6 +102,13 @@ int main(int argc, char *argv[])
     QApplication::setApplicationDisplayName(QStringLiteral("Programmer's Notepad"));
     QApplication::setApplicationVersion(QStringLiteral(PNQT_VERSION));
     QApplication::setOrganizationName(QStringLiteral("pnqt"));
+    // The application icon (data/icons): window title bars and the task bar;
+    // on Wayland the compositor takes it from pnqt.desktop.
+    QIcon icon;
+    for (const int size : {16, 24, 32, 48, 64, 128, 256})
+        icon.addFile(QStringLiteral(":/icons/pnqt-%1.png").arg(size), QSize(size, size));
+    QApplication::setWindowIcon(icon);
+    QGuiApplication::setDesktopFileName(QStringLiteral("pnqt"));
 
     // PN's command line (app/CommandLine.h).
     const QStringList rawArgs = app.arguments().mid(1);
