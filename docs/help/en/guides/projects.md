@@ -1,4 +1,3 @@
-<!-- ui: dock.projects -->
 <!-- order: 1 -->
 # Projects, project groups and magic folders
 
@@ -12,7 +11,7 @@ A **project** is a list of files that belong together: the sources of a program,
 | **Project group** | Several projects open together (PN also calls it a *workspace*) | `name.ppg` |
 | **Magic folder** | A folder inside a project that always shows what is on disk | part of the `.pnproj` |
 
-The **Projects pane** (View > Windows > Projects, Alt+F6) shows the group at the top, its projects below, and their folders and files.
+The [Projects pane](../panes/projects.md) (View > Windows > Project, Alt+F6) shows the group at the top, its projects below, and their folders and files.
 
 ## Project or magic folder?
 

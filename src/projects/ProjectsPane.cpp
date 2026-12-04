@@ -1,5 +1,7 @@
 #include "projects/ProjectsPane.h"
 
+#include "help/HelpContext.h"
+
 #include "settings/Settings.h"
 
 #include <QApplication>
@@ -233,15 +235,8 @@ NodePropertiesDialog::NodePropertiesDialog(Node *node, QWidget *parent) : QDialo
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel | QDialogButtonBox::Help);
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
-    connect(buttons, &QDialogButtonBox::helpRequested, this, [this] {
-        QMessageBox::information(
-            this, tr("Project Properties"),
-            tr("<p><b>General</b>: name, location and, for magic folders, which files they show.</p>"
-               "<p><b>Template</b>: a project template (.pnpt file in %1) adds pages of settings for the "
-               "project and its files. Tools use them as <tt>$(ProjectProp:Group.Category.Name)</tt> and "
-               "<tt>$(FileProp:Group.Category.Name)</tt>; hover a setting to see its name.</p>")
-                .arg(QDir::toNativeSeparators(Settings::configDir() + QStringLiteral("/projects"))));
-    });
+    connect(buttons, &QDialogButtonBox::helpRequested, this, [this] { Help::Context::showFor(this); });
+    buttons->button(QDialogButtonBox::Help)->setToolTip(tr("Help for this dialog (F1)"));
     // PN: page tree on the left, the page on the right.
     m_tabs->tabBar()->hide();
     m_tabs->setDocumentMode(true);

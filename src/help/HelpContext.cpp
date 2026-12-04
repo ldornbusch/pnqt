@@ -29,12 +29,12 @@ Index &index()
     return i;
 }
 
-bool lookupName(const QString &name, QString *page, QString *id)
+bool lookupName(const QString &name, QString *page, QString *id, const QStringList &context = {})
 {
     if (name.isEmpty())
         return false;
     const Index &i = index();
-    if (const Entry *e = i.entry(name)) {
+    if (const Entry *e = i.entry(name, context)) {
         *page = e->page;
         *id = e->id;
         return true;
@@ -123,10 +123,13 @@ bool Context::lookup(QWidget *w, QString *page, QString *id)
     id->clear();
     // An open menu: its highlighted item, else the menu.
     if (auto *menu = qobject_cast<QMenu *>(QApplication::activePopupWidget())) {
+        QStringList menus;
+        for (QWidget *m = menu; m; m = qobject_cast<QMenu *>(m->parentWidget()))
+            menus << m->objectName();
         if (QAction *a = menu->activeAction()) {
             if (a->menu() && lookupName(a->menu()->objectName(), page, id))
                 return true;
-            if (lookupName(a->objectName(), page, id))
+            if (lookupName(a->objectName(), page, id, menus))
                 return true;
         }
         for (QWidget *m = menu; m; m = qobject_cast<QMenu *>(m->parentWidget()))
@@ -135,8 +138,12 @@ bool Context::lookup(QWidget *w, QString *page, QString *id)
     }
     // The control, then its parents up to the window (option pages, panes,
     // dialogs), then the window's owner.
+    QStringList parents;
     for (QWidget *p = w; p; p = p->parentWidget())
-        if (lookupName(p->objectName(), page, id))
+        if (!p->objectName().isEmpty())
+            parents << p->objectName();
+    for (QWidget *p = w; p; p = p->parentWidget())
+        if (lookupName(p->objectName(), page, id, parents))
             return true;
     return false;
 }

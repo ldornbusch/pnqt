@@ -130,7 +130,7 @@ void declareOptions(Registry &r)
                  {tr("recent files"), tr("mru"), tr("history")});
         d.group = tr("Tabs");
         d.check(QStringLiteral("general.tabs"), QStringLiteral("window/tabs"), true, tr("Show &Tabs"),
-                tr("Document tabs above the windows"), {tr("tab bar")});
+                tr("A tab for each open document"), {tr("tab bar")});
         d.check(QStringLiteral("general.tabsOnlyMaximized"), QStringLiteral("window/tabs_only_maximized"), false,
                 tr("Only show with ma&ximized document windows"))
             .enabledBy = QStringLiteral("general.tabs");
@@ -426,7 +426,8 @@ void declareOptions(Registry &r)
                  tr("&After:"), tr(" characters"), tr("Typed word length that opens the list"))
             .enabledBy = QStringLiteral("autocomplete.when=auto");
         d.check(QStringLiteral("autocomplete.closeTags"), QStringLiteral("autocomplete/close_tags"), true,
-                tr("Auto-Close HTML/XML Tags"), tr("Typing > after <tag inserts </tag>"), {tr("xml"), tr("html")});
+                tr("Auto-Close HTML/XML Tags"), tr("Typing > after <tag inserts </tag>"), {tr("xml"), tr("html")})
+            .enabledBy = QStringLiteral("autocomplete.enabled");
     }
 
     // ------------------------------------------------------------ Fonts and Colours
