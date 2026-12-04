@@ -18,12 +18,12 @@ namespace Help {
 QList<QPair<QString, QString>> categories()
 {
     return {{QString(), QCoreApplication::translate("Help", "Overview")},
-            {QStringLiteral("guides"), QCoreApplication::translate("Help", "Guides")},
             {QStringLiteral("menus"), QCoreApplication::translate("Help", "Menus")},
             {QStringLiteral("dialogs"), QCoreApplication::translate("Help", "Dialogs")},
             {QStringLiteral("panes"), QCoreApplication::translate("Help", "Panes")},
             {QStringLiteral("windows"), QCoreApplication::translate("Help", "Windows and bars")},
-            {QStringLiteral("options"), QCoreApplication::translate("Help", "Options")}};
+            {QStringLiteral("options"), QCoreApplication::translate("Help", "Options")},
+            {QStringLiteral("guides"), QCoreApplication::translate("Help", "Guides")}};
 }
 
 Index &Index::instance()
