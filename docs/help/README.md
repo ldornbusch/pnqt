@@ -40,10 +40,12 @@ The app finds the help for what you are on through object names, written as HTML
 
 ## Screenshots
 
-Every menu and dialog page starts with a screenshot under its heading (Find and Replace has none). Regenerate them after UI changes:
+Every menu and dialog page has a screenshot after its introduction (Find and Replace and About have none). Regenerate them after UI changes:
 
 ```sh
 PNQT_HELP_SHOTS=docs/help/en/images QT_QPA_PLATFORM=offscreen ./build/tests/tst_help screenshots
 ```
+
+Screenshots never show anything personal. The run uses a demo home that appears as `/home/user`, an example file dated 15 January 2026, and UTC. It fails if a dialog still shows your user or host name, your home folder, `/tmp`, today's date or your time zone. When you add a dialog with paths or dates, fill it with demo data the same way.
 
 Stubs for new menu commands or options: `PNQT_HELP_SKELETON=<dir> ./build/tests/tst_help skeleton`.

@@ -31,6 +31,15 @@ using namespace Tools;
 
 namespace {
 
+// A form label for a row whose field is a layout: QFormLayout only sets the
+// buddy for plain widgets, and without one the "&" would show literally.
+QLabel *buddyLabel(const QString &text, QWidget *buddy)
+{
+    auto *label = new QLabel(text);
+    label->setBuddy(buddy);
+    return label;
+}
+
 QHBoxLayout *withBrowse(QLineEdit *edit, QToolButton *button)
 {
     auto *l = new QHBoxLayout;
@@ -116,10 +125,10 @@ ToolEditorDialog::ToolEditorDialog(const Tool &tool, bool isNew,
         m_params->setFocus();
     });
     form->addRow(tr("&Name:"), m_name);
-    form->addRow(tr("&Command:"), withBrowse(m_command, browseCommand));
-    form->addRow(tr("&Folder:"), withBrowse(m_folder, browseFolder));
+    form->addRow(buddyLabel(tr("&Command:"), m_command), withBrowse(m_command, browseCommand));
+    form->addRow(buddyLabel(tr("&Folder:"), m_folder), withBrowse(m_folder, browseFolder));
     form->addRow(tr("&Parameters:"), m_params);
-    form->addRow(tr("S&hortcut:"), shortcutRow);
+    form->addRow(buddyLabel(tr("S&hortcut:"), m_shortcut), shortcutRow);
     form->addRow(QString(), m_shortcutNote);
     form->addRow(QString(), m_isFilter);
     form->addRow(tr("&Save:"), m_save);
