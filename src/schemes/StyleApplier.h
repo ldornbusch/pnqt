@@ -1,5 +1,7 @@
 #pragma once
 
+#include <QColor>
+#include <QList>
 #include <QString>
 
 class ScintillaEditBase;
@@ -16,5 +18,19 @@ void apply(ScintillaEditBase *sci, const Scheme &scheme, const Theme &theme);
 // Semantic role for one style: the scheme's [styles] entry if present,
 // otherwise derived from the lexer's style tags (TagsOfStyle), else "default".
 QString roleForStyle(const Scheme &scheme, int style, const QString &lexerTags);
+
+// An editor colour of the theme ([editor] table: "caret", "selection_bg",
+// "template_field", ...), unless the user set one for the theme's mode in
+// Options > Fonts and Colours (option "colors.light.<key>" / "colors.night.<key>").
+QColor editorColour(const Theme &theme, const char *key, const QColor &fallback);
+// The same for the current theme.
+QColor editorColour(const char *key, const QColor &fallback);
+
+// The keys that can be overridden, with their labels (Options.cpp).
+struct ColourKey {
+    const char *key;
+    const char *label;
+};
+const QList<ColourKey> &userColourKeys();
 
 } // namespace StyleApplier

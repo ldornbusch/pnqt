@@ -123,8 +123,9 @@ void EditorChild::preferenceChanged(const QString &id)
         QStringLiteral("editor.folding"),      QStringLiteral("editor.highlightWord"),
         QStringLiteral("editor.highlightLine"), QStringLiteral("editor.paddingTop"),
         QStringLiteral("editor.paddingBottom"), QStringLiteral("editor.longLines"),
-        QStringLiteral("editor.longLineColumn")};
-    if (live.contains(id)) {
+        QStringLiteral("editor.longLineColumn"), QStringLiteral("editor.highlightLineBlend"),
+        QStringLiteral("editor.highlightLineAlpha")};
+    if (live.contains(id) || id.startsWith(QLatin1String("colors."))) {
         applyStyles();
     } else if (id == QLatin1String("interface.miniToolbar")) {
         m_miniBar->setVisible(Prefs::flag(id));
@@ -276,6 +277,14 @@ void EditorChild::applyPreferences(ScintillaEditBase *sci)
     if (!flag(QStringLiteral("editor.highlightLine"))) {
         sci->send(SCI_RESETELEMENTCOLOUR, SC_ELEMENT_CARET_LINE_BACK);
         sci->send(SCI_SETCARETLINEVISIBLE, 0);
+    } else if (flag(QStringLiteral("editor.highlightLineBlend"))) {
+        // PN's "Blend highlight colour": see-through, drawn under the text.
+        const sptr_t c = sci->send(SCI_GETELEMENTCOLOUR, SC_ELEMENT_CARET_LINE_BACK) & 0xffffff;
+        sci->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_CARET_LINE_BACK,
+                  c | (sptr_t(number(QStringLiteral("editor.highlightLineAlpha"))) << 24));
+        sci->send(SCI_SETCARETLINELAYER, SC_LAYER_UNDER_TEXT);
+    } else {
+        sci->send(SCI_SETCARETLINELAYER, SC_LAYER_BASE);
     }
     sci->send(SCI_SETEXTRAASCENT, number(QStringLiteral("editor.paddingTop")));
     sci->send(SCI_SETEXTRADESCENT, number(QStringLiteral("editor.paddingBottom")));

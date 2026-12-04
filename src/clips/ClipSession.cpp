@@ -1,4 +1,5 @@
 #include "clips/ClipSession.h"
+#include "schemes/StyleApplier.h"
 
 #include <QCoreApplication>
 #include <QDate>
@@ -166,7 +167,8 @@ ClipSession::ClipSession(ScintillaEditBase *sci, std::vector<Field> fields, Fiel
     : QObject(sci), m_sci(sci), m_fields(std::move(fields)), m_final(final), m_range(range)
 {
     sci->send(SCI_INDICSETSTYLE, kFieldIndicator, INDIC_STRAIGHTBOX);
-    sci->send(SCI_INDICSETFORE, kFieldIndicator, 0xD07030);   // BGR: a blue
+    const QColor field = StyleApplier::editorColour("template_field", QColor(0x30, 0x70, 0xd0));
+    sci->send(SCI_INDICSETFORE, kFieldIndicator, field.red() | (field.green() << 8) | (field.blue() << 16));
     sci->send(SCI_INDICSETALPHA, kFieldIndicator, 40);
     sci->send(SCI_INDICSETOUTLINEALPHA, kFieldIndicator, 160);
     sci->send(SCI_INDICSETUNDER, kFieldIndicator, 1);

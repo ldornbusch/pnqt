@@ -2,6 +2,8 @@
 
 #include "schemes/Scheme.h"
 #include "schemes/Theme.h"
+#include "schemes/ThemeManager.h"
+#include "prefs/Registry.h"
 
 #include <ScintillaEditBase.h>
 #include <ILexer.h>
@@ -52,39 +54,40 @@ void applyChrome(ScintillaEditBase *sci, const Theme &theme)
     // Margins (line numbers, bookmarks, folding)
     const RoleStyle lineNo = theme.resolve(QStringLiteral("line_number"));
     RoleStyle ln = lineNo;
-    ln.fg = theme.editorColor("line_number_fg", blend(bg, fg, 0.5));
-    ln.bg = theme.editorColor("line_number_bg", blend(bg, fg, 0.06));
+    ln.fg = editorColour(theme, "line_number_fg", blend(bg, fg, 0.5));
+    ln.bg = editorColour(theme, "line_number_bg", blend(bg, fg, 0.06));
     setStyle(sci, STYLE_LINENUMBER, ln);
     const QColor marginBg = *ln.bg;
     for (int m = 0; m < 3; ++m)
         sci->send(SCI_SETMARGINBACKN, m, rgb(marginBg));
-    const QColor foldBg = theme.editorColor("fold_margin", marginBg);
+    const QColor foldBg = editorColour(theme, "fold_margin", marginBg);
     sci->send(SCI_SETFOLDMARGINCOLOUR, 1, rgb(foldBg));
     sci->send(SCI_SETFOLDMARGINHICOLOUR, 1, rgb(foldBg));
 
-    const QColor markerFg = theme.editorColor("fold_marker_fg", marginBg);
-    const QColor markerBg = theme.editorColor("fold_marker_bg", blend(bg, fg, 0.45));
+    const QColor markerFg = editorColour(theme, "fold_marker_fg", marginBg);
+    const QColor markerBg = editorColour(theme, "fold_marker_bg", blend(bg, fg, 0.45));
     for (int marker = SC_MARKNUM_FOLDEREND; marker <= SC_MARKNUM_FOLDEROPEN; ++marker) {
         sci->send(SCI_MARKERSETFORE, marker, rgb(markerFg));
         sci->send(SCI_MARKERSETBACK, marker, rgb(markerBg));
-        sci->send(SCI_MARKERSETBACKSELECTED, marker, rgb(theme.editorColor("fold_marker_active", markerBg)));
+        sci->send(SCI_MARKERSETBACKSELECTED, marker, rgb(editorColour(theme, "fold_marker_active", markerBg)));
     }
 
     // Caret, current line, selection
-    sci->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_CARET, rgba(theme.editorColor("caret", fg)));
+    sci->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_CARET, rgba(editorColour(theme, "caret", fg)));
     sci->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_CARET_ADDITIONAL,
-              rgba(theme.editorColor("caret", fg)));
+              rgba(editorColour(theme, "caret", fg)));
     sci->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_CARET_LINE_BACK,
-              rgba(theme.editorColor("current_line", blend(bg, fg, 0.06))));
+              rgba(editorColour(theme, "current_line", blend(bg, fg, 0.06))));
 
-    const QColor selBg = theme.editorColor("selection_bg", blend(bg, QColor(0x33, 0x66, 0xcc), 0.4));
+    const QColor selBg = editorColour(theme, "selection_bg", blend(bg, QColor(0x33, 0x66, 0xcc), 0.4));
     sci->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_SELECTION_BACK, rgba(selBg));
     sci->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_SELECTION_ADDITIONAL_BACK, rgba(selBg));
     sci->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_SELECTION_SECONDARY_BACK, rgba(selBg));
     sci->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_SELECTION_INACTIVE_BACK,
-              rgba(theme.editorColor("selection_inactive_bg", blend(bg, selBg, 0.6))));
-    if (theme.editor.contains(QStringLiteral("selection_fg"))) {
-        const QColor selFg = theme.editorColor("selection_fg", fg);
+              rgba(editorColour(theme, "selection_inactive_bg", blend(bg, selBg, 0.6))));
+    if (theme.editor.contains(QStringLiteral("selection_fg"))
+        || !Prefs::text(QStringLiteral("colors.%1.selection_fg").arg(theme.dark ? QStringLiteral("night") : QStringLiteral("light"))).isEmpty()) {
+        const QColor selFg = editorColour(theme, "selection_fg", fg);
         sci->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_SELECTION_TEXT, rgba(selFg));
         sci->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_SELECTION_ADDITIONAL_TEXT, rgba(selFg));
     } else {
@@ -94,11 +97,11 @@ void applyChrome(ScintillaEditBase *sci, const Theme &theme)
 
     // Whitespace, indent guides, long-line edge
     sci->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_WHITE_SPACE,
-              rgba(theme.editorColor("whitespace", blend(bg, fg, 0.35))));
+              rgba(editorColour(theme, "whitespace", blend(bg, fg, 0.35))));
     RoleStyle guide = def;
-    guide.fg = theme.editorColor("indent_guide", blend(bg, fg, 0.2));
+    guide.fg = editorColour(theme, "indent_guide", blend(bg, fg, 0.2));
     setStyle(sci, STYLE_INDENTGUIDE, guide);
-    sci->send(SCI_SETEDGECOLOUR, rgb(theme.editorColor("edge", blend(bg, fg, 0.2))));
+    sci->send(SCI_SETEDGECOLOUR, rgb(editorColour(theme, "edge", blend(bg, fg, 0.2))));
 
     // Brace matching
     RoleStyle braceOk = theme.resolve(QStringLiteral("brace.match"));
@@ -116,20 +119,20 @@ void applyChrome(ScintillaEditBase *sci, const Theme &theme)
     setStyle(sci, STYLE_CONTROLCHAR, theme.resolve(QStringLiteral("control_char")));
 
     // Mark All highlights (Search::kFindIndicator = 8) and bookmarks.
-    const QColor mark = theme.editorColor("find_mark", theme.dark ? QColor(0x80, 0x70, 0x20) : QColor(0xff, 0xd0, 0x40));
+    const QColor mark = editorColour(theme, "find_mark", theme.dark ? QColor(0x80, 0x70, 0x20) : QColor(0xff, 0xd0, 0x40));
     sci->send(SCI_INDICSETSTYLE, 8, INDIC_ROUNDBOX);
     sci->send(SCI_INDICSETFORE, 8, rgb(mark));
     sci->send(SCI_INDICSETALPHA, 8, 160);
     sci->send(SCI_INDICSETOUTLINEALPHA, 8, 255);
     sci->send(SCI_INDICSETUNDER, 8, 1);
     // Selected-word highlight (EditorCommands::kWordIndicator = 10).
-    const QColor word = theme.editorColor("selected_word", theme.dark ? QColor(0x50, 0x60, 0x80) : QColor(0xb0, 0xd0, 0xff));
+    const QColor word = editorColour(theme, "selected_word", theme.dark ? QColor(0x50, 0x60, 0x80) : QColor(0xb0, 0xd0, 0xff));
     sci->send(SCI_INDICSETSTYLE, 10, INDIC_ROUNDBOX);
     sci->send(SCI_INDICSETFORE, 10, rgb(word));
     sci->send(SCI_INDICSETALPHA, 10, 110);
     sci->send(SCI_INDICSETOUTLINEALPHA, 10, 200);
     sci->send(SCI_INDICSETUNDER, 10, 1);
-    const QColor bookmark = theme.editorColor("bookmark", QColor(0x30, 0x70, 0xd0));
+    const QColor bookmark = editorColour(theme, "bookmark", QColor(0x30, 0x70, 0xd0));
     for (int m = 1; m <= 11; ++m) {   // EditorCommands bookmark markers
         sci->send(SCI_MARKERSETBACK, m, rgb(bookmark));
         sci->send(SCI_MARKERSETFORE, m, rgb(m == 1 ? bookmark : QColor(Qt::white)));
@@ -188,6 +191,41 @@ void apply(ScintillaEditBase *sci, const Scheme &scheme, const Theme &theme)
 
     applyChrome(sci, theme);
     sci->send(SCI_COLOURISE, 0, -1);
+}
+
+const QList<ColourKey> &userColourKeys()
+{
+    // PN's "Base Style Settings" (Fonts and Colours) and Visual Help colours.
+    static const QList<ColourKey> keys{
+        {"caret", QT_TRANSLATE_NOOP("StyleApplier", "Cursor colour:")},
+        {"selection_bg", QT_TRANSLATE_NOOP("StyleApplier", "Selection background:")},
+        {"selection_fg", QT_TRANSLATE_NOOP("StyleApplier", "Selection foreground:")},
+        {"indent_guide", QT_TRANSLATE_NOOP("StyleApplier", "Indentation guides:")},
+        {"find_mark", QT_TRANSLATE_NOOP("StyleApplier", "Mark All highlight:")},
+        {"selected_word", QT_TRANSLATE_NOOP("StyleApplier", "Selected word highlight:")},
+        {"template_field", QT_TRANSLATE_NOOP("StyleApplier", "Template field:")},
+        {"current_line", QT_TRANSLATE_NOOP("StyleApplier", "Current line:")},
+        {"edge", QT_TRANSLATE_NOOP("StyleApplier", "Long line indicator:")},
+    };
+    return keys;
+}
+
+QColor editorColour(const Theme &theme, const char *key, const QColor &fallback)
+{
+    const QString id = QStringLiteral("colors.%1.%2")
+                           .arg(theme.dark ? QStringLiteral("night") : QStringLiteral("light"), QLatin1String(key));
+    if (Prefs::Registry::instance().option(id)) {
+        const QColor user(Prefs::text(id));
+        if (user.isValid())
+            return user;
+    }
+    return theme.editorColor(key, fallback);
+}
+
+QColor editorColour(const char *key, const QColor &fallback)
+{
+    const Theme *t = ThemeManager::instance().currentTheme();
+    return t ? editorColour(*t, key, fallback) : fallback;
 }
 
 } // namespace StyleApplier
