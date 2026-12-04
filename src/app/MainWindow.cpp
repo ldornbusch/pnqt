@@ -3753,24 +3753,26 @@ void MainWindow::registerOptionPages()
                              tr("Files"), tr("Alternates"), tr("&Files:"), tr("&Alternates:"), false,
                              &FileAssoc::alternates, &FileAssoc::setAlternates, &FileAssoc::defaultAlternates,
                              {tr("header"), tr("source"), tr("switch"), tr("alternate")}}));
+    // PN edits the tools on the Tools page itself; applied with OK.
     Prefs::PreferencesDialog::setCustomPage(
         QStringLiteral("tools"),
-        {[this, note](QWidget *parent) {
-             auto [w, l] = note(parent, tr("External tools appear in the Tools menu: global ones, the tools of the "
-                                           "active document's scheme, and project tools when a project is open. "
-                                           "They are stored in PN's <i>UserTools.xml</i> format."));
-             auto *edit = new QPushButton(tr("&Edit Tools..."), w);
-             edit->setObjectName(QStringLiteral("prefs.tools.edit"));
-             edit->setToolTip(tr("Add, edit or remove tools (same as Tools > Add Tools...)"));
-             connect(edit, &QPushButton::clicked, this, [this] { toolsDialog(); });
-             l->addWidget(edit, 0, Qt::AlignLeft);
-             l->addStretch();
-             return w;
+        {[this](QWidget *parent) -> QWidget * {
+             EditorChild *e = activeEditor();
+             auto *tools = new ToolsDialog(m_tools, e ? e->schemeName() : Tools::kGlobal,
+                                           [this](const QKeySequence &k) { return shortcutUser(k); }, parent);
+             tools->setObjectName(QStringLiteral("prefs.tools"));
+             tools->embed();
+             if (auto *dlg = qobject_cast<QDialog *>(parent->window()))
+                 connect(dlg, &QDialog::accepted, this, [this, tools = QPointer<ToolsDialog>(tools)] {
+                     if (tools && !(tools->store().groups == m_tools.groups))
+                         setToolStore(tools->store());
+                 });
+             return tools;
          },
          [this] {
              return QList<Prefs::SearchEntry>{
-                 {{}, QStringLiteral("prefs.tools.edit"), tr("Edit Tools"),
-                  tr("edit tools add tools external tools compiler build run project tools")}};
+                 {{}, QStringLiteral("tools.list"), tr("External tools"),
+                  tr("edit tools add tools external tools compiler build run scheme tools")}};
          },
          {}});
     Prefs::PreferencesDialog::setCustomPage(

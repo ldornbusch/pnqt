@@ -344,6 +344,7 @@ ToolsDialog::ToolsDialog(const Store &store, const QString &scheme,
                                "of that scheme, project tools while a project is open."));
     note->setWordWrap(true);
     auto *box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    box->setObjectName(QStringLiteral("tools.buttons"));
     connect(box, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(box, &QDialogButtonBox::rejected, this, &QDialog::reject);
     auto *top = new QHBoxLayout;
@@ -356,6 +357,14 @@ ToolsDialog::ToolsDialog(const Store &store, const QString &scheme,
     layout->addWidget(box);
     resize(680, 420);
     fill();
+}
+
+void ToolsDialog::embed()
+{
+    setWindowFlags(Qt::Widget);
+    if (auto *box = findChild<QDialogButtonBox *>(QStringLiteral("tools.buttons")))
+        box->hide();
+    layout()->setContentsMargins(0, 0, 0, 0);
 }
 
 QString ToolsDialog::group() const

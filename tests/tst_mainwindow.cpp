@@ -453,6 +453,23 @@ private slots:
 #endif
     }
 
+    // Missing features D36: the tools are edited on the Tools page (PN).
+    void toolsOnOptionsPage()
+    {
+        bool embedded = false;
+        QTimer::singleShot(0, [&embedded] {
+            auto *dlg = qobject_cast<Prefs::PreferencesDialog *>(QApplication::activeModalWidget());
+            QVERIFY(dlg);
+            QWidget *page = dlg->pageWidget(QStringLiteral("tools"));
+            auto *tools = page->findChild<QWidget *>(QStringLiteral("prefs.tools"));
+            embedded = tools && !tools->isWindow() && page->findChild<QTreeWidget *>(QStringLiteral("tools.list"))
+                       && !tools->findChild<QDialogButtonBox *>(QStringLiteral("tools.buttons"))->isVisible();
+            dlg->reject();
+        });
+        w->optionsDialog(QStringLiteral("tools"));
+        QVERIFY(embedded);
+    }
+
     void splitSharesDocument()
     {
         EditorChild *e = w->newDocument();
