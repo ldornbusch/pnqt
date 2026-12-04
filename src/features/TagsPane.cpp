@@ -13,6 +13,7 @@
 #include <QVBoxLayout>
 
 #include <functional>
+#include <tuple>
 
 namespace {
 
@@ -115,6 +116,24 @@ TagsPane::TagsPane(QWidget *parent)
     });
 }
 
+void TagsPane::setFiles(const QList<FileTags> &files)
+{
+    m_filesMode = true;
+    m_tags.clear();
+    m_tagFile.clear();
+    m_fileTitles.clear();
+    for (int f = 0; f < files.size(); ++f) {
+        m_fileTitles << files[f].title;
+        for (const Tags::Tag &t : files[f].tags) {
+            m_tags << t;
+            m_tagFile << f;
+        }
+    }
+    m_message->hide();
+    m_tree->show();
+    rebuild();
+}
+
 void TagsPane::setMessage(const QString &message)
 {
     m_tags.clear();
@@ -126,6 +145,9 @@ void TagsPane::setMessage(const QString &message)
 
 void TagsPane::setTags(const QVector<Tags::Tag> &tags)
 {
+    m_filesMode = false;
+    m_tagFile.clear();
+    m_fileTitles.clear();
     m_tags = tags;
     m_message->hide();
     m_tree->show();
@@ -147,7 +169,18 @@ void TagsPane::rebuild()
 
     m_tree->setUpdatesEnabled(false);
     m_tree->clear();
-    QMap<std::pair<int, QString>, QTreeWidgetItem *> groups;
+    // Files mode: a bold root per file; groups are per file.
+    QVector<QTreeWidgetItem *> fileRoots;
+    for (const QString &title : std::as_const(m_fileTitles)) {
+        auto *root = new QTreeWidgetItem;
+        root->setText(0, title);
+        root->setData(0, kTagRole, -1);
+        QFont f = root->font(0);
+        f.setBold(true);
+        root->setFont(0, f);
+        fileRoots << root;
+    }
+    QMap<std::tuple<int, int, QString>, QTreeWidgetItem *> groups;   // (file, rank, title)
     QHash<QString, QTreeWidgetItem *> containers;   // qualified name -> item
     QVector<QTreeWidgetItem *> items(m_tags.size(), nullptr);
     for (int i = 0; i < m_tags.size(); ++i) {
@@ -161,29 +194,39 @@ void TagsPane::rebuild()
         item->setData(0, kTagRole, i);
         items[i] = item;
         if (isContainer(t.kind))
-            containers.insert(Tags::qualifiedName(t), item);
+            containers.insert(QString::number(m_filesMode ? m_tagFile.value(i) : 0) + QLatin1Char('|') + Tags::qualifiedName(t), item);
     }
     for (int i = 0; i < m_tags.size(); ++i) {
         const Tags::Tag &t = m_tags.at(i);
-        QTreeWidgetItem *parent = t.scope.isEmpty() ? nullptr : containers.value(t.scope);
+        const int file = m_filesMode ? m_tagFile.value(i) : 0;
+        QTreeWidgetItem *parent =
+            t.scope.isEmpty() ? nullptr : containers.value(QString::number(file) + QLatin1Char('|') + t.scope);
         if (parent && parent != items[i]) {
             parent->addChild(items[i]);
             continue;
         }
-        const auto key = std::pair{groupRank(t.kind), groupTitle(t.kind)};
+        const auto key = std::tuple{file, groupRank(t.kind), groupTitle(t.kind)};
         QTreeWidgetItem *&group = groups[key];
         if (!group) {
             group = new QTreeWidgetItem;
-            group->setText(0, key.second);
+            group->setText(0, std::get<2>(key));
             group->setData(0, kTagRole, -1);
-            QFont f = group->font(0);
-            f.setBold(true);
-            group->setFont(0, f);
+            if (!m_filesMode) {
+                QFont f = group->font(0);
+                f.setBold(true);
+                group->setFont(0, f);
+            }
         }
         group->addChild(items[i]);
     }
-    for (QTreeWidgetItem *g : std::as_const(groups))
-        m_tree->addTopLevelItem(g);
+    for (auto it = groups.cbegin(); it != groups.cend(); ++it) {
+        if (m_filesMode)
+            fileRoots.value(std::get<0>(it.key()))->addChild(it.value());
+        else
+            m_tree->addTopLevelItem(it.value());
+    }
+    for (QTreeWidgetItem *root : std::as_const(fileRoots))
+        m_tree->addTopLevelItem(root);
     if (m_sorted)
         for (QTreeWidgetItem *g : std::as_const(groups))
             g->sortChildren(0, Qt::AscendingOrder);
