@@ -8,6 +8,7 @@
 #include <functional>
 
 class QLabel;
+class QToolButton;
 class QLineEdit;
 class QPushButton;
 class QScrollArea;
@@ -77,6 +78,9 @@ private:
     QWidget *buildPage(const QString &pageId);
     QWidget *createControl(const Option &o, QWidget *parent, QLabel **label);
     void updateControl(const QString &optionId);
+    QList<QToolButton *> m_twinArrows;
+    // The arrows between a light and a night colour.
+    void copyTwin(const QString &from, const QString &to, bool text, bool toNight, bool exact);
     void updateEnabled();
     QString disabledReason(const Option *o, int depth = 0) const;
     void remember(const QString &optionId);

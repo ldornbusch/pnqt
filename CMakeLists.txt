@@ -101,6 +101,7 @@ add_library(pnqt_core STATIC
     src/prefs/Keymap.cpp            src/prefs/Keymap.h
     src/prefs/KeyboardPage.cpp      src/prefs/KeyboardPage.h
     src/prefs/StylesPage.cpp        src/prefs/StylesPage.h
+    src/prefs/ColourPair.cpp        src/prefs/ColourPair.h
     src/settings/Settings.cpp       src/settings/Settings.h)
 set_target_properties(pnqt_core PROPERTIES AUTOMOC ON)
 

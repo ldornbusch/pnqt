@@ -1,0 +1,27 @@
+#pragma once
+
+#include <QColor>
+#include <QString>
+
+class QToolButton;
+class QWidget;
+
+// Light and night colours side by side (Options > Fonts and Colours): the
+// small copy buttons between them and the colour adaptation they use.
+namespace ColourPair {
+
+// `c` from a theme with background `fromBg` for one with background `toBg`.
+// Same kind of background (both light or both dark): unchanged. Otherwise
+// the lightness is mirrored and keeps the hue; text colours (`text`) are
+// then pushed until they are readable on `toBg` (contrast 4.5:1).
+QColor adapt(const QColor &c, bool text, const QColor &fromBg, const QColor &toBg);
+
+// WCAG contrast ratio of two colours (1 .. 21).
+double contrast(const QColor &a, const QColor &b);
+
+// A small "→" (toNight) or "←" button with a tooltip naming what it copies.
+// Shift+click = exact copy: read QGuiApplication::keyboardModifiers() in the
+// click handler.
+QToolButton *copyButton(bool toNight, const QString &what, QWidget *parent);
+
+} // namespace ColourPair
