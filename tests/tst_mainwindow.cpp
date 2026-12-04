@@ -1,4 +1,5 @@
 #include "testconfig.h"
+#include <algorithm>
 #include "app/FileAssociations.h"
 #include "schemes/FileAssoc.h"
 #include <functional>
@@ -468,6 +469,73 @@ private slots:
         });
         w->optionsDialog(QStringLiteral("tools"));
         QVERIFY(embedded);
+    }
+
+    // Missing features E: editor context menu, Classic or Modern menu switches.
+    void menusE()
+    {
+        auto &reg = Prefs::Registry::instance();
+        // 43/44: the context menu offers "Add to Project"; Open URL greyed without a URL.
+        const QString projFile = writeFile(QStringLiteral("ctx.pnproj"),
+                                           "<?xml version=\"1.0\"?>\n<Project name=\"Ctx\"></Project>\n");
+        QVERIFY(w->openProjectFile(projFile));
+        const QString file = writeFile(QStringLiteral("ctx.txt"), "no url here\n");
+        w->openFiles({file});
+        EditorChild *e = w->activeEditor();
+        QStringList entries;
+        bool urlEnabled = true, urlVisible = false;
+        QTimer::singleShot(0, [&] {
+            auto *menu = qobject_cast<QMenu *>(QApplication::activePopupWidget());
+            QVERIFY(menu);
+            for (QAction *a : menu->actions())
+                entries << a->text();
+            urlEnabled = w->command("edit.openUrl")->isEnabled();
+            urlVisible = w->command("edit.openUrl")->isVisible();
+            for (QAction *a : menu->actions())
+                if (QMenu *sub = a->menu(); sub && sub->objectName() == QStringLiteral("menu.addToProject")) {
+                    QCOMPARE(sub->actions().size(), 1);
+                    sub->actions().first()->trigger();
+                }
+            menu->close();
+        });
+        emit e->contextMenuRequested(QPoint(10, 10));
+        QVERIFY(entries.contains(QStringLiteral("Add to Pro&ject")));
+        QVERIFY2(!urlEnabled && urlVisible, qPrintable(QStringLiteral("%1 %2").arg(urlEnabled).arg(urlVisible)));
+        const Projects::Project *p = w->workspace()->projects().front().get();
+        QVERIFY(std::any_of(p->children.begin(), p->children.end(), [&](const auto &c) { return c->path == file; }));
+        reg.setValue(QStringLiteral("classic.hideOpenUrl"), true);
+        QTimer::singleShot(0, [&] {
+            urlVisible = w->command("edit.openUrl")->isVisible();
+            QApplication::activePopupWidget()->close();
+        });
+        emit e->contextMenuRequested(QPoint(10, 10));
+        QVERIFY(!urlVisible);
+        reg.reset(QStringLiteral("classic.hideOpenUrl"));
+
+        // 48: schemes by letter, or flat (classic).
+        auto *schemes = w->findChild<QMenu *>(QStringLiteral("menu.schemes"));
+        QCOMPARE(schemes->title(), QStringLiteral("C&hange Scheme"));
+        emit schemes->aboutToShow();
+        const int grouped = int(schemes->actions().size());
+        reg.setValue(QStringLiteral("classic.flatSchemeMenus"), true);
+        emit schemes->aboutToShow();
+        QCOMPARE(schemes->actions().size(), qsizetype(SchemeRegistry::instance().schemes().size()));
+        QVERIFY(schemes->actions().size() > grouped);
+        reg.reset(QStringLiteral("classic.flatSchemeMenus"));
+
+        // 50: PN's keypad zoom keys as well.
+        QVERIFY(w->command("view.zoomIn")->shortcuts().size() >= 2);
+
+        // 45: the find button's drop-down.
+        QVERIFY(w->command("toolbar.findGo")->menu());
+        QVERIFY(w->command("toolbar.findGo")->menu()->actions().contains(w->command("search.web")));
+        e->close();
+        Projects::Project *proj = w->workspace()->projects().front().get();
+        proj->modified = false;
+        w->workspace()->removeProject(proj);
+        for (QDockWidget *dock : w->findChildren<QDockWidget *>())
+            dock->hide();
+        QApplication::processEvents();
     }
 
     void splitSharesDocument()
