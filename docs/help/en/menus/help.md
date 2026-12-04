@@ -7,36 +7,18 @@ Help for PN-Qt, links to its web pages and the version information. Press F1 alm
 
 <!-- id: help.showMeHow -->
 ### Show Me How
-Lets you search for a command, setting or pane by name, then shows you step by step where to find it by highlighting the real menus and buttons (Shift+F1). See [Show Me How](../dialogs/show-me-how.md).
+**Show Me How** lets you search for a command, setting or pane by name, then shows you step by step where to find it by highlighting the real menus and buttons (Shift+F1). See [Show Me How](../dialogs/show-me-how.md).
 
 <!-- id: help.contents -->
 ### Contents
-Opens the help window with the table of contents. F1 opens it too, but goes straight to the page for whatever you are working with.
+**Contents** opens the help window with the table of contents. F1 opens it too, but goes straight to the page for whatever you are working with.
 
 ## On the web
 
-These commands open a page in your web browser.
-
-<!-- id: help.homePage -->
-### PN-Qt Home Page
-Opens the PN-Qt project page on GitHub.
-
-<!-- id: help.github -->
-### Original PN on Github
-Opens the page of the original Programmer's Notepad, which PN-Qt is based on.
-
-<!-- id: help.onlineHelp -->
-### Online Help
-Opens the introduction on the PN-Qt project page.
-
-<!-- id: help.checkForUpdates -->
-### Check for Updates
-Opens the list of PN-Qt releases, so you can see whether there is a newer version than yours. The version you have is shown in About.
-
-<!-- id: help.reportBug -->
-### Report a bug
-Opens the issue tracker on GitHub, where you can report a problem or suggest an idea.
+<!-- id: help.homePage, help.github, help.onlineHelp, help.checkForUpdates, help.reportBug -->
+### Web pages
+These commands open a page in your web browser. **PN-Qt Home Page** opens the PN-Qt project page on GitHub, and **Online Help** opens the introduction on that page. **Original PN on Github** opens the page of the original Programmer's Notepad, which PN-Qt is based on. **Check for Updates** opens the list of PN-Qt releases, so you can compare the newest version with yours, which **About** shows. **Report a bug** opens the issue tracker on GitHub, where you can report a problem or suggest an idea.
 
 <!-- id: help.about -->
 ### About Programmer's Notepad
-Shows the version of PN-Qt and the Qt it was built with, above a little legend that scrolls by. See [About](../dialogs/about.md).
+**About Programmer's Notepad** shows the version of PN-Qt and the Qt it was built with, above a little legend that scrolls by. See [About](../dialogs/about.md).

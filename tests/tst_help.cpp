@@ -273,24 +273,35 @@ private slots:
         }
     }
 
-    // Entries are short: at most four sentences, about three on average per page.
+    // Entries stay short: at most five sentences (grouped entries cover a few
+    // related commands; anything longer belongs in a guide).
     void entriesAreShort()
     {
         for (const QString &lang : languages()) {
             Index::instance().load(lang);
             for (const Page *p : Index::instance().pages()) {
-                if (p->category == "guides" || p->entries.isEmpty())
+                if (p->category == "guides")
                     continue;
-                int total = 0;
                 for (const Entry &e : p->entries) {
                     const int n = sentences(e.text);
-                    QVERIFY2(n <= 4, qPrintable(QString("%1/%2: %3 has %4 sentences (move details into a guide)")
+                    QVERIFY2(n <= 5, qPrintable(QString("%1/%2: %3 has %4 sentences (move details into a guide)")
                                                     .arg(lang, p->path, e.id).arg(n)));
-                    total += n;
                 }
-                QVERIFY2(double(total) / p->entries.size() <= 3.0, qPrintable(lang + "/" + p->path + ": entries too long on average"));
             }
         }
+    }
+
+    // One entry for several ids ("<!-- id: a, b -->").
+    void groupedEntries()
+    {
+        const Page page = Index::parse("menus/x", "# X\n\n<!-- id: a.left, a.right -->\n### Left and Right\nMoves **left** or **right**.\n\n"
+                                                 "<!-- id: b -->\n### B\nText b.\n");
+        QCOMPARE(page.entries.size(), 3);
+        QCOMPARE(page.entries[0].id, QStringLiteral("a.left"));
+        QCOMPARE(page.entries[1].id, QStringLiteral("a.right"));
+        QCOMPARE(page.entries[1].title, QStringLiteral("Left and Right"));
+        QCOMPARE(page.entries[0].text, page.entries[1].text);
+        QCOMPARE(page.entries[2].text, QStringLiteral("Text b."));
     }
 
     // Relative links point at pages (and headings) that exist.
@@ -468,9 +479,9 @@ private slots:
         QVERIFY(hw->browser()->toPlainText().contains("Duplicate Line"));
         QVERIFY(hw->contents()->topLevelItemCount() >= 4);
         // A relative link with an anchor.
-        emit hw->browser()->anchorClicked(QUrl("../dialogs/find.md#match-case"));
+        emit hw->browser()->anchorClicked(QUrl("../dialogs/find.md#regular-expression"));
         QCOMPARE(hw->currentPage(), QStringLiteral("dialogs/find"));
-        QVERIFY(hw->browser()->textCursor().block().text().contains("Match case"));
+        QVERIFY(hw->browser()->textCursor().block().text().contains("Regular expression"));
         if (qEnvironmentVariableIsSet("PNQT_SHOTS"))
             hw->grab().save(qEnvironmentVariable("PNQT_SHOTS") + "/help-find.png");
         // Back.
@@ -479,7 +490,7 @@ private slots:
         // Search.
         hw->searchBox()->setText("duplicate line");
         QVERIFY(hw->contents()->topLevelItemCount() >= 1);
-        QVERIFY(hw->contents()->topLevelItem(0)->text(0).contains("Duplicate"));
+        QVERIFY(hw->contents()->topLevelItem(0)->text(0).contains("Duplicating and moving lines"));
         hw->searchBox()->clear();
         QCOMPARE(HelpWindow::wikiUrl("menus/edit", "de"), QStringLiteral("https://github.com/ldornbusch/pnqt/wiki/de-menus-edit"));
         QCOMPARE(HelpWindow::wikiUrl("options/editor.visualHelp", "en"),

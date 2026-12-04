@@ -1,16 +1,13 @@
 <!-- ui: dialog.open, dialog.saveAs -->
 # Open and Save As
 
-The dialogs of File > Open (Ctrl+O) and File > Save As. They are the usual file dialogs with one extra list each: the encoding when opening, the line endings when saving.
+The dialogs of **File > Open** (Ctrl+O) and **File > Save As**. They are the usual file dialogs with one extra list each: the encoding when opening, the line endings when saving.
 
 ## Open
 
 ![The Open dialog](../images/dialogs/open.png)
 
-Select one or more files and click **Open**; each one opens in its own window.
-
-### Files of type
-Shows *All Files* or only the files of one language, such as `C / C++ (*.c *.cpp *.h ...)`. There is one entry for every scheme, built from the file types the scheme knows.
+Select one or more files and click **Open**; each one opens in its own window. **Files of type** shows *All Files* or only the files of one language, such as `C / C++ (*.c *.cpp *.h ...)`; there is one entry for every scheme, built from the file types the scheme knows.
 
 <!-- id: open.encoding -->
 ### Encoding
@@ -20,10 +17,7 @@ Shows *All Files* or only the files of one language, such as `C / C++ (*.c *.cpp
 
 ![The Save As dialog](../images/dialogs/save-as.png)
 
-Saves the document under a new name or in another folder. A new, unsaved document gets this dialog the first time you save it.
-
-### Files of type
-The same list as in the Open dialog; it filters which files you see in the folder.
+Saves the document under a new name or in another folder; a new, unsaved document gets this dialog the first time you save it. **Files of type** is the same list as in the Open dialog and filters which files you see in the folder.
 
 <!-- id: saveAs.format -->
 ### File Format

@@ -1,7 +1,7 @@
 <!-- ui: prefs.page.tools.tags -->
 # Tags
 
-Tools > Options > Tools > Tags: the ctags program that finds functions, classes and other symbols in your files. The [Tags](../panes/tags.md) pane, Jump To, Go to Definition and tags in autocomplete all use it.
+**Tools > Options > Tools > Tags**: the ctags program that finds functions, classes and other symbols in your files. The [Tags](../panes/tags.md) pane, **Jump To**, **Go to Definition** and tags in autocomplete all use it.
 
 ## Tags (universal-ctags)
 

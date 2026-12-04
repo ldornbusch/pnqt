@@ -1,5 +1,7 @@
 #include "help/HelpIndex.h"
 
+#include <QSet>
+
 #include "prefs/Registry.h"
 
 #include <QCoreApplication>
@@ -141,8 +143,10 @@ Page Index::parse(const QString &path, const QString &markdown)
     static const QRegularExpression marker(QStringLiteral("^<!--\\s*(\\w+)\\s*:\\s*(.*?)\\s*-->\\s*$"));
     static const QRegularExpression heading(QStringLiteral("^(#{1,6})\\s+(.*?)\\s*$"));
     const QStringList lines = markdown.split(QLatin1Char('\n'));
-    Entry *current = nullptr;
-    QString pendingId;
+    // The entries the text belongs to: one heading can stand for several ids
+    // ("<!-- id: a, b -->"), each gets an entry with the same text.
+    qsizetype current = -1, currentCount = 0;
+    QStringList pendingIds;
     int currentLevel = 0;
     for (const QString &raw : lines) {
         const QString line = raw.trimmed();
@@ -152,8 +156,10 @@ Page Index::parse(const QString &path, const QString &markdown)
                 for (const QString &u : value.split(QLatin1Char(','), Qt::SkipEmptyParts))
                     p.ui << u.trimmed();
             } else if (key == QLatin1String("id")) {
-                pendingId = value;
-                current = nullptr;
+                pendingIds.clear();
+                for (const QString &id : value.split(QLatin1Char(','), Qt::SkipEmptyParts))
+                    pendingIds << id.trimmed();
+                current = -1;
             } else if (key == QLatin1String("order")) {
                 p.order = value.toInt();
             }
@@ -163,21 +169,24 @@ Page Index::parse(const QString &path, const QString &markdown)
             const int level = int(h.captured(1).size());
             if (level == 1 && p.title.isEmpty()) {
                 p.title = h.captured(2);
-                current = nullptr;
+                current = -1;
                 continue;
             }
-            if (!pendingId.isEmpty()) {
-                p.entries.append(Entry{pendingId, h.captured(2), QString(), path});
-                current = &p.entries.last();
+            if (!pendingIds.isEmpty()) {
+                current = p.entries.size();
+                currentCount = pendingIds.size();
+                for (const QString &id : std::as_const(pendingIds))
+                    p.entries.append(Entry{id, h.captured(2), QString(), path});
                 currentLevel = level;
-                pendingId.clear();
+                pendingIds.clear();
                 continue;
             }
-            if (current && level <= currentLevel)
-                current = nullptr;
+            if (current >= 0 && level <= currentLevel)
+                current = -1;
         }
-        if (current)
-            current->text += raw + QLatin1Char('\n');
+        if (current >= 0)
+            for (qsizetype i = current; i < current + currentCount; ++i)
+                p.entries[i].text += raw + QLatin1Char('\n');
     }
     for (Entry &e : p.entries)
         e.text = e.text.trimmed();
@@ -237,6 +246,18 @@ QList<Hit> Index::search(const QString &query, int max) const
                 hits << Hit{p.path, e.id, e.title, snippet(e.text), s};
     }
     std::stable_sort(hits.begin(), hits.end(), [](const Hit &a, const Hit &b) { return a.score > b.score; });
+    // An entry for several ids shows once (its best match).
+    QSet<QString> seen;
+    hits.erase(std::remove_if(hits.begin(), hits.end(),
+                              [&seen](const Hit &h) {
+                                  const QString key = h.page + QLatin1Char('\n') + h.title;
+                                  if (h.id.isEmpty() || !seen.contains(key)) {
+                                      seen.insert(key);
+                                      return false;
+                                  }
+                                  return true;
+                              }),
+               hits.end());
     if (hits.size() > max)
         hits.resize(max);
     return hits;
