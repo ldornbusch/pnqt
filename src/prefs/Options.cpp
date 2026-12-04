@@ -215,7 +215,7 @@ void declareOptions(Registry &r)
                   {tr("UTF-8 with BOM"), QStringLiteral("utf8bom")},
                   {tr("UTF-16 LE"), QStringLiteral("utf16le")},
                   {tr("UTF-16 BE"), QStringLiteral("utf16be")},
-                  {tr("ANSI (Latin-1)"), QStringLiteral("ansi")}},
+                  {tr("ANSI"), QStringLiteral("ansi")}},
                  tr("For new files; opened files keep theirs"), {tr("charset"), tr("unicode"), tr("codepage")});
         // PN: Default, Shift-JIS, GBK, Unified Hangul, Big5, Johab; only
         // the code pages this system's Qt can convert are offered.
@@ -240,17 +240,19 @@ void declareOptions(Registry &r)
 
     page("editor.editing", "general", tr("Editing"));
     {
-        Decl d{r, QStringLiteral("editor.editing"), tr("Editing")};
+        // PN: a heading with the two limits and "Strictly enforce" below it.
+        Decl d{r, QStringLiteral("editor.editing"), tr("Auto-scroll caret position limits")};
         d.number(QStringLiteral("editor.caretSlopX"), QStringLiteral("editor/caret_slop_x"), 20, 0, 500,
-                 tr("Auto-scroll caret limit, &horizontal:"), tr(" pixels"),
+                 tr("&Horizontal:"), tr(" pixels"),
                  tr("How close the caret may get to the left/right edge before the view scrolls"),
                  {tr("scroll"), tr("margin"), tr("caret policy")});
         d.number(QStringLiteral("editor.caretSlopY"), QStringLiteral("editor/caret_slop_y"), 3, 0, 50,
-                 tr("Auto-scroll caret limit, &vertical:"), tr(" text lines"),
+                 tr("&Vertical:"), tr(" text lines"),
                  tr("How close the caret may get to the top/bottom before the view scrolls"),
                  {tr("scroll"), tr("margin"), tr("caret policy")});
         d.check(QStringLiteral("editor.caretStrict"), QStringLiteral("editor/caret_strict"), false,
                 tr("Strictly enforce the auto-scroll positioning"));
+        d.group = tr("Editing");
         d.check(QStringLiteral("editor.blockCaret"), QStringLiteral("editor/block_caret"), false,
                 tr("Display block caret instead of line"), {}, {tr("cursor"), tr("overwrite")});
         d.check(QStringLiteral("editor.multipleSelection"), QStringLiteral("editor/multiple_selection"), true,
@@ -392,8 +394,8 @@ void declareOptions(Registry &r)
         when.radio = true;
         when.enabledBy = QStringLiteral("autocomplete.enabled");
         d.number(QStringLiteral("autocomplete.chars"), QStringLiteral("autocomplete/chars"), 2, 1, 20,
-                 tr("Characters:"), tr(" characters"), tr("Typed word length that opens the list"))
-            .enabledBy = QStringLiteral("autocomplete.enabled");
+                 tr("&After:"), tr(" characters"), tr("Typed word length that opens the list"))
+            .enabledBy = QStringLiteral("autocomplete.when=auto");
         d.check(QStringLiteral("autocomplete.closeTags"), QStringLiteral("autocomplete/close_tags"), true,
                 tr("Auto-Close HTML/XML Tags"), tr("Typing > after <tag inserts </tag>"), {tr("xml"), tr("html")});
     }

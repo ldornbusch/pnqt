@@ -78,6 +78,7 @@ private:
     QWidget *createControl(const Option &o, QWidget *parent, QLabel **label);
     void updateControl(const QString &optionId);
     void updateEnabled();
+    QString disabledReason(const Option *o, int depth = 0) const;
     void remember(const QString &optionId);
     void search();
     void highlight();
