@@ -378,6 +378,10 @@ void declareOptions(Registry &r)
                 tr("Hide Recent Projects while the list is empty"),
                 tr("PN 2.4 hides the menu; PN-Qt shows it greyed out and says why"),
                 {tr("recent projects"), tr("mru")});
+        d.check(QStringLiteral("classic.tagsAllFiles"), QStringLiteral("classic/tags_all_files"), false,
+                tr("Tags pane: show the tags of all open files"),
+                tr("PN 2.4 lists every open saved file with its tags; PN-Qt shows the active document only"),
+                {tr("tags"), tr("outline"), tr("all files")});
         d.check(QStringLiteral("classic.hideOpenUrl"), QStringLiteral("classic/hide_open_url"), false,
                 tr("Editor context menu: leave out \"Open URL\" when there is no URL"),
                 tr("PN 2.4 removes the entry; PN-Qt shows it greyed out with the reason"),

@@ -271,7 +271,9 @@ MainWindow::MainWindow(QWidget *parent)
             refreshTags(e);
     });
     connect(m_tagsManager, &Tags::Manager::updated, this, [this](QObject *key) {
-        if (m_tagsPane && key == activeEditor())
+        if (m_tagsPane && Prefs::flag(QStringLiteral("classic.tagsAllFiles")))
+            showAllFileTags();
+        else if (m_tagsPane && key == activeEditor())
             m_tagsPane->setTags(m_tagsManager->tags(key));
     });
     connect(m_tagsManager, &Tags::Manager::failed, this, [this](QObject *, const QString &message) {
@@ -1708,7 +1710,9 @@ void MainWindow::updateTabBar()
 
 void MainWindow::preferenceChanged(const QString &id)
 {
-    if (id.startsWith(QLatin1String("mcp."))) {
+    if (id == QLatin1String("classic.tagsAllFiles")) {
+        showActiveTags();
+    } else if (id.startsWith(QLatin1String("mcp."))) {
         updateMcp();
     } else if (id.startsWith(QLatin1String("background."))) {
         updateMdiBackground();
@@ -2669,6 +2673,13 @@ TagsPane *MainWindow::tagsPane()
                 showActiveTags();
         });
         connect(m_tagsPane, &TagsPane::tagActivated, this, [this](const Tags::Tag &t) {
+            // All-files mode: the tag's own document.
+            if (!t.file.isEmpty())
+                for (EditorChild *e : editors())
+                    if (e->filePath() == t.file) {
+                        jumpToTag(e, t);
+                        return;
+                    }
             if (EditorChild *e = activeEditor())
                 jumpToTag(e, t);
         });
@@ -2684,10 +2695,31 @@ TagsPane *MainWindow::tagsPane()
     return m_tagsPane;
 }
 
+void MainWindow::showAllFileTags()
+{
+    // PN: every open saved file with its tags.
+    QList<TagsPane::FileTags> files;
+    for (EditorChild *e : editors()) {
+        if (e->isUntitled())
+            continue;
+        files.append({QFileInfo(e->filePath()).fileName(), m_tagsManager->tags(e)});
+    }
+    m_tagsPane->setFiles(files);
+}
+
 void MainWindow::showActiveTags()
 {
     if (!m_tagsPane)
         return;
+    if (Prefs::flag(QStringLiteral("classic.tagsAllFiles"))) {
+        if (!m_tagsPane->isVisible())
+            return;
+        showAllFileTags();
+        for (EditorChild *e : editors())
+            if (!e->isUntitled())
+                refreshTags(e);
+        return;
+    }
     EditorChild *e = activeEditor();
     if (!e) {
         m_tagsPane->setMessage(tr("No document"));

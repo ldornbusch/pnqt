@@ -21,6 +21,12 @@ public:
 
     // Shows `tags` (keeps expanded groups and the filter).
     void setTags(const QVector<Tags::Tag> &tags);
+    // PN's layout (Classic or Modern): one root per open file, the kinds below.
+    struct FileTags {
+        QString title;
+        QVector<Tags::Tag> tags;
+    };
+    void setFiles(const QList<FileTags> &files);
     // Shows a message instead of the tree ("no document", "ctags missing").
     void setMessage(const QString &message);
     QTreeWidget *tree() const { return m_tree; }
@@ -39,6 +45,9 @@ private:
     void showMenu(const QPoint &pos);
 
     QVector<Tags::Tag> m_tags;
+    QVector<int> m_tagFile;      // per tag: index into m_fileTitles (files mode)
+    QStringList m_fileTitles;
+    bool m_filesMode = false;
     QTreeWidget *m_tree;
     QLineEdit *m_filter;
     QLabel *m_message;

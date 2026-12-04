@@ -1348,6 +1348,24 @@ private slots:
             d->close();
         }
         QTRY_COMPARE(pane->findChild<QLabel *>("tags.message")->text(), QStringLiteral("No document"));
+
+        // Classic (PN): one root per open saved file; a click jumps into that file.
+        const QString fa = writeFile(QStringLiteral("tagsA.cpp"), "int alphaFn() { return 1; }\n");
+        const QString fb = writeFile(QStringLiteral("tagsB.cpp"), "int betaFn() { return 2; }\n");
+        w->openFiles({fa, fb});
+        Prefs::Registry::instance().setValue(QStringLiteral("classic.tagsAllFiles"), true);
+        QTRY_VERIFY(pane->tree()->findItems("tagsA.cpp", Qt::MatchExactly).size() == 1
+                    && pane->tree()->findItems("tagsB.cpp", Qt::MatchExactly).size() == 1
+                    && pane->tree()->findItems("alphaFn()", Qt::MatchExactly | Qt::MatchRecursive).size() == 1
+                    && pane->tree()->findItems("betaFn()", Qt::MatchExactly | Qt::MatchRecursive).size() == 1);
+        QCOMPARE(w->activeEditor()->filePath(), fb);
+        QTreeWidgetItem *alpha = pane->tree()->findItems("alphaFn()", Qt::MatchExactly | Qt::MatchRecursive).first();
+        emit pane->tree()->itemActivated(alpha, 0);
+        QTRY_COMPARE(w->activeEditor()->filePath(), fa);
+        Prefs::Registry::instance().reset(QStringLiteral("classic.tagsAllFiles"));
+        for (EditorChild *d : w->editors())
+            if (d->filePath() == fa || d->filePath() == fb)
+                d->close();
         w->command("view.windows.tags")->trigger();
     }
 

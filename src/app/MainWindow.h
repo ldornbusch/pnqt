@@ -336,6 +336,7 @@ private:
     QString m_tagsUnavailable;              // why ctags cannot be used ("" = fine / not checked)
     QHash<QObject *, size_t> m_tagsSeen;    // text+scheme hash of the last ctags run
     void showActiveTags();
+    void showAllFileTags();
     ProjectsPane *m_projects = nullptr;
     Projects::Workspace *m_workspace = nullptr;
     QMenu *m_recentProjectsMenu = nullptr;
