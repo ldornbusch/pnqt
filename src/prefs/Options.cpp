@@ -522,6 +522,7 @@ void declareOptions(Registry &r)
 
     // ------------------------------------------------------------ Tools
     page("tools", "", tr("Tools"), {tr("external tools"), tr("compiler"), tr("run")});
+    page("tools.projectTools", "tools", tr("Project Tools"), {tr("project"), tr("template"), tr("build"), tr("external tools")});
     page("tools.tags", "tools", tr("Tags"), {tr("ctags"), tr("jump to"), tr("go to definition"), tr("outline")});
     {
         Decl d{r, QStringLiteral("tools.tags"), tr("Tags (universal-ctags)")};

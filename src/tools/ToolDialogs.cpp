@@ -2,6 +2,7 @@
 
 #include "schemes/Scheme.h"
 #include "schemes/SchemeRegistry.h"
+#include "projects/ProjectTemplate.h"
 #include "tools/Output.h"
 
 #include <QCheckBox>
@@ -288,6 +289,9 @@ ToolsDialog::ToolsDialog(const Store &store, const QString &scheme,
     m_scheme->setObjectName(QStringLiteral("tools.scheme"));
     m_scheme->addItem(tr("(None - Global Tools)"), kGlobal);
     m_scheme->addItem(tr("(None - All Projects)"), kAllProjects);
+    // PN: Tools > Project Tools, per project template.
+    for (const Projects::ProjectTemplate &t : Projects::templates())
+        m_scheme->addItem(tr("(Projects: %1)").arg(t.name), Tools::projectGroup(t.id));
     for (const Scheme *s : SchemeRegistry::instance().schemes())
         m_scheme->addItem(s->title, s->name);
     const int current = m_scheme->findData(scheme);

@@ -14,6 +14,24 @@ using namespace Tools;
 class TstTools : public QObject {
     Q_OBJECT
 private slots:
+    // PN: Tools > Project Tools, per project template (<project projectid=...>).
+    void projectTemplateTools()
+    {
+        Tools::Store st;
+        QVERIFY(st.fromXml(R"(<schemetools>
+ <allProjects><tool name="All" command="a"/></allProjects>
+ <project projectid="{T1}"><tool name="T1 build" command="make"/></project>
+</schemetools>)"));
+        QCOMPARE(st.tools(Tools::projectGroup("{T1}")).size(), 1);
+        QVERIFY(st.tools(Tools::projectGroup("{T1}")).first().flags & Tools::IsProjectTool);
+        QCOMPARE(st.menuTools(QString(), false).size(), 0);
+        QCOMPARE(st.menuTools(QString(), true).size(), 1);
+        QCOMPARE(st.menuTools(QString(), true, "{T1}").size(), 2);
+        QCOMPARE(st.menuTools(QString(), true, "{T2}").size(), 1);
+        Tools::Store back;
+        QVERIFY(back.fromXml(st.toXml()));
+        QCOMPARE(back.tools(Tools::projectGroup("{T1}")).first().name, QStringLiteral("T1 build"));
+    }
     void initTestCase()
     {
         qputenv("PNQT_CONFIG_DIR", QByteArray(QDir::tempPath().toUtf8() + "/pnqt-tst-tools"));
@@ -40,10 +58,11 @@ private slots:
         QCOMPARE(s.tools(kGlobal).at(0).shortcut, QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_B));
         QVERIFY(s.tools(kGlobal).at(0).has(ClearOutput));
         QCOMPARE(s.tools("cpp").at(0).parsePattern, QString("%f:%l:"));
-        QVERIFY(s.tools(kAllProjects).at(0).has(IsProjectTool));
-        // Menu order: global, scheme, projects (only with a project open).
+        QVERIFY(s.tools(projectGroup("{1234}")).at(0).has(IsProjectTool));
+        // Menu order: global, scheme, projects (only with a project of that template open).
         QCOMPARE(s.menuTools("cpp", false).size(), 3);
-        QCOMPARE(s.menuTools("cpp", true).last().name, QString("Build"));
+        QCOMPARE(s.menuTools("cpp", true).size(), 3);
+        QCOMPARE(s.menuTools("cpp", true, "{1234}").last().name, QString("Build"));
         QCOMPARE(s.menuTools("python", false).size(), 2);
 
         Store back;

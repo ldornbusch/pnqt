@@ -50,9 +50,12 @@ struct Tool {
     bool operator==(const Tool &o) const;
 };
 
-// Tool lists by group: "" = global, "*projects" = all projects, else a scheme name.
+// Tool lists by group: "" = global, "*projects" = all projects,
+// "*project:<template id>" = projects of one template (PN: Tools > Project
+// Tools), else a scheme name.
 inline const QString kGlobal;
 inline const QString kAllProjects = QStringLiteral("*projects");
+inline QString projectGroup(const QString &templateId) { return QStringLiteral("*project:") + templateId; }
 
 class Store {
 public:
@@ -60,8 +63,8 @@ public:
 
     QList<Tool> tools(const QString &group) const { return groups.value(group); }
     // The Tools menu for a scheme: global, then the scheme's, then (with a
-    // project open) the all-projects tools.
-    QList<Tool> menuTools(const QString &scheme, bool projectOpen) const;
+    // project open) the all-projects tools and those of its template.
+    QList<Tool> menuTools(const QString &scheme, bool projectOpen, const QString &projectTemplate = {}) const;
 
     // Default location: <config>/UserTools.xml.
     static QString defaultPath();

@@ -20,13 +20,16 @@ bool Tool::operator==(const Tool &o) const
            && parsePattern == o.parsePattern && shortcut == o.shortcut && flags == o.flags;
 }
 
-QList<Tool> Store::menuTools(const QString &scheme, bool projectOpen) const
+QList<Tool> Store::menuTools(const QString &scheme, bool projectOpen, const QString &projectTemplate) const
 {
     QList<Tool> out = groups.value(kGlobal);
     if (!scheme.isEmpty())
         out += groups.value(scheme);
-    if (projectOpen)
+    if (projectOpen) {
         out += groups.value(kAllProjects);
+        if (!projectTemplate.isEmpty())
+            out += groups.value(projectGroup(projectTemplate));
+    }
     return out;
 }
 
@@ -91,8 +94,9 @@ bool Store::fromXml(const QByteArray &xml, QString *error)
                 group = a.value(QLatin1String("name")).toString();
                 inGroup = true;
             } else if (name == QLatin1String("project")) {
-                // Tools of one PN project template: shown with any project here.
-                group = kAllProjects;
+                // Tools of one project template (PN: projectid).
+                const QString id = a.value(QLatin1String("projectid")).toString();
+                group = id.isEmpty() ? kAllProjects : projectGroup(id);
                 inGroup = true;
             } else if (name == QLatin1String("tool") && inGroup) {
                 Tool t;
@@ -107,7 +111,7 @@ bool Store::fromXml(const QByteArray &xml, QString *error)
                 const int index = a.hasAttribute(QLatin1String("index"))
                                       ? a.value(QLatin1String("index")).toInt()
                                       : int(indexed[group].size());
-                if (group == kAllProjects)
+                if (group.startsWith(QLatin1Char('*')))
                     t.flags |= IsProjectTool;
                 indexed[group].append({index, t});
             }
@@ -148,6 +152,9 @@ QByteArray Store::toXml() const
             w.writeStartElement(QStringLiteral("global"));
         } else if (it.key() == kAllProjects) {
             w.writeStartElement(QStringLiteral("allProjects"));
+        } else if (it.key().startsWith(QLatin1String("*project:"))) {
+            w.writeStartElement(QStringLiteral("project"));
+            w.writeAttribute(QStringLiteral("projectid"), it.key().mid(9));
         } else {
             w.writeStartElement(QStringLiteral("scheme"));
             w.writeAttribute(QStringLiteral("name"), it.key());
