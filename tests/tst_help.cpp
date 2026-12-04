@@ -20,6 +20,14 @@
 #include <ScintillaEditBase.h>
 
 #include <QDialog>
+#include <QAbstractItemView>
+#include <QComboBox>
+#include <QFileSystemModel>
+#include <QLabel>
+#include <QLocale>
+#include <QSysInfo>
+#include <ctime>
+#include <functional>
 #include <QFileDialog>
 #include <QTemporaryDir>
 #include <QClipboard>
@@ -117,6 +125,61 @@ class TstHelp : public QObject {
     QSet<QString> m_commands;
     QList<MenuItem> m_items;
 
+    // The time shown for the demo files in screenshots (no real dates).
+    static QDateTime demoTime() { return QDateTime(QDate(2026, 1, 15), QTime(10, 30), Qt::UTC); }
+
+    // Screenshots show the demo home as /home/user: replaces the real demo
+    // path in every label, line edit and combo box of `top`.
+    static void maskPaths(QWidget *top, const QString &home)
+    {
+        const auto fix = [&](QString t) { return t.replace(home, QStringLiteral("/home/user")); };
+        for (QLabel *l : top->findChildren<QLabel *>())
+            if (l->text().contains(home))
+                l->setText(fix(l->text()));
+        for (QLineEdit *e : top->findChildren<QLineEdit *>())
+            if (e->text().contains(home))
+                e->setText(fix(e->text()));
+        for (QComboBox *c : top->findChildren<QComboBox *>())
+            for (int i = 0; i < c->count(); ++i)
+                if (c->itemText(i).contains(home))
+                    c->setItemText(i, fix(c->itemText(i)));
+    }
+
+    // Every text a screenshot of `top` can show: labels, edits, combo boxes,
+    // buttons and the visible cells of item views.
+    static QStringList visibleTexts(QWidget *top)
+    {
+        QStringList out;
+        for (QLabel *l : top->findChildren<QLabel *>())
+            if (l->isVisible())
+                out << l->text();
+        for (QLineEdit *e : top->findChildren<QLineEdit *>())
+            if (e->isVisible())
+                out << e->text();
+        for (QComboBox *c : top->findChildren<QComboBox *>())
+            if (c->isVisible())
+                out << c->currentText();
+        for (QAbstractButton *b : top->findChildren<QAbstractButton *>())
+            if (b->isVisible())
+                out << b->text();
+        for (QAbstractItemView *v : top->findChildren<QAbstractItemView *>()) {
+            if (!v->isVisible() || !v->model())
+                continue;
+            std::function<void(const QModelIndex &)> walk = [&](const QModelIndex &parent) {
+                const QAbstractItemModel *m = v->model();
+                for (int r = 0; r < qMin(m->rowCount(parent), 200); ++r)
+                    for (int c = 0; c < m->columnCount(parent); ++c) {
+                        const QModelIndex i = m->index(r, c, parent);
+                        out << i.data(Qt::DisplayRole).toString();
+                        if (c == 0 && m->hasChildren(i) && !qobject_cast<QFileSystemModel *>(const_cast<QAbstractItemModel *>(m)))
+                            walk(i);
+                    }
+            };
+            walk(v->rootIndex());
+        }
+        return out;
+    }
+
     // A small C++ file in `dir` (for Jump To, the Diff window, screenshots).
     static QString writeExample(const QString &dir)
     {
@@ -174,7 +237,7 @@ class TstHelp : public QObject {
         if (!QStandardPaths::findExecutable("ctags").isEmpty())
             run(command("edit.jumpTo"), "dialog.jumpTo", "jump-to");
         run([this] {
-            SaveModifiedDialog d({{"example.cpp", "/home/me/src/example.cpp", QDateTime::currentDateTime(), {}},
+            SaveModifiedDialog d({{"example.cpp", "/home/user/projects/example.cpp", demoTime(), {}},
                                   {"notes.txt", "New File: Plain Text", {}, {}}}, w);
             d.exec();
         }, "dialog.saveModified", "save-modified");
@@ -635,13 +698,22 @@ private slots:
         QDir().mkpath(dir + "/menus");
         QDir().mkpath(dir + "/dialogs");
         Prefs::Registry::instance().setValue("view.nightMode", "light");
-        // A demo home, so no real folders or names appear (file dialogs).
-        const QString home = "/tmp/pnqt-help/demo";
+        // A demo home (shown as /home/user), a fixed file date and UTC, so no
+        // real folders, names, dates or time zone appear.
+        const QString home = "/tmp/pnqt-help/user";
+        const QByteArray realTz = qgetenv("TZ");
+        qputenv("TZ", "UTC");
+        tzset();
         QDir(home).removeRecursively();
         QDir().mkpath(home + "/projects");
         const QByteArray realHome = qgetenv("HOME");
         qputenv("HOME", home.toUtf8());
         const QString file = writeExample(home + "/projects");
+        {
+            QFile f(file);
+            f.open(QIODevice::ReadWrite);
+            f.setFileTime(demoTime(), QFileDevice::FileModificationTime);
+        }
         w->openFiles({file});
         QApplication::processEvents();
         if (EditorChild *e = w->activeEditor())
@@ -659,9 +731,26 @@ private slots:
             m->hide();
         }
         // Dialogs.
-        forEachDialog(home, [&dir](QWidget *dlg, const QString &png) {
+        // Nothing personal may show: user and host name, the real home, the
+        // temporary folder, today's date or the local time zone.
+        QStringList forbidden = {QString::fromLocal8Bit(realHome), QStringLiteral("/tmp"), QSysInfo::machineHostName(),
+                                 QLocale().toString(QDate::currentDate(), QLocale::ShortFormat),
+                                 QLocale().toString(QDate::currentDate(), QLocale::LongFormat),
+                                 QDate::currentDate().toString(QStringLiteral("d MMM yyyy"))};
+        const QString user = qEnvironmentVariable("USER");
+        if (user.size() > 2)
+            forbidden << user;
+        forbidden.removeAll(QString());
+        QStringList leaks;
+        forEachDialog(home, [&dir, &home, &forbidden, &leaks](QWidget *dlg, const QString &png) {
             if (png == "about")   // the About dialog stays a surprise
                 return;
+            maskPaths(dlg, home);
+            QApplication::processEvents();
+            for (const QString &t : visibleTexts(dlg))
+                for (const QString &f : forbidden)
+                    if (t.contains(f, Qt::CaseInsensitive))
+                        leaks << png + ": " + t;
             dlg->grab().save(dir + "/dialogs/" + png + ".png");
         });
         Prefs::Registry::instance().reset("view.nightMode");
@@ -669,7 +758,13 @@ private slots:
             if (e->filePath() == file)
                 e->close();
         qputenv("HOME", realHome);
+        if (realTz.isNull())
+            qunsetenv("TZ");
+        else
+            qputenv("TZ", realTz);
+        tzset();
         QDir("/tmp/pnqt-help").removeRecursively();
+        QVERIFY2(leaks.isEmpty(), qPrintable("\n" + leaks.join('\n')));
     }
 
     // PNQT_HELP_SKELETON=<dir>: writes stub pages for every menu and options
