@@ -48,6 +48,7 @@ add_library(pnqt_core STATIC
     src/editor/EditorView.cpp       src/editor/EditorView.h
     src/editor/Minimap.cpp          src/editor/Minimap.h
     src/editor/MiniToolBar.cpp      src/editor/MiniToolBar.h
+    src/editor/CommandBar.cpp       src/editor/CommandBar.h
     src/editor/Printing.cpp         src/editor/Printing.h
     src/editor/Exporter.cpp         src/editor/Exporter.h
     src/app/PageSetupDialog.cpp     src/app/PageSetupDialog.h

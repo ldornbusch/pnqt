@@ -13,6 +13,7 @@
 
 struct ClipContext;
 namespace TextClips { struct Clip; }
+class CommandBar;
 class MiniToolBar;
 class OutputView;
 class OverlaySession;
@@ -225,6 +226,10 @@ public:
     bool isRecording() const { return m_recording; }
     // PN's mini editor toolbar at the bottom (Options > Interface).
     MiniToolBar *miniToolBar() const { return m_miniBar; }
+    // PN's command bar (created on first use or when the option is on).
+    CommandBar *commandBar();
+    // Alt+X: shows the bar (also with the option off) and focuses it.
+    void activateCommandBar();
     // Edit > Autocomplete with the Options > Autocomplete settings.
     bool showAutocomplete(ScintillaEditBase *sci);
 
@@ -232,6 +237,8 @@ public:
     bool maybeSave();
 
 signals:
+    // A line from the command bar (MainWindow::runCommandLine runs it).
+    void commandLineEntered(const QString &line);
     // Title, modified flag, caret, scheme, encoding or view options changed.
     void stateChanged();
     // The document was saved under a (possibly new) path.
@@ -299,6 +306,7 @@ private:
     QWidget *m_infoBar = nullptr;
     QWidget *m_box = nullptr;   // info bar + m_outer + mini toolbar
     MiniToolBar *m_miniBar = nullptr;
+    CommandBar *m_commandBar = nullptr;
     quint64 m_contentVersion = 0;
     DiskState m_diskState;
     bool m_ignoreDiskChanges = false;   // "Do not check for updates to this file"
