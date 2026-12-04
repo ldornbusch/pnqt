@@ -1,5 +1,7 @@
 #include "editor/TextFile.h"
 
+#include "prefs/Registry.h"
+
 #include <QStringDecoder>
 #include <QStringEncoder>
 #include <QTextCodec>
@@ -14,6 +16,11 @@ const QByteArray kBomUtf16BE("\xFE\xFF", 2);
 
 QTextCodec *ansiCodec()
 {
+    // Options > Defaults > Multi-Byte Character Support.
+    const QString mb = Prefs::text(QStringLiteral("editor.ansiCharset"));
+    if (!mb.isEmpty() && mb != QLatin1String("default"))
+        if (QTextCodec *codec = QTextCodec::codecForName(mb.toLatin1()))
+            return codec;
 #ifdef Q_OS_WIN
     return QTextCodec::codecForLocale();
 #else
@@ -210,6 +217,21 @@ Encoding encodingFromName(const QString &name)
     if (name == QLatin1String("ansi"))
         return Encoding::Ansi;
     return Encoding::Utf8;
+}
+
+QList<QPair<QString, QString>> multiByteCodePages()
+{
+    static const QList<QPair<QString, QString>> all{
+        {QStringLiteral("Shift-JIS (Japanese)"), QStringLiteral("Shift_JIS")},
+        {QStringLiteral("GBK (Simplified Chinese)"), QStringLiteral("GBK")},
+        {QStringLiteral("Unified Hangul (Korean)"), QStringLiteral("windows-949")},
+        {QStringLiteral("Big5 (Traditional Chinese)"), QStringLiteral("Big5")},
+        {QStringLiteral("Johab (Korean)"), QStringLiteral("Johab")}};
+    QList<QPair<QString, QString>> out;
+    for (const auto &p : all)
+        if (QTextCodec::codecForName(p.second.toLatin1()))
+            out.append(p);
+    return out;
 }
 
 } // namespace TextFile
