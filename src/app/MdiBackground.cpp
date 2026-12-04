@@ -6,6 +6,7 @@
 #include <QFileInfo>
 #include <QImageReader>
 #include <QLinearGradient>
+#include <QPaintEvent>
 #include <QPainter>
 #include <QRadialGradient>
 
@@ -123,6 +124,32 @@ QPixmap render(const Settings &s, const QSize &size, bool *tiled, QString *error
         c2 = mix(s.base.lightnessF() < 0.5 ? s.base.darker(115) : s.base.darker(108), s.accent, 0.22);
     paintGradient(p, r, c1, c2, s.direction.isEmpty() ? QStringLiteral("diagonal") : s.direction);
     return out;
+}
+
+void Area::setPicture(const QPixmap &picture, bool tiled)
+{
+    m_picture = picture;
+    m_tiled = tiled;
+    viewport()->update();
+}
+
+void Area::paintEvent(QPaintEvent *event)
+{
+    QPainter p(viewport());
+    if (m_picture.isNull()) {
+        p.fillRect(event->rect(), background());
+        return;
+    }
+    if (m_tiled)
+        p.fillRect(event->rect(), QBrush(m_picture));
+    else   // the size it was rendered for; scaled while a new one is on its way
+        p.drawPixmap(viewport()->rect(), m_picture);
+}
+
+void Area::scrollContentsBy(int dx, int dy)
+{
+    QMdiArea::scrollContentsBy(dx, dy);
+    viewport()->update();   // repaint all of it, not just the uncovered strip
 }
 
 QPixmap Cache::get(const Settings &s, const QSize &size, bool *tiled, QString *error)

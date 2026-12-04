@@ -3,6 +3,7 @@
 #include <QColor>
 #include <QDateTime>
 #include <QImage>
+#include <QMdiArea>
 #include <QPixmap>
 #include <QSize>
 #include <QString>
@@ -59,6 +60,24 @@ private:
     QDateTime m_imageTime;
     QImage m_image;
     QString m_imageError;
+};
+
+// The MDI area with this background. The picture stays fixed to the visible
+// area: QMdiArea would otherwise scroll the painted pixels along with the
+// windows (when one sticks out and scroll bars appear) and fill only the newly
+// exposed strip, so the picture tore apart.
+class Area : public QMdiArea {
+public:
+    using QMdiArea::QMdiArea;
+    void setPicture(const QPixmap &picture, bool tiled);
+
+protected:
+    void paintEvent(QPaintEvent *event) override;
+    void scrollContentsBy(int dx, int dy) override;
+
+private:
+    QPixmap m_picture;
+    bool m_tiled = false;
 };
 
 } // namespace MdiBackground

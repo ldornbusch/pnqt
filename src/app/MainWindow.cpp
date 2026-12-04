@@ -139,7 +139,7 @@ QString milestoneNote(const QString &when)
 } // namespace
 
 MainWindow::MainWindow(QWidget *parent)
-    : QMainWindow(parent), m_mdi(new QMdiArea(this)), m_quickFind(new QuickFindBar(this)),
+    : QMainWindow(parent), m_mdi(new MdiBackground::Area(this)), m_quickFind(new QuickFindBar(this)),
       m_tabStrip(new DocumentTabStrip(this)), m_tabs(m_tabStrip->tabBar())
 {
     m_workspace = new Projects::Workspace;   // first: command states look at it
@@ -1748,7 +1748,8 @@ void MainWindow::updateMdiBackground()
     bool tiled = false;
     QString error;
     const QPixmap px = m_background.get(s, m_mdi->viewport()->size(), &tiled, &error);
-    m_mdi->setBackground(QBrush(px));
+    m_mdi->setBackground(QBrush(px));   // for anything that reads it
+    static_cast<MdiBackground::Area *>(m_mdi)->setPicture(px, tiled);
     if (!error.isEmpty() && error != m_backgroundError)
         statusBar()->showMessage(error, 8000);
     m_backgroundError = error;
