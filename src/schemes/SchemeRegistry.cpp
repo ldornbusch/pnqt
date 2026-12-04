@@ -1,4 +1,5 @@
 #include "schemes/SchemeRegistry.h"
+#include "schemes/FileAssoc.h"
 
 #include "settings/Settings.h"
 
@@ -82,6 +83,11 @@ void SchemeRegistry::loadDir(const QString &dirPath, bool isTheme)
 
 const Scheme *SchemeRegistry::schemeForFile(const QString &path) const
 {
+    // Options > Files > File Types first (PN).
+    const QString user = FileAssoc::schemeForFile(path);
+    if (!user.isEmpty())
+        if (const Scheme *s = scheme(user))
+            return s;
     const QFileInfo fi(path);
     const QString fileName = fi.fileName().toLower();
     for (const auto &s : m_schemes)

@@ -274,13 +274,14 @@ QWidget *PreferencesDialog::pageWidget(const QString &pageId)
 
 QWidget *PreferencesDialog::buildPage(const QString &pageId)
 {
-    if (customPages().contains(pageId)) {
+    const QList<const Option *> options = Registry::instance().pageOptions(pageId);
+    const bool custom = customPages().contains(pageId);
+    if (custom && options.isEmpty()) {
         QWidget *w = customPages().value(pageId).create(m_stack);
         return w;
     }
     auto *content = new QWidget;
     auto *layout = new QVBoxLayout(content);
-    const QList<const Option *> options = Registry::instance().pageOptions(pageId);
     if (options.isEmpty()) {
         auto *empty = new QLabel(tr("There are no options on this page."), content);
         layout->addWidget(empty);
@@ -313,6 +314,12 @@ QWidget *PreferencesDialog::buildPage(const QString &pageId)
             form->addRow(control);
         }
         updateControl(o->id);
+    }
+    // A page with options and a custom part (PN's Files page: options, then
+    // the File Types list): the custom part below the options.
+    if (custom) {
+        layout->addWidget(customPages().value(pageId).create(content), 1);
+        return content;
     }
     layout->addStretch();
     return content;

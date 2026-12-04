@@ -1,4 +1,5 @@
 #include "testconfig.h"
+#include "schemes/FileAssoc.h"
 #include <functional>
 #include "editor/TextFile.h"
 #include <QAbstractButton>
@@ -347,6 +348,54 @@ private slots:
         reg.reset(QStringLiteral("editor.highlightLineAlpha"));
         QCOMPARE(sci->send(SCI_GETCARETLINELAYER), sptr_t(SC_LAYER_BASE));
         e->close();
+    }
+
+    // Missing features D31-33: File Types, SmartStart, Alternate Files.
+    void fileAssociations()
+    {
+        // File Types beat the schemes' own extensions.
+        FileAssoc::setFileTypes({{QStringLiteral(".txt"), QStringLiteral("python")},
+                                 {QStringLiteral("SConstruct"), QStringLiteral("python")},
+                                 {QStringLiteral("*.conf"), QStringLiteral("bash")}});
+        auto &reg = SchemeRegistry::instance();
+        QCOMPARE(reg.schemeForFile(QStringLiteral("/x/a.txt"))->name, QStringLiteral("python"));
+        QCOMPARE(reg.schemeForFile(QStringLiteral("/x/SConstruct"))->name, QStringLiteral("python"));
+        QCOMPARE(reg.schemeForFile(QStringLiteral("/x/nginx.conf"))->name, QStringLiteral("bash"));
+        QCOMPARE(reg.schemeForFile(QStringLiteral("/x/a.cpp"))->name, QStringLiteral("cpp"));
+        FileAssoc::setFileTypes({});
+        QCOMPARE(reg.schemeForFile(QStringLiteral("/x/a.txt"))->name, QStringLiteral("text"));
+
+        // SmartStart: typing a starting phrase into a new document.
+        EditorChild *e = w->newDocument();
+        e->setScheme(Prefs::text(QStringLiteral("files.defaultScheme")));
+        QTest::keyClicks(e->editor(), QStringLiteral("<?php"));
+        QCOMPARE(e->schemeName(), QStringLiteral("php"));
+        e->editor()->send(SCI_SETSAVEPOINT);
+        e->close();
+        // ... and an opened file without a known type, by its first line.
+        const QString script = writeFile(QStringLiteral("runme"), "#!/bin/bash\necho hi\n");
+        w->openFiles({script});
+        QCOMPARE(w->activeEditor()->schemeName(), QStringLiteral("bash"));
+        w->activeEditor()->close();
+        const QString notes = writeFile(QStringLiteral("notes.txt"), "import this\n");
+        w->openFiles({notes});
+        QCOMPARE(w->activeEditor()->schemeName(), QStringLiteral("text"));   // .txt stays text
+        w->activeEditor()->close();
+
+        // Alternate Files drive Switch Header/Source, both ways.
+        const QString pas = writeFile(QStringLiteral("unit1.pas"), "unit x;\n");
+        const QString dfm = writeFile(QStringLiteral("unit1.dfm"), "object\n");
+        w->openFiles({dfm});
+        w->command("edit.headerSwitch")->trigger();
+        QCOMPARE(w->activeEditor()->filePath(), pas);
+        FileAssoc::setAlternates({{QStringLiteral(".pas"), QStringLiteral(".inc")}});
+        const QString inc = writeFile(QStringLiteral("unit1.inc"), "x\n");
+        w->command("edit.headerSwitch")->trigger();
+        QCOMPARE(w->activeEditor()->filePath(), inc);
+        FileAssoc::setAlternates(FileAssoc::defaultAlternates());
+        for (EditorChild *c : w->editors())
+            if (c->filePath() == inc || c->filePath() == pas || c->filePath() == dfm)
+                c->close();
     }
 
     void splitSharesDocument()

@@ -1,6 +1,8 @@
 #include "app/MainWindow.h"
 
 #include "app/FileDialogs.h"
+#include "schemes/FileAssoc.h"
+#include "prefs/PairListPage.h"
 #include "app/PageSetupDialog.h"
 #include "editor/Exporter.h"
 #include "editor/Printing.h"
@@ -2145,18 +2147,11 @@ void MainWindow::switchHeader(EditorChild *e)
 {
     if (e->isUntitled())
         return;
-    static const QStringList headers{QStringLiteral("h"), QStringLiteral("hpp"), QStringLiteral("hxx"),
-                                     QStringLiteral("hh"), QStringLiteral("h++"), QStringLiteral("inl")};
-    static const QStringList sources{QStringLiteral("c"), QStringLiteral("cpp"), QStringLiteral("cxx"),
-                                     QStringLiteral("cc"), QStringLiteral("c++"), QStringLiteral("m"),
-                                     QStringLiteral("mm")};
+    // Options > Files > Alternate Files.
     const QFileInfo fi(e->filePath());
-    const QString ext = fi.suffix().toLower();
-    const QStringList *candidates = headers.contains(ext) ? &sources : sources.contains(ext) ? &headers : nullptr;
-    if (!candidates)
-        return;
+    const QStringList candidates = FileAssoc::alternateExtensions(fi.suffix());
     const QString base = fi.absolutePath() + QLatin1Char('/') + fi.completeBaseName() + QLatin1Char('.');
-    for (const QString &c : *candidates)
+    for (const QString &c : candidates)
         for (const QString &variant : {c, c.toUpper()})
             if (QFileInfo::exists(base + variant)) {
                 openFiles({base + variant});
@@ -3729,6 +3724,30 @@ void MainWindow::registerOptionPages()
     Prefs::PreferencesDialog::setCustomPage(QStringLiteral("general.keyboard"),
                                             Prefs::KeyboardPage::customPage(m_keymap));
     Prefs::PreferencesDialog::setCustomPage(QStringLiteral("styles.edit"), Prefs::StylesPage::customPage());
+    // PN's lists on the Files pages.
+    Prefs::PreferencesDialog::setCustomPage(
+        QStringLiteral("files"),
+        Prefs::pairListPage({QStringLiteral("prefs.fileTypes"), tr("File Types"),
+                             tr("Which scheme a file gets, before the schemes' own extensions. Match: an extension "
+                                "(.inc), a file name (SConstruct) or a wildcard (*.conf)."),
+                             tr("Match"), tr("Scheme"), tr("&Match:"), tr("&Scheme:"), true, &FileAssoc::fileTypes,
+                             &FileAssoc::setFileTypes, {},
+                             {tr("file types"), tr("extension"), tr("association"), tr("language"), tr("scheme")}}));
+    Prefs::PreferencesDialog::setCustomPage(
+        QStringLiteral("files.newFiles"),
+        Prefs::pairListPage({QStringLiteral("prefs.smartStart"), tr("SmartStart Phrases"), {},
+                             tr("Starting Phrase"), tr("Scheme"), tr("Starting &phrase:"), tr("&Scheme:"), true,
+                             &FileAssoc::smartStart, &FileAssoc::setSmartStart, &FileAssoc::defaultSmartStart,
+                             {tr("smart start"), tr("phrase"), tr("shebang"), tr("detect language")}}));
+    Prefs::PreferencesDialog::setCustomPage(
+        QStringLiteral("files.alternate"),
+        Prefs::pairListPage({QStringLiteral("prefs.alternateFiles"), tr("Alternate Files"),
+                             tr("Edit > Switch Header/Source (Ctrl+Shift+H) opens the file "
+                                "with the same name and an extension from the other list. Lists: extensions with "
+                                "dots, separated by semicolons."),
+                             tr("Files"), tr("Alternates"), tr("&Files:"), tr("&Alternates:"), false,
+                             &FileAssoc::alternates, &FileAssoc::setAlternates, &FileAssoc::defaultAlternates,
+                             {tr("header"), tr("source"), tr("switch"), tr("alternate")}}));
     Prefs::PreferencesDialog::setCustomPage(
         QStringLiteral("tools"),
         {[this, note](QWidget *parent) {
