@@ -344,7 +344,7 @@ void declareOptions(Registry &r)
                  {{tr("As the system"), QStringLiteral("auto")},
                   {QStringLiteral("English"), QStringLiteral("en")},
                   {QStringLiteral("Deutsch"), QStringLiteral("de")}},
-                 tr("Language of the help (Help > Contents, F1); the menus and dialogs follow when they are translated"),
+                 tr("The language of the help. Menus and dialogs will follow once they are translated"),
                  {tr("translation"), tr("locale"), tr("german"), tr("deutsch"), tr("help")});
         d.group = tr("File Dialogs");
         d.check(QStringLiteral("interface.openInCurrentDir"), QStringLiteral("interface/open_in_current_dir"), true,

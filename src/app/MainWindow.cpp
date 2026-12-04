@@ -998,7 +998,7 @@ void MainWindow::createCommands()
     {
         QAction *contents = cmd(QStringLiteral("help.contents"), tr("&Contents"), K{keys(Qt::Key_F1)}, [] { HelpWindow::open(); });
         contents->setProperty("pnqtDescription",
-                              tr("The help: every menu, dialog, pane and option, and guides (F1 anywhere: help for what you are on)"));
+                              tr("Open the help. F1 shows the help for whatever you are working with"));
         // Plain F1 is context help (help/HelpContext takes it before the
         // shortcut); mapped to another key, this opens the contents.
     }

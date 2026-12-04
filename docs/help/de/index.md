@@ -17,6 +17,6 @@ PN-Qt ist ein Editor für Programmierer unter Linux und Windows: eine Neufassung
 - Fenster: die andockbaren Fenster, zum Beispiel [Tags](panes/tags.md).
 - Optionen: jede Einstellung unter Tools > Options, Seite für Seite, zum Beispiel [Visuelle Hilfen](options/editor.visualHelp.md).
 
-Jeder Eintrag ist kurz: was der Punkt tut, in höchstens drei Sätzen. Die Anleitungen gehen mehr in die Tiefe.
+Die Einträge sind bewusst kurz gehalten; mehr Details stehen in den Anleitungen.
 
-Die Menüs und Dialoge selbst sind noch englisch; die Namen hier stehen daher so, wie Sie sie im Programm sehen, mit deutscher Erklärung.
+Menüs und Dialoge sind noch nicht übersetzt. Deshalb stehen ihre Namen hier auf Englisch, so wie Sie sie im Programm sehen.
