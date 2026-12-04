@@ -36,3 +36,12 @@ pnqt_test(tst_mcp)
 pnqt_test(tst_guidance)
 pnqt_test(tst_help)
 pnqt_test(tst_i18n)
+# Alt letters, once per language (texts are taken when options are created).
+add_executable(tst_mnemonics tst_mnemonics.cpp)
+set_target_properties(tst_mnemonics PROPERTIES AUTOMOC ON)
+target_link_libraries(tst_mnemonics PRIVATE pnqt_core Qt6::Test)
+foreach(lang en de)
+    add_test(NAME tst_mnemonics_${lang} COMMAND tst_mnemonics)
+    set_tests_properties(tst_mnemonics_${lang} PROPERTIES ENVIRONMENT
+        "QT_QPA_PLATFORM=offscreen;PNQT_TEST_LANGUAGE=${lang};PNQT_CONFIG_DIR=${CMAKE_CURRENT_BINARY_DIR}/config-tst_mnemonics_${lang}")
+endforeach()
