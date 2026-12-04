@@ -1,4 +1,5 @@
 <!-- ui: menu.view -->
+<!-- order: 4 -->
 # View menu
 
 The View menu decides what you see: which bars and panes are shown, how the active document is displayed, and whether PN-Qt looks light or dark. It also holds the bookmark and folding commands for finding your way around a long file. The display commands change only the active window; **Tools > Options > General > Defaults** sets them for new windows.

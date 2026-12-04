@@ -1,4 +1,5 @@
 <!-- ui: menu.tools -->
+<!-- order: 5 -->
 # Tools menu
 
 The Tools menu connects the editor to the outside world: your own tools such as a compiler or a formatter, scripts and recorded macros, and file comparison. It also sets the line endings and indentation of the active document and opens the settings. The tools you add yourself appear in this menu too; see [Tools and scripts](../guides/tools-and-scripts.md).
