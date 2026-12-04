@@ -150,26 +150,26 @@ placeholder), **partial** / **different** (exists but differs from PN).
 
 ## E. Menus and commands
 
-41. **Command Mode (Alt+X) and Command Bar — stub** (`MainWindow.cpp:783`;
+41. *Open – needs a decision.* PN's command bar was a prototype that handed every keystroke to PyPN's Python `evalCommand` (a vi-like command language); PN-Qt has no Python. **Question:** what should the bar do? Proposal: a one-line bar under the editor (Alt+X focuses it) with (a) command names/ids with completion (all menu commands, tools, scripts – like a command palette) and (b) a few ex-style commands: `:42` go to line, `/text` find, `s/a/b/g` replace in selection or document, `w`, `q`. Option "Enable Command Bar" would switch it on. **Command Mode (Alt+X) and Command Bar — stub** (`MainWindow.cpp:783`;
     PN: 22 px command box above the mini toolbar, `childfrm.cpp:512-530`).
-42. **Help > Contents — stub** (`MainWindow.cpp:913`).
-43. **Editor context menu "Add to Project" submenu — missing**
+42. *Open – needs a decision.* PN opened its .chm manual; PN-Qt has no user manual yet. **Question:** write a manual (Markdown in docs/, shown in a help window or the browser), or point Contents at the GitHub README/wiki? Help > Show Me How and Online Help exist meanwhile. **Help > Contents — stub** (`MainWindow.cpp:913`).
+43. ✅ *Done: lists the open projects (saved documents only).* **Editor context menu "Add to Project" submenu — missing**
     (`PN: textview.cpp:740-758`).
-44. **Editor context menu "Open URL" — different:** PN removes it when there is
+44. ✅ *Done: Open URL is greyed out without a URL at the caret (tooltip says why); Classic or Modern > "leave out Open URL" removes it like PN. Use As Script stays always enabled: in PN-Qt it saves the document as a script (no per-scheme script engines as in PyPN).* **Editor context menu "Open URL" — different:** PN removes it when there is
     no URL; PN-Qt always shows it. "Use As Script" is always enabled in PN-Qt
     (PN: only when the scheme has scripts).
-45. **Find toolbar button drop-down (Google / Google Groups) — missing**
+45. ✅ *Done: the Find button has a drop-down "Search the Web (Google)" (find box text, else the word at the caret). Google Groups left out (search is gone).* **Find toolbar button drop-down (Google / Google Groups) — missing**
     (`PN: pn.rc:426-433, include/toolbar.h:267-283`).
-46. **Explorer shell submenus — missing** in Projects (file), Open Files and
+46. *Open – Windows only, for M7* (needs the Windows shell context menu API; elsewhere Open Containing Folder / Open in Default Program exist). **Explorer shell submenus — missing** in Projects (file), Open Files and
     File Browser context menus (Windows shell menu; could be a Windows-only
     feature, elsewhere Open Containing Folder already exists).
-47. **Output pane context menu "Cut" — missing** (our output is read-only).
-48. **New / View > Schemes menus — different:** PN lists schemes flat; PN-Qt
+47. *Kept on purpose:* the output is read-only in PN-Qt (tool output is not changed by accident); Copy and Clear exist. Say if an editable output is wanted (could be a Classic or Modern switch). **Output pane context menu "Cut" — missing** (our output is read-only).
+48. ✅ *Done: the View entry is called "Change Scheme"; Classic or Modern > "List the schemes flat" gives PN's flat lists (default: by letter).* **New / View > Schemes menus — different:** PN lists schemes flat; PN-Qt
     groups them by letter. PN's View entry is called "Change Scheme".
-49. **File > Recent Projects** shown always; PN only when the list is not empty.
-50. **Zoom shortcuts — different:** PN Ctrl+NumPad+ / Ctrl+NumPad−; PN-Qt uses
+49. ✅ *Done: Classic or Modern > "Hide Recent Projects while the list is empty" (default: shown greyed out with the reason).* **File > Recent Projects** shown always; PN only when the list is not empty.
+50. ✅ *Done: Ctrl+NumPad+ / Ctrl+NumPad− as well as the standard keys.* **Zoom shortcuts — different:** PN Ctrl+NumPad+ / Ctrl+NumPad−; PN-Qt uses
     the standard ZoomIn/ZoomOut keys (keypad via Scintilla's own map, untested).
-51. **Extensions menu — dropped on purpose** (no plugins).
+51. *Kept on purpose.* **Extensions menu — dropped on purpose** (no plugins).
 
 ## F. Panes and window behaviour
 
