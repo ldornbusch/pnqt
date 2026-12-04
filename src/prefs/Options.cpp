@@ -370,6 +370,18 @@ void declareOptions(Registry &r)
                 tr("PN 2.4 shows \"The specified text was not found\" in a box you have to close; "
                    "PN-Qt says it in the status bar and the Find dialog"),
                 {tr("not found"), tr("find"), tr("message")});
+        d.check(QStringLiteral("classic.flatSchemeMenus"), QStringLiteral("classic/flat_scheme_menus"), false,
+                tr("List the schemes flat in File > New and View > Change Scheme"),
+                tr("PN 2.4 lists all schemes in one long menu; PN-Qt groups them by their first letter"),
+                {tr("scheme menu"), tr("letters"), tr("new"), tr("change scheme")});
+        d.check(QStringLiteral("classic.hideEmptyRecent"), QStringLiteral("classic/hide_empty_recent"), false,
+                tr("Hide Recent Projects while the list is empty"),
+                tr("PN 2.4 hides the menu; PN-Qt shows it greyed out and says why"),
+                {tr("recent projects"), tr("mru")});
+        d.check(QStringLiteral("classic.hideOpenUrl"), QStringLiteral("classic/hide_open_url"), false,
+                tr("Editor context menu: leave out \"Open URL\" when there is no URL"),
+                tr("PN 2.4 removes the entry; PN-Qt shows it greyed out with the reason"),
+                {tr("open url"), tr("context menu"), tr("link")});
     }
 
     page("general.keyboard", "general", tr("Keyboard"),

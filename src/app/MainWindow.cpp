@@ -103,6 +103,7 @@
 #include <QCheckBox>
 #include <QToolButton>
 #include <QUrl>
+#include <QUrlQuery>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -768,8 +769,11 @@ void MainWindow::createCommands()
                        statusBar()->showMessage(tr("Bookmark %1 is not set").arg(n), 3000);
                });
     }
-    sciMsg(QStringLiteral("view.zoomIn"), tr("&Zoom In"), K{QKeySequence::ZoomIn}, SCI_ZOOMIN)->setIcon(themedIcon("zoom-in"));
-    sciMsg(QStringLiteral("view.zoomOut"), tr("Zoom O&ut"), K{QKeySequence::ZoomOut}, SCI_ZOOMOUT)->setIcon(themedIcon("zoom-out"));
+    // PN: Ctrl+NumPad+ / Ctrl+NumPad- (as well as the standard keys).
+    sciMsg(QStringLiteral("view.zoomIn"), tr("&Zoom In"),
+           K{QKeySequence(QKeySequence::ZoomIn), QKeySequence(QKeyCombination(Qt::ControlModifier | Qt::KeypadModifier, Qt::Key_Plus))}, SCI_ZOOMIN)->setIcon(themedIcon("zoom-in"));
+    sciMsg(QStringLiteral("view.zoomOut"), tr("Zoom O&ut"),
+           K{QKeySequence(QKeySequence::ZoomOut), QKeySequence(QKeyCombination(Qt::ControlModifier | Qt::KeypadModifier, Qt::Key_Minus))}, SCI_ZOOMOUT)->setIcon(themedIcon("zoom-out"));
     sciCmd(QStringLiteral("view.folding.toggle"), tr("Toggle Fold"),
            K{keys(C | Qt::Key_Asterisk), keys(C | Qt::KeypadModifier | Qt::Key_Asterisk)}, EditorCommands::toggleFoldAtCaret);
     sciCmd(QStringLiteral("view.folding.collapseAll"), tr("Collapse All Folds"),
@@ -1076,7 +1080,7 @@ void MainWindow::createMenus()
     m_docActions << folding->menuAction();
     addAll(folding, {"view.folding.toggle", "view.folding.collapseAll", "view.folding.expandAll"});
     view->addSeparator();
-    m_schemeMenu = menu(view, tr("Sc&hemes"));
+    m_schemeMenu = menu(view, tr("C&hange Scheme"));   // PN's name
     m_schemeMenu->setObjectName(QStringLiteral("menu.schemes"));
     connect(m_schemeMenu, &QMenu::aboutToShow, this, &MainWindow::updateSchemeMenu);
     m_docActions << m_schemeMenu->menuAction();
@@ -1219,8 +1223,25 @@ void MainWindow::createToolbar()
     widgetAction(QStringLiteral("toolbar.find"), m_findCombo, tr("Find Box"));
     QAction *findGo = cmd(QStringLiteral("toolbar.findGo"), tr("Find"), {}, [this] { toolbarFind(); });
     findGo->setIcon(themedIcon("edit-find", QStyle::SP_ArrowRight));
-    findGo->setProperty("pnqtDescription", tr("Find the text in the box"));
+    findGo->setProperty("pnqtDescription", tr("Find the text in the box; the arrow searches the web"));
     m_docActions << findGo;
+    // PN's drop-down on the find button: search the web for the text.
+    QAction *web = cmd(QStringLiteral("search.web"), tr("Search the &Web (Google)"), {}, [this] {
+        QString text = m_findCombo->currentText().trimmed();
+        if (text.isEmpty())
+            if (EditorChild *e = activeEditor())
+                text = Search::wordAtCaret(e->editor());
+        QUrl url(QStringLiteral("https://www.google.com/search"));
+        QUrlQuery q;
+        q.addQueryItem(QStringLiteral("q"), text);
+        url.setQuery(q);
+        QDesktopServices::openUrl(url);
+    });
+    web->setProperty("pnqtDescription", tr("Search the web for the text of the find box (or the word at the caret)"));
+    auto *webMenu = new QMenu(this);
+    webMenu->setObjectName(QStringLiteral("menu.findGo"));
+    webMenu->addAction(web);
+    findGo->setMenu(webMenu);
     const QStringList saved = Settings::ini().value(QStringLiteral("toolbar/standard")).toStringList();
     setToolbarItems(saved.isEmpty() ? defaultToolbarItems() : saved);
 
@@ -1270,6 +1291,11 @@ void MainWindow::setToolbarItems(const QStringList &ids)
         else if (QAction *a = command(id))
             m_toolbar->addAction(a);   // unknown ids (an old command) are left out
     }
+    // Buttons with a drop-down (Find: search the web) click as usual; the arrow opens the menu.
+    for (QAction *a : m_toolbar->actions())
+        if (a->menu())
+            if (auto *b = qobject_cast<QToolButton *>(m_toolbar->widgetForAction(a)))
+                b->setPopupMode(QToolButton::MenuButtonPopup);
     QSettings &ini = Settings::ini();
     if (ids == defaultToolbarItems())
         ini.remove(QStringLiteral("toolbar/standard"));
@@ -1490,6 +1516,12 @@ namespace {
 void addSchemesByLetter(QMenu *menu, const QList<const Scheme *> &schemes,
                         const std::function<QAction *(QMenu *, const Scheme *)> &add)
 {
+    // Options > Classic or Modern: PN's one flat list.
+    if (Prefs::flag(QStringLiteral("classic.flatSchemeMenus"))) {
+        for (const Scheme *s : schemes)
+            add(menu, s);
+        return;
+    }
     auto letterOf = [](const Scheme *s) {
         const QChar c = s->title.isEmpty() ? QChar() : s->title.at(0).toUpper();
         return c.isLetter() ? c : QLatin1Char('#');
@@ -1520,6 +1552,7 @@ void addSchemesByLetter(QMenu *menu, const QList<const Scheme *> &schemes,
 void MainWindow::updateNewMenu()
 {
     // PN: Default (Ctrl+N), Project, Project Group, then one entry per scheme.
+    qDeleteAll(m_newMenu->findChildren<QMenu *>(QString(), Qt::FindDirectChildrenOnly));
     m_newMenu->clear();
     m_newMenu->addAction(command(QStringLiteral("file.new")));
     m_newMenu->addAction(command(QStringLiteral("file.new.project")));
@@ -1541,6 +1574,8 @@ void MainWindow::updateNewMenu()
 
 void MainWindow::updateSchemeMenu()
 {
+    // clear() keeps the letter submenus (children): delete them too.
+    qDeleteAll(m_schemeMenu->findChildren<QMenu *>(QString(), Qt::FindDirectChildrenOnly));
     m_schemeMenu->clear();
     EditorChild *e = activeEditor();
     if (!e)
@@ -1802,9 +1837,38 @@ EditorChild *MainWindow::addChild(EditorChild *child)
         if (QAction *a = command(id); a && a->isEnabled())
             a->trigger();
     });
-    connect(child, &EditorChild::contextMenuRequested, this, [this](const QPoint &pos) {
+    connect(child, &EditorChild::contextMenuRequested, this, [this, child](const QPoint &pos) {
         updateCommandStates();
+        // PN leaves Open URL out when there is no URL (classic switch).
+        QAction *openUrl = command(QStringLiteral("edit.openUrl"));
+        openUrl->setVisible(openUrl->isEnabled() || !Prefs::flag(QStringLiteral("classic.hideOpenUrl")));
+        // PN: "Add to Project" with the open projects.
+        QMenu addTo(tr("Add to Pro&ject"));
+        addTo.setObjectName(QStringLiteral("menu.addToProject"));
+        QAction *addToAction = nullptr;
+        if (m_workspace && !child->isUntitled() && !m_workspace->projects().empty()) {
+            for (const auto &p : m_workspace->projects()) {
+                Projects::Project *project = p.get();
+                QAction *a = addTo.addAction(project->displayName());
+                a->setEnabled(!project->missing);
+                connect(a, &QAction::triggered, this, [this, project, file = child->filePath()] {
+                    projectsPane()->addFiles(project, {file});
+                    statusBar()->showMessage(tr("Added %1 to %2").arg(QFileInfo(file).fileName(), project->displayName()), 3000);
+                });
+            }
+            addToAction = m_editorMenu->insertMenu(command(QStringLiteral("file.properties")), &addTo);
+            m_editorMenu->insertSeparator(command(QStringLiteral("file.properties")));
+        }
         m_editorMenu->exec(pos);
+        if (addToAction) {
+            // Remove the submenu and the separator after it.
+            const QList<QAction *> actions = m_editorMenu->actions();
+            const int at = int(actions.indexOf(addToAction));
+            m_editorMenu->removeAction(addToAction);
+            if (at >= 0 && at < actions.size() - 1 && actions[at + 1]->isSeparator())
+                m_editorMenu->removeAction(actions[at + 1]);
+        }
+        openUrl->setVisible(true);
     });
     connect(child, &QObject::destroyed, this, [this, child] {
         m_tabs->removeEditor(child);
@@ -3538,6 +3602,9 @@ void MainWindow::updateCommandStates()
         setCommandEnabled(QStringLiteral("edit.comments.uncomment"),
                           !s->lineComment.isEmpty() || !s->blockCommentStart.isEmpty(),
                           tr("The %1 scheme has no comment markers").arg(s->title));
+        // PN: Open URL only on a URL.
+        setCommandEnabled(QStringLiteral("edit.openUrl"), !EditorCommands::urlAtCaret(e->editor()).isEmpty(),
+                          tr("There is no URL at the caret"));
     }
     updateDiffCommandStates();
     setCommandEnabled(QStringLiteral("tools.stopTools"), runningTools() > 0, tr("No tool is running"));
@@ -4650,6 +4717,7 @@ void MainWindow::updateRecentProjectsMenu()
     m_recentProjectsMenu->clear();
     const QStringList files = m_recentProjects.files();
     m_recentProjectsMenu->setEnabled(!files.isEmpty());
+    m_recentProjectsMenu->menuAction()->setVisible(!files.isEmpty() || !Prefs::flag(QStringLiteral("classic.hideEmptyRecent")));
     m_recentProjectsMenu->menuAction()->setToolTip(files.isEmpty() ? tr("No projects opened yet") : QString());
     for (int i = 0; i < files.size(); ++i) {
         const QString path = files[i];
