@@ -10,7 +10,8 @@
 // does not change bytes the user did not edit.
 namespace TextFile {
 
-// PN's encoding menu: ANSI, UTF-8 (with BOM), UTF-16 BE, UTF-16 LE, UTF-8 No Mark.
+// Encodings: UTF-8, UTF-8 with BOM, UTF-16 LE/BE, ANSI (PN called them
+// "UTF-8 No Mark" and "UTF-8").
 enum class Encoding { Ansi, Utf8Bom, Utf16BE, Utf16LE, Utf8 };
 
 enum class Eol { CrLf, Lf, Cr };

@@ -585,12 +585,12 @@ void LegendScroll::paintEvent(QPaintEvent *)
 AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent), m_scroll(new LegendScroll(this))
 {
     setObjectName(QStringLiteral("dialog.about"));
-    setWindowTitle(tr("About Cute Programmer's Notepad"));
+    setWindowTitle(tr("About PN-Qt"));
     QFile f(QStringLiteral(":/about/the-legend-of-mdi.md"));
     if (f.open(QIODevice::ReadOnly))
         m_scroll->setMarkdown(QString::fromUtf8(f.readAll()));
     auto *info = new QLabel(
-        tr("<h3>Cute Programmer's Notepad (PN-Qt) %1</h3>"
+        tr("<h3>PN-Qt %1</h3>"
            "<p>by ldornbusch, based on Simon Steele's Programmer's Notepad 2.4</p>"
            "<p>Built with Qt %2, Scintilla and Lexilla. BSD-3-Clause License.</p>")
             .arg(QStringLiteral(PNQT_VERSION), QString::fromLatin1(qVersion())),

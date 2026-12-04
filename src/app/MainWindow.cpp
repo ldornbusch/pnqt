@@ -523,11 +523,12 @@ void MainWindow::createCommands()
         QString text;
         TextFile::Encoding enc;
     } encodings[] = {
-        {"file.encoding.ansi", tr("ANSI"), TextFile::Encoding::Ansi},
-        {"file.encoding.utf8", tr("UTF-8"), TextFile::Encoding::Utf8Bom},
-        {"file.encoding.utf16be", tr("UTF-16 Big Endian"), TextFile::Encoding::Utf16BE},
+        // The ids keep PN's names: "utf8" is the one with a BOM.
+        {"file.encoding.utf8NoMark", tr("UTF-8"), TextFile::Encoding::Utf8},
+        {"file.encoding.utf8", tr("UTF-8 with BOM"), TextFile::Encoding::Utf8Bom},
         {"file.encoding.utf16le", tr("UTF-16 Little Endian"), TextFile::Encoding::Utf16LE},
-        {"file.encoding.utf8NoMark", tr("UTF-8 No Mark"), TextFile::Encoding::Utf8},
+        {"file.encoding.utf16be", tr("UTF-16 Big Endian"), TextFile::Encoding::Utf16BE},
+        {"file.encoding.ansi", tr("ANSI"), TextFile::Encoding::Ansi},
     };
     for (const auto &enc : encodings) {
         const TextFile::Encoding value = enc.enc;
@@ -1015,7 +1016,7 @@ void MainWindow::createCommands()
         ->setProperty("pnqtDescription", tr("The help in the project wiki, in your browser"));
     cmd(QStringLiteral("help.checkForUpdates"), tr("Check for &Updates"), {}, url(project + QStringLiteral("/releases")));
     cmd(QStringLiteral("help.reportBug"), tr("Report a &bug..."), {}, url(project + QStringLiteral("/issues")));
-    cmd(QStringLiteral("help.about"), tr("&About Programmer's Notepad..."), {}, [this] { about(); });
+    cmd(QStringLiteral("help.about"), tr("&About PN-Qt..."), {}, [this] { about(); });
     cmd(QStringLiteral("help.showMeHow"), tr("&Show Me How..."), K{keys(S | Qt::Key_F1)}, [this] {
         Guidance::ShowMeHowDialog dlg(guide(), this);
         dlg.exec();
@@ -2245,8 +2246,8 @@ void MainWindow::showProperties(EditorChild *e)
 
     auto *enc = new QComboBox(&dlg);
     enc->setObjectName(QStringLiteral("fileProperties.encoding"));
-    for (const TextFile::Encoding v : {TextFile::Encoding::Ansi, TextFile::Encoding::Utf16BE, TextFile::Encoding::Utf16LE,
-                                       TextFile::Encoding::Utf8Bom, TextFile::Encoding::Utf8})
+    for (const TextFile::Encoding v : {TextFile::Encoding::Utf8, TextFile::Encoding::Utf8Bom, TextFile::Encoding::Utf16LE,
+                                       TextFile::Encoding::Utf16BE, TextFile::Encoding::Ansi})
         enc->addItem(TextFile::encodingName(v), int(v));
     enc->setCurrentIndex(enc->findData(int(e->encoding())));
     form->addRow(tr("&Encoding:"), enc);

@@ -177,10 +177,10 @@ QString encodingName(Encoding encoding)
 {
     switch (encoding) {
     case Encoding::Ansi:    return QStringLiteral("ANSI");
-    case Encoding::Utf8Bom: return QStringLiteral("UTF-8");
+    case Encoding::Utf8Bom: return QStringLiteral("UTF-8 with BOM");
     case Encoding::Utf16BE: return QStringLiteral("UTF-16 BE");
     case Encoding::Utf16LE: return QStringLiteral("UTF-16 LE");
-    case Encoding::Utf8:    return QStringLiteral("UTF-8 No Mark");
+    case Encoding::Utf8:    return QStringLiteral("UTF-8");
     }
     return {};
 }

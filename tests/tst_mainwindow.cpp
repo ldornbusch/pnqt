@@ -256,6 +256,12 @@ private slots:
         });
         w->command("file.encoding.ansi")->trigger();
         QCOMPARE(e->encoding(), TextFile::Encoding::Ansi);
+        // A new encoding marks the document modified (Save All writes it).
+        e->editor()->send(SCI_SETSAVEPOINT);
+        QVERIFY(!e->isModified());
+        w->command("file.encoding.utf8")->trigger();
+        QVERIFY(e->isModified());
+        QCOMPARE(w->command("file.encoding.utf8")->text(), QStringLiteral("UTF-8 with BOM"));
         e->editor()->send(SCI_SETSAVEPOINT);
         e->close();
 
@@ -919,7 +925,8 @@ private slots:
         change("one\nTWO\nthree\n", 20);
         answer(QMessageBox::Yes);
         w->checkDiskChanges();
-        QVERIFY(question.contains("modified outside of Programmer's Notepad"));
+        QVERIFY(question.contains("changed by another program"));
+        QVERIFY(!question.contains("lose"));   // nothing unsaved, no warning
         QCOMPARE(EditorCommands::text(e->editor()), QByteArray("one\nTWO\nthree\n"));
         QCOMPARE(int(e->editor()->send(SCI_GETCURRENTPOS)), 5);
         QVERIFY(!e->isModified());
@@ -2522,7 +2529,7 @@ private slots:
             if (!a->isSeparator())
                 items << a->text();
         QCOMPARE(items, (QStringList{"&Add Files...", "Add New &Folder", "Add &Magic Folder...", "&Open All Files",
-                                     "&Set Active Project", "Sa&ve Project", "&Remove Project", "&Delete Project",
+                                     "&Set Active Project", "Sa&ve Project", "&Remove Project",
                                      "Re&name", "&Properties"}));
         for (QAction *a : menu->actions())
             if (!a->isSeparator() && !a->isEnabled())

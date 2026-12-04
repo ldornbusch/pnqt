@@ -1373,7 +1373,13 @@ void EditorChild::ensureLoaded()
 
 void EditorChild::setEncoding(TextFile::Encoding enc)
 {
+    if (enc == m_encoding)
+        return;
     m_encoding = enc;
+    // The file on disk no longer matches: modified, so Save and Save All
+    // write it (and closing asks).
+    m_active->send(SCI_SETUNDOSAVEPOINT, -1);
+    updateTitle();
     emit stateChanged();
 }
 
@@ -1832,9 +1838,11 @@ void EditorChild::checkDisk()
     if (sameText)        // only touched
         return;
     m_checkingDisk = true;
+    // Only warn about losing changes when there are unsaved ones.
     QMessageBox box(QMessageBox::Warning, tr("File Changed"),
-                    tr("%1\n\nThe above file has been modified outside of Programmer's Notepad, "
-                       "do you want to refresh and lose changes?")
+                    (isModified() ? tr("%1\n\nThe file has been changed by another program. "
+                                       "Reload it and lose your unsaved changes?")
+                                  : tr("%1\n\nThe file has been changed by another program. Reload it?"))
                         .arg(shown),
                     QMessageBox::Yes | QMessageBox::No, this);
     box.setObjectName(QStringLiteral("dialog.fileChanged"));
