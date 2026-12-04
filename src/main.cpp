@@ -1,4 +1,5 @@
 #include "app/CommandLine.h"
+#include "app/Translation.h"
 #include "app/MainWindow.h"
 #include "session/SessionManager.h"
 #include "session/SessionStore.h"
@@ -109,6 +110,8 @@ int main(int argc, char *argv[])
         icon.addFile(QStringLiteral(":/icons/pnqt-%1.png").arg(size), QSize(size, size));
     QApplication::setWindowIcon(icon);
     QGuiApplication::setDesktopFileName(QStringLiteral("pnqt"));
+    // Before anything translatable is created (options, commands, --help).
+    Translation::install(&app);
 
     // PN's command line (app/CommandLine.h).
     const QStringList rawArgs = app.arguments().mid(1);

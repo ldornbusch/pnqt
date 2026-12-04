@@ -9,7 +9,7 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE RelWithDebInfo CACHE STRING "Build type" FORCE)
 endif()
 
-find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Network PrintSupport Core5Compat)
+find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Network PrintSupport Core5Compat LinguistTools)
 if(LINUX)
     find_package(Qt6 6.4 REQUIRED COMPONENTS DBus)
 endif()
@@ -106,7 +106,8 @@ add_library(pnqt_core STATIC
     src/help/HelpIndex.cpp          src/help/HelpIndex.h
     src/help/HelpWindow.cpp         src/help/HelpWindow.h
     src/help/HelpContext.cpp        src/help/HelpContext.h
-    src/settings/Settings.cpp       src/settings/Settings.h)
+    src/settings/Settings.cpp       src/settings/Settings.h
+    src/app/Translation.cpp         src/app/Translation.h)
 set_target_properties(pnqt_core PROPERTIES AUTOMOC ON)
 
 # Built-in schemes, themes and text clips (from PN 2.4, BSD), compiled in as
@@ -153,6 +154,13 @@ endif()
 
 add_executable(pnqt WIN32 src/main.cpp)
 target_link_libraries(pnqt PRIVATE pnqt_core)
+
+# Translations of the interface (translations/README.md): every tr() text in
+# the sources goes into translations/pnqt_<language>.ts; translate with Qt
+# Linguist. `cmake --build build --target update_translations` collects new
+# texts, the build compiles the .ts files into :/i18n/pnqt_<language>.qm.
+qt_add_translations(pnqt_core TS_FILES translations/pnqt_de.ts RESOURCE_PREFIX /i18n
+    LUPDATE_OPTIONS -no-obsolete -locations relative)
 
 # Install and packages (.github/workflows/build.yml): the program, and on
 # Linux the menu entry and icon; CPack makes the .deb.

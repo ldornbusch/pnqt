@@ -166,13 +166,13 @@ Projects::Project *projectFor(MainWindow *w, const QJsonObject &a, QString *erro
     if (name.isEmpty()) {
         if (Projects::Project *p = ws->activeProject())
             return p;
-        *error = tr("No project is open (open one, or create it in the Projects pane).");
+        *error = QCoreApplication::translate("Mcp", "No project is open (open one, or create it in the Projects pane).");
         return nullptr;
     }
     for (const auto &p : ws->projects())
         if (p->name == name || QFileInfo(p->fileName) == QFileInfo(name))
             return p.get();
-    *error = tr("No open project %1 (see list_projects).").arg(name);
+    *error = QCoreApplication::translate("Mcp", "No open project %1 (see list_projects).").arg(name);
     return nullptr;
 }
 
