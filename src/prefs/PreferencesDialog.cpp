@@ -494,6 +494,39 @@ void PreferencesDialog::updateControl(const QString &id)
     m_updating = old;
 }
 
+QString PreferencesDialog::disabledReason(const Option *o, int depth) const
+{
+    QString reason = o->unavailable;
+    if (reason.isEmpty() && !o->enabledBy.isEmpty()) {
+        const int eq = int(o->enabledBy.indexOf(QLatin1Char('=')));
+        if (eq > 0) {
+            // "id=value|value": enabled while that choice has one of the values.
+            const QString byId = o->enabledBy.left(eq);
+            const QStringList values = o->enabledBy.mid(eq + 1).split(QLatin1Char('|'));
+            if (!values.contains(Registry::instance().text(byId))) {
+                const Option *by = Registry::instance().option(byId);
+                QStringList labels;
+                for (const Choice &c : by ? by->allChoices() : QList<Choice>())
+                    if (values.contains(c.value.toString()))
+                        labels << c.label;
+                reason = tr("Used when \"%1\" is %2").arg(by ? by->plainLabel() : byId,
+                                                           labels.isEmpty() ? values.join(QLatin1Char('/')) : labels.join(tr(" or ")));
+            }
+        } else if (!Registry::instance().flag(o->enabledBy)) {
+            const Option *by = Registry::instance().option(o->enabledBy);
+            reason = tr("Turn on \"%1\" first").arg(by ? by->plainLabel() : o->enabledBy);
+        }
+        // The option it depends on may itself be off (chains such as
+        // "Enable AutoComplete" > "AutoComplete After" > characters).
+        if (reason.isEmpty() && depth < 8) {
+            const QString byId = o->enabledBy.section(QLatin1Char('='), 0, 0);
+            if (const Option *by = Registry::instance().option(byId))
+                reason = disabledReason(by, depth + 1);
+        }
+    }
+    return reason;
+}
+
 void PreferencesDialog::updateEnabled()
 {
     for (auto it = m_controls.cbegin(); it != m_controls.cend(); ++it) {
@@ -501,27 +534,7 @@ void PreferencesDialog::updateEnabled()
         const Option *o = Registry::instance().option(it.key());
         if (!w || !o)
             continue;
-        QString reason = o->unavailable;
-        if (reason.isEmpty() && !o->enabledBy.isEmpty()) {
-            const int eq = int(o->enabledBy.indexOf(QLatin1Char('=')));
-            if (eq > 0) {
-                // "id=value|value": enabled while that choice has one of the values.
-                const QString byId = o->enabledBy.left(eq);
-                const QStringList values = o->enabledBy.mid(eq + 1).split(QLatin1Char('|'));
-                if (!values.contains(Registry::instance().text(byId))) {
-                    const Option *by = Registry::instance().option(byId);
-                    QStringList labels;
-                    for (const Choice &c : by ? by->allChoices() : QList<Choice>())
-                        if (values.contains(c.value.toString()))
-                            labels << c.label;
-                    reason = tr("Used when \"%1\" is %2").arg(by ? by->plainLabel() : byId,
-                                                               labels.isEmpty() ? values.join(QLatin1Char('/')) : labels.join(tr(" or ")));
-                }
-            } else if (!Registry::instance().flag(o->enabledBy)) {
-                const Option *by = Registry::instance().option(o->enabledBy);
-                reason = tr("Turn on \"%1\" first").arg(by ? by->plainLabel() : o->enabledBy);
-            }
-        }
+        const QString reason = disabledReason(o);
         w->setEnabled(reason.isEmpty());
         const QString tip = reason.isEmpty() ? o->help : reason;
         w->setToolTip(tip);
