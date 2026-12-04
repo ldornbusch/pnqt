@@ -4,19 +4,13 @@
 
 Programmer's Notepad 2.4 is a fast Windows-only editor built on Win32/WTL. It has not been developed since 2017. PN-Qt keeps PN's UI and feature set: the same menus, toolbars, shortcuts, docking panes and options tree. Under the hood it uses Qt 6 and current Scintilla/Lexilla, and it adds a few features PN never had.
 
-> **Status:** early development. Milestones 1–4 are done:
-> - an MDI editor with Scintilla/Lexilla, 53 TOML language schemes, light/night themes and encoding-preserving open/save;
-> - PN's menus, toolbar, shortcuts, Find/Replace dialog, quick find, recent files and Window menu;
-> - the Output, Find Results, Text Clips and Projects panes, user tools, Find/Replace in Files, the Diff Result window, the window overlay and the minimap;
-> - the Options dialog with quick search, keyboard mapping, a theme style editor and the PN `.scheme` importer.
->
-> Next up is the MCP server. The spec is in [`docs/pn-qt-spec.md`](docs/pn-qt-spec.md); see the [Roadmap](#roadmap).
+> **Status:** in active development. The editor, PN's menus and panes, the Options dialog, the MCP server and "Show me how" are in place; packaging comes next. The built-in help is being written. See the [Roadmap](#roadmap) and the spec in [`docs/pn-qt-spec.md`](docs/pn-qt-spec.md).
 
 | Light mode | Night mode |
 |---|---|
 | ![PN-Qt in light mode: MainWindow.cpp, CMakeLists.txt with its minimap and a build log tiled, with an ancient legend floating semi-transparently above them](docs/images/screenshot-light.png) | ![PN-Qt in night mode: the same windows with dark editor and window chrome](docs/images/screenshot-night.png) |
 
-*PN-Qt editing its own source: C++ on the left, CMake (with the minimap) and the build log on the right, and an ancient legend floating above them at 20 % transparency (30 % in night mode, where dark text shines through less), because real MDI windows can overlap. Night mode switches the editor colours and the window chrome.*
+*PN-Qt editing its own source: C++ on the left, CMake (with the minimap) and the build log on the right, and an ancient legend floating see-through above them, because real MDI windows can overlap. Night mode switches the editor colours and the window chrome.*
 
 ---
 
@@ -25,7 +19,7 @@ Programmer's Notepad 2.4 is a fast Windows-only editor built on Win32/WTL. It ha
 - **PN users moving to Linux** should find every menu item, dialog and option where they expect it.
 - **Modern highlighting**: Lexilla lexers cover many more languages, and colours come from shared theme files, so every language supports night mode.
 - **Works with AI tools**: a built-in MCP server lets an AI assistant read and edit documents, run project-wide find/replace, show its changes in a diff window, and point at real UI elements to show you how to do something.
-- **Fast**: cold start under 1 s, with a target of under 400 ms.
+- **Fast**: it starts in a fraction of a second, even with a full session.
 
 ## Features
 
@@ -50,9 +44,9 @@ Everything listed in [`docs/pn-ui-inventory.md`](docs/pn-ui-inventory.md), which
 | **Keyboard mapping and style editor** | *Tools → Options → Keyboard* assigns any number of shortcuts to every command and says which command already uses a key. *Fonts and Colours → Styles* edits a theme's font and, per style, its colours and bold/italic/underline; your changes are saved as your own copy of the theme. |
 | **Replace in Files** | Fourth tab of the Find dialog (Ctrl+Shift+R). Preview in Find Results, where you tick individual matches before replacing. Supports regex groups and case-preserving replace. Keeps each file's encoding and line endings, can write backups, undoes a whole batch in one step, and runs in a background thread. |
 | **File diff** | *Tools → Compare Files…* (Ctrl+Alt+D) opens a **Diff Result** MDI window: side-by-side or inline, synced scrolling, highlighting of changed lines and characters, F8/Shift+F8 to move between changes, copy changes left or right, ignore-whitespace/case options, and `.patch` export. You can compare two files, two windows, a buffer against its saved file, or a buffer against the clipboard. |
-| **About** | *Help → About* tells [The Legend of the Multiple Document Interface](docs/images/the-legend-of-mdi.md) on an old parchment scroll (torn, burnt edges, a thin top roll and a thick bottom roll with spiral ends, gently curved): the text rises from behind the bottom roll and disappears into the top one, slowly (pauses under the mouse, wheel/drag to scroll by hand), darker at night. |
+| **About** | *Help → About* tells [The Legend of the Multiple Document Interface](docs/images/the-legend-of-mdi.md) on a slowly unrolling parchment scroll. |
 | **Session restore** | Quitting never asks about unsaved changes: windows, layout, every document's state (selections, folds, bookmarks, split, minimap, zoom) and unsaved text come back on the next start. Autosave every 30 s doubles as crash recovery; files changed on disk since your edits get Compare / Keep Mine / Load Disk Version; missing files get a placeholder. Named sessions in *File → Sessions*, `--session NAME`, `--no-session`, `--new-session`. See [docs/session-restore.md](docs/session-restore.md). |
-| **Arrange Naturally** | *Window → Arrange Naturally* sizes the windows by their content at the current zoom: as many as possible are shown completely, each only as big as it needs to be, and the rest share the remaining space so the most lines are visible. Columns and rows are both tried; the better layout wins. |
+| **Arrange Naturally** | *Window → Arrange Naturally* sizes the windows by their content at the current zoom: as many as possible are shown completely, each only as big as it needs to be, and the rest share the remaining space so the most lines are visible. It tries both columns and rows and keeps whichever shows more. |
 | **Window overlay** | *Window → Overlay on* lays one window transparently over another, with the same scrolling and zoom. Lines are aligned so changed lines stay on the same row: green lines exist only in your file, red only in the other, and changed lines blend to yellow. A toolbar has a transparency slider, swap, and next/previous difference (F7/Shift+F7). |
 | **Transparent windows** | The window icon menu (top left of every document window) has a transparency slider: let the windows underneath shine through, or peek at them without moving anything. |
 | **Minimap** | A narrow overview of the whole file on the right of each editor, with syntax colours and the visible part shaded. Click or drag to scroll. *View → Minimap* switches it for the active window; *Options → Defaults* sets it for new windows. |
@@ -61,6 +55,7 @@ Everything listed in [`docs/pn-ui-inventory.md`](docs/pn-ui-inventory.md), which
 | **Window background** | A gradient from the theme (default), your own gradient (straight or radial) or an image (fill, stretch, centre, tile, dimmed) behind the document windows, separately for light and night mode: *Options → Fonts and Colours → Window Background*. |
 | **Single instance and command line** | Opening a file while PN-Qt runs sends it to the running window (as in PN; `--allowmulti` starts another). PN's switches work: `-l/--line`, `-c/--col`, `-s/--scheme`, `--readonly`, `--reset`; also `file:line:col`. A `portable` file next to the program keeps the settings beside it. |
 | **Scripts without an interpreter** | Any program or script in the scripts folder is a filter: the selection goes to stdin and stdout replaces it (or goes to a new document or the Output pane). Recorded macros (*Tools → Record Script*) replay commands and typing. |
+| **Help** | *Help → Contents*, or F1 on any menu item, dialog, option or pane, opens the help for it, in English or German. The same pages are published in the project wiki, and an AI assistant can read them through MCP. |
 | **MCP server** | Off by default (*Options → MCP Server*). An AI assistant connects over localhost HTTP or `pnqt --mcp` (stdio). *Read only* lets it read documents (with unsaved changes), selections, search documents and files, diff, and list commands, projects, settings and symbols. *Full control* also lets it edit (as undoable steps; patches are applied tolerantly), save, run commands and tools, Replace in Files, change settings and project files. *Ask before each change* puts you in the loop. With **"show me how"** it can point at the real menu item, button, option or pane with numbered steps, or do the steps while you watch. See [`docs/mcp.md`](docs/mcp.md). |
 
 ## Architecture
@@ -120,8 +115,8 @@ Windows builds will use MSVC or MinGW. You can also cross-compile from Linux wit
 2. ✅ **PN menus.** Menus, toolbars and shortcuts; find/replace; recent files; Window menu.
 3. ✅ **Docks and diff.** Output + user tools, Find in Files, Replace in Files, Text Clips, Projects; Diff Result window; minimap; window overlay (visual diff of two MDI windows). File Browser, Open Files, Tags (universal-ctags; Jump To, Go to Definition) and Scripts panes (stdin/stdout filter scripts, recorded macros); project templates (PN .pnpt). Still open: markers in the minimap.
 4. ✅ **Options.** Settings registry, Options dialog in PN's layout with quick search, keyboard mapping, theme style editor, PN `.scheme` importer, 53 schemes (PN's full set plus Go, BASIC, Inno Setup, Velocity), transparency slider for any window. Still open: PN's File Types, Alternate Files and SmartStart pages; editing keywords per scheme; style presets.
-5. MCP server: documents, editing, search/replace, diff, commands, projects, settings. ← *next*
-6. Guidance overlay ("show me how").
+5. ✅ **MCP server.** Documents, editing, search/replace, diff, commands, projects, settings; read only or full control.
+6. ✅ **Show me how.** The guidance overlay that points at real menus, buttons and options.
 7. Packaging: AppImage/.deb for Linux, installer/zip for Windows.
 
 ### Platform decisions
