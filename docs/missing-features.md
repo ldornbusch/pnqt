@@ -102,45 +102,45 @@ placeholder), **partial** / **different** (exists but differs from PN).
 
 ## D. Options pages
 
-28. **Fonts and Colours (top page) — partial.** PN's "Base Style Settings" has
+28. ✅ *Done: "Base Style Settings" groups for light and night mode (cursor, selection back/fore, indentation guides, Mark All, selected word, template field, current line, long line); empty = the theme's colour, so PN's "Don't change the foreground" = leave Selection foreground empty.* **Fonts and Colours (top page) — partial.** PN's "Base Style Settings" has
     no UI here for: Cursor colour, Indentation Guides colour, Selection
     Background, Selection Foreground + "Don't change the foreground", Mark All
     highlight, Selected Word highlight, Template Field (`PN: pn.rc:687-695`).
     The values exist in the theme TOML `[editor]` table, but only by editing files.
-29. **Fonts and Colours > Styles — partial.** Missing per-style Font and Size,
+29. ✅ *Done: own font + size per style (inherited by sub-roles), preview, presets = themes: Load... (a .toml theme) and Save As... (a new theme). PN's preset files (.xml) are not read.* **Fonts and Colours > Styles — partial.** Missing per-style Font and Size,
     the style preview, and Presets (combo + Load + Save) (`PN: pn.rc:1283-1303`).
-30. **Fonts and Colours > Advanced — missing page.** PN: scheme combo with tabs
+30. ✅ *Done, adapted to roles: scheme combo with tabs Styles (lexer style -> role), Keywords (sets, Sort, Reset) and More Options (Override indentation: defaults / tabs / spaces + tab width). Saved as the user's copy of the scheme. **Question:** PN also lets each scheme have its own colours per style; PN-Qt colours come from the theme roles (one place for all languages). Add per-scheme colour overrides, or keep roles only?* **Fonts and Colours > Advanced — missing page.** PN: scheme combo with tabs
     Styles (per-scheme style tree with font/size/colours/preview), Keywords
     (keyword sets in an editor, Reset, Sort) and More Options (per-scheme
     cursor/selection/indent-guide colours, Override Indentation: none / tabs /
     spaces) (`PN: pn.rc:711-753, 894-913`).
-31. **Files — partial.** Missing the File Types list (Match | Scheme, Add / Edit
+31. ✅ *Done (`src/schemes/FileAssoc`, Files page): Match = extension, file name or wildcard.* **Files — partial.** Missing the File Types list (Match | Scheme, Add / Edit
     / Remove, editor dialog) — user extension/filename → scheme mapping
     (`PN: pn.rc:1216-1245`).
-32. **Files > New Files — partial.** Missing SmartStart: enable checkbox, list
+32. ✅ *Done: PN's phrases + shebangs, Reset; also for opened files of unknown type (first line).* **Files > New Files — partial.** Missing SmartStart: enable checkbox, list
     Starting Phrase | Scheme with Add / Edit / Remove, editor dialog; typing a
     phrase like `<?php` or `#!/usr/bin/env python` in a new document switches
     the scheme (`PN: pn.rc:836-857, smartstart.cpp:100-107`).
-33. **Files > Alternate Files — missing page.** PN: list of extension pairs
+33. ✅ *Done.* **Files > Alternate Files — missing page.** PN: list of extension pairs
     (e.g. `.cpp;.cxx;.c;.cc` ↔ `.h;.hpp`) with Add / Edit / Remove + editor;
     drives Switch Header/Source. PN-Qt hard-codes the lists in
     `MainWindow::switchHeader` (`src/app/MainWindow.cpp:1817`).
-34. **Integration — missing (info note only).** PN: Extension + Method (Open /
+34. ✅ *Done (`src/app/FileAssociations`, `IntegrationPage`): Linux = desktop entry `pn-qt.desktop` + `xdg-mime default` (methods: Open / Offer in "Open With" only); Windows = HKCU\Software\Classes with Open / Edit / Edit with PN-Qt (written, not yet built or tried on Windows: check with M7). Startup check option + Check Now + `--checkassoc`.* **Integration — missing (info note only).** PN: Extension + Method (Open /
     Edit / Edit with PN) + list with conflict marker, "check associations on
     start", Check Now, "Add 'Edit With...' to Explorer", startup prompt dialog
     (`PN: pn.rc:1059-1087`); plus command line `--checkassoc`.
-35. **Tools > Project Tools — missing page.** Per project-template tool lists
+35. ✅ *Done: tools per project template (`<project projectid>` groups kept from PN's UserTools.xml), page with Edit Project Tools...* **Tools > Project Tools — missing page.** Per project-template tool lists
     (`PN: OptionsPages.cpp:699-720`).
-36. **Tools — different.** PN edits tools directly on the page; PN-Qt opens a
+36. ✅ *Done: the Tools page now is the tools editor (applied with OK); Tools > Add Tools... still opens it as a dialog.* **Tools — different.** PN edits tools directly on the page; PN-Qt opens a
     separate Tools dialog (all controls present).
-37. **Visual Help — partial.** Missing current-line colour button, "Blend
+37. ✅ *Done: current line and long line colours in Base Style Settings (see 28), "Blend highlight colour" + alpha on Visual Help.* **Visual Help — partial.** Missing current-line colour button, "Blend
     highlight colour" + alpha slider, long-line colour button (PN-Qt takes them
     from the theme) (`PN: pn.rc:871-883`).
-38. **Defaults — partial.** Multi-byte character support for ANSI files has only
+38. ✅ *Done: Shift-JIS, GBK, Unified Hangul, Big5 (Johab only where Qt has it; the Ubuntu build does not).* **Defaults — partial.** Multi-byte character support for ANSI files has only
     "Default" (PN: Shift-JIS, GBK, Unified Hangul, Big5, Johab).
-39. **Interface — stubs.** Show Mini Editor Toolbar (see 1), Enable Command Bar
+39. *Mini toolbar: done earlier. Command Bar: see 41. **Language: open** – PN-Qt has no translations yet; Qt's .ts/.qm machinery is ready (`tr()` everywhere). Which languages, and who translates? Until then the combo stays disabled.* **Interface — stubs.** Show Mini Editor Toolbar (see 1), Enable Command Bar
     (see 41), Language (English only).
-40. **Layout differences (cosmetic):** Editing page puts "Auto-scroll caret
+40. ✅ *Done: "Auto-scroll caret position limits" heading with Horizontal / Vertical / Strictly enforce; "AutoComplete After: [n] characters" enabled by that radio (enable chains now cascade). **Kept on purpose:** Keyboard page as a tree by menu (PN: flat Group | Command list) – the tree has the same columns plus search; say if the flat list is wanted (could be a Classic or Modern switch).* **Layout differences (cosmetic):** Editing page puts "Auto-scroll caret
     position limits" in each label instead of a heading with indented rows and
     does not indent "Strictly enforce"; Autocomplete shows "Characters: [n]
     characters" and enables it from "autocomplete on" instead of the
@@ -188,7 +188,7 @@ placeholder), **partial** / **different** (exists but differs from PN).
 
 ## G. Command line
 
-57. `--checkassoc` missing (needs Integration, see 34). `--cleancschemes`,
+57. ✅ *`--checkassoc` done (with 34).* `--checkassoc` missing (needs Integration, see 34). `--cleancschemes`,
     `--safemode`, `--findexts`, `--upgrade` not applicable (no compiled schemes,
     no extensions).
 
