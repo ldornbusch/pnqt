@@ -83,6 +83,37 @@ bool Scheme::parse(const QByteArray &toml, const QString &fallbackName, Scheme *
         }
     }
 
+    if (const toml::table *colours = root["colours"].as_table()) {
+        for (int mode = 0; mode < 2; ++mode) {
+            const toml::table *t = (*colours)[mode ? "night" : "light"].as_table();
+            if (!t)
+                continue;
+            for (const auto &[key, value] : *t) {
+                bool ok = false;
+                const int style = QString::fromUtf8(key.str().data(), int(key.str().size())).toInt(&ok);
+                const toml::table *def = value.as_table();
+                if (!ok || style < 0 || style > 255 || !def) {
+                    if (error)
+                        *error = QStringLiteral("[colours.%1] needs style number = { fg = ..., ... }")
+                                     .arg(QLatin1String(mode ? "night" : "light"));
+                    return false;
+                }
+                RoleStyle rs;
+                for (const char *field : {"fg", "bg"})
+                    if (auto c = (*def)[field].value<std::string>()) {
+                        const QColor colour(QString::fromStdString(*c));
+                        if (colour.isValid())
+                            (qstrcmp(field, "fg") == 0 ? rs.fg : rs.bg) = colour;
+                    }
+                if (auto b = (*def)["bold"].value<bool>()) rs.bold = *b;
+                if (auto b = (*def)["italic"].value<bool>()) rs.italic = *b;
+                if (auto b = (*def)["underline"].value<bool>()) rs.underline = *b;
+                if (auto b = (*def)["eol_filled"].value<bool>()) rs.eolFilled = *b;
+                s.colours[mode].insert(style, rs);
+            }
+        }
+    }
+
     *out = std::move(s);
     return true;
 }

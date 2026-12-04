@@ -18,6 +18,8 @@
 #include "schemes/ThemeManager.h"
 #include "schemes/SchemeRegistry.h"
 #include "settings/Settings.h"
+#include "schemes/StyleApplier.h"
+#include <ScintillaEditBase.h>
 
 #include <QCheckBox>
 #include <QLabel>
@@ -487,6 +489,52 @@ private slots:
         QVERIFY(page.findChild<QRadioButton *>(QStringLiteral("advanced.indent.spaces"))->isChecked());
         page.setIndentation(QStringLiteral("none"), 2);
         QVERIFY(!SchemeRegistry::instance().scheme("cpp")->useTabs);
+
+        // Own colours for this language, light and night (PN: colours per scheme).
+        ThemeManager::instance().init();
+        // Fetched each time: saving the scheme reloads the registry.
+        auto lightTheme = [] { return SchemeRegistry::instance().theme(ThemeManager::instance().lightThemeName()); };
+        auto nightTheme = [] { return SchemeRegistry::instance().theme(ThemeManager::instance().nightThemeName()); };
+        page.tabs()->setCurrentIndex(0);
+        auto *own = page.findChild<QCheckBox *>(QStringLiteral("advanced.ownColours"));
+        auto *styleTree = page.findChild<QTreeWidget *>(QStringLiteral("advanced.styles"));
+        for (int i = 0; i < styleTree->topLevelItemCount(); ++i)
+            if (styleTree->topLevelItem(i)->data(0, Qt::UserRole).toInt() == 5)
+                styleTree->setCurrentItem(styleTree->topLevelItem(i));
+        QVERIFY(!own->isChecked());
+        QVERIFY(!page.findChild<QPushButton *>(QStringLiteral("advanced.light.fg"))->isEnabled());
+        page.setOwnColours(5, true);   // starts from the role's colours
+        const Scheme *cpp = SchemeRegistry::instance().scheme("cpp");
+        QCOMPARE(*cpp->colours[0].value(5).fg, *lightTheme()->resolve("string").fg);
+        QCOMPARE(*cpp->colours[1].value(5).fg, *nightTheme()->resolve("string").fg);
+        QVERIFY(own->isChecked());
+        page.setStyleColour(5, false, QStringLiteral("fg"), QColor("#aa00aa"));
+        cpp = SchemeRegistry::instance().scheme("cpp");
+        QCOMPARE(*cpp->colours[0].value(5).fg, QColor("#aa00aa"));
+        {
+            ScintillaEditBase sci;
+            StyleApplier::apply(&sci, *cpp, *lightTheme());
+            QCOMPARE(sptr_t(sci.send(SCI_STYLEGETFORE, 5)), sptr_t(0xaa00aa));   // BGR of #aa00aa
+            StyleApplier::apply(&sci, *cpp, *nightTheme());
+            QCOMPARE(QColor::fromRgb(int(sci.send(SCI_STYLEGETFORE, 5) & 0xff), int((sci.send(SCI_STYLEGETFORE, 5) >> 8) & 0xff),
+                                     int((sci.send(SCI_STYLEGETFORE, 5) >> 16) & 0xff)),
+                     *nightTheme()->resolve("string").fg);
+        }
+        page.copyStyleColour(5, QStringLiteral("fg"), true, false);
+        cpp = SchemeRegistry::instance().scheme("cpp");
+        QVERIFY(ColourPair::contrast(*cpp->colours[1].value(5).fg, *nightTheme()->resolve("default").bg) >= 4.5);
+        page.copyStyleColour(5, QStringLiteral("fg"), true, true);
+        QCOMPARE(*SchemeRegistry::instance().scheme("cpp")->colours[1].value(5).fg, QColor("#aa00aa"));
+        QVERIFY(page.findChild<QToolButton *>(QStringLiteral("advanced.copy.fg.toNight"))->isEnabled());
+        if (qEnvironmentVariableIsSet("PNQT_SHOTS")) {
+            page.resize(560, 520);
+            page.show();
+            QTest::qWait(30);
+            page.grab().save(qEnvironmentVariable("PNQT_SHOTS") + QStringLiteral("/prefs-advanced-colours.png"));
+        }
+        page.setOwnColours(5, false);
+        QVERIFY(!SchemeRegistry::instance().scheme("cpp")->colours[0].contains(5));
+        QVERIFY(!SchemeRegistry::instance().scheme("cpp")->colours[1].contains(5));
         page.resetScheme();
         QVERIFY(!QFile::exists(file));
         QVERIFY(SchemeRegistry::instance().scheme("cpp")->keywords[0].contains(QStringLiteral("while")));

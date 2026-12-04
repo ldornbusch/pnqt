@@ -13,8 +13,8 @@
 // Each <language> becomes one <name>.toml. PN's style classes map to roles
 // (comment, keyword, string, ...); styles without a class get a role from
 // their name, else the lexer's own style tags decide (as for built-in
-// schemes). PN's explicit colours are not carried over: colours come from
-// the theme. Keyword classes (also include-class and master.scheme next to
+// schemes). PN's explicit colours on a style become the language's own
+// colours ([colours.light] as in PN, [colours.night] adjusted). Keyword classes (also include-class and master.scheme next to
 // the file), base languages, properties, folding flags and comment tokens
 // are converted. Extensions come from PN's extmap.dat next to the scheme
 // file, else from a built-in scheme of the same name.
