@@ -73,6 +73,7 @@
 #include <QComboBox>
 #include <QDateTime>
 #include <QDataStream>
+#include <QStyleOption>
 #include <QDesktopServices>
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -1810,6 +1811,7 @@ EditorChild *MainWindow::addChild(EditorChild *child)
     QMdiSubWindow *prev = m_mdi->currentSubWindow();
     const bool maximize = prev ? prev->isMaximized() : Prefs::flag(QStringLiteral("general.maximizeNew"));
     m_mdi->addSubWindow(child);
+    trackNormalGeometry(child);
     m_tabs->addEditor(child);
     if (m_openFiles)
         m_openFiles->addWindow(child);
@@ -3756,6 +3758,7 @@ DiffWindow *MainWindow::openDiff(const DiffWindow::Source &left, const DiffWindo
     }
     d->addTransparencyControl();
     m_mdi->addSubWindow(d);
+    trackNormalGeometry(d);
     m_tabs->addEditor(d);
     if (m_openFiles)
         m_openFiles->addWindow(d);
@@ -5193,4 +5196,75 @@ QString MainWindow::runCommandLine(EditorChild *e, const QString &input, bool *o
     }
     found->trigger();
     return plain(found->text());
+}
+
+// ------------------------------------------------------------ Normal window size
+
+namespace {
+
+// QWidget::normalGeometry() only works for top-level windows; a document
+// window remembers its normal size itself ("pnqtNormalGeometry"), so that
+// Restore after minimize/maximize (and the session) never land on the
+// icon size.
+class NormalGeometryTracker : public QObject {
+public:
+    NormalGeometryTracker(MainWindow *mw, QMdiSubWindow *w) : QObject(w), m_mw(mw), m_w(w) { w->installEventFilter(this); }
+
+    bool eventFilter(QObject *, QEvent *event) override
+    {
+        switch (event->type()) {
+        case QEvent::Resize:
+        case QEvent::Move:
+            if (!(m_w->windowState() & (Qt::WindowMinimized | Qt::WindowMaximized)) && m_w->isVisible()
+                && !MainWindow::looksIconic(m_w, m_w->geometry()))
+                m_w->setProperty("pnqtNormalGeometry", m_w->geometry());
+            break;
+        case QEvent::WindowStateChange:
+            // Restored to the icon's size (the window started minimized, or
+            // was maximized from the icon): give it its normal size back.
+            QTimer::singleShot(0, m_w, [mw = m_mw, w = m_w] {
+                if (w->windowState() & (Qt::WindowMinimized | Qt::WindowMaximized))
+                    return;
+                if (MainWindow::looksIconic(w, w->geometry()))
+                    w->setGeometry(mw->normalGeometryOf(w));
+            });
+            break;
+        default:
+            break;
+        }
+        return false;
+    }
+
+private:
+    MainWindow *m_mw;
+    QMdiSubWindow *m_w;
+};
+
+} // namespace
+
+void MainWindow::trackNormalGeometry(QMdiSubWindow *w)
+{
+    new NormalGeometryTracker(this, w);
+}
+
+bool MainWindow::looksIconic(QMdiSubWindow *w, const QRect &r)
+{
+    // Not more than a title bar (plus a little): the size of a minimized window.
+    QStyleOptionTitleBar opt;
+    opt.initFrom(w);
+    const int title = w->style()->pixelMetric(QStyle::PM_TitleBarHeight, &opt, w);
+    return r.height() <= title + 16;
+}
+
+QRect MainWindow::normalGeometryOf(QMdiSubWindow *w) const
+{
+    const QRect saved = w->property("pnqtNormalGeometry").toRect();
+    if (saved.isValid() && !looksIconic(w, saved))
+        return saved;
+    // Never known (an old session): 60 % of the area, a little cascaded.
+    const QSize area = m_mdi->viewport()->size();
+    const QSize size(qMax(300, area.width() * 3 / 5), qMax(200, area.height() * 3 / 5));
+    const int step = 24 * (m_mdi->subWindowList().indexOf(w) % 8);
+    return QRect(QPoint(qMin(step, qMax(0, area.width() - size.width())), qMin(step, qMax(0, area.height() - size.height()))),
+                 size);
 }

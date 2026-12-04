@@ -565,6 +565,20 @@ private slots:
         qDebug() << "restored:" << e->windowState() << e->geometry();
         QVERIFY(!e->isMinimized());
         QVERIFY(e->height() > 100);
+        // The normal size is known while minimized (the session saves it).
+        e->showMinimized();
+        QTRY_VERIFY(e->isMinimized());
+        QCOMPARE(w->normalGeometryOf(e).size(), QSize(400, 300));
+        // A window that only ever was an icon (old session): Restore gives it
+        // a real size, not the icon's.
+        e->showNormal();
+        e->setProperty("pnqtNormalGeometry", QVariant());
+        e->setGeometry(0, 500, 196, 24);
+        e->showMinimized();
+        e->showMaximized();
+        e->showNormal();
+        QTRY_VERIFY(e->height() > 100);
+        QVERIFY(!MainWindow::looksIconic(e, e->geometry()));
         for (EditorChild *d : {e, other}) {
             d->showNormal();
             d->editor()->send(SCI_SETSAVEPOINT);
