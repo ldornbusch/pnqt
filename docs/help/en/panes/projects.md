@@ -17,7 +17,7 @@ Right-click the group at the top, or the empty space below the tree. **Add New P
 
 **Add Files** puts existing files into the project or folder; only the project's list changes, the files stay where they are. **Add New Folder** creates a folder that exists only in the project, for sorting its files, and **Add Magic Folder** (projects only) links a folder on disk that always shows what is in it. **Open All Files** opens every file of the project or folder, sub folders included, and **Sort Folders** puts the sub folders in alphabetical order.
 
-**Set Active Project** makes this the project that project tools and *Current project* searches use, and **Save Project** writes the project file when it has unsaved changes. **Remove Project** and **Remove** take a project or folder out of the group or project without deleting anything on disk; to get rid of a project for good, delete its `.pnproj` file yourself (**Delete Project** is not available yet). **Rename** changes the name, and **Properties** opens [Project Properties](../dialogs/project-properties.md), where you pick a template for a project or see how many files a folder holds.
+**Set Active Project** makes this the project that project tools and *Current project* searches use, and **Save Project** writes the project file when it has unsaved changes. **Remove Project** and **Remove** take a project or folder out of the group or project without deleting anything on disk; to get rid of a project for good, delete its `.pnproj` file yourself. **Rename** changes the name, and **Properties** opens [Project Properties](../dialogs/project-properties.md), where you pick a template for a project or see how many files a folder holds.
 
 ## Magic folders
 

@@ -43,7 +43,7 @@ Prefs::CustomPage customPage()
 {
     Prefs::CustomPage page;
     page.create = [](QWidget *parent) -> QWidget * {
-        auto *box = new QGroupBox(tr("Extensions"), parent);
+        auto *box = new QGroupBox(QCoreApplication::translate("Prefs", "Extensions", "file name extensions"), parent);
         box->setObjectName(QStringLiteral("integration.box"));
         auto *v = new QVBoxLayout(box);
         auto state = std::make_shared<QList<Entry>>(FileAssociations::load());

@@ -2,6 +2,8 @@
 #include "uitour.h"
 
 #include "app/MainWindow.h"
+#include "app/Translation.h"
+#include "settings/Settings.h"
 #include "editor/EditorChild.h"
 #include "help/HelpContext.h"
 #include "help/HelpIndex.h"
@@ -194,6 +196,13 @@ class TstHelp : public QObject {
 private slots:
     void initTestCase()
     {
+        // PNQT_HELP_LANG=de: the interface in that language (for the
+        // screenshots of the German help).
+        if (const QString lang = qEnvironmentVariable("PNQT_HELP_LANG"); !lang.isEmpty()) {
+            Settings::ini().setValue(QStringLiteral("interface/language"), lang);
+            Translation::install(qApp);
+            QLocale::setDefault(QLocale(lang));
+        }
         SchemeRegistry::instance().load();
         ThemeManager::instance().init();
         w = new MainWindow;

@@ -1075,11 +1075,13 @@ void MainWindow::createMenus()
                 add(menu, id);
         }
     };
-    auto menu = [this](QMenu *parent, const QString &title) {
+    auto menu = [this](QMenu *parent, const char *source) {
+        const QString title = tr(source);
         QMenu *m = parent ? parent->addMenu(title) : menuBar()->addMenu(title);
         m->installEventFilter(this);   // tooltips explaining disabled items, see eventFilter()
-        // "menu.edit", "menu.edit.line": the help pages and F1 find menus by it.
-        QString name = title.toLower();
+        // "menu.edit", "menu.edit.line": the help pages and F1 find menus by
+        // it, so it comes from the English text, not the translated title.
+        QString name = QString::fromUtf8(source).toLower();
         name.remove(QLatin1Char('&'));
         name.remove(QRegularExpression(QStringLiteral("[^a-z0-9]+")));
         m->setObjectName((parent ? parent->objectName() : QStringLiteral("menu")) + QLatin1Char('.') + name);
@@ -1087,26 +1089,26 @@ void MainWindow::createMenus()
     };
 
     // File
-    QMenu *file = menu(nullptr, tr("&File"));
-    m_newMenu = menu(file, tr("&New"));
+    QMenu *file = menu(nullptr, QT_TR_NOOP("&File"));
+    m_newMenu = menu(file, QT_TR_NOOP("&New"));
     m_newMenu->setObjectName(QStringLiteral("menu.new"));
     connect(m_newMenu, &QMenu::aboutToShow, this, &MainWindow::updateNewMenu);
     updateNewMenu();
     addAll(file, {"file.open", "file.openProject", "file.openWorkspace", "file.revert", "",
                   "file.save", "file.saveAs", "file.saveAll", "file.saveWorkspaceAs"});
-    QMenu *enc = menu(file, tr("Encodin&g"));
+    QMenu *enc = menu(file, QT_TR_NOOP("Encodin&g"));
     m_docActions << enc->menuAction();
     addAll(enc, {"file.encoding.ansi", "file.encoding.utf8", "file.encoding.utf16be",
                  "file.encoding.utf16le", "file.encoding.utf8NoMark"});
-    QMenu *exp = menu(file, tr("&Export"));
+    QMenu *exp = menu(file, QT_TR_NOOP("&Export"));
     addAll(exp, {"file.export.rtf", "file.export.html"});
     addAll(file, {"file.writeProtect", "", "file.properties", "", "file.close", "file.closeProject",
                   "file.closeAll", "", "file.print", "file.printSetup", ""});
-    m_recentMenu = menu(file, tr("Recent &Files"));
+    m_recentMenu = menu(file, QT_TR_NOOP("Recent &Files"));
     updateRecentMenu();
-    m_recentProjectsMenu = menu(file, tr("Recent Projects"));
+    m_recentProjectsMenu = menu(file, QT_TR_NOOP("Recent Projects"));
     updateRecentProjectsMenu();
-    m_sessionsMenu = menu(file, tr("Sess&ions"));
+    m_sessionsMenu = menu(file, QT_TR_NOOP("Sess&ions"));
     connect(m_sessionsMenu, &QMenu::aboutToShow, this, &MainWindow::updateSessionsMenu);
     updateSessionsMenu();
     file->addSeparator();
@@ -1114,50 +1116,50 @@ void MainWindow::createMenus()
     add(file, "file.exit.discard");
 
     // Edit
-    QMenu *edit = menu(nullptr, tr("&Edit"));
+    QMenu *edit = menu(nullptr, QT_TR_NOOP("&Edit"));
     addAll(edit, {"edit.undo", "edit.redo", "", "edit.cut", "edit.copy", "edit.copyRtf", "edit.paste",
                   "edit.clipboardSwap", ""});
-    QMenu *line = menu(edit, tr("&Line"));
+    QMenu *line = menu(edit, QT_TR_NOOP("&Line"));
     m_docActions << line->menuAction();
     addAll(line, {"edit.line.cut", "edit.line.copy", "edit.line.delete", "edit.line.duplicate", "",
                   "edit.line.transpose", "edit.line.moveUp", "edit.line.moveDown"});
-    QMenu *sel = menu(edit, tr("Selecti&on"));
+    QMenu *sel = menu(edit, QT_TR_NOOP("Selecti&on"));
     m_docActions << sel->menuAction();
     addAll(sel, {"edit.selection.compressWhitespace", "edit.selection.duplicate", "edit.selection.stripTrailing",
                  "edit.selection.removeBlankLines", "edit.selection.joinLines", "edit.selection.splitLines"});
     addAll(edit, {"", "edit.lowercase", "edit.uppercase", "", "edit.selectAll", ""});
-    QMenu *comments = menu(edit, tr("Com&ments"));
+    QMenu *comments = menu(edit, QT_TR_NOOP("Com&ments"));
     m_docActions << comments->menuAction();
     addAll(comments, {"edit.comments.line", "edit.comments.stream", "edit.comments.block", "edit.comments.uncomment"});
     addAll(edit, {"", "edit.tabsToSpaces", "edit.spacesToTabs", "", "edit.goto", "edit.jumpTo",
                   "edit.autocomplete", "edit.insertClip"});
 
     // Search
-    QMenu *search = menu(nullptr, tr("&Search"));
+    QMenu *search = menu(nullptr, QT_TR_NOOP("&Search"));
     addAll(search, {"search.find", "search.findNext", "search.findNextCurrentWord", "search.findPreviousCurrentWord",
                     "search.findPrevious", "search.findInFiles", "", "search.replace", "search.replaceInFiles",
                     "search.undoReplaceInFiles", "", "search.quickFind"});
 
     // View
-    QMenu *view = menu(nullptr, tr("&View"));
+    QMenu *view = menu(nullptr, QT_TR_NOOP("&View"));
     m_toolbarSlot = view->addSeparator();   // "Toolbar" is inserted here by createToolbar()
-    QMenu *panes = menu(view, tr("&Windows"));
+    QMenu *panes = menu(view, QT_TR_NOOP("&Windows"));
     addAll(panes, {"view.windows.project", "view.windows.textClips", "view.windows.findResults", "view.windows.tags",
                    "view.windows.scripts", "view.windows.fileBrowser", "view.windows.openFiles", "",
                    "view.currentEditor"});
     addAll(view, {"view.statusBar", "view.focusMode", "", "view.eolMarkers", "view.lineNumbers", "view.whitespace",
                   "view.syntaxHighlighting", "view.wordWrap", "view.minimap", "", "view.bookmarks.toggle", "view.bookmarks.next",
                   "view.bookmarks.previous", "view.bookmarks.clear", "", "view.zoomIn", "view.zoomOut"});
-    QMenu *folding = menu(view, tr("Fol&ding"));
+    QMenu *folding = menu(view, QT_TR_NOOP("Fol&ding"));
     m_docActions << folding->menuAction();
     addAll(folding, {"view.folding.toggle", "view.folding.collapseAll", "view.folding.expandAll"});
     view->addSeparator();
-    m_schemeMenu = menu(view, tr("Chan&ge Scheme"));   // PN's name
+    m_schemeMenu = menu(view, QT_TR_NOOP("Chan&ge Scheme"));   // PN's name
     m_schemeMenu->setObjectName(QStringLiteral("menu.schemes"));
     connect(m_schemeMenu, &QMenu::aboutToShow, this, &MainWindow::updateSchemeMenu);
     m_docActions << m_schemeMenu->menuAction();
     // PN-Qt addition: night mode.
-    QMenu *night = menu(view, tr("&Night Mode"));
+    QMenu *night = menu(view, QT_TR_NOOP("&Night Mode"));
     m_nightGroup = new QActionGroup(this);
     const struct {
         const char *id;
@@ -1181,14 +1183,14 @@ void MainWindow::createMenus()
     addAll(view, {"", "view.individualOutput", "view.output"});
 
     // Tools
-    QMenu *tools = m_toolsMenu = menu(nullptr, tr("&Tools"));
-    QMenu *eol = menu(tools, tr("&Line Endings"));
+    QMenu *tools = m_toolsMenu = menu(nullptr, QT_TR_NOOP("&Tools"));
+    QMenu *eol = menu(tools, QT_TR_NOOP("&Line Endings"));
     m_docActions << eol->menuAction();
     addAll(eol, {"tools.lineEndings.crlf", "tools.lineEndings.lf", "tools.lineEndings.cr", "", "tools.lineEndings.convert"});
     addAll(tools, {"tools.useTabs", "", "tools.addTools", "tools.stopTools", "", "tools.recordScript",
                    "tools.stopRecording"});
     // Scripts from <config>/scripts, read when the menu opens.
-    QMenu *scriptsMenu = menu(tools, tr("Scri&pts"));
+    QMenu *scriptsMenu = menu(tools, QT_TR_NOOP("Scri&pts"));
     scriptsMenu->setObjectName(QStringLiteral("menu.scripts"));
     m_docActions << scriptsMenu->menuAction();
     connect(scriptsMenu, &QMenu::aboutToShow, this, [this, scriptsMenu] {
@@ -1210,7 +1212,7 @@ void MainWindow::createMenus()
     addAll(tools, {"", "tools.commandMode", ""});
     // PN-Qt addition: file diff.
     addAll(tools, {"tools.compareFiles", "tools.compareSaved", "tools.compareClipboard"});
-    QMenu *diffMenu = menu(tools, tr("&Diff"));
+    QMenu *diffMenu = menu(tools, QT_TR_NOOP("&Diff"));
     addAll(diffMenu, {"diff.next", "diff.previous", "", "diff.copyToLeft", "diff.copyToRight", "diff.copyAllToLeft",
                       "diff.copyAllToRight", "", "diff.ignoreWhitespace", "diff.ignoreCase", "diff.swap", "",
                       "diff.viewOverlay", "diff.overlayFlip", "window.overlay.lessTransparent",
@@ -1219,7 +1221,7 @@ void MainWindow::createMenus()
     addAll(tools, {"", "tools.customizeToolbar", "tools.options"});
 
     // Window
-    m_windowMenu = menu(nullptr, tr("&Window"));
+    m_windowMenu = menu(nullptr, QT_TR_NOOP("&Window"));
     addAll(m_windowMenu, {"window.cascade", "window.tileHorizontal", "window.tileVertical", "window.arrangeIcons",
                           "window.arrangeNaturally", "",
                           "window.splitHorizontal", "window.splitVertical", "window.closeView", "",
@@ -1227,7 +1229,7 @@ void MainWindow::createMenus()
                           "window.closeAllOther"});
     // PN-Qt addition: overlay two windows to compare them visually.
     m_windowMenu->addSeparator();
-    QMenu *overlay = menu(m_windowMenu, tr("O&verlay on"));
+    QMenu *overlay = menu(m_windowMenu, QT_TR_NOOP("O&verlay on"));
     m_docActions << overlay->menuAction();
     connect(overlay, &QMenu::aboutToShow, this, [this, overlay] {
         if (EditorChild *e = activeEditor())
@@ -1239,7 +1241,7 @@ void MainWindow::createMenus()
     connect(m_windowMenu, &QMenu::aboutToShow, this, &MainWindow::updateWindowList);
 
     // Help
-    QMenu *help = menu(nullptr, tr("&Help"));
+    QMenu *help = menu(nullptr, QT_TR_NOOP("&Help"));
     addAll(help, {"help.showMeHow", "help.contents", "", "help.homePage", "help.github", "help.onlineHelp", "help.checkForUpdates", "",
                   "help.reportBug", "", "help.about"});
 }
