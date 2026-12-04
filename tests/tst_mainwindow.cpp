@@ -1,4 +1,6 @@
 #include "testconfig.h"
+#include <QJsonObject>
+#include <QSplitter>
 #include "features/QuickFindBar.h"
 #include <algorithm>
 #include "app/FileAssociations.h"
@@ -581,6 +583,36 @@ private slots:
         QCOMPARE(EditorCommands::text(e->views().at(0)), QByteArray("shared!"));
         w->command("window.closeView")->trigger();
         QTRY_COMPARE(e->views().size(), 1);
+
+        // PN: splits nest - the active view splits again, the other keeps its place.
+        w->command("window.splitVertical")->trigger();     // [a | b]
+        ScintillaEditBase *b = e->views().at(1);
+        QCOMPARE(e->editor(), b);
+        w->command("window.splitHorizontal")->trigger();   // [a | (b / c)]
+        QCOMPARE(e->views().size(), 3);
+        ScintillaEditBase *c = e->views().at(2);
+        auto *nested = qobject_cast<QSplitter *>(c->parentWidget());
+        QVERIFY(nested);
+        QCOMPARE(nested->orientation(), Qt::Vertical);
+        QCOMPARE(nested->indexOf(b), 0);
+        auto *outer = qobject_cast<QSplitter *>(nested->parentWidget());
+        QCOMPARE(outer->orientation(), Qt::Horizontal);
+        QCOMPARE(outer->indexOf(e->views().at(0)), 0);
+        // The session keeps the tree.
+        const QJsonObject state = e->sessionState();
+        QVERIFY(state.contains(QStringLiteral("splitLayout")));
+        // Closing c gives b back to the outer splitter.
+        QCOMPARE(e->editor(), c);
+        w->command("window.closeView")->trigger();
+        QTRY_COMPARE(e->views().size(), 2);
+        QCOMPARE(qobject_cast<QSplitter *>(b->parentWidget()), outer);
+        w->command("window.closeView")->trigger();
+        QTRY_COMPARE(e->views().size(), 1);
+        // Restore the nested layout from the saved state.
+        e->applySessionState(state);
+        QCOMPARE(e->views().size(), 3);
+        QVERIFY(qobject_cast<QSplitter *>(e->views().at(2)->parentWidget()) != nullptr);
+        QCOMPARE(qobject_cast<QSplitter *>(e->views().at(2)->parentWidget())->orientation(), Qt::Vertical);
         e->editor()->send(SCI_SETSAVEPOINT);
         e->close();
     }
