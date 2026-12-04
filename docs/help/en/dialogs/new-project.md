@@ -1,18 +1,14 @@
 <!-- ui: dialog.newProject -->
 # New Project
 
-![The New Project dialog](../images/dialogs/new-project.png)
+**File > New > Project** creates a project file and adds it to the [Projects pane](../panes/projects.md). What projects are and how they are used is explained in [Projects, project groups and magic folders](../guides/projects.md).
 
-**File > New > Project** creates a project file and adds it to the [Projects pane](../panes/projects.md). See [Projects, project groups and magic folders](../guides/projects.md) for what a project is.
+![The New Project dialog](../images/dialogs/new-project.png)
 
 <!-- id: newProject.template -->
 ### Template
-Choose *Empty Project* or a project template. A template gives the project and its files extra settings (on their **Properties** pages) that tools can use, for example build options. You can add your own templates as `.pnpt` files in the `projects` folder of PN-Qt's settings folder.
+Choose *Empty Project* or a project template. A template gives the project and its files extra settings on their **Properties** pages that tools can use, such as build options; your own templates go into the `projects` folder of PN-Qt's settings as `.pnpt` files.
 
-<!-- id: newProject.name, newProject.folder -->
-### Name and folder
-The project file is saved as `name.pnproj` in the **Folder**, which starts as the current document's folder; the **...** button next to it chooses another one. Paths in the project are stored relative to this folder. **OK** stays greyed out while the **Name** is empty, contains characters a file name cannot have, or a project of that name already exists in the folder.
-
-<!-- id: newProject.magic -->
-### Show the folder's files (as a Magic Folder)
-Starts the project with a magic folder that always shows the files in the chosen folder, so you don't have to add them one by one. Turn it off to start with an empty project and add files yourself.
+<!-- id: newProject.name, newProject.folder, newProject.magic -->
+### Name, folder and files
+The project is saved as `name.pnproj` in the **Folder**, which starts as the current document's folder (the **...** button picks another); paths in the project are stored relative to it. **Show the folder's files (as a Magic Folder)** starts the project with a magic folder that always shows the files there, so you don't have to add them one by one. **OK** stays greyed out while the **Name** is empty, can't be a file name, or is already taken in that folder.

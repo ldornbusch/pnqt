@@ -1,9 +1,9 @@
 <!-- ui: menu.window -->
 # Window menu
 
-![The Window menu](../images/menus/window.png)
-
 The Window menu arranges the document windows inside the main window, splits a window into several views of the same document, and moves between windows and panes. It can also lay one window over another to compare them line by line. The open windows are listed at the bottom of the menu; pick one to bring it to the front.
+
+![The Window menu](../images/menus/window.png)
 
 <!-- id: window.cascade, window.tileHorizontal, window.tileVertical, window.arrangeIcons, window.arrangeNaturally -->
 ### Arranging windows

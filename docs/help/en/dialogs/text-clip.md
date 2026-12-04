@@ -1,9 +1,9 @@
 <!-- ui: dialog.textClip -->
 # Text Clip Editor
 
-![The Text Clip Editor](../images/dialogs/text-clip.png)
-
 Adds a new text clip or changes one: use **Add Clip** or **Edit** in the [Text Clips pane](../panes/text-clips.md). The clip is saved in the clip set selected in the pane. See [Text clips](../guides/text-clips.md) for how clips and their fields work.
+
+![The Text Clip Editor](../images/dialogs/text-clip.png)
 
 <!-- id: clip.shortcut, clip.hint -->
 ### Shortcut and hint

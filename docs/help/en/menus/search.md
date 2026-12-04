@@ -1,9 +1,9 @@
 <!-- ui: menu.search -->
 # Search menu
 
-![The Search menu](../images/menus/search.png)
-
 The Search menu finds and replaces text, in the active document or across many files at once. Most commands open the [Find and Replace](../dialogs/find.md) dialog on the right tab; the others repeat the last search without it, or search as you type.
+
+![The Search menu](../images/menus/search.png)
 
 <!-- id: search.find, search.findNext, search.findPrevious, search.findNextCurrentWord, search.findPreviousCurrentWord -->
 ### Find
