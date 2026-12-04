@@ -71,6 +71,7 @@
 #include <QCloseEvent>
 #include <QComboBox>
 #include <QDateTime>
+#include <QDataStream>
 #include <QDesktopServices>
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -340,7 +341,9 @@ MainWindow::MainWindow(QWidget *parent)
     m_lastDir = ini.value(QStringLiteral("files/last_dir")).toString();
     if (!restoreGeometry(ini.value(QStringLiteral("window/geometry")).toByteArray()))
         resize(1000, 700);
-    restoreState(ini.value(QStringLiteral("window/state")).toByteArray());
+    const QByteArray savedState = ini.value(QStringLiteral("window/state")).toByteArray();
+    restoreState(savedState);
+    setProperty("pnqtSavedState", savedState);   // placeDock: was a pane in it?
     updateStatus();
     m_session = new SessionManager(this);
     // Panes that were open last time come back after the first paint (a
@@ -2258,13 +2261,41 @@ FindDialog *MainWindow::findDialog()
     return m_findDialog;
 }
 
+// PN's dock layout: Text Clips, Projects, Tags and File Browser tabbed on
+// the left, Scripts and Open Files on the right, Output and Find Results
+// tabbed at the bottom. A pane joins a visible one in its area as a tab;
+// a saved position (restoreDockWidget) wins.
+namespace {
+void placeDock(QMainWindow *mw, QDockWidget *dock, Qt::DockWidgetArea area, int size)
+{
+    QDockWidget *buddy = nullptr;
+    for (QDockWidget *d : mw->findChildren<QDockWidget *>(Qt::FindDirectChildrenOnly))
+        if (d != dock && !d->isFloating() && mw->dockWidgetArea(d) == area && d->isVisible())
+            buddy = d;
+    mw->addDockWidget(area, dock);
+    // restoreDockWidget() also says true for panes the saved layout never
+    // had; only trust it when the layout names this pane.
+    QByteArray name;
+    {
+        QDataStream ds(&name, QIODevice::WriteOnly);
+        ds << dock->objectName();   // length + UTF-16
+    }
+    const QByteArray state = mw->property("pnqtSavedState").toByteArray();
+    if (state.contains(name.mid(4)) && mw->restoreDockWidget(dock))
+        return;
+    if (buddy)
+        mw->tabifyDockWidget(buddy, dock);
+    else
+        mw->resizeDocks({dock}, {size}, area == Qt::BottomDockWidgetArea || area == Qt::TopDockWidgetArea
+                                             ? Qt::Vertical : Qt::Horizontal);
+}
+} // namespace
+
 ClipsPane *MainWindow::clipsPane()
 {
     if (!m_clips) {
         m_clips = new ClipsPane(this);
-        addDockWidget(Qt::LeftDockWidgetArea, m_clips);
-        if (!restoreDockWidget(m_clips))
-            resizeDocks({m_clips}, {260}, Qt::Horizontal);
+        placeDock(this, m_clips, Qt::LeftDockWidgetArea, 260);
         QAction *toggle = command(QStringLiteral("view.windows.textClips"));
         connect(m_clips, &QDockWidget::visibilityChanged, toggle, [this, toggle] { toggle->setChecked(m_clips->isVisible()); });
         connect(m_clips, &ClipsPane::clipActivated, this, [this](const TextClips::Clip &clip) {
@@ -2281,24 +2312,6 @@ ClipsPane *MainWindow::clipsPane()
     return m_clips;
 }
 
-// PN docks the File Browser on the left (with Projects and Text Clips) and
-// Open Files on the right; both hidden until asked for.
-namespace {
-void placeDock(QMainWindow *mw, QDockWidget *dock, Qt::DockWidgetArea area, int width)
-{
-    QDockWidget *buddy = nullptr;
-    for (QDockWidget *d : mw->findChildren<QDockWidget *>(Qt::FindDirectChildrenOnly))
-        if (d != dock && !d->isFloating() && mw->dockWidgetArea(d) == area && d->isVisible())
-            buddy = d;
-    mw->addDockWidget(area, dock);
-    if (mw->restoreDockWidget(dock))
-        return;
-    if (buddy)
-        mw->tabifyDockWidget(buddy, dock);
-    else
-        mw->resizeDocks({dock}, {width}, Qt::Horizontal);
-}
-} // namespace
 
 OpenFilesPane *MainWindow::openFilesPane()
 {
@@ -2339,7 +2352,7 @@ ScriptsPane *MainWindow::scriptsPane()
 {
     if (!m_scriptsPane) {
         m_scriptsPane = new ScriptsPane(this);
-        placeDock(this, m_scriptsPane, Qt::LeftDockWidgetArea, 240);
+        placeDock(this, m_scriptsPane, Qt::RightDockWidgetArea, 240);
         QAction *toggle = command(QStringLiteral("view.windows.scripts"));
         connect(m_scriptsPane, &QDockWidget::visibilityChanged, toggle,
                 [this, toggle] { toggle->setChecked(m_scriptsPane->isVisible()); });
@@ -2648,7 +2661,7 @@ TagsPane *MainWindow::tagsPane()
 {
     if (!m_tagsPane) {
         m_tagsPane = new TagsPane(this);
-        placeDock(this, m_tagsPane, Qt::RightDockWidgetArea, 240);
+        placeDock(this, m_tagsPane, Qt::LeftDockWidgetArea, 240);
         QAction *toggle = command(QStringLiteral("view.windows.tags"));
         connect(m_tagsPane, &QDockWidget::visibilityChanged, toggle, [this, toggle](bool visible) {
             toggle->setChecked(m_tagsPane->isVisible());
@@ -2821,9 +2834,7 @@ FindResultsPane *MainWindow::findResultsPane()
     // Created on first use (startup budget); placed where it was last time.
     if (!m_findResults) {
         m_findResults = new FindResultsPane(this);
-        addDockWidget(Qt::BottomDockWidgetArea, m_findResults);
-        if (!restoreDockWidget(m_findResults))
-            resizeDocks({m_findResults}, {height() / 4}, Qt::Vertical);
+        placeDock(this, m_findResults, Qt::BottomDockWidgetArea, height() / 4);
         QAction *toggle = command(QStringLiteral("view.windows.findResults"));
         connect(m_findResults, &QDockWidget::visibilityChanged, toggle, [this, toggle] {
             toggle->setChecked(m_findResults->isVisible());
@@ -3717,9 +3728,7 @@ OutputPane *MainWindow::outputPane()
 {
     if (!m_output) {
         m_output = new OutputPane(this);
-        addDockWidget(Qt::BottomDockWidgetArea, m_output);
-        if (!restoreDockWidget(m_output))
-            resizeDocks({m_output}, {height() / 4}, Qt::Vertical);
+        placeDock(this, m_output, Qt::BottomDockWidgetArea, height() / 4);
         QAction *toggle = command(QStringLiteral("view.output"));
         connect(m_output, &QDockWidget::visibilityChanged, toggle,
                 [this, toggle] { toggle->setChecked(m_output->isVisible()); });
@@ -4358,11 +4367,7 @@ ProjectsPane *MainWindow::projectsPane()
 {
     if (!m_projects) {
         m_projects = new ProjectsPane(m_workspace, this);
-        addDockWidget(Qt::LeftDockWidgetArea, m_projects);
-        if (!restoreDockWidget(m_projects))
-            resizeDocks({m_projects}, {260}, Qt::Horizontal);
-        if (m_clips && dockWidgetArea(m_clips) == Qt::LeftDockWidgetArea && !m_clips->isFloating())
-            tabifyDockWidget(m_clips, m_projects);
+        placeDock(this, m_projects, Qt::LeftDockWidgetArea, 260);
         QAction *toggle = command(QStringLiteral("view.windows.project"));
         connect(m_projects, &QDockWidget::visibilityChanged, toggle,
                 [this, toggle] { toggle->setChecked(m_projects->isVisible()); });
