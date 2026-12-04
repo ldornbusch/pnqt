@@ -12,7 +12,7 @@ A text file is just a row of bytes. The **encoding** says which bytes stand for 
 | **UTF-16 Little Endian** / **Big Endian** | Unicode with two bytes per character, always with a marker | Some Windows files, resource and log files |
 | **ANSI** | One byte per character, only a few hundred characters (Windows-1252 for Western languages) | Older files, especially from Windows |
 
-Note the naming, which comes from Programmer's Notepad: in the menu, **UTF-8** means *with* the marker and **UTF-8 No Mark** means *without* it. The status bar shows the encoding of the active document.
+Mind the naming: in the menu, **UTF-8** means *with* the marker and **UTF-8 No Mark** means *without* it. The status bar shows the encoding of the active document.
 
 ## How PN-Qt picks the encoding
 
