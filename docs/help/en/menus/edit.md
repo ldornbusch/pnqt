@@ -2,7 +2,7 @@
 <!-- order: 2 -->
 # Edit menu
 
-The Edit menu changes the text of the active document: the clipboard and undo, whole lines, the selection, letter case and comments. Its last group helps you move around and type less, with Goto, Jump To, autocompletion and text clips. The shortcuts shown are the defaults; **Tools > Options > Keyboard** changes them.
+The Edit menu changes the text of the active document: the clipboard and undo, whole lines, the selection, letter case and comments. Its last group helps you move around and type less, with Goto, Jump To, autocompletion and text clips. The shortcuts shown are the defaults; **Tools > Options > General > Keyboard** changes them.
 
 ![The Edit menu](../images/menus/edit.png)
 
