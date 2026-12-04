@@ -903,6 +903,10 @@ private slots:
             QFile f(path);
             QVERIFY(f.open(QIODevice::WriteOnly));
             f.write(text);
+            // Flush first: writing the buffer at close would set the time to
+            // "now" again, and a same-size change within one millisecond
+            // would then look untouched (seen on CI).
+            f.flush();
             f.setFileTime(QDateTime::currentDateTime().addSecs(secs), QFileDevice::FileModificationTime);
         };
         QString question;
