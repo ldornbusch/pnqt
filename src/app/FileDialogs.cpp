@@ -4,15 +4,33 @@
 #include "schemes/SchemeRegistry.h"
 
 #include <QComboBox>
+#include <QDialogButtonBox>
+#include <QAbstractButton>
 #include <QFileDialog>
 #include <QGridLayout>
 #include <QLabel>
+#include <QToolButton>
 
 #include <algorithm>
 
 namespace FileDialogs {
 
 namespace {
+
+// Qt's file dialog greys out some buttons without saying why: Open/Save
+// until there is a file name, Back/Forward until there is folder history.
+void explainAcceptButton(QFileDialog &dlg, const QString &why)
+{
+    if (auto *box = dlg.findChild<QDialogButtonBox *>())
+        for (QAbstractButton *b : box->buttons())
+            if (box->buttonRole(b) == QDialogButtonBox::AcceptRole)
+                b->setToolTip(why);
+    // Back and Forward through the folders visited in this dialog.
+    if (auto *back = dlg.findChild<QToolButton *>(QStringLiteral("backButton")))
+        back->setToolTip(QFileDialog::tr("Back to the previous folder (greyed out until you have changed folders)"));
+    if (auto *forward = dlg.findChild<QToolButton *>(QStringLiteral("forwardButton")))
+        forward->setToolTip(QFileDialog::tr("Forward again (greyed out until you have gone back)"));
+}
 
 // Adds "label [combo]" below the file type row of Qt's file dialog.
 QComboBox *addCombo(QFileDialog &dlg, const QString &label, const QString &name)
@@ -73,6 +91,7 @@ OpenResult open(QWidget *parent, const QString &dir)
     enc->addItem(TextFile::encodingName(TextFile::Encoding::Ansi), int(TextFile::Encoding::Ansi));
     enc->setToolTip(QFileDialog::tr("Automatic: from the byte order mark, else UTF-8 if valid, else ANSI"));
     OpenResult r;
+    explainAcceptButton(dlg, QFileDialog::tr("Open the selected files (select a file or type its name first)"));
     if (dlg.exec() != QDialog::Accepted)
         return r;
     r.files = dlg.selectedFiles();
@@ -97,6 +116,7 @@ SaveResult saveAs(QWidget *parent, const QString &start)
     format->addItem(QFileDialog::tr("Ensure Unix Format (LF)"), int(TextFile::Eol::Lf));
     format->addItem(QFileDialog::tr("Ensure Macintosh Format (CR)"), int(TextFile::Eol::Cr));
     SaveResult r;
+    explainAcceptButton(dlg, QFileDialog::tr("Save under this name (type a file name first)"));
     if (dlg.exec() != QDialog::Accepted || dlg.selectedFiles().isEmpty())
         return r;
     r.path = dlg.selectedFiles().first();
