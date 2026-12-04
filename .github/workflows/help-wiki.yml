@@ -1,0 +1,43 @@
+# Publishes the in-app help (docs/help) to the GitHub wiki, so both come from
+# the same files. Runs when docs/help changes on main, or by hand.
+# The wiki must exist once: create any page in the wiki tab first. Pushing
+# uses the WIKI_TOKEN secret if set (a token with contents: write), else
+# GITHUB_TOKEN.
+name: Help wiki
+
+on:
+  push:
+    branches: [main]
+    paths: ['docs/help/**', '.github/help-wiki.py', '.github/workflows/help-wiki.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: help-wiki
+  cancel-in-progress: false
+
+jobs:
+  wiki:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out the wiki
+        env:
+          TOKEN: ${{ secrets.WIKI_TOKEN || secrets.GITHUB_TOKEN }}
+        run: git clone "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" wiki
+      - name: Generate the pages
+        run: python3 .github/help-wiki.py docs/help wiki
+      - name: Push
+        working-directory: wiki
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "The wiki is up to date."
+          else
+            git commit -m "Help from ${GITHUB_SHA::7}"
+            git push
+          fi

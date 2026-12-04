@@ -44,6 +44,16 @@ The server listens on `http://127.0.0.1:7591/mcp` (the port is an option) and ac
 | `list_symbols` | ctags symbols of a document |
 | `list_tools` | User tools of the Tools menu for the active document |
 
+## Help
+
+The built-in help (`docs/help`, in the language of *Options → Interface → Language*), also in read-only mode.
+
+| Tool | Purpose |
+|---|---|
+| `help_search` | Find words in every help page; returns pages and entries with a snippet |
+| `help_page` | A page as Markdown, by path (`menus/edit`) or by the id of a command, option or control; without arguments the list of pages |
+| `help_for_ui` | The entry for one command, option, control, dialog or pane id |
+
 ## Show me how
 
 | Tool | Purpose |

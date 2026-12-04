@@ -339,9 +339,13 @@ void declareOptions(Registry &r)
     page("general.interface", "general", tr("Interface"));
     {
         Decl d{r, QStringLiteral("general.interface"), tr("Language")};
-        d.choice(QStringLiteral("interface.language"), QStringLiteral("interface/language"), QStringLiteral("en"),
-                 tr("Language:"), {{tr("English"), QStringLiteral("en")}}, {}, {tr("translation"), tr("locale")})
-            .unavailable = notYet("PN-Qt is only in English so far");
+        d.choice(QStringLiteral("interface.language"), QStringLiteral("interface/language"), QStringLiteral("auto"),
+                 tr("Language:"),
+                 {{tr("As the system"), QStringLiteral("auto")},
+                  {QStringLiteral("English"), QStringLiteral("en")},
+                  {QStringLiteral("Deutsch"), QStringLiteral("de")}},
+                 tr("Language of the help (Help > Contents, F1); the menus and dialogs follow when they are translated"),
+                 {tr("translation"), tr("locale"), tr("german"), tr("deutsch"), tr("help")});
         d.group = tr("File Dialogs");
         d.check(QStringLiteral("interface.openInCurrentDir"), QStringLiteral("interface/open_in_current_dir"), true,
                 tr("&Open dialog should start in the directory of the current file."),

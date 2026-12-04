@@ -1,5 +1,7 @@
 #include "mcp/McpTools.h"
 
+#include "help/HelpIndex.h"
+
 #include "app/MainWindow.h"
 #include "editor/EditorChild.h"
 #include "editor/TextFile.h"
@@ -809,4 +811,94 @@ void registerReadTools(Server &server, MainWindow *w)
          }});
 }
 
+
+void registerHelpTools(Server &server)
+{
+    auto index = []() -> Help::Index & {
+        Help::Index &i = Help::Index::instance();
+        if (i.pages().isEmpty() || i.language() != Help::Index::resolvedLanguage())
+            i.load();
+        return i;
+    };
+    server.addTool({QStringLiteral("help_search"), tr("Search the help"),
+                    tr("Searches PN-Qt's built-in help (every menu command, dialog, pane, option, and guides) for "
+                       "words; returns pages and entries with a snippet. Use help_page to read one, and highlight_ui / "
+                       "show_steps to point at the real controls."),
+                    schema({{QStringLiteral("query"), prop(QStringLiteral("string"), tr("Words to find (all must match)"))},
+                            {QStringLiteral("max"), prop(QStringLiteral("integer"), tr("At most this many hits (default 20)"))}},
+                           {QStringLiteral("query")}),
+                    false, [index](const QJsonObject &a, const Reply &reply) {
+                        QJsonArray hits;
+                        for (const Help::Hit &h : index().search(a.value(QStringLiteral("query")).toString(),
+                                                                 a.value(QStringLiteral("max")).toInt(20)))
+                            hits.append(QJsonObject{{QStringLiteral("page"), h.page},
+                                                    {QStringLiteral("id"), h.id},
+                                                    {QStringLiteral("title"), h.title},
+                                                    {QStringLiteral("snippet"), h.snippet}});
+                        reply(QJsonObject{{QStringLiteral("language"), index().language()}, {QStringLiteral("hits"), hits}}, {});
+                    }});
+    server.addTool({QStringLiteral("help_page"), tr("Read a help page"),
+                    tr("A page of the built-in help as Markdown: by page path (\"menus/edit\", \"guides/projects\"; "
+                       "\"index\" lists everything) or by the id of a command, option or control (its page). "
+                       "Without arguments: the list of pages."),
+                    schema({{QStringLiteral("page"), prop(QStringLiteral("string"), tr("Page path, e.g. dialogs/find"))},
+                            {QStringLiteral("id"), prop(QStringLiteral("string"), tr("Command, option or control id"))}}),
+                    false, [index](const QJsonObject &a, const Reply &reply) {
+                        Help::Index &i = index();
+                        QString path = a.value(QStringLiteral("page")).toString();
+                        const QString id = a.value(QStringLiteral("id")).toString();
+                        if (path.isEmpty() && !id.isEmpty()) {
+                            if (const Help::Entry *e = i.entry(id))
+                                path = e->page;
+                            else if (const Help::Page *p = i.pageForUi(id))
+                                path = p->path;
+                        }
+                        if (path.isEmpty()) {
+                            QJsonArray pages;
+                            for (const Help::Page *p : i.pages())
+                                pages.append(QJsonObject{{QStringLiteral("page"), p->path},
+                                                         {QStringLiteral("title"), p->title},
+                                                         {QStringLiteral("category"), p->category}});
+                            reply(QJsonObject{{QStringLiteral("pages"), pages}}, {});
+                            return;
+                        }
+                        const Help::Page *p = i.page(path);
+                        if (!p) {
+                            reply({}, tr("No help page \"%1\" (help_page without arguments lists them)").arg(path));
+                            return;
+                        }
+                        reply(QJsonObject{{QStringLiteral("page"), p->path},
+                                          {QStringLiteral("title"), p->title},
+                                          {QStringLiteral("language"), p->language},
+                                          {QStringLiteral("markdown"), Help::Index::displayMarkdown(p->markdown)}},
+                              {});
+                    }});
+    server.addTool({QStringLiteral("help_for_ui"), tr("Help for a UI element"),
+                    tr("The help entry for one command, option or control id (as list_commands, get_settings or "
+                       "highlight_ui use them), with its page; for a dialog, pane or menu id the page's intro."),
+                    schema({{QStringLiteral("id"), prop(QStringLiteral("string"), tr("Command, option, control, dialog or pane id"))}},
+                           {QStringLiteral("id")}),
+                    false, [index](const QJsonObject &a, const Reply &reply) {
+                        Help::Index &i = index();
+                        const QString id = a.value(QStringLiteral("id")).toString();
+                        if (const Help::Entry *e = i.entry(id)) {
+                            reply(QJsonObject{{QStringLiteral("id"), e->id},
+                                              {QStringLiteral("title"), e->title},
+                                              {QStringLiteral("text"), Help::Index::displayMarkdown(e->text)},
+                                              {QStringLiteral("page"), e->page}},
+                                  {});
+                            return;
+                        }
+                        if (const Help::Page *p = i.pageForUi(id)) {
+                            const QString md = Help::Index::displayMarkdown(p->markdown);
+                            reply(QJsonObject{{QStringLiteral("id"), id},
+                                              {QStringLiteral("title"), p->title},
+                                              {QStringLiteral("text"), md.left(1500)},
+                                              {QStringLiteral("page"), p->path}},
+                                  {});
+                            return;
+                        }
+                        reply({}, tr("No help for \"%1\" yet (help_search finds related pages)").arg(id));
+                    }});
+}
 } // namespace Mcp
