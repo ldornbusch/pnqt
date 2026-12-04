@@ -82,6 +82,7 @@
 #include <QDialog>
 #include "features/FindResultsPane.h"
 #include <QMdiArea>
+#include <QScrollBar>
 #include <QFileDialog>
 #include <QCheckBox>
 #include <QDateTime>
@@ -1405,7 +1406,27 @@ private slots:
         reg.setValue("background." + night + ".color1", "#ff0000");
         reg.setValue("background." + night + ".color2", "#ff0000");
         QCOMPARE(mdi->background().textureImage().pixelColor(5, 5).rgb(), QColor("#ff0000").rgb());
-        for (const char *k : {"mode", "color1", "color2"})
+        // The picture stays where it is when a window sticks out and the
+        // area scrolls (QMdiArea used to move the painted pixels along).
+        reg.setValue("background." + night + ".color2", "#0000ff");
+        reg.setValue("background." + night + ".direction", "vertical");
+        QApplication::processEvents();
+        EditorChild *e = w->newDocument();
+        e->showNormal();
+        e->setGeometry(0, 0, 200, 150);
+        QApplication::processEvents();
+        const QPoint probe(10, mdi->viewport()->height() / 2);
+        const QColor before = mdi->viewport()->grab().toImage().pixelColor(probe);
+        e->setGeometry(mdi->viewport()->width() - 100, mdi->viewport()->height() - 60, 400, 400);
+        QApplication::processEvents();
+        QVERIFY(mdi->verticalScrollBar()->isVisible());
+        mdi->verticalScrollBar()->setValue(mdi->verticalScrollBar()->maximum());
+        QApplication::processEvents();
+        const QPoint probe2(probe.x(), mdi->viewport()->height() / 2);
+        QCOMPARE(mdi->viewport()->grab().toImage().pixelColor(probe2).name(), before.name());
+        e->editor()->send(SCI_SETSAVEPOINT);
+        e->close();
+        for (const char *k : {"mode", "color1", "color2", "direction"})
             reg.reset("background." + night + "." + k);
     }
 

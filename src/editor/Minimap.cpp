@@ -5,45 +5,12 @@
 
 #include <QApplication>
 #include <QMouseEvent>
+#include <QPaintEvent>
 #include <QPainter>
 #include <QSettings>
 #include <QWheelEvent>
 
 namespace {
-
-// The shaded rectangle over the lines the editor shows.
-class Shade : public QWidget {
-public:
-    explicit Shade(QWidget *parent) : QWidget(parent)
-    {
-        setAttribute(Qt::WA_TransparentForMouseEvents);
-        setAttribute(Qt::WA_NoSystemBackground);
-    }
-    void set(const QRect &r, const QColor &c)
-    {
-        if (r == m_rect && c == m_colour)
-            return;
-        m_rect = r;
-        m_colour = c;
-        update();
-    }
-    QRect rect() const { return m_rect; }
-
-protected:
-    void paintEvent(QPaintEvent *) override
-    {
-        QPainter p(this);
-        p.fillRect(m_rect, m_colour);
-        QColor edge = m_colour;
-        edge.setAlpha(std::min(255, m_colour.alpha() * 3));
-        p.setPen(edge);
-        p.drawRect(m_rect.adjusted(0, 0, -1, -1));
-    }
-
-private:
-    QRect m_rect;
-    QColor m_colour;
-};
 
 QColor fromBgr(sptr_t c)
 {
@@ -83,7 +50,6 @@ Minimap::Minimap(EditorView *editor) : ScintillaEditBase(editor), m_editor(edito
                         SC_ELEMENT_SELECTION_INACTIVE_ADDITIONAL_BACK})
         send(SCI_SETELEMENTCOLOUR, element, 0);
 
-    m_shade = new Shade(viewport());
     viewport()->installEventFilter(this);
     viewport()->setCursor(Qt::ArrowCursor);
     installEventFilter(this);
@@ -144,11 +110,12 @@ void Minimap::restyle()
         send(SCI_INDICSETUNDER, i, m_editor->send(SCI_INDICGETUNDER, i));
     }
     send(SCI_SETTABWIDTH, m_editor->send(SCI_GETTABWIDTH));
-    // The strip around the text (and the overlay's band above line 1).
-    QPalette pal = palette();
-    pal.setColor(QPalette::Window, fromBgr(m_editor->send(SCI_STYLEGETBACK, STYLE_DEFAULT)));
-    setPalette(pal);
-    setAutoFillBackground(true);
+    // The strip around the text (and the overlay's band above line 1),
+    // painted in eventFilter: with autoFillBackground Qt would take the
+    // minimap for opaque and leave the area under it unpainted, which shows
+    // as a dark block when the window is see-through.
+    m_stripColour = fromBgr(m_editor->send(SCI_STYLEGETBACK, STYLE_DEFAULT));
+    update();
     sync();
 }
 
@@ -195,13 +162,19 @@ void Minimap::sync()
         const double ratio = std::clamp(double(top) / maxTop, 0.0, 1.0);
         first = int(ratio * (total - visible) + 0.5);
     }
-    if (send(SCI_GETFIRSTVISIBLELINE) != first)
+    if (send(SCI_GETFIRSTVISIBLELINE) != first) {
         send(SCI_SETFIRSTVISIBLELINE, first);
+        viewport()->update();   // Scintilla moved the pixels, the old shade with them
+    }
     QColor shade = fromBgr(m_editor->send(SCI_STYLEGETFORE, STYLE_DEFAULT));
     shade.setAlpha(36);
-    m_shade->setGeometry(viewport()->rect());
-    static_cast<Shade *>(m_shade)->set(
-        QRect(0, (top - first) * lineHeight, viewport()->width(), (bottom - top) * lineHeight), shade);
+    const QRect rect(0, (top - first) * lineHeight, viewport()->width(), (bottom - top) * lineHeight);
+    if (rect != m_shadeRect || shade != m_shadeColour) {
+        viewport()->update(m_shadeRect);
+        m_shadeRect = rect;
+        m_shadeColour = shade;
+        viewport()->update(m_shadeRect);
+    }
     m_syncing = false;
 }
 
@@ -220,6 +193,23 @@ void Minimap::scrollEditorTo(int topLine)
     m_editor->send(SCI_SETFIRSTVISIBLELINE, m_editor->send(SCI_VISIBLEFROMDOCLINE, topLine));
 }
 
+// The shaded rectangle over the lines the editor shows, drawn over the text in
+// the same paint (a child widget on top went dark under a window's
+// transparency: the opacity effect does not see through such overlays).
+void Minimap::paintEvent(QPaintEvent *event)
+{
+    ScintillaEditBase::paintEvent(event);
+    if (m_shadeRect.isEmpty() || !m_shadeRect.intersects(event->rect()))
+        return;
+    QPainter p(viewport());
+    p.setClipRect(event->rect());
+    p.fillRect(m_shadeRect, m_shadeColour);
+    QColor edge = m_shadeColour;
+    edge.setAlpha(std::min(255, m_shadeColour.alpha() * 3));
+    p.setPen(edge);
+    p.drawRect(m_shadeRect.adjusted(0, 0, -1, -1));
+}
+
 bool Minimap::eventFilter(QObject *watched, QEvent *event)
 {
     if (m_editor && (watched == m_editor || watched == m_editor->viewport())) {
@@ -227,6 +217,11 @@ bool Minimap::eventFilter(QObject *watched, QEvent *event)
             place();
             sync();
         }
+        return false;
+    }
+    if (watched == this && event->type() == QEvent::Paint) {
+        QPainter p(this);
+        p.fillRect(static_cast<QPaintEvent *>(event)->rect(), m_stripColour);
         return false;
     }
     if (watched == this && event->type() == QEvent::Resize) {
@@ -249,7 +244,7 @@ bool Minimap::eventFilter(QObject *watched, QEvent *event)
             // Jump: the clicked line in the middle of the editor.
             scrollEditorTo(line - (bottom - top) / 2);
         }
-        m_dragOffset = y - static_cast<Shade *>(m_shade)->rect().top();
+        m_dragOffset = y - m_shadeRect.top();
         m_dragOffset = std::max(0, m_dragOffset);
         return true;
     }

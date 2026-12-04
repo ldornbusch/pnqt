@@ -32,6 +32,7 @@ public:
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
+    void paintEvent(QPaintEvent *event) override;
 
 private:
     void place();
@@ -39,7 +40,9 @@ private:
     void scrollEditorTo(int topLine);
 
     QPointer<EditorView> m_editor;
-    QWidget *m_shade;
+    QRect m_shadeRect;      // the lines the editor shows (viewport coordinates)
+    QColor m_shadeColour;
+    QColor m_stripColour = Qt::white;
     int m_dragOffset = -1;   // lines between the click and the shaded top, while dragging
     bool m_syncing = false;
 };

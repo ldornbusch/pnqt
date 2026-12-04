@@ -1,4 +1,5 @@
 #include "testconfig.h"
+#include "app/MainWindow.h"
 #include "editor/EditorChild.h"
 #include "editor/EditorCommands.h"
 #include "editor/EditorView.h"
@@ -20,6 +21,36 @@ private slots:
         SchemeRegistry::instance().load();
         ThemeManager::instance().init();
         Settings::ini().setValue("view/minimap", false);
+    }
+
+    // A see-through window (window menu slider, overlay): the minimap is as
+    // see-through as the text next to it, not a dark block.
+    void followsTransparency()
+    {
+        auto *w = new MainWindow;
+        w->resize(900, 600);
+        w->show();
+        QVERIFY(QTest::qWaitForWindowExposed(w));
+        EditorChild *e = w->newDocument();
+        QByteArray text;
+        for (int i = 0; i < 300; ++i)
+            text += "x\n";
+        e->editor()->send(SCI_SETTEXT, 0, reinterpret_cast<sptr_t>(text.constData()));
+        e->showNormal();
+        e->setGeometry(50, 50, 600, 400);
+        e->setMinimapVisible(true);
+        e->setTransparency(60);
+        QTest::qWait(100);
+        Minimap *m = static_cast<EditorView *>(e->editor())->minimap();
+        QVERIFY(m);
+        const QImage shot = w->grab().toImage();
+        const int y = m->height() - 20;   // below the shaded lines
+        const QColor mini = shot.pixelColor(m->mapTo(w, QPoint(m->width() - 5, y)));
+        const QColor beside = shot.pixelColor(e->editor()->viewport()->mapTo(w, QPoint(e->editor()->viewport()->width() - 10, y)));
+        QVERIFY2(std::abs(mini.lightness() - beside.lightness()) < 20,
+                 qPrintable(mini.name() + " vs " + beside.name()));
+        e->editor()->send(SCI_SETSAVEPOINT);
+        delete w;
     }
 
     void showAndFollow()
