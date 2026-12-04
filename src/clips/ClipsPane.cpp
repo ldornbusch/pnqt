@@ -1,4 +1,5 @@
 #include "clips/ClipsPane.h"
+#include "prefs/Registry.h"
 
 #include "schemes/Scheme.h"
 #include "schemes/SchemeRegistry.h"
@@ -184,9 +185,23 @@ ClipsPane::ClipsPane(QWidget *parent) : QDockWidget(tr("Text Clips"), parent)
     layout->setSpacing(2);
     auto *top = new QHBoxLayout;
     top->addWidget(m_scheme, 1);
-    top->addWidget(bar);
     layout->addLayout(top);
     layout->addWidget(m_tree, 1);
+    // PN has the buttons below the list (Classic or Modern); PN-Qt beside the combo.
+    auto placeBar = [top, layout, bar] {
+        const bool bottom = Prefs::flag(QStringLiteral("classic.clipsToolbarBottom"));
+        top->removeWidget(bar);
+        layout->removeWidget(bar);
+        if (bottom)
+            layout->addWidget(bar);
+        else
+            top->addWidget(bar);
+    };
+    placeBar();
+    connect(&Prefs::Registry::instance(), &Prefs::Registry::changed, this, [placeBar](const QString &id) {
+        if (id == QLatin1String("classic.clipsToolbarBottom"))
+            placeBar();
+    });
     setWidget(body);
     fill();
 }

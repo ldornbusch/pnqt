@@ -49,6 +49,9 @@ QuickFindBar::QuickFindBar(QWidget *parent) : QWidget(parent)
     layout->addWidget(m_matchCase);
     layout->addWidget(m_wholeWord);
     layout->addStretch();
+    m_message = new QLabel(this);
+    m_message->setObjectName(QStringLiteral("quickFind.message"));
+    layout->addWidget(m_message);
 }
 
 void QuickFindBar::activate(const QString &text)
@@ -87,4 +90,14 @@ bool QuickFindBar::eventFilter(QObject *watched, QEvent *event)
         }
     }
     return QWidget::eventFilter(watched, event);
+}
+
+void QuickFindBar::setMessage(const QString &message)
+{
+    m_message->setText(message);
+}
+
+QString QuickFindBar::message() const
+{
+    return m_message->text();
 }

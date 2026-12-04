@@ -3337,6 +3337,10 @@ void MainWindow::quickFind(bool backwards, bool incremental)
     }
     const Search::Result r = Search::findNext(sci, opt);
     m_quickFind->setNotFound(r == Search::Result::NotFound);
+    // PN: the note in the bar itself (and the status bar).
+    m_quickFind->setMessage(r == Search::Result::FoundAfterWrap ? tr("Passed the end of the document")
+                            : r == Search::Result::NotFound    ? tr("Not found")
+                                                               : QString());
     if (r == Search::Result::FoundAfterWrap)
         statusBar()->showMessage(tr("Passed the end of the document"), 3000);
     m_lastSearch = opt;
