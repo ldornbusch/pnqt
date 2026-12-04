@@ -51,8 +51,10 @@ Ctrl+Enter to confirm. **Ctrl+J** jumps to the next unfinished text.
 - **`%1`, `%2` ...** are filled in by the program (a file name, a number).
   Keep them; their order in the sentence may change.
 - **`...` at the end of a menu item** means it opens a dialog. Keep it.
-- **Shortcut names** such as `Ctrl+Shift+F` are not translated here; Qt
-  shows them in the user's language by itself.
+- **Key names:** shortcuts next to menu items are shown by Qt in the user's
+  language (Strg+Umschalt+F). Where a text names a key itself, write it the
+  same way: Strg, Umschalt, Leertaste, Hoch, Herunter, Links, Rechts, Entf,
+  Einfg (Alt, Enter, Esc, Tab stay).
 - A language is only used once its file has translated texts. Until then a
   German system gets the English interface, not a mix.
 

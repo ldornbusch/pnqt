@@ -1,0 +1,61 @@
+<!-- order: 9 -->
+# Mit einem KI-Assistenten arbeiten
+
+PN-Qt kann einen KI-Assistenten, etwa Claude Code oder einen anderen Programmierassistenten, mit dem arbeiten lassen, was Sie im Editor geöffnet haben. Der Assistent kann Ihre Dokumente lesen, auch noch nicht gespeicherte Änderungen, darin suchen und, wenn Sie es erlauben, sie bearbeiten, während Sie zusehen. Das geschieht über das **Model Context Protocol (MCP)**, einen verbreiteten Weg, über den Assistenten mit Programmen sprechen. PN-Qt bringt einen MCP-Server mit; Sie müssen nichts installieren.
+
+Der Server ist **Aus**, bis Sie ihn einschalten, und er nimmt nur Verbindungen von Ihrem eigenen Rechner an.
+
+## Was der Assistent darf
+
+Wählen Sie es unter **Extras > Optionen > [MCP-Server](../options/mcp.md)**:
+
+| Zugriff | Der Assistent kann |
+|---|---|
+| **Aus** | nichts; das ist die Voreinstellung |
+| **Nur lesen** | Dokumente und die Auswahl lesen, suchen, Dateien vergleichen, Projekte, Einstellungen, Befehle und den Bereich **Ausgabe** ansehen |
+| **Volle Kontrolle** | außerdem Dokumente öffnen, bearbeiten, speichern und schließen, Menübefehle und Ihre Werkzeuge ausführen, **In Dateien ersetzen**, Einstellungen ändern |
+
+Bei **Volle Kontrolle** können Sie zusätzlich **Vor jeder Änderung fragen** ankreuzen. Dann wartet jede Bearbeitung, jedes Speichern, jeder Befehl und jede Einstellungsänderung, bis Sie auf **Zulassen**, **Bis zum Neustart zulassen** oder **Ablehnen** klicken.
+
+Unabhängig von der Einstellung ist jede Bearbeitung des Assistenten ein Schritt im **Rückgängig** des Editors, und nichts wird auf die Festplatte geschrieben, bevor der Assistent das Speichern verlangt. Die MCP-Einstellungen selbst kann der Assistent nie ändern. Solange der Server läuft, zeigt die Statusleiste **MCP**, das kurz aufleuchtet, wenn der Assistent etwas tut.
+
+## Anleitung: Claude Code verbinden
+
+1. Öffnen Sie **Extras > Optionen > MCP-Server**, wählen Sie **Nur lesen** (zu **Volle Kontrolle** können Sie später wechseln) und klicken Sie auf **OK**.
+2. Melden Sie PN-Qt einmalig in einem Terminal beim Assistenten an:
+   ```sh
+   claude mcp add --transport http pnqt http://127.0.0.1:7591/mcp
+   ```
+3. Starten Sie den Assistenten und fragen Sie etwa *„Welche Dateien habe ich in PN-Qt geöffnet, und was macht die Funktion unter meinem Cursor?“*
+
+Assistenten, die ein Programm selbst starten, statt sich mit einer Adresse zu verbinden, verwenden `pnqt --mcp`. Das verbindet sich mit dem laufenden Editor und startet PN-Qt vorher, falls es nicht läuft:
+
+```sh
+claude mcp add pnqt -- pnqt --mcp
+```
+
+Andere Assistenten erwarten dasselbe meist in einer Einstellungsdatei, ungefähr so:
+
+```json
+{ "mcpServers": { "pnqt": { "command": "pnqt", "args": ["--mcp"] } } }
+```
+
+Ist Port 7591 auf Ihrem Rechner belegt, ändern Sie **Port** auf derselben Optionsseite und verwenden die neue Nummer in der Adresse.
+
+## Was Sie fragen können
+
+- *„Erkläre den ausgewählten Code.“* Der Assistent liest genau das, was Sie ausgewählt haben.
+- *„Finde alle Stellen, die `saveSettings` aufrufen, und liste sie auf.“* Er verwendet **In Dateien suchen**, auch für ungespeicherten Text in geöffneten Fenstern.
+- *„Benenne in dieser Datei `cfg` in `config` um.“* Mit **Volle Kontrolle** erscheint die Änderung in Ihrem Fenster, und Strg+Z nimmt sie zurück.
+- *„Zeig mir, was du geändert hast.“* Er öffnet ein [Vergleichsfenster](compare-and-overlay.md) mit seinen Änderungen.
+- *„Führe das Build-Werkzeug aus und behebe den ersten Fehler.“* Er führt Ihre Benutzerwerkzeuge aus und liest den Bereich **Ausgabe**.
+
+## Zeig mir, wie
+
+Sie können den Assistenten auch fragen, wie etwas in PN-Qt selbst geht, zum Beispiel *„Wie schalte ich den Zeilenumbruch für alle neuen Fenster ein?“*. Statt die Menüs zu beschreiben, kann er darauf zeigen: Die echten Menüeinträge und Optionen werden mit nummerierten Schritten hervorgehoben, und die Anleitung geht weiter, sobald Sie ihnen folgen. Mit **Volle Kontrolle** kann er die Schritte sogar für Sie ausführen, während Sie zusehen. Dieselbe Anleitung gibt es auch ohne Assistent unter **Hilfe > Zeig mir, wie...** (Umschalt+F1); siehe [Zeig mir, wie](../dialogs/show-me-how.md).
+
+## Gut zu wissen
+
+Der Assistent kann diese Hilfe lesen und so nachschlagen, wie ein Befehl oder eine Option funktioniert, bevor er antwortet.
+
+Beginnen Sie mit **Nur lesen**. Geben Sie **Volle Kontrolle**, wenn der Assistent bearbeiten soll, und schalten Sie **Vor jeder Änderung fragen** ein, wenn Sie jeden Schritt genehmigen möchten. Um jeden Zugriff sofort zu beenden, stellen Sie **Zugriff** auf **Aus**; der Server schließt sich sofort.

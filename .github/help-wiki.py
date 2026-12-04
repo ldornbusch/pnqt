@@ -20,7 +20,7 @@ import sys
 CATEGORIES = ["", "menus", "dialogs", "panes", "windows", "options", "guides"]
 LABELS = {
     "en": {"": "Overview", "guides": "Guides", "menus": "Menus", "dialogs": "Dialogs", "panes": "Panes", "windows": "Windows and bars", "options": "Options"},
-    "de": {"": "Übersicht", "guides": "Anleitungen", "menus": "Menüs", "dialogs": "Dialoge", "panes": "Fenster", "windows": "Fenster und Leisten", "options": "Optionen"},
+    "de": {"": "Übersicht", "guides": "Anleitungen", "menus": "Menüs", "dialogs": "Dialoge", "panes": "Bereiche", "windows": "Fenster und Leisten", "options": "Optionen"},
 }
 LANGUAGE_NAMES = {"en": "English", "de": "Deutsch", "it": "Italiano", "es": "Español", "fr": "Français", "zh": "中文"}
 COMMENT = re.compile(r"<!--.*?-->\n?", re.S)
