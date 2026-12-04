@@ -245,11 +245,14 @@ QToolButton *FindDialog::helperButton(QComboBox *target, bool forReplace)
         {"[]", "Any one character in the set"}, {"[^]", "Any one character not in the set"},
         {"|", "Or"},                  {"()", "Group"},             {"\\b", "Word boundary"},
         {"\\d", "Digit"},             {"\\s", "Whitespace"},       {"\\w", "Word character"},
-        {"\\t", "Tab"},
+        {"\\t", "Tab"},                {"(?!)", "Not (the following does not match)"},
     };
+    // PN: Tagged Expression 1-9.
     static const Item replaceItems[] = {
-        {"\\0", "Whole match"}, {"\\1", "Group 1"}, {"\\2", "Group 2"}, {"\\3", "Group 3"},
-        {"\\n", "Line feed"},   {"\\t", "Tab"},
+        {"\\0", "Whole match"},           {"\\1", "Tagged Expression 1"}, {"\\2", "Tagged Expression 2"},
+        {"\\3", "Tagged Expression 3"},   {"\\4", "Tagged Expression 4"}, {"\\5", "Tagged Expression 5"},
+        {"\\6", "Tagged Expression 6"},   {"\\7", "Tagged Expression 7"}, {"\\8", "Tagged Expression 8"},
+        {"\\9", "Tagged Expression 9"},   {"\\n", "Line feed"},           {"\\t", "Tab"},
     };
     const Item *items = forReplace ? replaceItems : findItems;
     const int n = forReplace ? int(std::size(replaceItems)) : int(std::size(findItems));
@@ -262,6 +265,8 @@ QToolButton *FindDialog::helperButton(QComboBox *target, bool forReplace)
             if (token.size() == 2 && (token == QLatin1String("[]") || token == QLatin1String("()")))
                 le->cursorBackward(false);
             else if (token == QLatin1String("[^]"))
+                le->cursorBackward(false);
+            else if (token == QLatin1String("(?!)"))
                 le->cursorBackward(false);
             m_regex->setChecked(true);
             target->setFocus();

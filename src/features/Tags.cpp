@@ -3,6 +3,10 @@
 #include "prefs/Registry.h"
 
 #include <QCoreApplication>
+#include <QGuiApplication>
+#include <QHash>
+#include <QPainter>
+#include <QPixmap>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -121,6 +125,62 @@ QString qualifiedName(const Tag &t)
                                        QStringLiteral("Rust")};
     const QString sep = colons.contains(t.language) ? QStringLiteral("::") : QStringLiteral(".");
     return t.scope + sep + t.name;
+}
+
+QIcon kindIcon(const QString &kind)
+{
+    static QHash<QString, QIcon> cache;
+    if (const auto it = cache.constFind(kind); it != cache.constEnd())
+        return *it;
+    struct Look {
+        QChar letter;
+        QColor colour;
+        bool round;   // functions round, types square
+    };
+    const QString k = kind.toLower();
+    Look look{k.isEmpty() ? QLatin1Char('?') : k.at(0).toUpper(), QColor(110, 120, 135), false};
+    if (k == QLatin1String("function") || k == QLatin1String("method") || k == QLatin1String("prototype")
+        || k == QLatin1String("subroutine") || k == QLatin1String("procedure"))
+        look = {QLatin1Char('f'), QColor(136, 72, 196), true};
+    else if (k == QLatin1String("class") || k == QLatin1String("interface"))
+        look = {QLatin1Char('c'), QColor(214, 120, 32), false};
+    else if (k == QLatin1String("struct") || k == QLatin1String("union"))
+        look = {QLatin1Char('s'), QColor(200, 140, 30), false};
+    else if (k == QLatin1String("namespace") || k == QLatin1String("module") || k == QLatin1String("package"))
+        look = {QLatin1Char('n'), QColor(90, 110, 140), false};
+    else if (k == QLatin1String("member") || k == QLatin1String("field") || k == QLatin1String("property"))
+        look = {QLatin1Char('m'), QColor(40, 130, 170), true};
+    else if (k == QLatin1String("variable") || k == QLatin1String("local") || k == QLatin1String("externvar"))
+        look = {QLatin1Char('v'), QColor(40, 150, 90), true};
+    else if (k == QLatin1String("enum"))
+        look = {QLatin1Char('e'), QColor(190, 150, 20), false};
+    else if (k == QLatin1String("enumerator") || k == QLatin1String("constant"))
+        look = {QLatin1Char('k'), QColor(170, 130, 20), true};
+    else if (k == QLatin1String("macro") || k == QLatin1String("define"))
+        look = {QLatin1Char('#'), QColor(150, 90, 70), false};
+    else if (k == QLatin1String("typedef") || k == QLatin1String("type") || k == QLatin1String("alias"))
+        look = {QLatin1Char('t'), QColor(70, 120, 200), false};
+    const qreal dpr = qMax<qreal>(1.0, qApp ? qApp->devicePixelRatio() : 1.0);
+    QPixmap pm(QSize(16, 16) * dpr);
+    pm.setDevicePixelRatio(dpr);
+    pm.fill(Qt::transparent);
+    QPainter p(&pm);
+    p.setRenderHint(QPainter::Antialiasing);
+    p.setPen(Qt::NoPen);
+    p.setBrush(look.colour);
+    const QRectF r(1.5, 1.5, 13, 13);
+    if (look.round)
+        p.drawEllipse(r);
+    else
+        p.drawRoundedRect(r, 2.5, 2.5);
+    QFont f = p.font();
+    f.setPixelSize(10);
+    f.setBold(true);
+    p.setFont(f);
+    p.setPen(Qt::white);
+    p.drawText(r, Qt::AlignCenter, look.letter);
+    p.end();
+    return cache.insert(kind, QIcon(pm)).value();
 }
 
 QString displayText(const Tag &t)

@@ -17,6 +17,9 @@
 #include <QInputDialog>
 #include <QLabel>
 #include <QLineEdit>
+#include <QTreeWidget>
+#include <QTabBar>
+#include <QListWidget>
 #include <QMenu>
 #include <QTabWidget>
 #include <QSpinBox>
@@ -70,11 +73,26 @@ NewProjectDialog::NewProjectDialog(const QString &folder, QWidget *parent) : QDi
     m_magic->setObjectName(QStringLiteral("newProject.magic"));
     m_magic->setChecked(true);
     m_magic->setToolTip(tr("The project starts with a Magic Folder that always shows the files in its folder"));
-    m_template = new QComboBox;
+    // PN: the templates as big icons above the name.
+    m_template = new QListWidget;
     m_template->setObjectName(QStringLiteral("newProject.template"));
-    m_template->addItem(tr("(none)"), QString());
-    for (const ProjectTemplate &t : templates())
-        m_template->addItem(t.name, t.id);
+    m_template->setViewMode(QListView::IconMode);
+    m_template->setIconSize(QSize(32, 32));
+    m_template->setGridSize(QSize(110, 70));
+    m_template->setMovement(QListView::Static);
+    m_template->setResizeMode(QListView::Adjust);
+    m_template->setWordWrap(true);
+    m_template->setMinimumHeight(150);
+    const QIcon projectIcon = QIcon::fromTheme(QStringLiteral("folder-new"), style()->standardIcon(QStyle::SP_DirIcon));
+    auto *empty = new QListWidgetItem(projectIcon, tr("Empty Project"), m_template);
+    empty->setData(Qt::UserRole, QString());
+    empty->setToolTip(tr("A project without template settings"));
+    for (const ProjectTemplate &t : templates()) {
+        auto *item = new QListWidgetItem(projectIcon, t.name, m_template);
+        item->setData(Qt::UserRole, t.id);
+        item->setToolTip(tr("Template %1").arg(t.id));
+    }
+    m_template->setCurrentRow(0);
     m_template->setToolTip(tr("Settings the project and its files get (Properties), for tools as $(ProjectProp:...). "
                               "Add your own .pnpt files to %1")
                                .arg(QDir::toNativeSeparators(Settings::configDir() + QStringLiteral("/projects"))));
@@ -87,10 +105,12 @@ NewProjectDialog::NewProjectDialog(const QString &folder, QWidget *parent) : QDi
     folderRow->addWidget(browse);
     auto *form = new QFormLayout;
     form->addRow(tr("&Name:"), m_name);
-    form->addRow(tr("&Folder:"), folderRow);
+    auto *folderLabel = new QLabel(tr("&Folder:"));
+    folderLabel->setBuddy(m_folder);
+    form->addRow(folderLabel, folderRow);
     form->addRow(QString(), m_magic);
-    form->addRow(tr("&Template:"), m_template);
     auto *layout = new QVBoxLayout(this);
+    layout->addWidget(m_template, 1);
     layout->addLayout(form);
     layout->addWidget(buttons);
     connect(m_name, &QLineEdit::textChanged, this, &NewProjectDialog::validate);
@@ -100,7 +120,10 @@ NewProjectDialog::NewProjectDialog(const QString &folder, QWidget *parent) : QDi
 }
 
 QString NewProjectDialog::name() const { return m_name->text().trimmed(); }
-QString NewProjectDialog::templateId() const { return m_template->currentData().toString(); }
+QString NewProjectDialog::templateId() const
+{
+    return m_template->currentItem() ? m_template->currentItem()->data(Qt::UserRole).toString() : QString();
+}
 QString NewProjectDialog::folder() const { return QDir::fromNativeSeparators(m_folder->currentText().trimmed()); }
 QString NewProjectDialog::fileName() const { return QDir(folder()).absoluteFilePath(name() + QStringLiteral(".pnproj")); }
 bool NewProjectDialog::magicFolder() const { return m_magic->isChecked(); }
@@ -207,13 +230,58 @@ NodePropertiesDialog::NodePropertiesDialog(Node *node, QWidget *parent) : QDialo
         buildTemplateTabs(templateById(project->typeId));
     }
 
-    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel | QDialogButtonBox::Help);
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    connect(buttons, &QDialogButtonBox::helpRequested, this, [this] {
+        QMessageBox::information(
+            this, tr("Project Properties"),
+            tr("<p><b>General</b>: name, location and, for magic folders, which files they show.</p>"
+               "<p><b>Template</b>: a project template (.pnpt file in %1) adds pages of settings for the "
+               "project and its files. Tools use them as <tt>$(ProjectProp:Group.Category.Name)</tt> and "
+               "<tt>$(FileProp:Group.Category.Name)</tt>; hover a setting to see its name.</p>")
+                .arg(QDir::toNativeSeparators(Settings::configDir() + QStringLiteral("/projects"))));
+    });
+    // PN: page tree on the left, the page on the right.
+    m_tabs->tabBar()->hide();
+    m_tabs->setDocumentMode(true);
+    m_pages = new QTreeWidget;
+    m_pages->setObjectName(QStringLiteral("props.pages"));
+    m_pages->setHeaderHidden(true);
+    m_pages->setMaximumWidth(170);
+    connect(m_pages, &QTreeWidget::currentItemChanged, this, [this](QTreeWidgetItem *item) {
+        if (!item)
+            return;
+        QTreeWidgetItem *top = item->parent() ? item->parent() : item;
+        m_tabs->setCurrentIndex(m_pages->indexOfTopLevelItem(top));
+        if (auto *box = item->data(0, Qt::UserRole).value<QWidget *>())
+            box->setFocus();
+    });
+    syncPageTree();
+    auto *body = new QHBoxLayout;
+    body->addWidget(m_pages);
+    body->addWidget(m_tabs, 1);
     auto *layout = new QVBoxLayout(this);
-    layout->addWidget(m_tabs);
+    layout->addLayout(body, 1);
     layout->addWidget(buttons);
-    resize(480, sizeHint().height());
+    resize(620, qMax(360, sizeHint().height()));
+}
+
+void NodePropertiesDialog::syncPageTree()
+{
+    if (!m_pages)
+        return;
+    const QSignalBlocker block(m_pages);
+    m_pages->clear();
+    for (int i = 0; i < m_tabs->count(); ++i) {
+        auto *top = new QTreeWidgetItem(m_pages, {m_tabs->tabText(i)});
+        for (QGroupBox *box : m_tabs->widget(i)->findChildren<QGroupBox *>()) {
+            auto *child = new QTreeWidgetItem(top, {box->title()});
+            child->setData(0, Qt::UserRole, QVariant::fromValue(static_cast<QWidget *>(box)));
+        }
+    }
+    m_pages->expandAll();
+    m_pages->setCurrentItem(m_pages->topLevelItem(qMax(0, m_tabs->currentIndex())));
 }
 
 void NodePropertiesDialog::buildTemplateTabs(const ProjectTemplate *t)
@@ -225,8 +293,10 @@ void NodePropertiesDialog::buildTemplateTabs(const ProjectTemplate *t)
     }
     m_fields.clear();
     m_ns.clear();
-    if (!t)
+    if (!t) {
+        syncPageTree();
         return;
+    }
     m_ns = t->ns;
     const bool fileSet = m_node->kind != Node::ProjectNode;
     using Type = TemplateProperty::Type;
@@ -314,6 +384,7 @@ void NodePropertiesDialog::buildTemplateTabs(const ProjectTemplate *t)
         v->addStretch(1);
         m_tabs->addTab(page, g.description.isEmpty() ? g.name : g.description);
     }
+    syncPageTree();
 }
 
 QString NodePropertiesDialog::fieldValue(const Field &f)

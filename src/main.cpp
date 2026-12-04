@@ -92,6 +92,10 @@ int main(int argc, char *argv[])
     QElapsedTimer startup;
     startup.start();
 
+    // Qt's own file dialogs everywhere: only they can carry PN's Encoding and
+    // File Format choices (File > Open, Save As), and they look the same on
+    // every platform.
+    QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
     QApplication app(argc, argv);
     QApplication::setApplicationName(QStringLiteral("pnqt"));
     QApplication::setApplicationDisplayName(QStringLiteral("Programmer's Notepad"));

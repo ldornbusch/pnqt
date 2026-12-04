@@ -1,4 +1,5 @@
 #include "editor/EditorChild.h"
+#include "app/FileDialogs.h"
 #include "editor/MiniToolBar.h"
 
 #include "clips/ClipSession.h"
@@ -988,7 +989,7 @@ void EditorChild::closeView()
     emit stateChanged();
 }
 
-bool EditorChild::load(const QString &path, QString *error)
+bool EditorChild::load(const QString &path, QString *error, std::optional<TextFile::Encoding> encoding)
 {
     QFile f(path);
     if (!f.open(QIODevice::ReadOnly)) {
@@ -996,7 +997,8 @@ bool EditorChild::load(const QString &path, QString *error)
         return false;
     }
     const QByteArray raw = f.readAll();
-    const TextFile::Decoded d = TextFile::decode(raw, TextFile::eolFromName(Prefs::text(QStringLiteral("editor.lineEndings"))));
+    const TextFile::Eol defaultEol = TextFile::eolFromName(Prefs::text(QStringLiteral("editor.lineEndings")));
+    const TextFile::Decoded d = encoding ? TextFile::decodeAs(raw, *encoding, defaultEol) : TextFile::decode(raw, defaultEol);
 
     m_path = QFileInfo(path).absoluteFilePath();
     m_diskState = {raw.size(), QFileInfo(m_path).lastModified().toMSecsSinceEpoch(),
@@ -1126,7 +1128,40 @@ bool EditorChild::save()
     }
 
     QString error;
-    if (!saveTo(m_path, &error)) {
+    if (!saveTo(m_path, &error) && QFileInfo::exists(m_path) && !QFileInfo(m_path).isWritable()) {
+        // PN: the file is write-protected on disk; offer another location or
+        // removing the protection.
+        QMessageBox box(QMessageBox::Warning, tr("Save"),
+                        tr("The file \"%1\" could not be saved because it is write-protected.\n\n"
+                           "You can either save in a different location or PN-Qt can attempt to remove the "
+                           "protection and overwrite the file in its current location.")
+                            .arg(QDir::toNativeSeparators(m_path)),
+                        QMessageBox::NoButton, this);
+        box.setObjectName(QStringLiteral("dialog.saveReadOnly"));
+        QPushButton *saveAsButton = box.addButton(tr("Save &As..."), QMessageBox::AcceptRole);
+        QPushButton *overwrite = box.addButton(tr("&Overwrite"), QMessageBox::DestructiveRole);
+        box.addButton(QMessageBox::Cancel);
+        box.setDefaultButton(saveAsButton);
+        box.exec();
+        if (box.clickedButton() == saveAsButton)
+            return saveAs();
+        if (box.clickedButton() != overwrite)
+            return false;
+        QFile::setPermissions(m_path, QFile::permissions(m_path) | QFileDevice::WriteOwner | QFileDevice::WriteUser);
+        error.clear();
+        if (saveTo(m_path, &error)) {
+            m_diskWritable = 1;
+            return true;
+        }
+        if (QMessageBox::question(this, tr("Save"),
+                                  tr("PN-Qt could not remove the write-protection from \"%1\".\n\n"
+                                     "Would you like to save with a different name?")
+                                      .arg(QDir::toNativeSeparators(m_path)))
+            == QMessageBox::Yes)
+            return saveAs();
+        return false;
+    }
+    if (!error.isEmpty()) {
         QMessageBox::critical(this, tr("Save"),
                               tr("Could not save %1:\n%2").arg(QDir::toNativeSeparators(m_path), error));
         return false;
@@ -1137,11 +1172,13 @@ bool EditorChild::save()
 bool EditorChild::saveAs()
 {
     const QString start = isUntitled() ? QString() : m_path;
-    const QString path = QFileDialog::getSaveFileName(this, tr("Save As"), start);
-    if (path.isEmpty())
+    const FileDialogs::SaveResult r = FileDialogs::saveAs(this, start);
+    if (r.path.isEmpty())
         return false;
+    if (r.eol && *r.eol != m_eol)
+        setEol(*r.eol, true);   // PN: "Ensure ... Format" converts the line ends
     const QString old = m_path;
-    m_path = path;
+    m_path = r.path;
     if (save())
         return true;
     m_path = old;
@@ -1182,6 +1219,18 @@ void EditorChild::ensureLoaded()
 void EditorChild::setEncoding(TextFile::Encoding enc)
 {
     m_encoding = enc;
+    emit stateChanged();
+}
+
+int EditorChild::tabWidth() const
+{
+    return int(editor()->send(SCI_GETTABWIDTH));
+}
+
+void EditorChild::setTabWidth(int width)
+{
+    for (ScintillaEditBase *sci : m_views)
+        sci->send(SCI_SETTABWIDTH, qBound(1, width, 64));
     emit stateChanged();
 }
 

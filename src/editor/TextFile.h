@@ -22,6 +22,9 @@ struct Decoded {
 // Detects BOMs, then valid UTF-8, then falls back to ANSI
 // (Windows-1252 on Linux, the system code page on Windows).
 Decoded decode(const QByteArray &raw, Eol defaultEol);
+// Decodes as `encoding` whatever the bytes look like (File > Open with a
+// chosen encoding); a matching byte order mark is skipped.
+Decoded decodeAs(const QByteArray &raw, Encoding encoding, Eol defaultEol);
 
 // Converts UTF-8 document text back to the file's encoding, adding a BOM where
 // the encoding has one. Characters ANSI can't represent come out as '?';

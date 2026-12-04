@@ -89,6 +89,8 @@ public:
     void focusPane(int step);
     // Opens files (or activates them if already open). Errors are shown.
     void openFiles(const QStringList &paths);
+    // Find Next with these options in the active document, reported like F3.
+    void findNextWith(const Search::Options &opt);
     // Reopens the files of the last session (Options > General); returns
     // how many were opened.
     int restoreSession();
@@ -153,7 +155,7 @@ private:
     void updateTabBar();   // visibility and position from the settings
     void preferenceChanged(const QString &id);
     // dropped: a file dropped on the window (Options > Confirmations).
-    void openFilesAs(const QStringList &paths, bool dropped);
+    void openFilesAs(const QStringList &paths, bool dropped, std::optional<TextFile::Encoding> encoding = std::nullopt);
     bool reopenExisting(EditorChild *existing, bool dropped);
     void setViewOption(bool EditorChild::ViewOptions::*member, bool on);
 
@@ -269,6 +271,7 @@ private:
     Tools::Context toolContext() const;
     // Diff
     void compareDialog();
+    bool changeEncoding(EditorChild *e, TextFile::Encoding encoding);
     void pageSetup();
     void printDocument(EditorChild *e);
     void exportDocument(EditorChild *e, bool html);

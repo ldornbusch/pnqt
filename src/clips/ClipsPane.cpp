@@ -14,7 +14,9 @@
 #include <QLineEdit>
 #include <QMenu>
 #include <QMessageBox>
-#include <QPlainTextEdit>
+#include "schemes/StyleApplier.h"
+#include "schemes/ThemeManager.h"
+#include <ScintillaEditBase.h>
 #include <QPushButton>
 #include <QToolBar>
 #include <QTreeWidget>
@@ -39,7 +41,7 @@ QString preview(const QString &text)
 
 // ------------------------------------------------------------ editor dialog
 
-ClipEditorDialog::ClipEditorDialog(const Clip &clip, QWidget *parent) : QDialog(parent)
+ClipEditorDialog::ClipEditorDialog(const Clip &clip, const QString &scheme, QWidget *parent) : QDialog(parent)
 {
     setWindowTitle(tr("Text Clip Editor"));
     setObjectName(QStringLiteral("dialog.textClip"));
@@ -49,11 +51,19 @@ ClipEditorDialog::ClipEditorDialog(const Clip &clip, QWidget *parent) : QDialog(
     m_hint = new QLineEdit(clip.name);
     m_hint->setObjectName(QStringLiteral("clip.hint"));
     m_hint->setToolTip(tr("The name shown in the Text Clips pane and the clip list"));
-    m_text = new QPlainTextEdit(clip.text);
+    m_text = new ScintillaEditBase(this);
     m_text->setObjectName(QStringLiteral("clip.text"));
-    m_text->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
-    m_text->setTabChangesFocus(false);
-    m_text->setLineWrapMode(QPlainTextEdit::NoWrap);
+    m_text->send(SCI_SETCODEPAGE, SC_CP_UTF8);
+    const SchemeRegistry &reg = SchemeRegistry::instance();
+    const Scheme *s = reg.scheme(scheme);
+    if (const Theme *theme = ThemeManager::instance().currentTheme())
+        StyleApplier::apply(m_text, s ? *s : *reg.plainText(), *theme);
+    for (int m = 0; m < int(m_text->send(SCI_GETMARGINS)); ++m)
+        m_text->send(SCI_SETMARGINWIDTHN, m, 0);
+    m_text->send(SCI_SETMARGINLEFT, 0, 4);
+    const QByteArray utf8 = clip.text.toUtf8();
+    m_text->send(SCI_SETTEXT, 0, reinterpret_cast<sptr_t>(utf8.constData()));
+    m_text->send(SCI_EMPTYUNDOBUFFER);
     auto *help = new QLabel(tr("$1, ${1:default}: fields (Tab moves on; repeating a number mirrors it) · "
                                "$0: caret at the end · ${PN_FileName}, ${PN_SelectedText}, ${PN_Date}…: "
                                "variables · \\$: a dollar sign"));
@@ -89,7 +99,11 @@ void ClipEditorDialog::validate()
 
 Clip ClipEditorDialog::clip() const
 {
-    return {m_hint->text().trimmed(), m_shortcut->text().trimmed(), m_text->toPlainText()};
+    const sptr_t n = m_text->send(SCI_GETLENGTH);
+    QByteArray text(int(n) + 1, '\0');
+    m_text->send(SCI_GETTEXT, n + 1, reinterpret_cast<sptr_t>(text.data()));
+    text.truncate(int(n));
+    return {m_hint->text().trimmed(), m_shortcut->text().trimmed(), QString::fromUtf8(text)};
 }
 
 // ------------------------------------------------------------ pane
@@ -300,7 +314,7 @@ void ClipsPane::addClip()
             return fail(error);
     }
     const QString file = set->fileName;
-    ClipEditorDialog dlg(Clip{}, this);
+    ClipEditorDialog dlg(Clip{}, scheme(), this);
     if (dlg.exec() != QDialog::Accepted)
         return;
     // Look the set up again: the dialog may have outlived a reload.
@@ -322,7 +336,7 @@ void ClipsPane::editClip()
     if (!set || index < 0)
         return;
     const QString file = set->fileName;
-    ClipEditorDialog dlg(set->clips.at(index), this);
+    ClipEditorDialog dlg(set->clips.at(index), scheme(), this);
     if (dlg.exec() != QDialog::Accepted)
         return;
     for (Set *s : Library::instance().sets(scheme()))

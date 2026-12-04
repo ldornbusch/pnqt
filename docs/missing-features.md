@@ -7,6 +7,10 @@ Intentional PN-Qt additions (sessions, diff, overlay, minimap, MCP, Show Me
 How, Replace in Files, ...) are not listed. Each entry: what PN does → what
 PN-Qt does. `PN:` = `/tmp/pn/pnwtl/...`, otherwise paths are ours.
 
+**Classic or Modern** (Options > General > Classic or Modern, added
+2026-12-04): where PN-Qt deliberately behaves differently from PN 2.4, the PN
+behaviour can be switched back on there. Default: the PN-Qt behaviour.
+
 Status keys: **missing** (nothing there), **stub** (greyed "a later version"
 placeholder), **partial** / **different** (exists but differs from PN).
 
@@ -71,30 +75,30 @@ placeholder), **partial** / **different** (exists but differs from PN).
 
 ## C. Dialogs
 
-17. **File Properties — partial (read-only).** PN lets you change Scheme, Line
+17. ✅ *Done: Scheme, Line Endings (converts), Encoding, Tab Width editable; all but the scheme disabled when write protected (tooltip says why).* **File Properties — partial (read-only).** PN lets you change Scheme, Line
     Endings, Encoding and Tab Width there (`PN: docprops.cpp:139-161`).
-18. **Open dialog Encoding combo — missing.** PN: Automatic / UTF-8 / UTF-16 BE /
+18. ✅ *Done (`src/app/FileDialogs`): Qt's own file dialog everywhere (`AA_DontUseNativeDialogs`, decision 2026-12-04), Encoding combo (Automatic, UTF-8, UTF-16 BE/LE, UTF-8 No BOM, plus ANSI), filters per scheme.* **Open dialog Encoding combo — missing.** PN: Automatic / UTF-8 / UTF-16 BE /
     UTF-16 LE / UTF-8 No BOM (`PN: filedialogs.cpp:808-816`). PN-Qt also has no
     file-type filters in Open.
-19. **Save As "File Format" combo — missing.** PN: No change / CR+LF / LF / CR
+19. ✅ *Done: "No change / Ensure Windows / Unix / Macintosh Format" in Save As.* **Save As "File Format" combo — missing.** PN: No change / CR+LF / LF / CR
     (`PN: filedialogs.cpp:679-685`).
-20. **Encoding conversion confirmation — missing.** PN asks before converting
+20. ✅ *Done, adapted: PN-Qt keeps the text as Unicode while editing (undo survives), so it only asks when changing to ANSI would lose characters; "Do not ask me again" = Options > Confirmations.* **Encoding conversion confirmation — missing.** PN asks before converting
     (Convert / Cancel, "Do not ask me again") (`PN: childfrm.cpp:3165-3195`).
-21. **Save failed on write-protected file — partial.** PN offers Save As... /
+21. ✅ *Done: Save As... / Overwrite / Cancel, then PN's second question if the protection cannot be removed.* **Save failed on write-protected file — partial.** PN offers Save As... /
     Overwrite (clears the read-only attribute); PN-Qt shows an error only.
-22. **Jump To — different.** PN: 3 columns Tag / Parent / Line; PN-Qt: one
+22. ✅ *Done: PN's columns Parent | Tag | Line, kind icons (`Tags::kindIcon`), sorted by name, our fuzzy filter; signature in the tooltip (decision 2026-12-04).* **Jump To — different.** PN: 3 columns Tag / Parent / Line; PN-Qt: one
     column with a fuzzy filter.
-23. **Text Clip editor — partial.** PN edits the clip in a Scintilla editor;
+23. ✅ *Done: a Scintilla editor with the clip set's scheme colours.* **Text Clip editor — partial.** PN edits the clip in a Scintilla editor;
     PN-Qt uses a plain text field.
-24. **New Project — different.** PN: icon list of templates; PN-Qt: template
+24. ✅ *Done: templates as an icon list ("Empty Project" first).* **New Project — different.** PN: icon list of templates; PN-Qt: template
     combo.
-25. **Project Properties — different.** No Help button; tabs instead of PN's
+25. ✅ *Done: page tree (General, template groups with their categories) beside the page, Help button.* **Project Properties — different.** No Help button; tabs instead of PN's
     group tree + property list.
-26. **Find dialog details — different.** Regex find helper lacks "Not"; replace
+26. ✅ *Done: "Not" (negative lookahead) in the regex helper, Tagged Expression 1-9 in the replace helper; "not found" stays in the status line, PN's message box is the option Options > General > Classic or Modern (decision 2026-12-04).* **Find dialog details — different.** Regex find helper lacks "Not"; replace
     helper offers `\0`–`\3` instead of tagged expressions 1–9
     (`src/features/FindDialog.cpp:240-252`). Not found / bad regex goes to the
     status line instead of a message box (fine, but different).
-27. **Go To Line** dialog title "Go To" instead of "Go To Line" (cosmetic).
+27. ✅ *Done.* **Go To Line** dialog title "Go To" instead of "Go To Line" (cosmetic).
 
 ## D. Options pages
 

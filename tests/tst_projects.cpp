@@ -13,6 +13,10 @@
 #include <QFile>
 #include <QSignalSpy>
 #include <QTemporaryDir>
+#include <QListWidget>
+#include <QTreeWidget>
+#include <QDialogButtonBox>
+#include <QPushButton>
 #include <QTest>
 
 using namespace Projects;
@@ -140,6 +144,17 @@ private slots:
         QVERIFY(combo);
         combo->setCurrentIndex(combo->findData("{6A0D6E43-8B0C-4C4E-9F1B-5C2D7E1A9B30}"));
         QCOMPARE(none.tabs()->count(), 2);   // + Build
+        // PN's layout: a page tree (General, Build with its categories), no tab bar.
+        QCOMPARE(none.pageTree()->topLevelItemCount(), 2);
+        QVERIFY(none.pageTree()->topLevelItem(1)->childCount() > 0);
+        none.pageTree()->setCurrentItem(none.pageTree()->topLevelItem(1)->child(0));
+        QCOMPARE(none.tabs()->currentIndex(), 1);
+        QVERIFY(none.findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Help));
+        if (qEnvironmentVariableIsSet("PNQT_SHOTS")) {
+            none.show();
+            QTest::qWait(50);
+            none.grab().save(qEnvironmentVariable("PNQT_SHOTS") + QStringLiteral("/project-properties.png"));
+        }
         none.findChild<QLineEdit *>("prop.build.general.target")->setText("hello");
         none.findChild<QCheckBox *>("prop.build.run.console")->setChecked(true);
         auto *config = none.findChild<QComboBox *>("prop.build.general.config");
@@ -164,6 +179,25 @@ private slots:
         fileDlg.findChild<QSpinBox *>("prop.compile.general.priority")->setValue(1);
         QVERIFY(fileDlg.apply(fn));
         QCOMPARE(Projects::propertyValue(*fn, *t, true, "compile.general.priority"), QStringLiteral("1"));
+    }
+
+    // PN's New Project: templates as an icon list.
+    void newProjectDialog()
+    {
+        NewProjectDialog dlg(QDir::tempPath());
+        auto *list = dlg.findChild<QListWidget *>("newProject.template");
+        QVERIFY(list);
+        QCOMPARE(list->viewMode(), QListView::IconMode);
+        QCOMPARE(list->item(0)->text(), QStringLiteral("Empty Project"));
+        QVERIFY(dlg.templateId().isEmpty());
+        QVERIFY(list->count() > 1);
+        list->setCurrentRow(1);
+        QVERIFY(!dlg.templateId().isEmpty());
+        if (qEnvironmentVariableIsSet("PNQT_SHOTS")) {
+            dlg.show();
+            QTest::qWait(50);
+            dlg.grab().save(qEnvironmentVariable("PNQT_SHOTS") + QStringLiteral("/new-project.png"));
+        }
     }
 
     void pnProjectRoundTrip()
