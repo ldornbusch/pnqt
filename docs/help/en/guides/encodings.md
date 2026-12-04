@@ -22,9 +22,9 @@ When you open a file, PN-Qt looks at it in this order:
 2. Otherwise, if the bytes are valid UTF-8, the file is UTF-8 No Mark. A file with only plain English letters lands here too.
 3. Otherwise it is read as ANSI.
 
-This guesses right nearly always. If it doesn't, tell PN-Qt yourself: in **File > Open**, choose the encoding in the **Encoding** box below the file list instead of *Automatic*. See [Open and Save As](../dialogs/open-save.md).
+This guesses right nearly always. If it doesn't, tell PN-Qt yourself: in **File > Open**, choose the encoding in the **Encoding** box below the file list instead of **Automatic**. See [Open and Save As](../dialogs/open-save.md).
 
-New files get the encoding set in Tools > Options > General > [Defaults](../options/editor.md); UTF-8 No Mark unless you change it.
+New files get the encoding set in **Tools > Options > General > [Defaults](../options/editor.md)**, which is **UTF-8 No Mark** unless you change it.
 
 ## Example: garbled text (mojibake)
 
@@ -35,7 +35,7 @@ Grüße      read as UTF-8   (correct)
 GrÃ¼ÃŸe    read as ANSI    (wrong)
 ```
 
-If you see `Ã` followed by another character all over a file, it is UTF-8 shown as ANSI. Close it without saving, then open it again with **Encoding: UTF-8 No Mark** in the Open dialog. The other way round (an ANSI file read as UTF-8) cannot happen with automatic detection, because such a file is not valid UTF-8.
+If you see `Ã` followed by another character all over a file, it is UTF-8 shown as ANSI. Close it without saving, then open it again with **Encoding** set to **UTF-8 No Mark** in the **Open** dialog. The other way round (an ANSI file read as UTF-8) cannot happen with automatic detection, because such a file is not valid UTF-8.
 
 ## Converting a file
 
@@ -53,11 +53,12 @@ The end of a line is also stored differently depending on where a file comes fro
 | **Unix (LF)** | line feed | Linux, macOS, most source code |
 | **Macintosh (CR)** | carriage return | very old Macs only |
 
-PN-Qt takes the line ending from the first line break in the file and keeps it; the status bar shows it. To change it, use **Tools > Line Endings**. With **Convert Automatically** ticked (the default), choosing a line ending also converts every existing line break in the file; without it, only the lines you type from now on get the new ending. **Save As** has a **File Format** box that does the same while saving, and View > Line End Markers shows the ends of lines as small marks.
+PN-Qt takes the line ending from the first line break in the file and keeps it; the status bar shows it. To change it, use **Tools > Line Endings**. With **Convert Automatically** ticked (the default), choosing a line ending also converts every existing line break in the file; without it, only the lines you type from now on get the new ending. **Save As** has a **File Format** box that does the same while saving, and **View > Line End Markers** shows the ends of lines as small marks.
 
 ## Good to know
 
-- If a tool, compiler or web server complains about strange characters at the start of a file, it may not like the UTF-8 marker: switch the file to **UTF-8 No Mark**.
-- Shell scripts with Windows line endings often fail on Linux with errors like `bad interpreter`. Switch them to **Unix (LF)**.
-- For ANSI files in Japanese, Chinese or Korean, choose the right code page under *Multi-Byte Character Support for ANSI files* in the [Defaults](../options/editor.md) options.
-- Encoding and line endings of open documents are remembered with the session.
+If a tool, compiler or web server complains about strange characters at the start of a file, it may not like the UTF-8 marker: switch the file to **UTF-8 No Mark**. Shell scripts with Windows line endings often fail on Linux with errors like `bad interpreter`; switch them to **Unix (LF)**.
+
+For ANSI files in Japanese, Chinese or Korean, choose the right code page under **Multi-Byte Character Support for ANSI files** in the [Defaults](../options/editor.md) options.
+
+Encoding and line endings of open documents are remembered with the session.

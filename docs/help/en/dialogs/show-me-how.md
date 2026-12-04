@@ -3,7 +3,7 @@
 
 ![The Show Me How dialog](../images/dialogs/show-me-how.png)
 
-Help > Show Me How (Shift+F1) finds a command, setting or pane by what you want to do and then shows you the way there on the real menus, buttons and option pages, one numbered step at a time. Use it when you know what you want but not where it is.
+**Help > Show Me How** (Shift+F1) finds a command, setting or pane by what you want to do and then shows you the way there on the real menus, buttons and option pages, one numbered step at a time. Use it when you know what you want but not where it is.
 
 <!-- id: showMeHow.search -->
 ### Search

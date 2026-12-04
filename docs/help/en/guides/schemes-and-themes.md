@@ -14,11 +14,7 @@ PN-Qt picks the scheme from the file name; the status bar shows it. To use anoth
 
 ## Night mode
 
-PN-Qt has a light and a night (dark) theme, and switches the whole window, menus and panes included. In **View > Night Mode** you choose:
-
-- **Follow System**: light or dark, as your desktop is set. This is the default.
-- **Light** or **Night**: always this one.
-- **Toggle Night Mode** (Ctrl+Alt+N): switches between the two.
+PN-Qt has a light and a night (dark) theme, and switches the whole window, menus and panes included. In **View > Night Mode** you choose **Follow System** to be light or dark as your desktop is set, which is the default, or **Light** or **Night** to always use that one. **Toggle Night Mode** (Ctrl+Alt+N) switches between the two.
 
 ## Changing colours
 
@@ -69,6 +65,6 @@ The new `.toml` file goes into your `schemes` folder, keeping PN's colours as th
 
 ## Good to know
 
-- The editor font and size are part of the theme; change them at the top of the Styles page. View > Zoom In / Zoom Out changes only the current window.
-- The background behind the document windows can be a gradient or a picture: Fonts and Colours > [Window Background](../options/styles.background.md).
-- View > Syntax Highlighting turns colours off for the current document.
+The editor font and size are part of the theme; change them at the top of the **Styles** page. **View > Zoom In** and **Zoom Out** change only the current window, and **View > Syntax Highlighting** turns colours off for the current document.
+
+The background behind the document windows can be a gradient or a picture: **Fonts and Colours > [Window Background](../options/styles.background.md)**.

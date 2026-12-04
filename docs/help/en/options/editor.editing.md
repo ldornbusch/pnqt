@@ -1,21 +1,13 @@
 <!-- ui: prefs.page.editor.editing -->
 # Editing
 
-Tools > Options > General > Editing: how the caret moves and scrolls, multiple selections, and automatic indentation. Changes show at once in every open window.
+**Tools > Options > General > Editing**: how the caret moves and scrolls, multiple selections, and automatic indentation. Changes show at once in every open window.
 
 ## Auto-scroll caret position limits
 
-<!-- id: editor.caretSlopX -->
-### Horizontal
-How close, in pixels, the caret may come to the left or right edge before the view scrolls sideways. A larger value keeps more text visible around the caret.
-
-<!-- id: editor.caretSlopY -->
-### Vertical
-How many lines the caret keeps from the top and bottom of the window before the view scrolls. Raise it to always see a few lines of context above and below.
-
-<!-- id: editor.caretStrict -->
-### Strictly enforce the auto-scroll positioning
-Keeps the caret out of these margins at all times, scrolling as you move. When off, the caret may move into them and the limits only apply when the view has to scroll anyway.
+<!-- id: editor.caretSlopX, editor.caretSlopY, editor.caretStrict -->
+### How close the caret comes to the edge
+**Horizontal** sets how close, in pixels, the caret may come to the left or right edge before the view scrolls sideways, and **Vertical** how many lines it keeps from the top and bottom. Raise them to always see more text around the caret. **Strictly enforce the auto-scroll positioning** keeps the caret out of these margins at all times, scrolling as you move; when it is off, the caret may move into them and the limits only apply when the view has to scroll anyway.
 
 ## Editing
 
@@ -23,13 +15,9 @@ Keeps the caret out of these margins at all times, scrolling as you move. When o
 ### Display block caret instead of line
 Shows the caret as a block over the character instead of a thin line.
 
-<!-- id: editor.multipleSelection -->
-### Allow multiple selections
-Lets you add more selections with Ctrl+click or Ctrl+drag, to edit several places at once.
-
-<!-- id: editor.multipleTyping -->
-### Allow typing into multiple caret points
-What you type goes to every caret and selection, not just the main one.
+<!-- id: editor.multipleSelection, editor.multipleTyping -->
+### Multiple selections
+**Allow multiple selections** lets you add more selections with Ctrl+click or Ctrl+drag, to edit several places at once. With **Allow typing into multiple caret points**, what you type goes to every caret and selection, not just the main one.
 
 <!-- id: editor.virtualSpace -->
 ### Allow caret to be placed outside current text bounds

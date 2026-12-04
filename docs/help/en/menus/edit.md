@@ -4,155 +4,91 @@
 
 ![The Edit menu](../images/menus/edit.png)
 
-Editing commands for the active document. The keys are the defaults; Tools > Options > Keyboard changes them.
+Editing commands for the active document. The keys are the defaults; **Tools > Options > Keyboard** changes them.
 
-<!-- id: edit.undo -->
-### Undo
-Takes back the last change (Ctrl+Z).
+<!-- id: edit.undo, edit.redo -->
+### Undo and Redo
+**Undo** takes back the last change (Ctrl+Z), and **Redo** does again what Undo took back (Ctrl+Y).
 
-<!-- id: edit.redo -->
-### Redo
-Does again what Undo took back (Ctrl+Y).
-
-<!-- id: edit.cut -->
-### Cut
-Moves the selection to the clipboard (Ctrl+X).
-
-<!-- id: edit.copy -->
-### Copy
-Copies the selection to the clipboard (Ctrl+C).
+<!-- id: edit.cut, edit.copy, edit.paste -->
+### Cut, Copy and Paste
+**Cut** moves the selection to the clipboard (Ctrl+X) and **Copy** copies it there (Ctrl+C). **Paste** inserts the clipboard at the caret, replacing the selection (Ctrl+V).
 
 <!-- id: edit.copyRtf -->
 ### Copy as RTF
-Copies the selection with its colours and fonts, as RTF and HTML (Ctrl+Alt+C). Paste it into a word processor or an e-mail to keep the highlighting.
-
-<!-- id: edit.paste -->
-### Paste
-Inserts the clipboard at the caret, replacing the selection (Ctrl+V).
+**Copy as RTF** copies the selection with its colours and fonts, as RTF and HTML (Ctrl+Alt+C). Paste it into a word processor or an e-mail to keep the highlighting.
 
 <!-- id: edit.clipboardSwap -->
 ### Clipboard Swap
-Exchanges the selection with the clipboard: the selection goes to the clipboard and the clipboard's text takes its place (Ctrl+Shift+C).
+**Clipboard Swap** exchanges the selection with the clipboard: the selection goes to the clipboard and the clipboard's text takes its place (Ctrl+Shift+C).
 
 <!-- ui: menu.edit.line -->
 ## Line
 
 Commands for the line with the caret (or every line of the selection).
 
-<!-- id: edit.line.cut -->
-### Cut Line
-Moves the whole line to the clipboard (Ctrl+L).
+<!-- id: edit.line.cut, edit.line.copy, edit.line.delete -->
+### Cutting, copying and deleting lines
+**Cut Line** moves the whole line to the clipboard (Ctrl+L) and **Copy Line** copies it there (Ctrl+Shift+T). **Delete Line** deletes the whole line without touching the clipboard (Ctrl+Shift+L).
 
-<!-- id: edit.line.copy -->
-### Copy Line
-Copies the whole line to the clipboard (Ctrl+Shift+T).
-
-<!-- id: edit.line.delete -->
-### Delete Line
-Deletes the whole line without touching the clipboard (Ctrl+Shift+L).
-
-<!-- id: edit.line.duplicate -->
-### Duplicate Line
-Inserts a copy of the line below it (Ctrl+D).
-
-<!-- id: edit.line.transpose -->
-### Transpose Lines
-Swaps the line with the one above it (Ctrl+T).
-
-<!-- id: edit.line.moveUp -->
-### Move Line Up
-Moves the line (or the selected lines) up by one.
-
-<!-- id: edit.line.moveDown -->
-### Move Line Down
-Moves the line (or the selected lines) down by one.
+<!-- id: edit.line.duplicate, edit.line.transpose, edit.line.moveUp, edit.line.moveDown -->
+### Duplicating and moving lines
+**Duplicate Line** inserts a copy of the line below it (Ctrl+D), and **Transpose Lines** swaps the line with the one above it (Ctrl+T). **Move Line Up** and **Move Line Down** move the line, or the selected lines, up or down by one.
 
 <!-- ui: menu.edit.selection -->
 ## Selection
 
 Commands that change the selected lines; without a selection they work on the whole document.
 
-<!-- id: edit.selection.compressWhitespace -->
-### Compress Whitespace
-Turns every run of spaces and tabs into a single space; the indentation stays.
+<!-- id: edit.selection.compressWhitespace, edit.selection.stripTrailing, edit.selection.removeBlankLines -->
+### Cleaning up whitespace
+**Compress Whitespace** turns every run of spaces and tabs into a single space and leaves the indentation alone. **Strip Trailing Blanks** removes spaces and tabs at the ends of the lines (Alt+Shift+W), and **Remove Blank Lines** deletes the empty lines, also those with only spaces or tabs.
 
 <!-- id: edit.selection.duplicate -->
 ### Duplicate
-Inserts a copy of the selection right after it (Alt+D).
+**Duplicate** inserts a copy of the selection right after it (Alt+D).
 
-<!-- id: edit.selection.stripTrailing -->
-### Strip Trailing Blanks
-Removes spaces and tabs at the ends of the lines (Alt+Shift+W).
-
-<!-- id: edit.selection.removeBlankLines -->
-### Remove Blank Lines
-Deletes the empty lines, also lines with only spaces or tabs.
-
-<!-- id: edit.selection.joinLines -->
-### Join Lines
-Joins the selected lines into one line.
-
-<!-- id: edit.selection.splitLines -->
-### Split Lines
-Breaks long lines at word boundaries so that they fit the width of the window.
+<!-- id: edit.selection.joinLines, edit.selection.splitLines -->
+### Joining and splitting lines
+**Join Lines** joins the selected lines into one line. **Split Lines** breaks long lines at word boundaries so that they fit the width of the window.
 
 ## Case and selection
 
-<!-- id: edit.lowercase -->
-### Lowercase
-Makes the selection lower case (Ctrl+U).
-
-<!-- id: edit.uppercase -->
-### Uppercase
-Makes the selection upper case (Ctrl+Shift+U).
+<!-- id: edit.lowercase, edit.uppercase -->
+### Lowercase and Uppercase
+**Lowercase** makes the selection lower case (Ctrl+U), and **Uppercase** makes it upper case (Ctrl+Shift+U).
 
 <!-- id: edit.selectAll -->
 ### Select All
-Selects the whole document (Ctrl+A).
+**Select All** selects the whole document (Ctrl+A).
 
 <!-- ui: menu.edit.comments -->
 ## Comments
 
 Comment marks come from the document's scheme (for C++ `//` and `/* */`). A scheme without them leaves these commands greyed out.
 
-<!-- id: edit.comments.line -->
-### Line
-Puts a line comment mark in front of each selected line (Ctrl+.).
-
-<!-- id: edit.comments.stream -->
-### Stream
-Wraps the selection in a block comment, such as `/* ... */`, also inside a line.
-
-<!-- id: edit.comments.block -->
-### Block
-Wraps the selected lines in a block comment, the marks on lines of their own.
-
-<!-- id: edit.comments.uncomment -->
-### Uncomment
-Removes line or block comment marks from the selection (Ctrl+,).
+<!-- id: edit.comments.line, edit.comments.stream, edit.comments.block, edit.comments.uncomment -->
+### Commenting and uncommenting
+**Line** puts a line comment mark in front of each selected line (Ctrl+.). **Stream** wraps the selection in a block comment such as `/* ... */`, also inside a line, while **Block** wraps the selected lines with the marks on lines of their own. **Uncomment** removes line or block comment marks from the selection (Ctrl+,).
 
 ## Tabs, navigation and input
 
-<!-- id: edit.tabsToSpaces -->
-### Convert Tabs to Spaces
-Replaces every tab with spaces, keeping the columns (the window's tab width).
-
-<!-- id: edit.spacesToTabs -->
-### Convert Spaces to Tabs
-Replaces spaces in the indentation with tabs where they fill a whole tab width.
+<!-- id: edit.tabsToSpaces, edit.spacesToTabs -->
+### Converting tabs and spaces
+**Convert Tabs to Spaces** replaces every tab with spaces and keeps the columns, using the window's tab width. **Convert Spaces to Tabs** goes the other way: spaces in the indentation become tabs wherever they fill a whole tab width.
 
 <!-- id: edit.goto -->
 ### Goto
-Jumps to a line number (Ctrl+G).
+**Goto** jumps to a line number (Ctrl+G).
 
 <!-- id: edit.jumpTo -->
 ### Jump To
-Lists the functions, classes and other tags of the document; type to filter, Enter jumps (Alt+G). The tags come from ctags (Options > Tags).
+**Jump To** lists the functions, classes and other tags of the document; type to filter and press Enter to jump (Alt+G). The tags come from ctags (**Options > Tags**).
 
 <!-- id: edit.autocomplete -->
 ### Autocomplete
-Offers completions for the word left of the caret: keywords of the scheme, words of the document and tags (Ctrl+Space).
+**Autocomplete** offers completions for the word left of the caret: keywords of the scheme, words of the document and tags (Ctrl+Space).
 
 <!-- id: edit.insertClip -->
 ### Insert Text Clip
-Inserts the text clip whose shortcut is left of the caret, or lets you pick one from a list (Ctrl+Alt+Space). Clips are kept in the Text Clips pane (View > Windows).
+**Insert Text Clip** inserts the text clip whose shortcut is left of the caret, or lets you pick one from a list (Ctrl+Alt+Space). Clips are kept in the **Text Clips** pane (**View > Windows**).

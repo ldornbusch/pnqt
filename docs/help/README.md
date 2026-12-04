@@ -21,7 +21,7 @@ docs/help/<language>/
 The app finds the help for what you are on through object names, written as HTML comments that neither the help window nor the wiki shows:
 
 - `<!-- ui: menu.file, menu.new -->` at the top of a page (or before a `##` section): F1 on these menus, dialogs, panes or options pages opens this page.
-- `<!-- id: file.save -->` on the line before a `###` heading: the entry for that command, option or control. F1 on it scrolls to the entry, and MCP's `help_for_ui` returns it.
+- `<!-- id: file.save -->` on the line before a `###` heading: the entry for that command, option or control. F1 on it scrolls to the entry, and MCP's `help_for_ui` returns it. One entry can stand for several related items: `<!-- id: diff.copyToLeft, diff.copyToRight -->`.
 - `<!-- order: 2 -->` sorts a page within its section of the contents.
 
 `tst_help` checks that every id exists in the app, that every menu command, option, pane and dialog has its entry, that links work, and that no page still says TODO.
@@ -29,9 +29,10 @@ The app finds the help for what you are on through object names, written as HTML
 ## Style
 
 - Write for someone using the editor, in plain words. Say what the item does and why you would use it; leave out how it is built.
-- Keep entries short. A standard command (Copy, Save As) gets one sentence; most entries need two or three. If something needs more, write a guide and link to it.
-- Start entries with a verb: "Copies the selection to the clipboard (Ctrl+C)." Mention the default shortcut in brackets.
-- Name menus and buttons as they appear: *View > Windows > Tags*, **OK**.
+- Write flowing text, not a list of one-line headings. Items that belong together share one entry: pairs such as Scroll Left and Scroll Right or Next and Previous Difference, and families such as Add Files, Add New Folder and Add Magic Folder. Give the entry a heading that names the group ("Adding files and folders") and a short paragraph that covers them all.
+- Add a heading only where someone would look something up. Something that needs no explanation can be a half sentence inside a related entry.
+- Keep entries to a few sentences. If something needs more, write a guide and link to it.
+- Set the exact names from the application in bold: menu commands and paths (**View > Windows > Tags**), buttons (**OK**, **Add Files...** as **Add Files**), field and option labels (**Match case**). Shortcuts stay plain in brackets: (Ctrl+F).
 - Don't quote numbers or rules from the specs unless the user sees them (a default value is fine).
 
 ## Screenshots

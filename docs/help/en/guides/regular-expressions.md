@@ -1,7 +1,7 @@
 <!-- order: 3 -->
 # Regular expressions
 
-A **regular expression** is a search pattern. Instead of one fixed word it describes a kind of text: "a number", "a word at the start of a line", "anything between quotes". Tick **Regular expression** in the [Find dialog](../dialogs/find.md) to use one. The same patterns work in Find, Replace, Find in Files and Replace in Files.
+A **regular expression** is a search pattern. Instead of one fixed word it describes a kind of text: "a number", "a word at the start of a line", "anything between quotes". Tick **Regular expression** in the [Find dialog](../dialogs/find.md) to use one. The same patterns work in **Find**, **Replace**, **Find in Files** and **Replace in Files**.
 
 PN-Qt uses the Perl-style syntax (PCRE) that most programming languages and tools also understand, so a pattern you know from elsewhere usually works here unchanged.
 
@@ -23,7 +23,7 @@ PN-Qt uses the Perl-style syntax (PCRE) that most programming languages and tool
 
 Repeats grab as much as they can. Add `?` to take as little as possible: in `<b>bold</b>`, `<.+>` matches the whole line, `<.+?>` only `<b>`.
 
-Match case, Match whole word only and the search direction work with patterns too. A line break is matched by `\n`; to match it in every file, write `\r?\n`.
+**Match case**, **Match whole word only** and the search direction work with patterns too. A line break is matched by `\n`; to match it in every file, write `\r?\n`.
 
 ## Using what you found in the replacement
 
@@ -43,8 +43,8 @@ Each group `( )` in the pattern is numbered from the left. In **Replace with** y
 You have a list `Smith, Anna` and want `Anna Smith`.
 
 1. Open **Search > Replace** (Ctrl+H) and tick **Regular expression**.
-2. Find what: `^(\w+), (\w+)$`. Group 1 is the last name, group 2 the first name.
-3. Replace with: `$2 $1`.
+2. In **Find what**, enter `^(\w+), (\w+)$`. Group 1 is the last name, group 2 the first name.
+3. In **Replace with**, enter `$2 $1`.
 4. Click **Replace All**. The whole replacement is one undo step, so Ctrl+Z brings the list back.
 
 ## More examples
@@ -60,14 +60,16 @@ You have a list `Smith, Anna` and want `Anna Smith`.
 
 ## The ▸ buttons
 
-Next to **Find what** and **Replace with** is a small **▸** button. It opens a list of the common pieces (any character, start of line, digit, group, tagged expression 1 to 9 ...) and inserts the one you pick at the cursor. It also ticks Regular expression for you, so you don't have to remember the syntax.
+Next to **Find what** and **Replace with** is a small **▸** button. It opens a list of the common pieces (any character, start of line, digit, group, tagged expression 1 to 9 ...) and inserts the one you pick at the cursor. It also ticks **Regular expression** for you, so you don't have to remember the syntax.
 
 ## Backslash expressions without a pattern
 
-If you only need a tab or a line break in an otherwise plain search, tick **Allow backslash expressions** instead: then `\t`, `\n`, `\r`, `\\` and `\x41` (a character by its hex code) work in Find and Replace, and everything else is searched literally. This box is greyed out while Regular expression is ticked, because patterns understand these anyway.
+If you only need a tab or a line break in an otherwise plain search, tick **Allow backslash expressions** instead: then `\t`, `\n`, `\r`, `\\` and `\x41` (a character by its hex code) work in **Find** and **Replace**, and everything else is searched literally. This box is greyed out while **Regular expression** is ticked, because patterns understand these anyway.
 
 ## Good to know
 
-- If the pattern has a mistake, such as a missing `)`, the Find dialog says what is wrong and where, and nothing is changed.
-- Characters with a special meaning (`. * + ? ( ) [ ] { } ^ $ | \`) need a backslash in front when you mean the character itself: search for `1+1` as `1\+1`.
-- Before a big Replace in Files, click **Find** first and look at the results; see [Find Results](../panes/find-results.md).
+If the pattern has a mistake, such as a missing `)`, the **Find** dialog says what is wrong and where, and nothing is changed.
+
+Characters with a special meaning (`. * + ? ( ) [ ] { } ^ $ | \`) need a backslash in front when you mean the character itself: search for `1+1` as `1\+1`.
+
+Before a big **Replace in Files**, click **Find** first and look at the results; see [Find Results](../panes/find-results.md).

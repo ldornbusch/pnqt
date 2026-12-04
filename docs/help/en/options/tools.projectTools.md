@@ -1,7 +1,7 @@
 <!-- ui: prefs.page.tools.projectTools -->
 # Project Tools
 
-Tools > Options > Tools > Project Tools: tools that appear in the Tools menu while a project is open. There are tools for all projects, and tools for projects made from a particular template (Project Properties > Template).
+**Tools > Options > Tools > Project Tools**: tools that appear in the **Tools** menu while a project is open. There are tools for all projects, and tools for projects made from a particular template (**Project Properties > Template**).
 
 <!-- id: prefs.projectTools.edit -->
 ### Edit Project Tools

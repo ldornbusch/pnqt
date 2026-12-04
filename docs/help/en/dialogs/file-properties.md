@@ -3,7 +3,7 @@
 
 ![The File Properties dialog](../images/dialogs/file-properties.png)
 
-File > Properties (Alt+Enter), also on a document tab's context menu, shows facts about the current document and lets you change how it is highlighted and saved. The changes apply when you click **OK**.
+**File > Properties** (Alt+Enter), also on a document tab's context menu, shows facts about the current document and lets you change how it is highlighted and saved. The changes apply when you click **OK**.
 
 ## About the file
 
@@ -17,7 +17,7 @@ The language the document is highlighted as, the same as choosing it from the sc
 
 <!-- id: fileProperties.lineEndings -->
 ### Line Endings
-Windows (CRLF), Unix (LF) or Macintosh (CR). Choosing another one converts the line ends already in the document, and new lines use it too.
+**Windows (CRLF)**, **Unix (LF)** or **Macintosh (CR)**. Choosing another one converts the line ends already in the document, and new lines use it too.
 
 <!-- id: fileProperties.encoding -->
 ### Encoding
@@ -27,4 +27,4 @@ The character encoding the file is saved in, such as UTF-8 or ANSI. If the text 
 ### Tab Width
 How many columns a tab takes in this document.
 
-Line endings, encoding and tab width are greyed out while the document is write protected (File > Write Protect).
+**Line Endings**, **Encoding** and **Tab Width** are greyed out while the document is write-protected (**File > Write Protect**).
