@@ -286,6 +286,9 @@ private:
     int m_untitledNumber = 0;
     int m_transparency = 0;
     bool m_minimap = false;
+    bool m_smartStart = true;   // still watching the first characters typed (PN SmartStart)
+    // SmartStart: picks the scheme from the start of the text; true if it did.
+    bool smartStartScan();
     bool m_skipSavePrompt = false;
     bool m_missing = false;
     std::function<void(EditorChild *)> m_pendingLoad;

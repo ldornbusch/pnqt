@@ -495,7 +495,14 @@ void declareOptions(Registry &r)
                              QStringLiteral("text"), tr("Scheme:"), {},
                              tr("The scheme of File > New > Default (Ctrl+N)"), {tr("language"), tr("syntax")});
         s.dynamicChoices = schemeChoices;
+        d.group = tr("SmartStart");
+        d.check(QStringLiteral("files.smartStart"), QStringLiteral("editor/smart_start"), true, tr("Enable SmartStart"),
+                tr("A new document whose first characters are a starting phrase (e.g. <?php or #!/bin/sh) gets "
+                   "that phrase's scheme; files without a known type get one from their first line"),
+                {tr("smart start"), tr("detect language"), tr("shebang"), tr("auto scheme")});
     }
+    page("files.alternate", "files", tr("Alternate Files"),
+         {tr("header"), tr("source"), tr("switch"), tr("companion file"), tr("extensions")});
     page("integration", "", tr("Integration"), {tr("file associations"), tr("default editor"), tr("open with")});
 
     // ------------------------------------------------------------ Tools

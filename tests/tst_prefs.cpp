@@ -1,4 +1,8 @@
 #include "testconfig.h"
+#include <QApplication>
+#include <QTimer>
+#include <QPushButton>
+#include "prefs/PairListPage.h"
 
 #include "prefs/PreferencesDialog.h"
 #include "prefs/Registry.h"
@@ -153,6 +157,36 @@ private slots:
         QVERIFY(bottom->toolTip().contains(QStringLiteral("Show Tabs")));
         dlg.reject();   // back on
         QVERIFY(flag(QStringLiteral("general.tabs")));
+    }
+
+    // PN's list pages (Files > File Types): Add / Edit / Remove save at once.
+    void pairListPage()
+    {
+        QList<FileAssoc::Pair> stored;
+        PairListSpec spec{QStringLiteral("t"), QStringLiteral("T"), {}, QStringLiteral("A"), QStringLiteral("B"),
+                          QStringLiteral("a"), QStringLiteral("b"), false, [&stored] { return stored; },
+                          [&stored](const QList<FileAssoc::Pair> &l) { stored = l; },
+                          [] { return QList<FileAssoc::Pair>{{QStringLiteral("x"), QStringLiteral("y")}}; }, {}};
+        QWidget parent;
+        QWidget *page = Prefs::pairListPage(spec).create(&parent);
+        auto *list = page->findChild<QTreeWidget *>(QStringLiteral("t.list"));
+        QVERIFY(list);
+        QVERIFY(!page->findChild<QPushButton *>(QStringLiteral("t.remove"))->isEnabled());
+        QTimer::singleShot(0, [] {
+            QWidget *d = QApplication::activeModalWidget();
+            QVERIFY(d && d->objectName() == QStringLiteral("t.editor"));
+            d->findChild<QLineEdit *>(QStringLiteral("t.editor.first"))->setText(QStringLiteral(".cpp"));
+            d->findChild<QLineEdit *>(QStringLiteral("t.editor.second"))->setText(QStringLiteral(".h"));
+            qobject_cast<QDialog *>(d)->accept();
+        });
+        page->findChild<QPushButton *>(QStringLiteral("t.add"))->click();
+        QCOMPARE(stored, (QList<FileAssoc::Pair>{{QStringLiteral(".cpp"), QStringLiteral(".h")}}));
+        QCOMPARE(list->topLevelItemCount(), 1);
+        page->findChild<QPushButton *>(QStringLiteral("t.reset"))->click();
+        QCOMPARE(stored.first().first, QStringLiteral("x"));
+        list->setCurrentItem(list->topLevelItem(0));
+        page->findChild<QPushButton *>(QStringLiteral("t.remove"))->click();
+        QVERIFY(stored.isEmpty());
     }
 
     void changeAndCancel()

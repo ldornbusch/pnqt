@@ -1,4 +1,5 @@
 #include "editor/EditorChild.h"
+#include "schemes/FileAssoc.h"
 #include "app/FileDialogs.h"
 #include "editor/MiniToolBar.h"
 
@@ -215,8 +216,33 @@ void EditorChild::autoIndent(ScintillaEditBase *sci, int ch)
     sci->send(SCI_GOTOPOS, caret);
 }
 
+bool EditorChild::smartStartScan()
+{
+    if (!Prefs::flag(QStringLiteral("files.smartStart")))
+        return false;
+    // Only documents with the default scheme (PN) or plain text.
+    const QString name = scheme()->name;
+    if (name != Prefs::text(QStringLiteral("files.defaultScheme")) && name != SchemeRegistry::instance().plainText()->name)
+        return false;
+    ScintillaEditBase *sci = editor();
+    const sptr_t n = qMin<sptr_t>(sci->send(SCI_GETLENGTH), FileAssoc::smartStartLongest());
+    const QByteArray start(reinterpret_cast<const char *>(sci->send(SCI_GETRANGEPOINTER, 0, n)), int(n));
+    const QString found = FileAssoc::smartStartScheme(start);
+    const Scheme *s = found.isEmpty() ? nullptr : SchemeRegistry::instance().scheme(found);
+    if (!s || s->name == name)
+        return false;
+    setScheme(s->name);
+    emit statusMessage(tr("SmartStart selected the scheme: %1").arg(s->title));
+    return true;
+}
+
 void EditorChild::charAdded(ScintillaEditBase *sci, int ch)
 {
+    if (m_smartStart && isUntitled()) {
+        // PN: try while the text is no longer than the longest phrase.
+        if (smartStartScan() || sci->send(SCI_GETLENGTH) > FileAssoc::smartStartLongest())
+            m_smartStart = false;
+    }
     if (sci->send(SCI_GETSELECTIONS) > 1)
         return;
     autoIndent(sci, ch);
@@ -1028,6 +1054,11 @@ bool EditorChild::load(const QString &path, QString *error, std::optional<TextFi
         v->send(SCI_GOTOPOS, 0);
 
     setScheme(SchemeRegistry::instance().schemeForFile(m_path)->name);
+    m_smartStart = false;
+    // PN: files without a known type get one from their first line (a
+    // .txt file stays plain text).
+    if (!scheme()->extensions.contains(QFileInfo(m_path).suffix().toLower()))
+        smartStartScan();
     // Files we may not write open write-protected (PN), unless allowed.
     if (!QFileInfo(m_path).isWritable() && !Prefs::flag(QStringLiteral("general.editReadOnly")))
         setReadOnly(true);
