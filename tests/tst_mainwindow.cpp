@@ -526,7 +526,7 @@ private slots:
 
         // 48: schemes by letter, or flat (classic).
         auto *schemes = w->findChild<QMenu *>(QStringLiteral("menu.schemes"));
-        QCOMPARE(schemes->title(), QStringLiteral("C&hange Scheme"));
+        QCOMPARE(schemes->title(), QStringLiteral("Chan&ge Scheme"));
         emit schemes->aboutToShow();
         const int grouped = int(schemes->actions().size());
         reg.setValue(QStringLiteral("classic.flatSchemeMenus"), true);

@@ -9,9 +9,7 @@
 // language (PNQT_TEST_LANGUAGE, set by CMake), because options and commands
 // take their texts when they are created.
 //
-// Translations must have no clashes. English still has some (several come
-// from PN's own menus); they are listed but only fail with
-// PNQT_MNEMONICS_STRICT set.
+// The File menu has more items than free letters: Recent Projects has none.
 
 class TstMnemonics : public QObject {
     Q_OBJECT
@@ -133,12 +131,9 @@ private slots:
 
     void unique()
     {
-        const QString lang = qEnvironmentVariable("PNQT_TEST_LANGUAGE", QStringLiteral("en"));
         const QStringList out = allClashes();
         for (const QString &c : out)
             qInfo("same Alt letter: %s", qPrintable(c));
-        if (lang == QLatin1String("en") && !qEnvironmentVariableIsSet("PNQT_MNEMONICS_STRICT"))
-            return;
         QVERIFY2(out.isEmpty(), qPrintable(QString::number(out.size()) + " clashes, listed above"));
     }
 };

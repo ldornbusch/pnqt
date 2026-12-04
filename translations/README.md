@@ -66,8 +66,8 @@ translated separately, as Markdown in `docs/help/<code>/`.
 ## For developers
 
 `tst_mnemonics_de` fails when two items of one menu, dialog or options page
-have the same Alt letter in German; it names them. (`tst_mnemonics_en`
-only lists the English ones: several come from PN's own menus.)
+have the same Alt letter in German and names them (`tst_mnemonics_en` does
+the same for English).
 
 `tst_i18n` opens every menu, dialog, pane and options page with a test
 translator and fails on any visible text that cannot be translated. A text is

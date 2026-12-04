@@ -133,7 +133,7 @@ void declareOptions(Registry &r)
                 tr("Only show with ma&ximized document windows"))
             .enabledBy = QStringLiteral("general.tabs");
         d.check(QStringLiteral("general.tabsBottom"), QStringLiteral("window/tabs_bottom"), false,
-                tr("At the &bottom of the main window"))
+                tr("At the bottom of the main &window"))
             .enabledBy = QStringLiteral("general.tabs");
     }
 
@@ -191,9 +191,9 @@ void declareOptions(Registry &r)
         d.check(QStringLiteral("editor.wordWrap"), QStringLiteral("editor/word_wrap"), false, tr("&Word-Wrap"),
                 tr("For new windows; View > Word Wrap changes the current one"), {tr("wrap"), tr("long lines")});
         d.check(QStringLiteral("editor.eolMarkers"), QStringLiteral("editor/eol_markers"), false,
-                tr("Visible Line &Endings"), tr("For new windows"), {tr("eol"), tr("crlf"), tr("newline")});
+                tr("Visible Line En&dings"), tr("For new windows"), {tr("eol"), tr("crlf"), tr("newline")});
         d.check(QStringLiteral("editor.whitespace"), QStringLiteral("editor/whitespace"), false,
-                tr("Visible &Whitespace Characters"), tr("For new windows"), {tr("spaces"), tr("tabs"), tr("dots")});
+                tr("Visible W&hitespace Characters"), tr("For new windows"), {tr("spaces"), tr("tabs"), tr("dots")});
         d.check(QStringLiteral("editor.useTabs"), QStringLiteral("editor/use_tabs"), true,
                 tr("&Use the tab character for indentation"), tr("Off: indent with spaces"),
                 {tr("indent"), tr("spaces"), tr("soft tabs")});

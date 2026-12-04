@@ -11,4 +11,4 @@ Pick a page from the list on the left, or type a few words into the search box (
 
 <!-- id: prefs.resetPage, prefs.resetAll -->
 ### Resetting, OK and Cancel
-**Reset Page** puts the options on the current page back to their defaults; pages with their own lists, such as **Keyboard** or **Tools**, keep them and some have a reset button of their own. **Reset All** resets every option on every page, after asking. **OK** keeps your changes, and **Cancel** undoes every option change made since the dialog was opened, resets included.
+**Reset Page** puts the options on the current page back to their defaults; pages with their own lists, such as **Keyboard** or **Tools**, keep them and some have a reset button of their own. **Reset All Pages** resets every option on every page, after asking. **OK** keeps your changes, and **Cancel** undoes every option change made since the dialog was opened, resets included.

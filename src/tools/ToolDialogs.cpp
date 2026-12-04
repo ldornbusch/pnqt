@@ -94,7 +94,7 @@ ToolEditorDialog::ToolEditorDialog(const Tool &tool, bool isNew,
     m_params->setToolTip(tr("Arguments; quote ones with spaces. Double-click a special symbol below to insert it"));
     m_shortcut = new QKeySequenceEdit(tool.shortcut);
     m_shortcut->setObjectName(QStringLiteral("tool.shortcut"));
-    auto *clear = new QPushButton(tr("&Clear"));
+    auto *clear = new QPushButton(tr("C&lear"));
     clear->setToolTip(tr("No shortcut"));
     connect(clear, &QPushButton::clicked, m_shortcut, &QKeySequenceEdit::clear);
     auto *shortcutRow = new QHBoxLayout;
