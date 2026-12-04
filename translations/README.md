@@ -35,6 +35,14 @@ it:
 PNQT_TRANSLATION=/tmp/pnqt_de.qm ./build/pnqt
 ```
 
+## The German draft
+
+Every text in `pnqt_de.ts` already has a machine-made German draft, marked
+unfinished (a question mark in Linguist). Drafts are used by the program
+like finished texts, so the interface is German as soon as you pick the
+language. Go through them in Linguist: correct what reads wrong and press
+Ctrl+Enter to confirm. **Ctrl+J** jumps to the next unfinished text.
+
 ## Things to keep
 
 - **`&` marks the Alt shortcut** of a menu item or button (`&File` shows as
@@ -56,6 +64,10 @@ Add `translations/pnqt_<code>.ts` to `qt_add_translations` in
 translated separately, as Markdown in `docs/help/<code>/`.
 
 ## For developers
+
+`tst_mnemonics_de` fails when two items of one menu, dialog or options page
+have the same Alt letter in German; it names them. (`tst_mnemonics_en`
+only lists the English ones: several come from PN's own menus.)
 
 `tst_i18n` opens every menu, dialog, pane and options page with a test
 translator and fails on any visible text that cannot be translated. A text is
