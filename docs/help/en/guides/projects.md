@@ -1,7 +1,7 @@
 <!-- order: 1 -->
 # Projects, project groups and magic folders
 
-A **project** is a list of files that belong together: the sources of a program, the chapters of a book, a website. It does not move or copy anything; it only remembers where the files are, so you can open, search and run tools on them as one. PN-Qt reads and writes PN's own files, so projects made with Programmer's Notepad 2.4 work unchanged.
+A **project** is a list of files that belong together: the sources of a program, the chapters of a book, a website. It does not move or copy anything; it only remembers where the files are, so you can open, search and run tools on them as one.
 
 ## The three things
 
@@ -42,4 +42,4 @@ The group file only lists the two projects; each project lives in its own `.pnpr
 
 The active project (bold in the pane; right-click it and choose **Set Active Project**) is the one that project tools and **Current project** searches use. **Remove** takes a file out of the project and leaves it on disk; **Delete** moves the file itself to the trash.
 
-Open projects come back at the next start, like the open documents. Tools can be limited to one kind of project in **Tools > Options > Tools > Project Tools**.
+Open projects come back at the next start, like the open documents. Projects and groups made with Programmer's Notepad open unchanged, since PN-Qt uses the same files. Tools can be limited to one kind of project in **Tools > Options > Tools > Project Tools**.

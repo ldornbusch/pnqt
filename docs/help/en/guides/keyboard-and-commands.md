@@ -1,7 +1,7 @@
 <!-- order: 10 -->
 # Keyboard shortcuts and commands
 
-Everything you can do from a menu in PN-Qt is a **command**: **Duplicate Line**, **Save All**, **Toggle Night Mode**. You can give any command the shortcut you like, put it on the toolbar, or type its name in the command bar. PN-Qt starts with the same shortcuts as Programmer's Notepad.
+Everything you can do from a menu in PN-Qt is a **command**: **Duplicate Line**, **Save All**, **Toggle Night Mode**. You can give any command the shortcut you like, put it on the toolbar, or type its name in the command bar.
 
 ## Command ids
 
@@ -37,7 +37,7 @@ Up and Down bring back earlier lines; Esc returns to the text. Your tools and sc
 
 ## The toolbar
 
-**Tools > Customize Toolbar...** ([Customize Toolbar](../dialogs/customize-toolbar.md)) chooses which commands have a button. Pick one on the left (the filter box helps) and click **Add**; **Move Up** and **Move Down** set the order, and separators group the buttons. **Reset** brings back PN's standard toolbar. Hovering over any button shows what it does and its shortcut.
+**Tools > Customize Toolbar...** ([Customize Toolbar](../dialogs/customize-toolbar.md)) chooses which commands have a button. Pick one on the left (the filter box helps) and click **Add**; **Move Up** and **Move Down** set the order, and separators group the buttons. **Reset** brings back the standard toolbar. Hovering over any button shows what it does and its shortcut.
 
 ## Recording a series of commands
 
