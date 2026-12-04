@@ -1,4 +1,5 @@
 <!-- ui: menu.file -->
+<!-- order: 1 -->
 # File menu
 
 The File menu is about getting documents in and out of the editor: creating, opening, saving, printing and closing them. It also opens and saves projects and sessions, so a whole piece of work comes back with one command. The shortcuts shown are the defaults; **Tools > Options > General > Keyboard** changes them.

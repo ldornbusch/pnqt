@@ -1,4 +1,5 @@
 <!-- ui: menu.help -->
+<!-- order: 7 -->
 # Help menu
 
 The Help menu opens this help and shows you where things are in PN-Qt. You can also press F1 almost anywhere, on a menu, a dialog, a pane or an option, to open the help for exactly that.
