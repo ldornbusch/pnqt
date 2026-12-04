@@ -1,4 +1,11 @@
 #include "app/MainWindow.h"
+
+#include "app/PageSetupDialog.h"
+#include "editor/Exporter.h"
+#include "editor/Printing.h"
+#include <QMimeData>
+#include <QPrintDialog>
+#include <QPrinter>
 #include "app/AboutDialog.h"
 #include "app/WindowArranger.h"
 #include "session/SessionManager.h"
@@ -505,8 +512,10 @@ void MainWindow::createCommands()
         a->setData(int(value));
         m_encodingGroup->addAction(a);
     }
-    later(QStringLiteral("file.export.rtf"), tr("As &RTF..."), laterStr);
-    later(QStringLiteral("file.export.html"), tr("As HTML..."), laterStr);
+    docCmd(QStringLiteral("file.export.rtf"), tr("As &RTF..."), {}, [this](EditorChild *e) { exportDocument(e, false); })
+        ->setProperty("pnqtDescription", tr("Save the document with its colours as Rich Text (RTF)"));
+    docCmd(QStringLiteral("file.export.html"), tr("As HTML..."), {}, [this](EditorChild *e) { exportDocument(e, true); })
+        ->setProperty("pnqtDescription", tr("Save the document with its colours as an HTML page"));
     checkable(docCmd(QStringLiteral("file.writeProtect"), tr("Write protect"), {},
                      [](EditorChild *e) { e->setReadOnly(!e->isReadOnly()); }));
     docCmd(QStringLiteral("file.properties"), tr("Proper&ties..."), K{keys(A | Qt::Key_Return)},
@@ -523,8 +532,10 @@ void MainWindow::createCommands()
         for (EditorChild *e : editors())   // something (a diff window) cancelled
             e->setSkipSavePrompt(false);
     });
-    later(QStringLiteral("file.print"), tr("&Print..."), laterStr, K{keys(C | Qt::Key_P)});
-    later(QStringLiteral("file.printSetup"), tr("Print Set&up..."), laterStr);
+    docCmd(QStringLiteral("file.print"), tr("&Print..."), K{keys(C | Qt::Key_P)}, [this](EditorChild *e) { printDocument(e); })
+        ->setIcon(themedIcon("document-print"));
+    cmd(QStringLiteral("file.printSetup"), tr("Print Set&up..."), {}, [this] { pageSetup(); })
+        ->setProperty("pnqtDescription", tr("Paper, margins, header and footer for printing"));
     cmd(QStringLiteral("file.exit"), tr("E&xit"), K{keys(A | Qt::Key_F4)}, [this] { close(); });
     cmd(QStringLiteral("file.exit.discard"), tr("Exit and &Discard Unsaved"), {}, [this] { exitDiscardingUnsaved(); })
         ->setProperty("pnqtDescription", tr("Quit without keeping unsaved changes (asks once)"));
@@ -566,7 +577,8 @@ void MainWindow::createCommands()
         ->setIcon(themedIcon("edit-cut"));
     sciMsg(QStringLiteral("edit.copy"), tr("&Copy"), K{keys(C | Qt::Key_C), keys(C | Qt::Key_Insert)}, SCI_COPY)
         ->setIcon(themedIcon("edit-copy"));
-    later(QStringLiteral("edit.copyRtf"), tr("Copy as RTF"), laterStr, K{keys(C | A | Qt::Key_C)});
+    docCmd(QStringLiteral("edit.copyRtf"), tr("Copy as RTF"), K{keys(C | A | Qt::Key_C)}, [this](EditorChild *e) { copyAsRtf(e); })
+        ->setProperty("pnqtDescription", tr("Copy the selection with its colours (RTF and HTML), e.g. for a word processor"));
     sciMsg(QStringLiteral("edit.paste"), tr("&Paste"), K{keys(C | Qt::Key_V), keys(C | S | Qt::Key_V), keys(S | Qt::Key_Insert)}, SCI_PASTE)
         ->setIcon(themedIcon("edit-paste"));
     sciCmd(QStringLiteral("edit.clipboardSwap"), tr("Clipboard S&wap"), K{keys(C | S | Qt::Key_C)}, EditorCommands::clipboardSwap);
@@ -3893,6 +3905,98 @@ void MainWindow::compareDialog()
         }
     }
     openDiff(sides[0], sides[1]);
+}
+
+void MainWindow::pageSetup()
+{
+    PageSetupDialog dlg(Printing::PageSetup::load(), this);
+    if (dlg.exec() == QDialog::Accepted)
+        dlg.setup().save();
+}
+
+void MainWindow::printDocument(EditorChild *e)
+{
+    const Printing::PageSetup setup = Printing::PageSetup::load();
+    QPrinter printer(QPrinter::HighResolution);
+    if (!setup.printer.isEmpty())
+        printer.setPrinterName(setup.printer);
+    printer.setPageLayout(setup.layout);
+    printer.setDocName(e->displayName());
+    ScintillaEditBase *sci = e->editor();
+    const qint64 selStart = sci->send(SCI_GETSELECTIONSTART), selEnd = sci->send(SCI_GETSELECTIONEND);
+    QPrintDialog dlg(&printer, this);
+    dlg.setWindowTitle(tr("Print %1").arg(e->displayName()));
+    dlg.setOption(QAbstractPrintDialog::PrintSelection, selEnd > selStart);
+    dlg.setOption(QAbstractPrintDialog::PrintPageRange, true);
+    dlg.setOption(QAbstractPrintDialog::PrintCurrentPage, false);
+    if (selEnd > selStart)
+        dlg.setPrintRange(QAbstractPrintDialog::Selection);
+    if (dlg.exec() != QDialog::Accepted)
+        return;
+    // The dialog may change the page layout (paper, orientation); keep the
+    // margins from Page Setup.
+    printer.setPageMargins(setup.layout.margins(QPageLayout::Millimeter), QPageLayout::Millimeter);
+    const bool selection = printer.printRange() == QPrinter::Selection && selEnd > selStart;
+    if (printer.printRange() != QPrinter::PageRange)
+        printer.setFromTo(0, 0);
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    const auto copy = Printing::styledCopy(e, e->viewOptions().lineNumbers);
+    const int pages = Printing::print(&printer, copy.get(), selection ? selStart : 0,
+                                      selection ? selEnd : copy->send(SCI_GETLENGTH), setup, e->filePath());
+    QApplication::restoreOverrideCursor();
+    if (pages < 0)
+        QMessageBox::warning(this, tr("Print"), tr("Could not start printing on %1.").arg(printer.printerName()));
+    else
+        statusBar()->showMessage(tr("Printed %n page(s).", nullptr, pages), 5000);
+}
+
+void MainWindow::exportDocument(EditorChild *e, bool html)
+{
+    const QString name = e->isUntitled() ? e->displayName().remove(QLatin1Char('<')).remove(QLatin1Char('>')).remove(QLatin1Char(' '))
+                                         : QFileInfo(e->filePath()).completeBaseName();
+    const QString dir = e->isUntitled() ? m_lastDir : QFileInfo(e->filePath()).absolutePath();
+    const QString ext = html ? QStringLiteral(".html") : QStringLiteral(".rtf");
+    const QString path = QFileDialog::getSaveFileName(
+        this, html ? tr("Export As HTML") : tr("Export As RTF"), QDir(dir).filePath(name + ext),
+        html ? tr("HTML files (*.html *.htm);;All files (*)") : tr("Rich Text Format (*.rtf);;All files (*)"));
+    if (path.isEmpty())
+        return;
+    const auto copy = Printing::styledCopy(e, false);
+    const qint64 end = copy->send(SCI_GETLENGTH);
+    const QByteArray bytes = html ? Exporter::toHtml(copy.get(), 0, end, e->displayName()).toUtf8()
+                                  : Exporter::toRtf(copy.get(), 0, end);
+    QSaveFile f(path);
+    if (!f.open(QIODevice::WriteOnly) || f.write(bytes) != bytes.size() || !f.commit())
+        QMessageBox::warning(this, html ? tr("Export As HTML") : tr("Export As RTF"), f.errorString());
+    else
+        statusBar()->showMessage(tr("Exported to %1").arg(QDir::toNativeSeparators(path)), 5000);
+}
+
+void MainWindow::copyAsRtf(EditorChild *e)
+{
+    ScintillaEditBase *sci = e->editor();
+    qint64 start = sci->send(SCI_GETSELECTIONSTART), end = sci->send(SCI_GETSELECTIONEND);
+    const bool all = end <= start;
+    const auto copy = Printing::styledCopy(e, false);
+    if (all) {
+        start = 0;
+        end = copy->send(SCI_GETLENGTH);
+    }
+    auto *mime = new QMimeData;
+    const QByteArray rtf = Exporter::toRtf(copy.get(), start, end);
+    mime->setData(QStringLiteral("text/rtf"), rtf);
+    mime->setData(QStringLiteral("application/rtf"), rtf);
+#ifdef Q_OS_WIN
+    mime->setData(QStringLiteral("application/x-qt-windows-mime;value=\"Rich Text Format\""), rtf);
+#endif
+    mime->setHtml(Exporter::toHtmlFragment(copy.get(), start, end));
+    QByteArray plain(int(end - start) + 1, '\0');
+    Sci_TextRangeFull range{{start, end}, plain.data()};
+    copy->send(SCI_GETTEXTRANGEFULL, 0, reinterpret_cast<sptr_t>(&range));
+    plain.truncate(int(end - start));
+    mime->setText(QString::fromUtf8(plain));
+    QGuiApplication::clipboard()->setMimeData(mime);
+    statusBar()->showMessage(all ? tr("Copied the whole document as RTF (nothing was selected).") : tr("Copied as RTF."), 5000);
 }
 
 void MainWindow::exportPatch(DiffWindow *d)

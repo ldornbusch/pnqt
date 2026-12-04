@@ -9,7 +9,7 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE RelWithDebInfo CACHE STRING "Build type" FORCE)
 endif()
 
-find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Network Core5Compat)
+find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Network PrintSupport Core5Compat)
 if(LINUX)
     find_package(Qt6 6.4 REQUIRED COMPONENTS DBus)
 endif()
@@ -48,6 +48,9 @@ add_library(pnqt_core STATIC
     src/editor/EditorView.cpp       src/editor/EditorView.h
     src/editor/Minimap.cpp          src/editor/Minimap.h
     src/editor/MiniToolBar.cpp      src/editor/MiniToolBar.h
+    src/editor/Printing.cpp         src/editor/Printing.h
+    src/editor/Exporter.cpp         src/editor/Exporter.h
+    src/app/PageSetupDialog.cpp     src/app/PageSetupDialog.h
     src/features/FindDialog.cpp     src/features/FindDialog.h
     src/projects/ProjectTemplate.cpp src/projects/ProjectTemplate.h
     src/projects/Project.cpp        src/projects/Project.h
@@ -108,7 +111,7 @@ target_include_directories(pnqt_core PUBLIC src)
 # Our own lexers (src/schemes/lexers) use Lexilla's lexlib.
 target_include_directories(pnqt_core PRIVATE third_party/lexilla/lexlib)
 target_compile_definitions(pnqt_core PUBLIC PNQT_VERSION="${PROJECT_VERSION}")
-target_link_libraries(pnqt_core PUBLIC Qt6::Widgets Qt6::Network scintilla lexilla PRIVATE tomlplusplus)
+target_link_libraries(pnqt_core PUBLIC Qt6::Widgets Qt6::Network Qt6::PrintSupport scintilla lexilla PRIVATE tomlplusplus)
 if(LINUX)
     target_link_libraries(pnqt_core PRIVATE Qt6::DBus)
     # Optional: dark title bars on X11 (Qt itself already depends on libxcb).

@@ -23,6 +23,8 @@
 #include <QGraphicsOpacityEffect>
 #include <QTemporaryDir>
 #include <QSignalSpy>
+#include <QMimeData>
+#include <QClipboard>
 #include <QTest>
 #include <QToolBar>
 #include <QClipboard>
@@ -165,6 +167,33 @@ private slots:
         sci->send(SCI_GOTOLINE, 0);
         QTest::keySequence(sci, QKeySequence(QStringLiteral("Ctrl+Q, 4")));
         QCOMPARE(e->caretLine(), 2);
+        e->editor()->send(SCI_SETSAVEPOINT);
+        e->close();
+    }
+
+    void copyAsRtf()
+    {
+        EditorChild *e = w->newDocument();
+        setText(e->editor(), "int a = 1; // {x}\nsecond");
+        e->setScheme(QStringLiteral("cpp"));
+        e->editor()->send(SCI_SETSEL, 0, 10);
+        QVERIFY(w->command("edit.copyRtf")->isEnabled());
+        w->command("edit.copyRtf")->trigger();
+        const QMimeData *mime = QGuiApplication::clipboard()->mimeData();
+        QVERIFY(mime);
+        QVERIFY(mime->data("text/rtf").startsWith("{\\rtf1"));
+        QVERIFY(mime->data("text/rtf").contains("int"));
+        QVERIFY(!mime->data("text/rtf").contains("second"));
+        QVERIFY(mime->html().contains(QStringLiteral("<span style=")));
+        QCOMPARE(mime->text(), QStringLiteral("int a = 1;"));
+        // Nothing selected: the whole document.
+        e->editor()->send(SCI_SETEMPTYSELECTION, 0);
+        w->command("edit.copyRtf")->trigger();
+        QVERIFY(QGuiApplication::clipboard()->mimeData()->text().endsWith(QStringLiteral("second")));
+        QVERIFY(w->statusBar()->currentMessage().contains(QStringLiteral("whole document")));
+        // Print, Page Setup and the exports are real commands now.
+        for (const char *id : {"file.print", "file.printSetup", "file.export.rtf", "file.export.html", "edit.copyRtf"})
+            QVERIFY2(!w->command(id)->toolTip().contains(QStringLiteral("Not available yet")), id);
         e->editor()->send(SCI_SETSAVEPOINT);
         e->close();
     }
@@ -1365,7 +1394,7 @@ private slots:
         }
         // Commands: shortcut in the tooltip; disabled later-milestone items explain themselves.
         QVERIFY(w->command("edit.line.duplicate")->toolTip().contains("Ctrl+D"));
-        QVERIFY(w->command("file.print")->toolTip().contains("Not available yet"));
+        QVERIFY(w->command("help.contents")->toolTip().contains("Not available yet"));
         a->editor()->send(SCI_EMPTYUNDOBUFFER);
         w->command("search.find");   // no-op, just make sure states refresh
         a->editor()->send(SCI_SETSEL, 0, 0);
