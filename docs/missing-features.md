@@ -60,14 +60,14 @@ placeholder), **partial** / **different** (exists but differs from PN).
 
 ## B. Printing and export
 
-13. **Print (Ctrl+P) — stub** (`MainWindow.cpp:483`). PN: system print dialog
+13. ✅ *Done (`src/editor/Printing`): Scintilla draws the pages from a styled copy in the light theme (colours on white), header/footer with fields and rules as in PN, selection and page range; Qt's print dialog (native on Windows).* **Print (Ctrl+P) — stub** (`MainWindow.cpp:483`). PN: system print dialog
     with selection and page range, header/footer and margins from Page Setup
     (`PN: ScintillaImpl.cpp:1139-1450`). (PN has no print preview.)
-14. **Page Setup — stub** (`MainWindow.cpp:484`). PN dialog: paper,
+14. ✅ *Done (`src/app/PageSetupDialog`), the same dialog on every platform. Differences: PN's "Printer..." button is a Printer combo; no paper "Source" (Qt cannot set trays reliably on CUPS); margins in mm (inches in US locales).* **Page Setup — stub** (`MainWindow.cpp:484`). PN dialog: paper,
     orientation, margins, header/footer with a field menu (%f %d %D %T %c %t %u
     %p %P) and Printer... (`PN: pn.rc:915-948, 503-521`).
-15. **Export > As RTF / As HTML — stub** (`MainWindow.cpp:471-472`).
-16. **Copy as RTF (Ctrl+Alt+C) — stub** (`MainWindow.cpp:526`).
+15. ✅ *Done (`src/editor/Exporter`): HTML5 page with one CSS class per style, RTF with font and colour tables; light theme colours.* **Export > As RTF / As HTML — stub** (`MainWindow.cpp:471-472`).
+16. ✅ *Done: RTF plus an HTML fragment and plain text on the clipboard; nothing selected = the whole document.* **Copy as RTF (Ctrl+Alt+C) — stub** (`MainWindow.cpp:526`).
 
 ## C. Dialogs
 

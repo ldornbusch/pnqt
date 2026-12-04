@@ -269,6 +269,10 @@ private:
     Tools::Context toolContext() const;
     // Diff
     void compareDialog();
+    void pageSetup();
+    void printDocument(EditorChild *e);
+    void exportDocument(EditorChild *e, bool html);
+    void copyAsRtf(EditorChild *e);
     void exportPatch(DiffWindow *d);
 
     QMdiArea *m_mdi;
