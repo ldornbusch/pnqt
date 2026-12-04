@@ -26,10 +26,18 @@ jobs:
       - name: Check out the wiki
         env:
           TOKEN: ${{ secrets.WIKI_TOKEN || secrets.GITHUB_TOKEN }}
-        run: git clone "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" wiki
+        id: clone
+        run: |
+          if git clone "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" wiki; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::The wiki does not exist yet. Open the Wiki tab on GitHub and save a first page once; the next push fills it."
+          fi
       - name: Generate the pages
+        if: steps.clone.outputs.ready == 'true'
         run: python3 .github/help-wiki.py docs/help wiki
       - name: Push
+        if: steps.clone.outputs.ready == 'true'
         working-directory: wiki
         run: |
           git config user.name "github-actions[bot]"
