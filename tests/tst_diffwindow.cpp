@@ -217,6 +217,46 @@ private slots:
         w.setViewMode(DiffWindow::ViewMode::SideBySide);
         w.setTransparency(50);
     }
+
+    // Bytes behind a NUL are compared too; such a file cannot be changed here.
+    void notTextIsWriteProtected()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("data.bin");
+        {
+            QFile f(path);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(QByteArray("a\0b\nc\n", 6));
+        }
+        QString error;
+        DiffWindow w(DiffWindow::fromFile(path, &error), DiffWindow::fromText("text", "x\n"));
+        QCOMPARE(text(w.view(DiffWindow::Left)), QByteArray("a\0b\nc\n", 6));
+        QVERIFY(!w.source(DiffWindow::Left).readOnlyReason.isEmpty());
+        QVERIFY(w.view(DiffWindow::Left)->send(SCI_GETREADONLY));
+    }
+
+    // Save does not write over a file that changed after it was compared.
+    void saveRefusesChangedSource()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("a.txt");
+        const auto write = [&](const QByteArray &bytes) {
+            QFile f(path);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(bytes);
+        };
+        write("a\nb\n");
+        QString error;
+        DiffWindow w(DiffWindow::fromFile(path, &error), DiffWindow::fromText("other", "a\nB\n"));
+        write("a\nb\nnew line\n");
+        w.goToChange(0);
+        w.copyChangeTo(DiffWindow::Left);
+        QVERIFY(!w.save(DiffWindow::Left, &error));
+        QVERIFY2(error.contains("changed since"), qPrintable(error));
+        QFile f(path);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        QCOMPARE(f.readAll(), QByteArray("a\nb\nnew line\n"));
+    }
 };
 
 QTEST_MAIN(TstDiffWindow)

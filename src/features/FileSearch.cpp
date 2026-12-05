@@ -19,7 +19,6 @@ namespace FileSearch {
 namespace {
 
 constexpr qint64 kMaxFileSize = 64 * 1024 * 1024;
-constexpr int kBinaryProbe = 8000;
 constexpr int kMaxLineText = 1000;   // longer lines are cut in the results
 
 bool isWordChar(QChar c)
@@ -445,12 +444,14 @@ void Searcher::start(const Request &request)
                     continue;
                 }
                 const QByteArray raw = f.readAll();
-                const bool utf16 = raw.startsWith("\xFF\xFE") || raw.startsWith("\xFE\xFF");
-                if (!utf16 && raw.left(kBinaryProbe).contains('\0')) {
-                    summary.skipped << file;   // binary
+                // The same test as for opening a file: what the editor would
+                // show as bytes is not searched (and so never replaced).
+                const TextFile::Decoded decoded = TextFile::decode(raw, TextFile::Eol::Lf);
+                if (decoded.binary) {
+                    summary.skipped << file;
                     continue;
                 }
-                utf8 = TextFile::decode(raw, TextFile::Eol::Lf).utf8;
+                utf8 = decoded.utf8;
             }
             ++summary.searched;
             const QString text = QString::fromUtf8(utf8);

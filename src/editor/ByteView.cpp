@@ -1,5 +1,6 @@
 #include "editor/ByteView.h"
 
+#include "editor/SciUtil.h"
 #include "editor/CharInfo.h"
 #include "editor/EditorChild.h"
 #include "prefs/Registry.h"
@@ -288,10 +289,7 @@ qint64 Map::offsetOf(Sci_Position pos)
 
 namespace {
 
-QColor fromBgr(sptr_t c)
-{
-    return QColor(int(c & 0xff), int((c >> 8) & 0xff), int((c >> 16) & 0xff));
-}
+using SciUtil::fromBgr;
 
 bool dark()
 {

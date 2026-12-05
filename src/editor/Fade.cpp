@@ -1,5 +1,6 @@
 #include "editor/Fade.h"
 
+#include "editor/SciUtil.h"
 #include "features/LineDiff.h"
 #include "prefs/Registry.h"
 #include "schemes/StyleApplier.h"
@@ -56,8 +57,7 @@ QColor removedColour()
     return StyleApplier::editorColour("change_removed", dark() ? QColor(0xff, 0x50, 0x50) : QColor(0xd0, 0x20, 0x20));
 }
 
-QColor fromSci(sptr_t c) { return QColor(int(c & 0xff), int((c >> 8) & 0xff), int((c >> 16) & 0xff)); }
-int toValue(const QColor &c) { return (c.red() | (c.green() << 8) | (c.blue() << 16)) | SC_INDICVALUEBIT; }
+int toValue(const QColor &c) { return SciUtil::bgr(c) | SC_INDICVALUEBIT; }
 
 // The colour of a range `age` ms old: the highlight blended into the
 // background, from the starting intensity down to nothing.
@@ -68,7 +68,7 @@ int valueFor(ScintillaEditBase *sci, const QColor &colour, qint64 age, qint64 du
     const double t = std::clamp(double(age) / double(duration), 0.0, 1.0);
     // Ease out: stays bright a moment, then fades faster.
     const double s = smooth ? intensity * (1.0 - t * t) : intensity;
-    const QColor bg = fromSci(sci->send(SCI_STYLEGETBACK, STYLE_DEFAULT));
+    const QColor bg = SciUtil::fromBgr(sci->send(SCI_STYLEGETBACK, STYLE_DEFAULT));
     return toValue(QColor(int(bg.red() + (colour.red() - bg.red()) * s), int(bg.green() + (colour.green() - bg.green()) * s),
                           int(bg.blue() + (colour.blue() - bg.blue()) * s)));
 }

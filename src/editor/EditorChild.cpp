@@ -1,5 +1,6 @@
 #include "editor/EditorChild.h"
 
+#include "editor/SciUtil.h"
 #include "editor/CommandBar.h"
 #include "schemes/FileAssoc.h"
 #include "app/FileDialogs.h"
@@ -64,15 +65,7 @@ namespace {
 
 int s_untitledCounter = 0;
 
-int toSciEol(TextFile::Eol eol)
-{
-    switch (eol) {
-    case TextFile::Eol::CrLf: return SC_EOL_CRLF;
-    case TextFile::Eol::Cr:   return SC_EOL_CR;
-    case TextFile::Eol::Lf:   break;
-    }
-    return SC_EOL_LF;
-}
+int toSciEol(TextFile::Eol eol) { return SciUtil::eolMode(eol); }
 
 bool isBrace(int ch)
 {
@@ -1258,7 +1251,7 @@ bool EditorChild::revert(QString *error)
     for (ScintillaEditBase *v : m_views)
         v->send(SCI_SETEOLMODE, toSciEol(m_eol));
     sci->send(SCI_SETREADONLY, 0);
-    sci->send(SCI_SETTEXT, 0, reinterpret_cast<sptr_t>(d.utf8.constData()));
+    SciUtil::setText(sci, d.utf8);   // by length: NUL bytes stay
     sci->send(SCI_SETREADONLY, ro);
     sci->send(SCI_EMPTYUNDOBUFFER);
     sci->send(SCI_SETSAVEPOINT);
@@ -1290,6 +1283,10 @@ bool EditorChild::saveTo(const QString &path, QString *error)
         *error = f.errorString();
         return false;
     }
+    // While following, this wrote a copy of what is shown: the window stays
+    // with its file.
+    if (m_follow)
+        return true;
 
     const bool wasPlain = isUntitled() || m_schemeName == SchemeRegistry::instance().plainText()->name;
     m_path = QFileInfo(path).absoluteFilePath();
@@ -1394,6 +1391,16 @@ bool EditorChild::saveAs()
         return false;
     if (r.eol && *r.eol != m_eol)
         setEol(*r.eol, true);   // PN: "Ensure ... Format" converts the line ends
+    if (m_follow) {
+        // A copy of what is shown; the window keeps following its file.
+        QString error;
+        if (!saveTo(r.path, &error)) {
+            QMessageBox::critical(this, tr("Save"),
+                                  tr("Could not save %1:\n%2").arg(QDir::toNativeSeparators(r.path), error));
+            return false;
+        }
+        return true;
+    }
     const QString old = m_path;
     m_path = r.path;
     if (save())

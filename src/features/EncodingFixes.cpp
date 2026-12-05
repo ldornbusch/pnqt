@@ -1,5 +1,6 @@
 #include "features/EncodingFixes.h"
 
+#include "editor/SciUtil.h"
 #include "editor/ByteView.h"
 #include "editor/CharInfo.h"
 #include "editor/EditorChild.h"
@@ -22,12 +23,6 @@ QString tr(const char *text)
 bool latinLetter(int cp)
 {
     return (cp >= 'a' && cp <= 'z') || (cp >= 'A' && cp <= 'Z');
-}
-
-QByteArray utf8Of(int cp)
-{
-    const char32_t c = char32_t(cp);
-    return QString::fromUcs4(&c, 1).toUtf8();
 }
 
 } // namespace
@@ -114,10 +109,7 @@ QByteArray reinterpret(const QByteArray &utf8, TextFile::Encoding from, TextFile
 
 namespace {
 
-QByteArray docText(ScintillaEditBase *sci)
-{
-    return QByteArray(reinterpret_cast<const char *>(sci->send(SCI_GETCHARACTERPOINTER)), int(sci->send(SCI_GETLENGTH)));
-}
+QByteArray docText(ScintillaEditBase *sci) { return SciUtil::text(sci); }
 
 bool writable(EditorChild *e, QString *error)
 {

@@ -45,6 +45,9 @@ public:
         QString schemeName;                // empty: from the path, or the other side
         QPointer<EditorChild> editor;      // open document it was copied from
         QString readOnlyReason;            // non-empty: the side cannot be changed
+        // SHA-1 of the document text / the file's bytes when it was compared:
+        // saving refuses to write over a source that changed since then.
+        QByteArray stamp;
     };
     static Source fromFile(const QString &path, QString *error);
     static Source fromEditor(EditorChild *e);

@@ -28,6 +28,8 @@ struct Decoded {
 
 // NUL bytes or more than 10% control bytes in the first 64 KB.
 bool looksBinary(const QByteArray &raw);
+// Strict UTF-8 (RFC 3629): no overlong forms, no surrogates, nothing cut off.
+bool isValidUtf8(const QByteArray &raw);
 
 // Detects BOMs, then files that are not text (looksBinary), then valid
 // UTF-8, then falls back to ANSI

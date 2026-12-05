@@ -1,0 +1,80 @@
+#pragma once
+
+#include "editor/TextFile.h"
+
+#include <QByteArray>
+#include <QColor>
+
+#include <ScintillaEditBase.h>
+
+// Small helpers every user of a Scintilla view needs: colours, the text,
+// line endings. One copy, used by the editor, the panes, diff and MCP.
+namespace SciUtil {
+
+// QColor <-> Scintilla's colour value (0xBBGGRR).
+inline int bgr(const QColor &c)
+{
+    return c.red() | (c.green() << 8) | (c.blue() << 16);
+}
+
+inline QColor fromBgr(sptr_t c)
+{
+    return QColor(int(c & 0xff), int((c >> 8) & 0xff), int((c >> 16) & 0xff));
+}
+
+// The whole document / the bytes of [start, end).
+inline QByteArray text(ScintillaEditBase *sci)
+{
+    return QByteArray(reinterpret_cast<const char *>(sci->send(SCI_GETCHARACTERPOINTER)), int(sci->send(SCI_GETLENGTH)));
+}
+
+inline QByteArray range(ScintillaEditBase *sci, sptr_t start, sptr_t end)
+{
+    if (end <= start)
+        return {};
+    return QByteArray(reinterpret_cast<const char *>(sci->send(SCI_GETRANGEPOINTER, start, end - start)),
+                      int(end - start));
+}
+
+// Replaces the whole document (one undo step, caret at the start). Unlike
+// SCI_SETTEXT this takes a length, so NUL bytes do not cut the text short.
+inline void setText(ScintillaEditBase *sci, const QByteArray &utf8)
+{
+    sci->send(SCI_BEGINUNDOACTION);
+    sci->send(SCI_CLEARALL);
+    sci->send(SCI_ADDTEXT, utf8.size(), reinterpret_cast<sptr_t>(utf8.constData()));
+    sci->send(SCI_ENDUNDOACTION);
+    sci->send(SCI_SETEMPTYSELECTION, 0);
+}
+
+// Line endings: TextFile::Eol <-> SC_EOL_*, and the bytes of one line end.
+inline int eolMode(TextFile::Eol eol)
+{
+    switch (eol) {
+    case TextFile::Eol::CrLf: return SC_EOL_CRLF;
+    case TextFile::Eol::Cr: return SC_EOL_CR;
+    case TextFile::Eol::Lf: break;
+    }
+    return SC_EOL_LF;
+}
+
+inline QByteArray eolBytes(TextFile::Eol eol)
+{
+    switch (eol) {
+    case TextFile::Eol::CrLf: return "\r\n";
+    case TextFile::Eol::Cr: return "\r";
+    case TextFile::Eol::Lf: break;
+    }
+    return "\n";
+}
+
+inline QByteArray eolBytes(ScintillaEditBase *sci)
+{
+    switch (int(sci->send(SCI_GETEOLMODE))) {
+    case SC_EOL_CRLF: return "\r\n";
+    case SC_EOL_CR: return "\r";
+    default: return "\n";
+    }
+}
+
+} // namespace SciUtil

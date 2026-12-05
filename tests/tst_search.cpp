@@ -238,6 +238,19 @@ private slots:
         setText("int someVariable = 1;", 8);
         QCOMPARE(Search::wordAtCaret(&sci), QStringLiteral("someVariable"));
     }
+
+    // Invalid UTF-8 bytes stay in the document as they are: positions
+    // behind them must still be right (one byte each, not a U+FFFD's three).
+    void regexBehindInvalidBytes()
+    {
+        setText("\xFF\xC3 a=1 \xC3\xA9 b=2");
+        Options o;
+        o.regex = true;
+        o.findText = QStringLiteral("(\\w)=(\\d)");
+        o.replaceText = QStringLiteral("$2$1");
+        QCOMPARE(Search::replaceAll(&sci, o), 2);
+        QCOMPARE(EditorCommands::text(&sci), QByteArray("\xFF\xC3 1a \xC3\xA9 2b"));
+    }
 };
 
 QTEST_MAIN(TstSearch)

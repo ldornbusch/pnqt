@@ -544,6 +544,19 @@ private slots:
         ThemeManager::instance().setMode(ThemeManager::Mode::Light);
         Prefs::Registry::instance().setValue("editor.markCharacters", "off");
     }
+
+    // File > Revert keeps what is behind a NUL byte.
+    void revertKeepsNulBytes()
+    {
+        const QByteArray bytes("one\0two\nthree\n", 14);
+        EditorChild e;
+        QString error;
+        QVERIFY(e.load(file("nul.bin", bytes), &error));
+        QCOMPARE(EditorCommands::text(e.editor()), bytes);
+        QVERIFY(e.revert(&error));
+        QCOMPARE(EditorCommands::text(e.editor()), bytes);
+        QVERIFY(!e.isModified());
+    }
 };
 
 QTEST_MAIN(TstByteView)

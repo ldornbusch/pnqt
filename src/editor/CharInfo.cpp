@@ -1,5 +1,6 @@
 #include "editor/CharInfo.h"
 
+#include "editor/SciUtil.h"
 #include "editor/EditorChild.h"
 #include "prefs/Registry.h"
 #include "schemes/StyleApplier.h"
@@ -281,7 +282,7 @@ void setupView(ScintillaEditBase *sci)
     const bool dark = ThemeManager::instance().isNight();
     const QColor c = StyleApplier::editorColour("char_mark", dark ? QColor(0xff, 0xa0, 0x40) : QColor(0xff, 0x80, 0x00));
     sci->send(SCI_INDICSETSTYLE, kIndicator, INDIC_ROUNDBOX);
-    sci->send(SCI_INDICSETFORE, kIndicator, c.red() | (c.green() << 8) | (c.blue() << 16));
+    sci->send(SCI_INDICSETFORE, kIndicator, SciUtil::bgr(c));
     sci->send(SCI_INDICSETALPHA, kIndicator, 60);
     sci->send(SCI_INDICSETOUTLINEALPHA, kIndicator, 160);
     sci->send(SCI_INDICSETUNDER, kIndicator, 1);

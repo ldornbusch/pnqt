@@ -1,5 +1,6 @@
 #include "features/OverlaySession.h"
 
+#include "editor/SciUtil.h"
 #include "diff/DiffLayout.h"
 
 #include "editor/EditorChild.h"
@@ -43,10 +44,7 @@ constexpr int kSelectionElements[] = {
     SC_ELEMENT_SELECTION_INACTIVE_BACK, SC_ELEMENT_SELECTION_INACTIVE_ADDITIONAL_BACK,
 };
 
-int bgr(const QColor &c)
-{
-    return c.red() | (c.green() << 8) | (c.blue() << 16);
-}
+using SciUtil::bgr;
 
 } // namespace
 

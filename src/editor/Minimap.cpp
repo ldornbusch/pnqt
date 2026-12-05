@@ -1,5 +1,6 @@
 #include "editor/Minimap.h"
 
+#include "editor/SciUtil.h"
 #include "editor/EditorView.h"
 #include "settings/Settings.h"
 
@@ -12,10 +13,7 @@
 
 namespace {
 
-QColor fromBgr(sptr_t c)
-{
-    return QColor(int(c & 0xff), int((c >> 8) & 0xff), int((c >> 16) & 0xff));
-}
+using SciUtil::fromBgr;
 
 } // namespace
 

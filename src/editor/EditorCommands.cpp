@@ -1,5 +1,6 @@
 #include "editor/EditorCommands.h"
 
+#include "editor/SciUtil.h"
 #include "schemes/Scheme.h"
 
 #include <ScintillaEditBase.h>
@@ -36,20 +37,7 @@ private:
     ScintillaEditBase *m_sci;
 };
 
-QByteArray eolString(ScintillaEditBase *sci)
-{
-    switch (sci->send(SCI_GETEOLMODE)) {
-    case SC_EOL_CRLF: return "\r\n";
-    case SC_EOL_CR:   return "\r";
-    default:          return "\n";
-    }
-}
-
-QByteArray range(ScintillaEditBase *sci, sptr_t start, sptr_t end)
-{
-    const char *p = reinterpret_cast<const char *>(sci->send(SCI_GETRANGEPOINTER, start, end - start));
-    return QByteArray(p, int(end - start));
-}
+using SciUtil::range;
 
 bool hasSelection(ScintillaEditBase *sci)
 {
@@ -96,7 +84,7 @@ std::vector<Line> readLines(ScintillaEditBase *sci, const LineRange &r)
 // (or the document's, for lines that had none). Selects the new text.
 void writeLines(ScintillaEditBase *sci, const LineRange &r, const std::vector<Line> &lines)
 {
-    const QByteArray eol = eolString(sci);
+    const QByteArray eol = SciUtil::eolBytes(sci);
     QByteArray out;
     for (size_t i = 0; i < lines.size(); ++i) {
         out += lines[i].text;
@@ -156,8 +144,7 @@ constexpr int bookmarkMask()
 
 QByteArray text(ScintillaEditBase *sci)
 {
-    const sptr_t len = sci->send(SCI_GETLENGTH);
-    return QByteArray(reinterpret_cast<const char *>(sci->send(SCI_GETCHARACTERPOINTER)), int(len));
+    return SciUtil::text(sci);
 }
 
 // ------------------------------------------------------------ Selection
@@ -466,9 +453,7 @@ void spacesToTabs(ScintillaEditBase *sci)
 
 void setEolMode(ScintillaEditBase *sci, TextFile::Eol eol, bool convertExisting)
 {
-    const int mode = eol == TextFile::Eol::CrLf ? SC_EOL_CRLF
-                   : eol == TextFile::Eol::Cr   ? SC_EOL_CR
-                                                : SC_EOL_LF;
+    const int mode = SciUtil::eolMode(eol);
     sci->send(SCI_SETEOLMODE, mode);
     if (convertExisting)
         sci->send(SCI_CONVERTEOLS, mode);

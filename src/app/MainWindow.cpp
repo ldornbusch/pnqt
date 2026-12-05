@@ -36,6 +36,7 @@
 #include "app/DocumentTabBar.h"
 
 #include "editor/EditorChild.h"
+#include "editor/SciUtil.h"
 #include "editor/CharInfo.h"
 #include "features/EncodingFixes.h"
 #include "editor/CommandBar.h"
@@ -2765,7 +2766,7 @@ void MainWindow::runScript(const Scripts::Script &script)
                 }
                 if (mode == QLatin1String("new")) {
                     EditorChild *n = newDocument(doc ? doc->schemeName() : QString());
-                    n->editor()->sends(SCI_SETTEXT, 0, result.constData());
+                    SciUtil::setText(n->editor(), result);
                     return;
                 }
                 if (!doc) {
