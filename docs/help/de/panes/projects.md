@@ -27,6 +27,6 @@ Ein magischer Ordner spiegelt einen Ordner auf der Festplatte, daher wirken sein
 
 ## Dateien
 
-**Öffnen** öffnet die ausgewählten Dateien, und **Mit Standardprogramm öffnen** übergibt eine Datei an das Programm, das Ihr System für ihren Typ verwendet. **Vergleichen** zeigt zwei ausgewählte Dateien (die zweite mit Strg+Klick) nebeneinander in einem [Vergleichsfenster](../windows/diff-result.md).
+**Öffnen** öffnet die ausgewählten Dateien, **Öffnen und verfolgen** zeigt sie live, während sie wachsen ([Datei verfolgen](../guides/follow-mode.md)), und **Mit Standardprogramm öffnen** übergibt eine Datei an das Programm, das Ihr System für ihren Typ verwendet. **Vergleichen** zeigt zwei ausgewählte Dateien (die zweite mit Strg+Klick) nebeneinander in einem [Vergleichsfenster](../windows/diff-result.md).
 
 **Dateien hinzufügen** fügt weitere Dateien neben dieser hinzu, und **Entfernen** nimmt die ausgewählten Dateien aus dem Projekt, ohne sie auf der Festplatte anzurühren; beides fehlt bei Dateien in einem magischen Ordner, denn die kommen von der Festplatte. **Löschen** verschiebt die Datei selbst nach Rückfrage in den Papierkorb, **Umbenennen** benennt sie auf der Festplatte um, und **Eigenschaften** zeigt ihren Pfad, ihre Größe und ihr Datum.

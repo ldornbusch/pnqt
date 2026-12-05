@@ -20,6 +20,7 @@
 //   -c, --col N         and column N
 //   -s, --scheme NAME   use this scheme
 //   --readonly          open write-protected
+//   --follow            follow the file as it grows (View > Follow File)
 //
 // Switches may start with "-", "--" or "/" (Windows style) like in PN.
 // "file:line[:col]" also works (compiler style), when the file exists.
@@ -31,6 +32,7 @@ struct Open {
     int column = 0;        // 1-based, 0 = none
     QString scheme;
     bool readOnly = false;
+    bool follow = false;   // --follow: View > Follow File (tail -f)
 };
 
 struct Args {

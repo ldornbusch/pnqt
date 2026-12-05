@@ -23,6 +23,10 @@ Das Menü Ansicht bestimmt, was Sie sehen: welche Leisten und Bereiche angezeigt
 ### Wie das Dokument angezeigt wird
 **Zeilennummern** zeigt links die Nummern, **Leerraum markieren** macht Leerzeichen und Tabulatoren als Punkte und Pfeile sichtbar, und **Zeilenende-Markierungen** zeigt die Zeilenenden als kleine Kennzeichen CR, LF oder CRLF. **Syntaxhervorhebung** schaltet die Farben des Dokumentschemas ein oder aus, und **Zeilenumbruch** bricht lange Zeilen am Fensterrand um, statt seitlich zu scrollen. **Minimap** fügt am rechten Rand eine kleine Übersicht der ganzen Datei hinzu, mit dem sichtbaren Teil schattiert; klicken oder ziehen Sie darin, um zu scrollen. **Vergrößern** (Strg++) und **Verkleinern** (Strg+-) machen den Text größer oder kleiner.
 
+<!-- id: view.follow -->
+### Datei verfolgen
+**Datei verfolgen** (Strg+Umschalt+F12) zeigt die aktive Datei live, während sie wächst, wie `tail -f`: Neue Zeilen erscheinen unten, leuchten auf und verblassen, und das Fenster scrollt mit, solange Sie am Ende sind. Während des Verfolgens ist das Dokument schreibgeschützt; der Befehl noch einmal lädt die ganze Datei zum Bearbeiten. Mehr unter [Logdateien und Änderungen verfolgen](../guides/follow-mode.md).
+
 <!-- id: view.bookmarks.toggle, view.bookmarks.next, view.bookmarks.previous, view.bookmarks.clear -->
 ### Lesezeichen
 **Lesezeichen umschalten** (Strg+F2) setzt oder entfernt ein Lesezeichen in der Zeile mit dem Cursor, **Nächstes Lesezeichen** (F2) und **Vorheriges Lesezeichen** (Umschalt+F2) springen zwischen den Lesezeichen des Dokuments, und **Alle Lesezeichen löschen** entfernt sie alle. Für nummerierte Lesezeichen drücken Sie Strg+K und eine Ziffer, um eines zu setzen, und Strg+Q und die Ziffer, um dorthin zurückzuspringen.

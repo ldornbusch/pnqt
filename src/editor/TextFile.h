@@ -35,6 +35,24 @@ Decoded decodeAs(const QByteArray &raw, Encoding encoding, Eol defaultEol);
 QByteArray encode(const QByteArray &utf8, Encoding encoding);
 bool canEncode(const QByteArray &utf8, Encoding encoding);
 
+// Decodes a file that arrives in pieces (Follow File): keeps what a piece
+// ends in the middle of (part of a UTF-8 or UTF-16 character, a multi-byte
+// ANSI character) for the next one. A byte order mark at the very start is
+// skipped. UTF-8 bytes pass through as they are (invalid ones too).
+class StreamDecoder {
+public:
+    explicit StreamDecoder(Encoding encoding);
+    ~StreamDecoder();
+    StreamDecoder(const StreamDecoder &) = delete;
+    StreamDecoder &operator=(const StreamDecoder &) = delete;
+    QByteArray decode(const QByteArray &chunk);   // UTF-8
+    void reset();                                 // the file starts over
+
+private:
+    struct Private;
+    Private *d;
+};
+
 // Line ending of the first line break, or defaultEol if there is none.
 Eol detectEol(const QByteArray &text, Eol defaultEol);
 

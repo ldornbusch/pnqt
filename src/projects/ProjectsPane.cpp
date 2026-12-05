@@ -1035,6 +1035,13 @@ QMenu *ProjectsPane::contextMenu(QTreeWidgetItem *item, QWidget *parent)
                     paths << n->path;
             emit openFiles(paths);
         });
+        add(tr("Open and Fo&llow"), [this, selection] {
+            QStringList paths;
+            for (Node *n : selection)
+                if (n->kind == Node::FileNode)
+                    paths << n->path;
+            emit followFiles(paths);
+        })->setObjectName(QStringLiteral("projects.follow"));
         add(tr("Open in De&fault Program"), [node] { QDesktopServices::openUrl(QUrl::fromLocalFile(node->path)); });
         addCompare();
         menu->addSeparator();

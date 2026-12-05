@@ -18,3 +18,7 @@
 <!-- id: editor.fade, editor.fadeSeconds, editor.fadeIntensity, editor.fadeSmooth -->
 ### Change highlights
 With **Highlight lines changed from outside** on, lines that change without you typing them (a reload of a file changed on disk, new lines in a followed log, an edit by the AI assistant) light up and fade back to normal, so you see at a glance what is new; a thin red line marks where lines were removed. **Fade duration** sets how long that takes (1 to 30 seconds) and **Starting intensity** how strong the highlight starts. Turn **Fade smoothly** off for less motion: the highlight then stays the same and disappears at the end.
+
+<!-- id: follow.pollMs, follow.startLines, follow.maxLines, follow.clearOnTruncate -->
+### Follow File
+These settings are for **View > Follow File**. **Check the file every** sets how often the file is looked at besides the change notifications, which don't arrive on network and container mounts. **Start with the last** sets how many lines are shown at the start (0: the whole file), **Keep at most** drops the oldest lines from the top beyond that many (0: no limit), and **Clear the window when the file is truncated** starts over with an empty window instead of adding a separator line. See [Following log files and changes](../guides/follow-mode.md).

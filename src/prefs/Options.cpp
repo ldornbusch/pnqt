@@ -333,6 +333,18 @@ void declareOptions(Registry &r)
                 tr("Off (less motion): the highlight stays the same and disappears at the end"),
                 fadeWords + QStringList{tr("reduce motion"), tr("animation")})
             .enabledBy = QStringLiteral("editor.fade");
+        d.group = tr("Follow File");
+        const QStringList followWords{tr("follow"), tr("tail"), tr("log"), tr("live")};
+        d.number(QStringLiteral("follow.pollMs"), QStringLiteral("follow/poll_ms"), 500, 100, 10000,
+                 tr("Check the file every:"), tr(" ms"),
+                 tr("Besides change notifications, which don't work on network and container mounts"), followWords);
+        d.number(QStringLiteral("follow.startLines"), QStringLiteral("follow/start_lines"), 1000, 0, 10000000,
+                 tr("Start with the last:"), tr(" lines"), tr("0: the whole file, like tail -n"), followWords);
+        d.number(QStringLiteral("follow.maxLines"), QStringLiteral("follow/max_lines"), 0, 0, 100000000,
+                 tr("Keep at most:"), tr(" lines"), tr("Older lines are dropped from the top; 0: no limit"), followWords);
+        d.check(QStringLiteral("follow.clearOnTruncate"), QStringLiteral("follow/clear_on_truncate"), false,
+                tr("Clear the window when the file is truncated"),
+                tr("Off: a separator line marks where the file started over"), followWords + QStringList{tr("logrotate")});
     }
 
     page("general.confirmations", "general", tr("Confirmations"));

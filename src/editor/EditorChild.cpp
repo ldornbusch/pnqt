@@ -17,6 +17,7 @@
 #include "tools/Output.h"
 #include "prefs/Registry.h"
 #include "settings/Settings.h"
+#include "features/Follow.h"
 #include "features/OverlaySession.h"
 
 #include "schemes/SchemeRegistry.h"
@@ -1218,6 +1219,11 @@ bool EditorChild::revert(QString *error)
 
 bool EditorChild::saveTo(const QString &path, QString *error)
 {
+    // A followed file may show only its end: never written over itself.
+    if (m_follow && QFileInfo(path).absoluteFilePath() == m_path) {
+        *error = tr("The file is being followed (View > Follow File)");
+        return false;
+    }
     const QByteArray bytes = TextFile::encode(EditorCommands::text(m_active), m_encoding);
 
     // The previous version as <file>.bak (PN's "Create backup files").
@@ -1254,6 +1260,8 @@ void EditorChild::setFilePath(const QString &path)
 
 bool EditorChild::save()
 {
+    if (m_follow)
+        return true;   // the file is shown as it is on disk; nothing to save
     if (isUntitled())
         return saveAs();
 
@@ -1553,6 +1561,8 @@ QJsonObject EditorChild::sessionState() const
                                                  {QStringLiteral("highlighting"), m_viewOptions.highlighting}});
     j.insert(QStringLiteral("minimap"), m_minimap);
     j.insert(QStringLiteral("transparency"), m_transparency);
+    if (m_follow)
+        j.insert(QStringLiteral("follow"), true);
     j.insert(QStringLiteral("individualOutput"), individualOutputVisible());
     QJsonArray views;
     for (ScintillaEditBase *v : m_views)
@@ -1623,6 +1633,11 @@ void EditorChild::applySessionState(const QJsonObject &j)
         setTransparency(j.value(QStringLiteral("transparency")).toInt());
     if (j.value(QStringLiteral("individualOutput")).toBool())
         setIndividualOutputVisible(true);
+    if (j.value(QStringLiteral("follow")).toBool() && !isUntitled())
+        QTimer::singleShot(0, this, [this] {
+            if (!m_follow && !isModified())
+                setFollowing(true);
+        });
 
     ScintillaEditBase *sci = m_views.first();
     const sptr_t lines = sci->send(SCI_GETLINECOUNT);
@@ -1810,7 +1825,7 @@ QString EditorChild::infoBarText() const
 
 void EditorChild::checkDisk()
 {
-    if (m_checkingDisk || m_pendingLoad || isUntitled() || m_missing || m_ignoreDiskChanges
+    if (m_follow || m_checkingDisk || m_pendingLoad || isUntitled() || m_missing || m_ignoreDiskChanges
         || !m_diskState.isValid() || infoBarVisible())
         return;
     const QString shown = QDir::toNativeSeparators(m_path);
@@ -1898,6 +1913,46 @@ bool EditorChild::loadDiskVersion(QString *error)
     updateTitle();
     emit stateChanged();
     return true;
+}
+
+void EditorChild::setFollowing(bool on)
+{
+    if (on == isFollowing() || (on && isUntitled()))
+        return;
+    ensureLoaded();
+    if (on) {
+        m_readOnlyBeforeFollow = isReadOnly();
+        hideInfoBar();
+        m_follow = new FollowSession(this);
+        connect(m_follow, &FollowSession::stateChanged, this, &EditorChild::stateChanged);
+    } else {
+        FollowSession *f = std::exchange(m_follow, nullptr);
+        delete f;
+        ScintillaEditBase *sci = m_views.first();
+        sci->send(SCI_SETUNDOCOLLECTION, 1);
+        // The whole file again, as a normal document (the followed text
+        // may lack its start and has separator lines).
+        QString error;
+        if (!revert(&error))
+            emit statusMessage(tr("Could not reload %1: %2").arg(QDir::toNativeSeparators(m_path), error));
+        Fade::clear(sci);
+        setReadOnly(m_readOnlyBeforeFollow);
+        for (ScintillaEditBase *v : m_views)
+            v->send(SCI_DOCUMENTEND);
+    }
+    updateTitle();
+    emit stateChanged();
+}
+
+QWidget *EditorChild::textArea() const
+{
+    return m_splitter;
+}
+
+void EditorChild::insertTopBar(QWidget *bar)
+{
+    auto *layout = static_cast<QVBoxLayout *>(m_box->layout());
+    layout->insertWidget(m_infoBar ? layout->indexOf(m_infoBar) + 1 : 0, bar);
 }
 
 void EditorChild::setMissing(bool on)

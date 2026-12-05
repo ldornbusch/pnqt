@@ -27,6 +27,6 @@ A magic folder mirrors a folder on disk, so its commands work on the real files.
 
 ## Files
 
-**Open** opens the selected files, and **Open in Default Program** hands a file to the program your system uses for its type. **Compare** shows two selected files (Ctrl+click the second) side by side in a [Diff Result window](../windows/diff-result.md).
+**Open** opens the selected files, **Open and Follow** shows them live as they grow ([Follow File](../guides/follow-mode.md)), and **Open in Default Program** hands a file to the program your system uses for its type. **Compare** shows two selected files (Ctrl+click the second) side by side in a [Diff Result window](../windows/diff-result.md).
 
 **Add Files** adds more files next to this one, and **Remove** takes the selected files out of the project without touching them on disk; both are missing for files in a magic folder, which come from the disk. **Delete** moves the file itself to the trash after asking, **Rename** renames it on disk, and **Properties** shows its path, size and date.

@@ -169,6 +169,9 @@ void FileBrowserPane::showMenu(const QPoint &pos)
     QMenu menu(this);
     QAction *open = menu.addAction(tr("&Open"), this, [this, files] { emit openRequested(files); });
     open->setEnabled(!files.isEmpty());
+    QAction *follow = menu.addAction(tr("Open and &Follow"), this, [this, files] { emit followRequested(files); });
+    follow->setObjectName(QStringLiteral("fileBrowser.follow"));
+    follow->setEnabled(!files.isEmpty());
     if (isDir && at.isValid())
         menu.addAction(tr("&Show This Folder Only"), this, [this, path] { setRootPath(path); });
     menu.addAction(tr("Open Con&taining Folder"), this, [path, isDir] {

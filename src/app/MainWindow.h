@@ -76,6 +76,10 @@ public:
     // activated and after tools); `only` limits it to one window.
     void checkDiskChanges(EditorChild *only = nullptr);
     void syncDiskWatch();
+    // View > Follow File for a window (asks before dropping unsaved changes).
+    void toggleFollow(EditorChild *e);
+    // File Browser / Projects: Open and Follow.
+    void openAndFollow(const QStringList &files);
     // PN's "Save Modified Items" for `docs` (and the projects): false if
     // cancelled. Afterwards those windows close without asking again.
     bool saveModified(const QList<EditorChild *> &docs, bool projects);
@@ -326,6 +330,7 @@ private:
     Mcp::Server *m_mcp = nullptr;
     Mcp::HttpTransport *m_mcpHttp = nullptr;
     QLabel *m_mcpLabel = nullptr;
+    QLabel *m_followLabel = nullptr;     // "Following" / "Following (paused)"
     QLabel *m_reloadLabel = nullptr;     // "Reloaded: n changes", links to a diff
     QTimer *m_reloadTimer = nullptr;
     QPointer<EditorChild> m_reloadEditor;
