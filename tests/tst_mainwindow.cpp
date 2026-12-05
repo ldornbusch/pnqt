@@ -1293,6 +1293,7 @@ private slots:
                     dock = d;
         QVERIFY(dock && dock->isVisible());
         QWidget *content = dock->widget();
+        QTest::qWait(50);   // the new pane takes its place (it may need more than the width asked for)
         const QByteArray state = w->saveState();
         auto *focus = w->findChild<FocusMode *>();
         QVERIFY(focus);
@@ -1338,6 +1339,7 @@ private slots:
         const QByteArray after = w->saveState();
         e->close();
         QCOMPARE(after, state);
+        QVERIFY(w->command("view.windows.openFiles")->isChecked());
         dock->hide();
     }
 
@@ -1684,6 +1686,8 @@ private slots:
     {
         EditorChild *a = w->newDocument();
         EditorChild *b = w->newDocument();
+        if (w->command("view.windows.openFiles")->isChecked())   // left open by an earlier test
+            w->command("view.windows.openFiles")->trigger();
         w->command("view.windows.openFiles")->trigger();
         OpenFilesPane *pane = w->openFilesPane();
         QVERIFY2(pane->isVisible(), qPrintable(QStringLiteral("checked %1, hidden %2, floating %3")
@@ -2625,6 +2629,7 @@ private slots:
         build.name = "Build Project";
         build.command = "sh";
         build.params = "-c 'echo built $(ProjectName) in $(ProjectPath)'";
+        build.set(Tools::ReverseSlashes, true);   // sh would eat Windows' backslashes
         store.groups[Tools::kAllProjects] = {build};
         w->setToolStore(store);
         QCOMPARE(w->toolActions().first()->text(), QString("Build Project"));   // project tools: project open
