@@ -1,4 +1,5 @@
 #include "diff/DiffWindow.h"
+#include "editor/ScrollWidth.h"
 
 #include "editor/EditorChild.h"
 #include "editor/EditorCommands.h"
@@ -439,8 +440,8 @@ void DiffWindow::setupView(int side)
     sci->send(SCI_SETCODEPAGE, SC_CP_UTF8);
     sci->send(SCI_SETEOLMODE, sciEol(s.source.eol));
     sci->send(SCI_SETTABWIDTH, 4);
-    sci->send(SCI_SETSCROLLWIDTHTRACKING, 1);
     sci->send(SCI_SETSCROLLWIDTH, 1);
+    ScrollWidth::attach(sci);
     sci->send(SCI_SETMARGINS, 2);
     sci->send(SCI_SETMARGINTYPEN, 0, SC_MARGIN_NUMBER);
     sci->send(SCI_SETMARGINTYPEN, 1, SC_MARGIN_SYMBOL);
