@@ -596,14 +596,23 @@ void ByteView::paintEvent(QPaintEvent *)
     // The caret: a box around its byte and its character.
     if (m_caret >= from && m_caret <= to) {
         const int row = int((m_caret - from) / m_rowBytes), col = int(m_caret % m_rowBytes);
-        QPen pen(fg);
-        pen.setWidth(hasFocus() ? 2 : 1);
+        // The column typing goes to gets the strong frame.
+        QPen strong(fg), weak(fg);
+        strong.setWidth(hasFocus() ? 2 : 1);
         if (!hasFocus())
-            pen.setStyle(Qt::DotLine);
-        p.setPen(pen);
+            strong.setStyle(Qt::DotLine);
+        weak.setStyle(Qt::DotLine);
         p.setBrush(Qt::NoBrush);
-        p.drawRect(QRect(hexX(col) - 2 + dx, row * m_lineH, 2 * m_charW + 3, m_lineH - 1));
+        const QRect hexBox(hexX(col) - 2 + dx, row * m_lineH, 2 * m_charW + 3, m_lineH - 1);
+        p.setPen(m_charSide ? weak : strong);
+        p.drawRect(hexBox);
+        p.setPen(m_charSide ? strong : weak);
         p.drawRect(QRect(charX(col) + dx, row * m_lineH, m_charW, m_lineH - 1));
+        if (m_nibble >= 0) {   // the first digit typed, waiting for the second
+            p.fillRect(hexBox.adjusted(1, 1, 0, 0), selColour);
+            p.setPen(fg);
+            p.drawText(hexX(col) + dx, row * m_lineH + m_ascent, QString::number(m_nibble, 16).toUpper() + QLatin1Char('_'));
+        }
     }
 }
 
@@ -624,6 +633,8 @@ void ByteView::updateInfo()
         warn = ci.warning;
     }
     text = tr("Offset %1").arg(m_caret) + QStringLiteral("   ") + text;
+    if (!m_message.isEmpty())
+        warn = m_message;
     if (!warn.isEmpty())
         text += QStringLiteral("   \u26A0 ") + warn;
     if (m_info->text() != text)
@@ -716,11 +727,122 @@ void ByteView::encodingChanged()
     syncFromEditor();
 }
 
+bool ByteView::overwrite(qint64 offset, const QByteArray &input, QString *error)
+{
+    auto fail = [&](const QString &why) {
+        m_message = why;
+        if (error)
+            *error = why;
+        viewport()->update();
+        return false;
+    };
+    ScintillaEditBase *sci = m_child ? m_child->editor() : nullptr;
+    if (!sci)
+        return false;
+    if (m_child->isReadOnly())
+        return fail(tr("The document is write protected (File > Write Protect)"));
+    const qint64 size = m_map.size(), bom = m_map.bomLength();
+    if (offset < bom)
+        return fail(tr("The byte order mark belongs to the encoding: change it with File > Encoding"));
+    QByteArray bytes = input.left(std::max<qint64>(0, size - offset));
+    if (bytes.isEmpty())
+        return fail(tr("Overwriting can't add bytes at the end of the file: type in the text instead"));
+    const qint64 end = offset + bytes.size();
+    const QVector<Bytes::Unit> before = m_map.units(offset, end);
+    const Bytes::Unit first = before.first(), last = before.last();
+    const bool split = first.offset != offset || last.end() != end;
+    Sci_Position docStart, docEnd;
+    QByteArray utf8;
+    if (m_map.direct()) {
+        docStart = offset - bom;
+        docEnd = end - bom;
+        utf8 = bytes;
+    } else {
+        // Re-decode the characters the bytes belong to; the result has to
+        // give the same bytes again, or the encoding can't hold them.
+        QByteArray raw = m_map.bytes(first.offset, last.end() - first.offset);
+        raw.replace(int(offset - first.offset), int(bytes.size()), bytes);
+        utf8 = TextFile::decodeAs(raw, m_map.encoding(), TextFile::Eol::Lf).utf8;
+        QByteArray again = TextFile::encode(utf8, m_map.encoding());
+        again.remove(0, int(bom));   // encode() starts with the byte order mark
+        if (again != raw)
+            return fail(tr("These bytes are not valid in %1; nothing was changed").arg(TextFile::encodingName(m_map.encoding())));
+        docStart = first.pos;
+        docEnd = last.pos + last.posLength;
+    }
+    sci->send(SCI_BEGINUNDOACTION);
+    sci->send(SCI_SETTARGETRANGE, uptr_t(docStart), docEnd);
+    sci->send(SCI_REPLACETARGET, uptr_t(utf8.size()), reinterpret_cast<sptr_t>(utf8.constData()));
+    sci->send(SCI_ENDUNDOACTION);
+    m_map.invalidate();
+    m_message.clear();
+    const QVector<Bytes::Unit> after = m_map.units(first.offset, last.end());
+    const bool invalid = std::any_of(after.begin(), after.end(), [](const Bytes::Unit &u) { return u.kind == Bytes::Kind::Invalid; });
+    if (invalid)
+        m_message = tr("The bytes are no longer valid UTF-8 (shown in red); Ctrl+Z undoes it");
+    else if (split)
+        m_message = tr("The overwrite changed the characters around it");
+    m_caret = m_anchor = std::min(end, size);
+    m_lastDocCaret = -1;
+    ensureVisible(m_caret);
+    pushToEditor();
+    viewport()->update();
+    return true;
+}
+
+void ByteView::setTypingCharacters(bool on)
+{
+    m_charSide = on;
+    m_nibble = -1;
+    viewport()->update();
+}
+
+bool ByteView::event(QEvent *event)
+{
+    // Keys the byte view handles itself go before the window's shortcuts
+    // (Ctrl+C copies hex here, typing overwrites, Delete explains).
+    if (event->type() == QEvent::ShortcutOverride) {
+        auto *key = static_cast<QKeyEvent *>(event);
+        const bool plain = !(key->modifiers() & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier));
+        if (key->matches(QKeySequence::Copy) || (plain && !key->text().isEmpty() && key->text().at(0).isPrint())
+            || key->key() == Qt::Key_Delete || key->key() == Qt::Key_Backspace || key->key() == Qt::Key_Tab
+            || key->key() == Qt::Key_Backtab || key->key() == Qt::Key_Home || key->key() == Qt::Key_End) {
+            event->accept();
+            return true;
+        }
+    }
+    return QAbstractScrollArea::event(event);
+}
+
+bool ByteView::focusNextPrevChild(bool)
+{
+    return false;   // Tab switches the column
+}
+
+void ByteView::focusInEvent(QFocusEvent *event)
+{
+    QAbstractScrollArea::focusInEvent(event);
+    if (m_child)
+        emit m_child->stateChanged();   // OVR in the status bar
+}
+
+void ByteView::focusOutEvent(QFocusEvent *event)
+{
+    QAbstractScrollArea::focusOutEvent(event);
+    m_nibble = -1;
+    if (m_child)
+        emit m_child->stateChanged();
+}
+
 void ByteView::mousePressEvent(QMouseEvent *event)
 {
     if (event->button() != Qt::LeftButton)
         return QAbstractScrollArea::mousePressEvent(event);
-    const qint64 off = offsetAt(event->position().toPoint());
+    bool inChars = false;
+    const qint64 off = offsetAt(event->position().toPoint(), &inChars);
+    m_charSide = inChars;
+    m_nibble = -1;
+    m_message.clear();
     m_caret = off;
     if (!(event->modifiers() & Qt::ShiftModifier))
         m_anchor = off;
@@ -760,8 +882,51 @@ void ByteView::keyPressEvent(QKeyEvent *event)
         m_child->editor()->setFocus();
         return;
     }
-    const int visible = std::max(1, viewport()->height() / std::max(1, m_lineH));
+    if (event->key() == Qt::Key_Tab || event->key() == Qt::Key_Backtab) {
+        setTypingCharacters(!m_charSide);
+        return;
+    }
     const bool ctrl = event->modifiers() & Qt::ControlModifier;
+    const QString text = event->text();
+    if (!ctrl && !(event->modifiers() & Qt::AltModifier) && !text.isEmpty() && text.at(0).isPrint()) {
+        // Overwrite: a hex digit (two make a byte) or a character.
+        if (m_charSide) {
+            QByteArray bytes = TextFile::encode(text.toUtf8(), m_map.encoding());
+            bytes.remove(0, m_map.bomLength());   // encode() starts with the byte order mark
+            overwrite(std::min(m_caret, m_anchor), bytes);
+            return;
+        }
+        bool ok = false;
+        const int digit = QString(text.at(0)).toInt(&ok, 16);
+        if (!ok) {
+            m_message = tr("Type hex digits 0-9 and A-F here, or press Tab to type characters");
+            viewport()->update();
+            return;
+        }
+        if (m_nibble < 0) {
+            m_nibble = digit;
+            m_caret = m_anchor = std::min(m_caret, m_anchor);
+            viewport()->update();
+            return;
+        }
+        const char byte = char((m_nibble << 4) | digit);
+        m_nibble = -1;
+        overwrite(m_caret, QByteArray(1, byte));
+        return;
+    }
+    if (event->key() == Qt::Key_Delete || event->key() == Qt::Key_Backspace) {
+        if (event->key() == Qt::Key_Backspace && m_caret > 0) {
+            m_nibble = -1;
+            setCaret(m_caret - 1);
+            return;
+        }
+        m_message = tr("The byte view only overwrites bytes; delete in the text instead");
+        viewport()->update();
+        return;
+    }
+    m_nibble = -1;
+    m_message.clear();
+    const int visible = std::max(1, viewport()->height() / std::max(1, m_lineH));
     qint64 to = m_caret;
     switch (event->key()) {
     case Qt::Key_Left: to -= 1; break;

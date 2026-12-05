@@ -18,6 +18,7 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QJsonObject>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QStatusBar>
 #include <QTemporaryDir>
@@ -287,6 +288,90 @@ private slots:
         QTRY_VERIFY(info->text().contains("LATIN SMALL LETTER E WITH ACUTE"));
         QVERIFY(info->text().contains("C3 A9"));
         sci->send(SCI_SETSAVEPOINT);
+    }
+
+    // Overwrite mode: hex digits and characters replace bytes, as one undo
+    // step each; the length never changes.
+    void overwrite()
+    {
+        MainWindow w;
+        w.resize(800, 500);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        w.openFiles({file("ovr.txt", QByteArray("abc caf\xC3\xA9\n"))});
+        EditorChild *e = w.activeEditor();
+        ScintillaEditBase *sci = e->editor();
+        e->setByteViewVisible(true);
+        ByteView *bv = e->byteView();
+        bv->setFocus();
+        QTRY_VERIFY(bv->hasFocus());
+        auto *ins = w.statusBar()->findChild<QLabel *>("status.overtype");
+        QTRY_COMPARE(ins->text(), QString("OVR"));
+        auto doc = [sci] { return QByteArray(reinterpret_cast<const char *>(sci->send(SCI_GETCHARACTERPOINTER)), int(sci->send(SCI_GETLENGTH))); };
+
+        // Two hex digits make a byte; the caret moves on.
+        bv->setCaret(1);
+        QTest::keyClicks(bv, "4");
+        QCOMPARE(doc(), QByteArray("abc caf\xC3\xA9\n"));   // waiting for the second digit
+        QTest::keyClicks(bv, "2");
+        QCOMPARE(doc(), QByteArray("aBc caf\xC3\xA9\n"));
+        QCOMPARE(bv->caretOffset(), 2);
+        QTest::keyClicks(bv, "z");                            // not a hex digit
+        QVERIFY(bv->message().contains("hex"));
+        // Ctrl+Z in the text undoes it.
+        sci->send(SCI_UNDO);
+        QCOMPARE(doc(), QByteArray("abc caf\xC3\xA9\n"));
+
+        // Characters in the character column: as many bytes as they need.
+        QTest::keyClick(bv, Qt::Key_Tab);
+        QVERIFY(bv->typingCharacters());
+        bv->setCaret(4);
+        QKeyEvent ue(QEvent::KeyPress, 0, Qt::NoModifier, QString::fromUtf8("\xC3\xBC"));   // ü: two bytes over "ca"
+        QApplication::sendEvent(bv, &ue);
+        QCOMPARE(doc(), QByteArray("abc \xC3\xBC" "f\xC3\xA9\n"));
+        QCOMPARE(bv->caretOffset(), 6);
+        QVERIFY(bv->message().isEmpty());
+
+        // Splitting é: its second byte becomes invalid, shown and said.
+        bv->setCaret(7);
+        QTest::keyClicks(bv, "x");
+        QCOMPARE(doc(), QByteArray("abc \xC3\xBC" "fx\xA9\n"));
+        QVERIFY(bv->message().contains("UTF-8"));
+        QCOMPARE(bv->map().unitAt(8).kind, Bytes::Kind::Invalid);
+        QCOMPARE(bv->map().size(), 10);   // the length never changes
+
+        // Not past the end, not the BOM, not write protected.
+        QString error;
+        QVERIFY(!bv->overwrite(10, "y", &error));
+        QVERIFY(bv->overwrite(9, "yz", &error));   // cut to what fits
+        QCOMPARE(doc().right(1), QByteArray("y"));
+        e->setReadOnly(true);
+        QVERIFY(!bv->overwrite(0, "Z", &error));
+        QVERIFY(error.contains("write protected"));
+        e->setReadOnly(false);
+        sci->send(SCI_SETSAVEPOINT);
+    }
+
+    // UTF-16: the bytes are re-decoded; bytes UTF-16 can't hold are refused.
+    void overwriteUtf16()
+    {
+        EditorChild e;
+        e.resize(600, 400);
+        e.show();
+        QString error;
+        QVERIFY(e.load(file("ovr16.txt", QByteArray("\xFF\xFE" "a\x00" "b\x00", 6)), &error));
+        e.setByteViewVisible(true);
+        ByteView *bv = e.byteView();
+        QVERIFY(!bv->overwrite(0, "\x00", &error));
+        QVERIFY(error.contains("byte order mark"));
+        QVERIFY(bv->overwrite(2, "c", &error));
+        QCOMPARE(QByteArray(reinterpret_cast<const char *>(e.editor()->send(SCI_GETCHARACTERPOINTER))), QByteArray("cb"));
+        QVERIFY(bv->overwrite(5, "\x01", &error));   // high byte of b: U+0162
+        QCOMPARE(QString::fromUtf8(reinterpret_cast<const char *>(e.editor()->send(SCI_GETCHARACTERPOINTER))), QString("c\u0162"));
+        QVERIFY(!bv->overwrite(5, "\xDC", &error));  // a lone low surrogate
+        QVERIFY(error.contains("not valid"));
+        QCOMPARE(bv->map().bytes(2, 4), QByteArray("c\x00" "b\x01", 4));
+        e.editor()->send(SCI_SETSAVEPOINT);
     }
 
     void screenshot()
