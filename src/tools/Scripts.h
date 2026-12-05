@@ -69,6 +69,9 @@ struct Macro {
 
 // Scintilla messages that pass a string in lParam (copied when recorded).
 bool messageHasText(int message);
+// Messages a macro may send: only what recording can produce. A macro file
+// is data; any other message (some take pointers) is skipped on replay.
+bool replayable(int message);
 QByteArray toJson(const Macro &m);
 bool fromJson(const QByteArray &json, Macro *out, QString *error = nullptr);
 // Appends a Scintilla message, merging typed text into one step.

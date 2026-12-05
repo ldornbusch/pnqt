@@ -2735,6 +2735,12 @@ void MainWindow::runScript(const Scripts::Script &script)
     const QByteArray before = e ? EditorCommands::text(e->editor()) : QByteArray();
     QString error;
     const QString dir = e && !e->isUntitled() ? QFileInfo(e->filePath()).absolutePath() : QDir::homePath();
+    // One script at a time: said here, before the handler below is connected
+    // (it would otherwise take the running script's result away).
+    if (m_scriptRunner->isRunning()) {
+        statusBar()->showMessage(tr("Cannot run \"%1\": %2").arg(script.name, tr("another script is still running")), 6000);
+        return;
+    }
     connect(m_scriptRunner, &Scripts::Runner::finished, this,
             [this, script, doc = QPointer<EditorChild>(e), from, to, before, input](int code, const QByteArray &out, const QByteArray &err) {
                 m_scriptRunner->disconnect(this);
@@ -2825,6 +2831,10 @@ void MainWindow::runMacro(const Scripts::Macro &macro)
         }
         EditorChild *e = activeEditor();
         if (!e) {
+            ++skipped;
+            continue;
+        }
+        if (!Scripts::replayable(s.message)) {
             ++skipped;
             continue;
         }

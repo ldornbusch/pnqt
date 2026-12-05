@@ -100,6 +100,24 @@ private slots:
         QCOMPARE(spy[1][0].toInt(), 3);
         QCOMPARE(spy[1][2].toByteArray(), QByteArray("oops\n"));
     }
+
+    // A macro file is data: only what recording can produce is replayed.
+    void macroMessagesAreLimited()
+    {
+        QVERIFY(Scripts::replayable(SCI_LINEDOWN));
+        QVERIFY(Scripts::replayable(SCI_REPLACESEL));
+        QVERIFY(Scripts::replayable(SCI_GOTOPOS));
+        QVERIFY(!Scripts::replayable(SCI_SETDOCPOINTER));   // takes a pointer
+        QVERIFY(!Scripts::replayable(SCI_GETTEXT));         // writes to a buffer
+        QVERIFY(!Scripts::replayable(SCI_SETTEXT));
+        QVERIFY(!Scripts::replayable(0));
+        // "text" on a message without text is ignored.
+        Scripts::Macro m;
+        QString error;
+        QVERIFY(Scripts::fromJson(R"({"pnqt-macro":1,"name":"x","steps":[{"sci":2025,"w":3,"text":"abc"}]})", &m, &error));
+        QCOMPARE(m.steps.size(), 1);
+        QVERIFY(!m.steps[0].hasText);
+    }
 };
 
 QTEST_MAIN(TstScripts)
