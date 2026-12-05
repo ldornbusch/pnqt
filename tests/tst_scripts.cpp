@@ -58,6 +58,10 @@ private slots:
         write(dir.filePath("plain.txt"), "x");
         QVERIFY(Scripts::program(dir.filePath("plain.txt"), &args, &why).isEmpty());
         QVERIFY(why.contains("not executable"));
+        // No extension, not executable: the program the first line names.
+        write(dir.filePath("noext"), "#!/usr/bin/env sh -e\necho hi\n");
+        QVERIFY(QFileInfo(Scripts::program(dir.filePath("noext"), &args, &why)).completeBaseName() == "sh");
+        QCOMPARE(args, (QStringList{"-e", QFileInfo(dir.filePath("noext")).absoluteFilePath()}));
         write(dir.filePath("s.sh"), "echo hi\n");   // not executable: through sh
         QVERIFY(QFileInfo(Scripts::program(dir.filePath("s.sh"), &args, &why)).completeBaseName() == "sh");
         QCOMPARE(args, QStringList{QFileInfo(dir.filePath("s.sh")).absoluteFilePath()});

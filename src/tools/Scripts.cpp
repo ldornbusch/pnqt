@@ -138,6 +138,43 @@ QString program(const QString &path, QStringList *args, QString *why)
         *args << fi.absoluteFilePath();
         return prog;
     }
+    // No known extension: the program its "#!" line names (the only way on
+    // Windows; elsewhere for a script that was not made executable).
+    QFile f(path);
+    if (f.open(QIODevice::ReadOnly)) {
+        const QByteArray first = f.readLine(1024).trimmed();
+        if (first.startsWith("#!")) {
+            QStringList words = QString::fromUtf8(first.mid(2)).split(QRegularExpression(QStringLiteral("\\s+")), Qt::SkipEmptyParts);
+            if (!words.isEmpty() && QFileInfo(words.first()).fileName() == QLatin1String("env")) {
+                words.removeFirst();
+                if (!words.isEmpty() && words.first() == QLatin1String("-S"))
+                    words.removeFirst();
+            }
+            if (!words.isEmpty()) {
+                const QString named = words.takeFirst();
+                const QString name = QFileInfo(named).fileName();
+                QString prog;
+#ifndef Q_OS_WIN
+                if (QFileInfo(named).isAbsolute() && QFileInfo(named).isExecutable())
+                    prog = named;
+#endif
+                if (prog.isEmpty())
+                    prog = QStandardPaths::findExecutable(name);
+#ifdef Q_OS_WIN
+                if (prog.isEmpty() && name == QLatin1String("python3"))
+                    prog = QStandardPaths::findExecutable(QStringLiteral("python"));
+#endif
+                if (prog.isEmpty()) {
+                    if (why)
+                        *why = tr("%1 is needed to run %2 and was not found").arg(name, fi.fileName());
+                    return {};
+                }
+                *args = words;
+                *args << fi.absoluteFilePath();
+                return prog;
+            }
+        }
+    }
     if (why)
         *why = tr("%1 is not executable and has no known script extension "
                   "(make it executable or use .py, .sh, .pl, .rb, .js, .lua, .php)")
