@@ -18,3 +18,7 @@
 <!-- id: editor.fade, editor.fadeSeconds, editor.fadeIntensity, editor.fadeSmooth -->
 ### Änderungen hervorheben
 Ist **Von außen geänderte Zeilen hervorheben** an, leuchten Zeilen, die sich ändern, ohne dass Sie sie tippen (das Neuladen einer auf der Festplatte geänderten Datei, neue Zeilen in einem verfolgten Log, eine Änderung durch den KI-Assistenten), auf und verblassen wieder, sodass Sie auf einen Blick sehen, was neu ist; eine dünne rote Linie markiert, wo Zeilen entfernt wurden. **Dauer des Verblassens** legt fest, wie lange das dauert (1 bis 30 Sekunden), und **Anfangsstärke**, wie kräftig die Hervorhebung beginnt. Schalten Sie **Sanft verblassen** für weniger Bewegung aus: Die Hervorhebung bleibt dann gleich und verschwindet am Ende.
+
+<!-- id: follow.pollMs, follow.startLines, follow.maxLines, follow.clearOnTruncate -->
+### Datei verfolgen
+Diese Einstellungen gelten für **Ansicht > Datei verfolgen**. **Datei prüfen alle** legt fest, wie oft die Datei zusätzlich zu den Änderungsbenachrichtigungen angesehen wird, die auf Netzwerk- und Container-Laufwerken nicht ankommen. **Beginnen mit den letzten** legt fest, wie viele Zeilen am Anfang gezeigt werden (0: die ganze Datei), **Höchstens behalten** lässt darüber hinaus die ältesten Zeilen oben wegfallen (0: keine Grenze), und **Fenster leeren, wenn die Datei gekürzt wird** beginnt mit einem leeren Fenster, statt eine Trennzeile einzufügen. Siehe [Logdateien und Änderungen verfolgen](../guides/follow-mode.md).

@@ -116,6 +116,7 @@ public:
 
 signals:
     void openFiles(const QStringList &files);
+    void followFiles(const QStringList &files);   // Open and Follow
     void compareFiles(const QString &left, const QString &right);
     void fileRenamed(const QString &from, const QString &to);
     void fileDeleted(const QString &path);

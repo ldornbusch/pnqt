@@ -29,6 +29,7 @@ public:
 
 signals:
     void openRequested(const QStringList &files);
+    void followRequested(const QStringList &files);   // Open and Follow
     // The pane wants the active document's path (for "go to current file").
     void currentFileRequested();
 

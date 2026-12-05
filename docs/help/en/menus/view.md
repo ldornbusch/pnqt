@@ -23,6 +23,10 @@ The View menu decides what you see: which bars and panes are shown, how the acti
 ### How the document is shown
 **Line Numbers** shows the numbers on the left, **Mark WhiteSpace** makes spaces and tabs visible as dots and arrows, and **Line End Markers** shows the line ends as small CR, LF or CRLF labels. **Syntax Highlighting** turns the colours of the document's scheme on or off, and **Word Wrap** wraps long lines at the window edge instead of scrolling sideways. **Minimap** adds a small overview of the whole file at the right edge, with the visible part shaded; click or drag in it to scroll. **Zoom In** (Ctrl++) and **Zoom Out** (Ctrl+-) make the text bigger or smaller.
 
+<!-- id: view.follow -->
+### Follow File
+**Follow File** (Ctrl+Shift+F12) shows the active file live as it grows, like `tail -f`: new lines appear at the bottom, light up and fade, and the window scrolls along while you are at the end. The document is read-only while you follow it; the command again loads the whole file for editing. More in [Following log files and changes](../guides/follow-mode.md).
+
 <!-- id: view.bookmarks.toggle, view.bookmarks.next, view.bookmarks.previous, view.bookmarks.clear -->
 ### Bookmarks
 **Toggle Bookmark** (Ctrl+F2) sets or removes a bookmark on the line with the caret, **Next Bookmark** (F2) and **Previous Bookmark** (Shift+F2) jump between the bookmarks of the document, and **Clear Bookmarks** removes them all. For numbered bookmarks, press Ctrl+K and a digit to set one and Ctrl+Q and the digit to jump back to it.

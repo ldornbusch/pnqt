@@ -103,6 +103,8 @@ Args parse(const QStringList &args, const QString &cwd)
             next.scheme = value();
         else if (name == QLatin1String("readonly"))
             next.readOnly = true;
+        else if (name == QLatin1String("follow"))
+            next.follow = true;
         else
             out.errors << tr("unknown option %1").arg(arg);
     }
@@ -132,6 +134,7 @@ QString usage()
               "  -c, --col N         go to column N\n"
               "  -s, --scheme NAME   use the scheme NAME (e.g. cpp, python)\n"
               "  --readonly          open write-protected\n"
+              "  --follow            show new lines as the file grows (like tail -f)\n"
               "  file:line[:col]     the same as -l/-c\n"
               "\n"
               "With single-instance mode (Options > General) the files open in the running window.\n"

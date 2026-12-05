@@ -50,6 +50,7 @@
 #include "editor/EditorView.h"
 #include "features/FileReplace.h"
 #include "features/FindResultsPane.h"
+#include "features/Follow.h"
 #include "features/OverlaySession.h"
 #include "features/QuickFindBar.h"
 #include "features/Regex.h"
@@ -214,6 +215,12 @@ MainWindow::MainWindow(QWidget *parent)
     statusBar()->addPermanentWidget(m_recLabel);
     // "Reloaded: 4 changes (+12 −3)" after a file changed on disk was
     // reloaded; the link shows the old and the new text in a Diff window.
+    m_followLabel = new QLabel(this);
+    m_followLabel->setObjectName(QStringLiteral("status.following"));
+    m_followLabel->setToolTip(tr("The file is followed: new lines appear as they are written; read-only (View > Follow File)"));
+    m_followLabel->setContentsMargins(8, 0, 8, 0);
+    m_followLabel->hide();
+    statusBar()->addPermanentWidget(m_followLabel);
     m_reloadLabel = new QLabel(this);
     m_reloadLabel->setObjectName(QStringLiteral("status.reloaded"));
     m_reloadLabel->setToolTip(tr("Lines changed by the reload. Click to compare the text before and after it"));
@@ -823,6 +830,11 @@ void MainWindow::createCommands()
     checkable(docCmd(QStringLiteral("view.minimap"), tr("Minim&ap"), {},
                      [](EditorChild *e) { e->setMinimapVisible(!e->minimapVisible()); }))
         ->setProperty("pnqtDescription", tr("Show an overview of the whole file beside this window's text"));
+    // PN-Qt addition: a live view of a growing file (docs/follow-mode.md).
+    // No Alt letter: every letter of it is taken in the View menu (also in German).
+    checkable(docCmd(QStringLiteral("view.follow"), tr("Follow File"), K{keys(C | S | Qt::Key_F12)},
+                     [this](EditorChild *e) { toggleFollow(e); }))
+        ->setProperty("pnqtDescription", tr("Show new lines of the file as they are written, like tail -f"));
     checkable(docCmd(QStringLiteral("view.individualOutput"), tr("&Individual Output"), K{keys(S | Qt::Key_F8)},
                      [](EditorChild *e) { e->setIndividualOutputVisible(!e->individualOutputVisible()); }))
         ->setProperty("pnqtDescription", tr("Show this window's own tool output below the text"));
@@ -1169,7 +1181,7 @@ void MainWindow::createMenus()
                    "view.windows.scripts", "view.windows.fileBrowser", "view.windows.openFiles", "",
                    "view.currentEditor"});
     addAll(view, {"view.statusBar", "view.focusMode", "", "view.eolMarkers", "view.lineNumbers", "view.whitespace",
-                  "view.syntaxHighlighting", "view.wordWrap", "view.minimap", "", "view.bookmarks.toggle", "view.bookmarks.next",
+                  "view.syntaxHighlighting", "view.wordWrap", "view.minimap", "view.follow", "", "view.bookmarks.toggle", "view.bookmarks.next",
                   "view.bookmarks.previous", "view.bookmarks.clear", "", "view.zoomIn", "view.zoomOut"});
     QMenu *folding = menu(view, QT_TR_NOOP("Fol&ding"));
     m_docActions << folding->menuAction();
@@ -1572,7 +1584,7 @@ void MainWindow::createEditorContextMenu()
     m_tabMenu = new QMenu(this);
     m_tabMenu->installEventFilter(this);
     for (const char *id : {"file.close", "file.closeAll", "window.closeAllOther", "", "file.copyPath",
-                           "file.openContainingFolder", "file.openInDefaultProgram", "", "file.properties"}) {
+                           "file.openContainingFolder", "file.openInDefaultProgram", "", "view.follow", "file.properties"}) {
         if (!*id)
             m_tabMenu->addSeparator();
         else
@@ -1928,6 +1940,30 @@ void MainWindow::syncDiskWatch()
     m_diskWatchSync->start();
 }
 
+void MainWindow::toggleFollow(EditorChild *e)
+{
+    if (!e->isFollowing() && e->isModified()) {
+        const auto answer = QMessageBox::question(
+            this, tr("Follow File"),
+            tr("Follow File shows %1 as it is on disk. Discard your unsaved changes?").arg(e->displayName()),
+            QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Cancel);
+        if (answer != QMessageBox::Discard)
+            return;
+    }
+    e->setFollowing(!e->isFollowing());
+    updateCommandStates();
+    updateStatus();
+}
+
+void MainWindow::openAndFollow(const QStringList &files)
+{
+    for (const QString &f : files) {
+        openFiles({f});
+        if (EditorChild *e = findEditor(f); e && !e->isFollowing() && !e->isModified())
+            e->setFollowing(true);
+    }
+}
+
 void MainWindow::checkDiskChanges(EditorChild *only)
 {
     if (m_restoring || m_checkingDisk)
@@ -2106,6 +2142,8 @@ void MainWindow::openRequested(const QVector<CommandLine::Open> &files)
         }
         if (o.readOnly)
             e->setReadOnly(true);
+        if (o.follow && !e->isFollowing() && !e->isModified())
+            e->setFollowing(true);
         if (o.line > 0) {
             ScintillaEditBase *sci = e->editor();
             const sptr_t line = o.line - 1;
@@ -2515,6 +2553,7 @@ FileBrowserPane *MainWindow::fileBrowserPane()
         connect(m_fileBrowser, &QDockWidget::visibilityChanged, toggle,
                 [this, toggle] { toggle->setChecked(m_fileBrowser->isVisible()); });
         connect(m_fileBrowser, &FileBrowserPane::openRequested, this, &MainWindow::openFiles);
+        connect(m_fileBrowser, &FileBrowserPane::followRequested, this, &MainWindow::openAndFollow);
         connect(m_fileBrowser, &FileBrowserPane::currentFileRequested, this, [this] {
             if (EditorChild *e = activeEditor(); e && !e->filePath().isEmpty())
                 m_fileBrowser->reveal(e->filePath());
@@ -3786,6 +3825,9 @@ void MainWindow::updateCommandStates()
         command(QStringLiteral("view.syntaxHighlighting"))->setChecked(vo.highlighting);
         command(QStringLiteral("view.wordWrap"))->setChecked(vo.wordWrap);
         command(QStringLiteral("view.minimap"))->setChecked(e->minimapVisible());
+        command(QStringLiteral("view.follow"))->setChecked(e->isFollowing());
+        setCommandEnabled(QStringLiteral("view.follow"), !e->isUntitled(),
+                          tr("Only a document saved as a file can be followed"));
         command(QStringLiteral("file.writeProtect"))->setChecked(e->isReadOnly());
         command(QStringLiteral("tools.useTabs"))->setChecked(e->useTabs());
         for (QAction *a : m_encodingGroup->actions())
@@ -3796,7 +3838,8 @@ void MainWindow::updateCommandStates()
         const bool hasSel = sci->send(SCI_GETSELECTIONEMPTY) == 0;
         const bool ro = e->isReadOnly();
         const QString noSelection = tr("Select some text first");
-        const QString readOnly = tr("The document is write-protected (File > Write protect)");
+        const QString readOnly = e->isFollowing() ? tr("The file is being followed (View > Follow File)")
+                                                  : tr("The document is write-protected (File > Write protect)");
         const QString unsaved = tr("The document has not been saved to a file yet");
         setCommandEnabled(QStringLiteral("edit.undo"), sci->send(SCI_CANUNDO) != 0, tr("Nothing to undo"));
         setCommandEnabled(QStringLiteral("edit.redo"), sci->send(SCI_CANREDO) != 0, tr("Nothing to redo"));
@@ -3805,6 +3848,9 @@ void MainWindow::updateCommandStates()
         setCommandEnabled(QStringLiteral("edit.copy"), hasSel, noSelection);
         for (const char *id : {"file.revert", "file.openContainingFolder", "file.openInDefaultProgram"})
             setCommandEnabled(QString::fromLatin1(id), !e->isUntitled(), unsaved);
+        if (e->isFollowing())
+            for (const char *id : {"file.revert", "file.writeProtect"})
+                setCommandEnabled(QString::fromLatin1(id), false, readOnly);
         setCommandEnabled(QStringLiteral("window.closeView"), e->isSplit(),
                           tr("The window is not split (Window > Split Horizontal / Split Vertical)"));
         const bool overlaid = e->overlaySession() != nullptr;
@@ -4495,6 +4541,13 @@ void MainWindow::updateStatus()
     if (m_overlayBar)
         updateOverlayToolbar();
     EditorChild *e = activeEditor();
+    if (m_followLabel) {
+        FollowSession *f = e ? e->followSession() : nullptr;
+        m_followLabel->setVisible(f);
+        if (f)
+            m_followLabel->setText(QStringLiteral("\U0001F512 ")
+                                   + (f->isPaused() ? tr("Following (paused)") : tr("Following")));
+    }
     if (m_schemeCombo) {
         m_schemeCombo->setEnabled(e != nullptr);
         if (e) {
@@ -4582,6 +4635,7 @@ ProjectsPane *MainWindow::projectsPane()
         connect(m_projects, &QDockWidget::visibilityChanged, toggle,
                 [this, toggle] { toggle->setChecked(m_projects->isVisible()); });
         connect(m_projects, &ProjectsPane::openFiles, this, &MainWindow::openFiles);
+        connect(m_projects, &ProjectsPane::followFiles, this, &MainWindow::openAndFollow);
         connect(m_projects, &ProjectsPane::compareFiles, this, &MainWindow::compareFiles);
         connect(m_projects, &ProjectsPane::fileRenamed, this, &MainWindow::filesRenamed);
         connect(m_projects, &ProjectsPane::newProjectRequested, this, &MainWindow::newProjectDialog);

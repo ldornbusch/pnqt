@@ -6,6 +6,8 @@
 #include <QStringEncoder>
 #include <QTextCodec>
 
+#include <memory>
+
 namespace TextFile {
 
 namespace {
@@ -75,6 +77,80 @@ QByteArray fromUtf16(const QByteArray &raw, QStringConverter::Encoding enc)
 }
 
 } // namespace
+
+struct StreamDecoder::Private {
+    Encoding encoding;
+    bool start = true;
+    QByteArray carry;                          // UTF-8: an unfinished character
+    std::unique_ptr<QStringDecoder> utf16;
+    std::unique_ptr<QTextDecoder> ansi;
+};
+
+StreamDecoder::StreamDecoder(Encoding encoding)
+    : d(new Private)
+{
+    d->encoding = encoding;
+    reset();
+}
+
+StreamDecoder::~StreamDecoder() { delete d; }
+
+void StreamDecoder::reset()
+{
+    d->start = true;
+    d->carry.clear();
+    d->utf16.reset();
+    d->ansi.reset();
+    if (d->encoding == Encoding::Utf16LE || d->encoding == Encoding::Utf16BE)
+        d->utf16 = std::make_unique<QStringDecoder>(d->encoding == Encoding::Utf16LE ? QStringConverter::Utf16LE
+                                                                                      : QStringConverter::Utf16BE);
+    else if (d->encoding == Encoding::Ansi)
+        d->ansi.reset(ansiCodec()->makeDecoder());
+}
+
+QByteArray StreamDecoder::decode(const QByteArray &chunk)
+{
+    QByteArray in = chunk;
+    if (d->start && !in.isEmpty()) {
+        // A byte order mark only counts at the start of the file; wait for
+        // enough bytes to tell.
+        const QByteArray bom = d->encoding == Encoding::Utf16LE   ? kBomUtf16LE
+                               : d->encoding == Encoding::Utf16BE ? kBomUtf16BE
+                               : d->encoding == Encoding::Ansi    ? QByteArray()
+                                                                  : kBomUtf8;
+        in = d->carry + in;
+        d->carry.clear();
+        if (!bom.isEmpty() && in.size() < bom.size() && bom.startsWith(in)) {
+            d->carry = in;
+            return {};
+        }
+        if (!bom.isEmpty() && in.startsWith(bom))
+            in.remove(0, bom.size());
+        d->start = false;
+    }
+    if (d->utf16)
+        return QString(d->utf16->decode(in)).toUtf8();
+    if (d->ansi)
+        return d->ansi->toUnicode(in).toUtf8();
+    // UTF-8: hold back a character that is cut off at the end.
+    in.prepend(d->carry);
+    d->carry.clear();
+    qsizetype i = in.size() - 1;
+    int back = 0;
+    while (i >= 0 && back < 3 && (static_cast<unsigned char>(in.at(i)) & 0xC0) == 0x80) {
+        --i;
+        ++back;
+    }
+    if (i >= 0) {
+        const unsigned char lead = static_cast<unsigned char>(in.at(i));
+        const int need = lead >= 0xF0 ? 4 : lead >= 0xE0 ? 3 : lead >= 0xC0 ? 2 : 1;
+        if (need > 1 && in.size() - i < need) {
+            d->carry = in.mid(i);
+            in.truncate(i);
+        }
+    }
+    return in;
+}
 
 Decoded decode(const QByteArray &raw, Eol defaultEol)
 {

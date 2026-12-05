@@ -17,6 +17,7 @@ class CommandBar;
 class MiniToolBar;
 class OutputView;
 class OverlaySession;
+class FollowSession;
 class QJsonObject;
 class QMenu;
 class QSplitter;
@@ -138,6 +139,17 @@ public:
     // window. New windows follow the "view/minimap" setting.
     bool minimapVisible() const { loadIfPending(); return m_minimap; }
     void setMinimapVisible(bool on);
+
+    // View > Follow File (docs/follow-mode.md, FollowSession): a live view
+    // of the growing file; read-only while on. Off loads the whole file
+    // again. Only for documents with a file.
+    bool isFollowing() const { return m_follow != nullptr; }
+    FollowSession *followSession() const { return m_follow; }
+    void setFollowing(bool on);
+    // The text views (without bars), for widgets floating over them.
+    QWidget *textArea() const;
+    // A bar above the text (follow bar); below the info bar.
+    void insertTopBar(QWidget *bar);
 
     // Session restore (docs/session-restore.md): everything about the
     // window except its text: scheme, encoding, line endings, read-only,
@@ -318,4 +330,6 @@ private:
     bool m_checkingDisk = false;
     std::function<bool()> m_escapeHandler;
     QPointer<OverlaySession> m_session;
+    FollowSession *m_follow = nullptr;
+    bool m_readOnlyBeforeFollow = false;
 };
