@@ -47,13 +47,19 @@ private slots:
 
         QStringList args;
         QString why;
+#ifdef Q_OS_WIN
+        // No #! there: a .sh script always runs through sh.
+        QVERIFY(Scripts::program(list[0].path, &args, &why).endsWith("sh.exe", Qt::CaseInsensitive));
+        QCOMPARE(args, QStringList{QFileInfo(list[0].path).absoluteFilePath()});
+#else
         QCOMPARE(Scripts::program(list[0].path, &args, &why), QFileInfo(list[0].path).absoluteFilePath());
         QVERIFY(args.isEmpty());
+#endif
         write(dir.filePath("plain.txt"), "x");
         QVERIFY(Scripts::program(dir.filePath("plain.txt"), &args, &why).isEmpty());
         QVERIFY(why.contains("not executable"));
         write(dir.filePath("s.sh"), "echo hi\n");   // not executable: through sh
-        QVERIFY(Scripts::program(dir.filePath("s.sh"), &args, &why).endsWith("sh"));
+        QVERIFY(QFileInfo(Scripts::program(dir.filePath("s.sh"), &args, &why)).completeBaseName() == "sh");
         QCOMPARE(args, QStringList{QFileInfo(dir.filePath("s.sh")).absoluteFilePath()});
     }
 
@@ -86,14 +92,14 @@ private slots:
     void runner()
     {
         QTemporaryDir dir;
-        write(dir.filePath("rev.sh"), "#!/bin/sh\nrev\n", true);
+        write(dir.filePath("rev.sh"), "#!/bin/sh\ntr abc xyz\n", true);
         Scripts::Runner r;
         QSignalSpy spy(&r, &Scripts::Runner::finished);
         QString error;
         QVERIFY(r.start(Scripts::read(dir.filePath("rev.sh")), "abc\n", dir.path(), &error));
         QVERIFY(spy.wait(5000));
         QCOMPARE(spy[0][0].toInt(), 0);
-        QCOMPARE(spy[0][1].toByteArray(), QByteArray("cba\n"));
+        QCOMPARE(spy[0][1].toByteArray(), QByteArray("xyz\n"));
         write(dir.filePath("fail.sh"), "#!/bin/sh\necho oops >&2\nexit 3\n", true);
         QVERIFY(r.start(Scripts::read(dir.filePath("fail.sh")), "", dir.path(), &error));
         QVERIFY(spy.wait(5000));

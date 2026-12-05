@@ -8,6 +8,7 @@
 #include <ScintillaEditBase.h>
 #include <Scintilla.h>
 
+#include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QFileSystemWatcher>
@@ -22,6 +23,9 @@
 
 #ifdef Q_OS_UNIX
 #include <sys/stat.h>
+#endif
+#ifdef Q_OS_WIN
+#include <qt_windows.h>
 #endif
 
 #include <algorithm>
@@ -137,6 +141,22 @@ QByteArray FollowSession::fileId() const
     if (::stat(QFile::encodeName(m_path).constData(), &st) == 0)
         return QByteArray::number(qulonglong(st.st_dev)) + ':' + QByteArray::number(qulonglong(st.st_ino));
     return {};
+#elif defined(Q_OS_WIN)
+    // The file's index on its volume. (Not the creation time: Windows hands
+    // a new file with the same name the old file's creation time.)
+    const QString native = QDir::toNativeSeparators(m_path);
+    const HANDLE h = CreateFileW(reinterpret_cast<const wchar_t *>(native.utf16()), 0,
+                                 FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
+                                 FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (h == INVALID_HANDLE_VALUE)
+        return {};
+    QByteArray id;
+    BY_HANDLE_FILE_INFORMATION info;
+    if (GetFileInformationByHandle(h, &info))
+        id = QByteArray::number(qulonglong(info.dwVolumeSerialNumber)) + ':'
+             + QByteArray::number((qulonglong(info.nFileIndexHigh) << 32) | qulonglong(info.nFileIndexLow));
+    CloseHandle(h);
+    return id;
 #else
     return QByteArray::number(QFileInfo(m_path).birthTime().toMSecsSinceEpoch());
 #endif

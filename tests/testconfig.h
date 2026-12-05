@@ -1,6 +1,8 @@
 #pragma once
 
 #include <QDir>
+#include <QFileInfo>
+#include <QString>
 #include <QtGlobal>
 
 // Tests must never touch the user's real settings: when a test binary is
@@ -15,4 +17,11 @@ struct TestConfigGuard {
     }
 };
 const TestConfigGuard testConfigGuard;
+
+// "/a/b.txt" as the program sees it: unchanged on Linux, with the current
+// drive ("D:/a/b.txt") on Windows.
+[[maybe_unused]] inline QString absPath(const char *path)
+{
+    return QFileInfo(QString::fromLatin1(path)).absoluteFilePath();
+}
 } // namespace

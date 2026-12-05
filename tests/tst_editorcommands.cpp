@@ -183,9 +183,9 @@ private slots:
         RecentFiles mru(3);
         for (const char *f : {"/a/1.txt", "/a/2.txt", "/a/3.txt", "/a/4.txt"})
             mru.add(QString::fromLatin1(f));
-        QCOMPARE(mru.files(), QStringList({"/a/4.txt", "/a/3.txt", "/a/2.txt"}));
+        QCOMPARE(mru.files(), QStringList({absPath("/a/4.txt"), absPath("/a/3.txt"), absPath("/a/2.txt")}));
         mru.add(QStringLiteral("/a/2.txt"));   // moves to the top, no duplicate
-        QCOMPARE(mru.files(), QStringList({"/a/2.txt", "/a/4.txt", "/a/3.txt"}));
+        QCOMPARE(mru.files(), QStringList({absPath("/a/2.txt"), absPath("/a/4.txt"), absPath("/a/3.txt")}));
         mru.remove(QStringLiteral("/a/4.txt"));
         QCOMPARE(mru.files().size(), 2);
 
