@@ -1002,23 +1002,34 @@ void registerReadTools(Server &server, MainWindow *w)
         if (perform && server.access() != Access::Full)
             return reply({}, tr("perform runs the steps (commands, dialogs); that needs \"Full control\" in "
                                 "Tools > Options > MCP Server. Without perform the user follows the highlights."));
-        QList<Guidance::Step> list;
-        for (const QJsonValue &v : steps) {
-            const QJsonObject o = v.toObject();
-            list.append({v.isString() ? v.toString() : o.value(QStringLiteral("target")).toString(),
-                         o.value(QStringLiteral("text")).toString()});
-        }
-        QString error;
-        if (!w->guide()->start(list, perform, &error))
-            return reply({}, error);
-        QJsonArray shown;
-        for (const Guidance::Step &s : w->guide()->steps())
-            shown.append(QJsonObject{{QStringLiteral("target"), s.target}, {QStringLiteral("text"), s.text}});
-        reply(QJsonObject{{QStringLiteral("steps"), shown},
-                          {QStringLiteral("note"), perform ? tr("The steps run one by one while the user watches.")
-                                                           : tr("The user follows the highlights; the guide moves on "
-                                                                "when they do each step.")}},
-              {});
+        const auto show = [w, steps, perform, reply] {
+            QList<Guidance::Step> list;
+            for (const QJsonValue &v : steps) {
+                const QJsonObject o = v.toObject();
+                list.append({v.isString() ? v.toString() : o.value(QStringLiteral("target")).toString(),
+                             o.value(QStringLiteral("text")).toString()});
+            }
+            QString error;
+            if (!w->guide()->start(list, perform, &error))
+                return reply({}, error);
+            QJsonArray shown;
+            for (const Guidance::Step &s : w->guide()->steps())
+                shown.append(QJsonObject{{QStringLiteral("target"), s.target}, {QStringLiteral("text"), s.text}});
+            reply(QJsonObject{{QStringLiteral("steps"), shown},
+                              {QStringLiteral("note"), perform ? tr("The steps run one by one while the user watches.")
+                                                               : tr("The user follows the highlights; the guide moves on "
+                                                                    "when they do each step.")}},
+                  {});
+        };
+        if (!perform)
+            return show();
+        // Performing runs commands: a change like any write tool, so it is
+        // asked about in the same way.
+        Tool tool;
+        tool.name = QStringLiteral("perform_steps");
+        tool.title = tr("Perform steps");
+        tool.description = tr("Runs the commands and opens the menus and dialogs of these steps while you watch.");
+        confirmWrite(w, tool, QJsonObject{{QStringLiteral("steps"), steps}}, show, reply);
     };
     const QJsonObject targetProp = prop(QStringLiteral("string"), tr("Target id (list_ui_elements), e.g. command:edit.line.duplicate"));
     server.addTool(

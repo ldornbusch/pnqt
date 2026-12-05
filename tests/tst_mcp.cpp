@@ -259,6 +259,20 @@ private slots:
         QVERIFY(post("{}", "Origin: https://evil.example\r\n").startsWith("HTTP/1.1 403"));
         QVERIFY(post(R"({"jsonrpc":"2.0","id":3,"method":"ping"})", "Origin: http://localhost:3000\r\n").startsWith("HTTP/1.1 200"));
         QVERIFY(send("POST /mcp HTTP/1.1\r\nHost: evil.example\r\nContent-Length: 2\r\n\r\n{}").startsWith("HTTP/1.1 403"));
+        // Only local programs: names that merely start like a local one, a
+        // sandboxed page (Origin: null), no Host, and anything that is not
+        // JSON (what a web page can post without asking) are refused.
+        const QByteArray json = "Content-Type: application/json\r\nContent-Length: 2\r\n\r\n{}";
+        QVERIFY(send("POST /mcp HTTP/1.1\r\nHost: localhost.evil.example\r\n" + json).startsWith("HTTP/1.1 403"));
+        QVERIFY(send("POST /mcp HTTP/1.1\r\nHost: 127.0.0.1.evil.example:80\r\n" + json).startsWith("HTTP/1.1 403"));
+        QVERIFY(send("POST /mcp HTTP/1.1\r\n" + json).startsWith("HTTP/1.1 403"));
+        QVERIFY(post("{}", "Origin: null\r\n").startsWith("HTTP/1.1 403"));
+        QVERIFY(post("{}", "Origin: http://localhost.evil.example\r\n").startsWith("HTTP/1.1 403"));
+        QVERIFY(post(R"({"jsonrpc":"2.0","id":4,"method":"ping"})", "Origin: http://127.0.0.1:8080\r\n").startsWith("HTTP/1.1 200"));
+        QVERIFY(send("POST /mcp HTTP/1.1\r\nHost: localhost:1234\r\nContent-Type: text/plain\r\nContent-Length: 2\r\n\r\n{}")
+                    .startsWith("HTTP/1.1 415"));
+        QVERIFY(send("POST /mcp HTTP/1.1\r\nHost: [::1]:1234\r\nContent-Type: application/json\r\nContent-Length: -5\r\n\r\n{}")
+                    .startsWith("HTTP/1.1 400"));
         QVERIFY(send("GET /mcp HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n").startsWith("HTTP/1.1 405"));
         QVERIFY(send("GET /other HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n").startsWith("HTTP/1.1 404"));
     }

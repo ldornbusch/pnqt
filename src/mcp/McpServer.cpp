@@ -262,6 +262,13 @@ bool HttpTransport::listen(quint16 port, QString *error)
     m_session = QUuid::createUuid().toString(QUuid::WithoutBraces);
     connect(m_tcp, &QTcpServer::newConnection, this, [this] {
         while (QTcpSocket *s = m_tcp->nextPendingConnection()) {
+            // Only programs on this machine (the server listens on
+            // 127.0.0.1; this is the second lock on the same door).
+            if (!s->peerAddress().isLoopback()) {
+                s->abort();
+                s->deleteLater();
+                continue;
+            }
             m_connections.insert(s, {});
             connect(s, &QTcpSocket::readyRead, this, [this, s] { readyRead(s); });
             connect(s, &QTcpSocket::disconnected, this, [this, s] {
@@ -326,7 +333,13 @@ void HttpTransport::readyRead(QTcpSocket *socket)
         if (colon > 0)
             headers.insert(lines[i].left(colon).trimmed().toLower(), lines[i].mid(colon + 1).trimmed());
     }
-    const qint64 length = headers.value("content-length", "0").toLongLong();
+    bool lengthOk = false;
+    const qint64 length = headers.value("content-length", "0").toLongLong(&lengthOk);
+    if (!lengthOk || length < 0) {
+        send(socket, 400, "bad Content-Length");
+        socket->disconnectFromHost();
+        return;
+    }
     if (buf.size() < headerEnd + 4 + length)
         return;   // wait for the rest of the body
     const QByteArray body = buf.mid(headerEnd + 4, int(length));
@@ -337,20 +350,33 @@ void HttpTransport::readyRead(QTcpSocket *socket)
 void HttpTransport::processRequest(QTcpSocket *socket, const QByteArray &method, const QByteArray &path,
                                    const QHash<QByteArray, QByteArray> &headers, const QByteArray &body)
 {
-    // Only this machine: Host must be a loopback name (DNS rebinding), and a
-    // browser page may only talk to us from a local origin.
-    const QByteArray host = headers.value("host");
-    auto local = [](const QByteArray &h) {
-        return h.startsWith("127.0.0.1") || h.startsWith("localhost") || h.startsWith("[::1]");
+    // Only programs on this machine. Host must be exactly a loopback name
+    // (a web page reaching us through DNS rebinding sends its own host
+    // name, also one that merely starts with "localhost"), and a browser
+    // page may only talk to us from a local origin ("null", a sandboxed
+    // page, is not one).
+    auto local = [](QByteArray h) {
+        h = h.trimmed().toLower();
+        if (h.startsWith('[')) {
+            const int end = int(h.indexOf(']'));
+            if (end < 0)
+                return false;
+            const QByteArray port = h.mid(end + 1);
+            return h.left(end + 1) == "[::1]" && (port.isEmpty() || port.startsWith(':'));
+        }
+        const int colon = int(h.indexOf(':'));
+        if (colon >= 0)
+            h.truncate(colon);
+        return h == "127.0.0.1" || h == "localhost";
     };
-    const QByteArray origin = headers.value("origin");
-    if (!host.isEmpty() && !local(host)) {
+    if (!local(headers.value("host"))) {
         send(socket, 403, "forbidden host");
         return;
     }
-    if (!origin.isEmpty() && origin != "null") {
-        const QByteArray rest = origin.mid(origin.indexOf("://") + 3);
-        if (!local(rest)) {
+    if (headers.contains("origin")) {
+        const QByteArray origin = headers.value("origin");
+        const int scheme = int(origin.indexOf("://"));
+        if (scheme < 0 || !local(origin.mid(scheme + 3))) {
             send(socket, 403, "forbidden origin");
             return;
         }
@@ -366,6 +392,12 @@ void HttpTransport::processRequest(QTcpSocket *socket, const QByteArray &method,
     }
     if (method != "POST") {
         send(socket, 405, "use POST (no event stream)", {{"Allow", "POST, DELETE"}});
+        return;
+    }
+    // JSON only: a web page cannot send this type across origins without
+    // asking first (CORS preflight), and we never answer that.
+    if (!headers.value("content-type").trimmed().toLower().startsWith("application/json")) {
+        send(socket, 415, "use Content-Type: application/json");
         return;
     }
     QPointer<QTcpSocket> s(socket);
@@ -393,6 +425,7 @@ void HttpTransport::send(QTcpSocket *socket, int status, const QByteArray &body,
 {
     static const QHash<int, QByteArray> reasons{{200, "OK"},          {202, "Accepted"},         {400, "Bad Request"},
                                                 {403, "Forbidden"},   {404, "Not Found"},        {405, "Method Not Allowed"},
+                                                {415, "Unsupported Media Type"},
                                                 {413, "Payload Too Large"}};
     QByteArray out = "HTTP/1.1 " + QByteArray::number(status) + ' ' + reasons.value(status, "Error") + "\r\n";
     bool hasType = false;

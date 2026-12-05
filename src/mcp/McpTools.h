@@ -1,11 +1,15 @@
 #pragma once
 
+#include "mcp/McpServer.h"
+
 #include <QJsonObject>
 #include <QString>
 
 #include <QByteArray>
 
 #include <Sci_Position.h>
+
+#include <functional>
 
 class EditorChild;
 class MainWindow;
@@ -36,6 +40,13 @@ int documentId(EditorChild *e);
 // The document an argument names: id (number), file path or title; the
 // active document when `value` is empty/absent. `error` says why not found.
 EditorChild *findDocument(MainWindow *window, const QJsonValue &value, QString *error);
+
+// Options > MCP Server > "Ask before changes": asks the user (unless that
+// is off or was allowed until restart), then calls `run`; a denial is
+// replied. Everything that changes something on behalf of the assistant
+// goes through here: the write tools, and steps the guide performs.
+void confirmWrite(MainWindow *window, const Tool &tool, const QJsonObject &args, const std::function<void()> &run,
+                  const Reply &reply);
 
 // A short description of a document (id, title, path, language, state).
 QJsonObject describeDocument(MainWindow *window, EditorChild *e);

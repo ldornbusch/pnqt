@@ -183,6 +183,12 @@ Projects::Project *projectFor(MainWindow *w, const QJsonObject &a, QString *erro
 
 } // namespace
 
+void confirmWrite(MainWindow *w, const Tool &tool, const QJsonObject &args, const std::function<void()> &run,
+                  const Reply &reply)
+{
+    confirmThen(w, tool, args, run, reply);
+}
+
 void registerWriteTools(Server &server, MainWindow *w)
 {
     // Every write tool goes through confirmThen (Ask before changes).
