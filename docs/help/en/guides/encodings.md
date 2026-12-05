@@ -35,7 +35,7 @@ Grüße      read as UTF-8   (correct)
 GrÃ¼ÃŸe    read as ANSI    (wrong)
 ```
 
-If you see `Ã` followed by another character all over a file, it is UTF-8 shown as ANSI. Close it without saving, then open it again with **Encoding** set to **UTF-8** in the **Open** dialog. The other way round (an ANSI file read as UTF-8) cannot happen with automatic detection, because such a file is not valid UTF-8.
+If you see `Ã` followed by another character all over a file, it is UTF-8 shown as ANSI. Choose **File > Encoding > Reinterpret As > Reinterpret as UTF-8**, or close it without saving and open it again with **Encoding** set to **UTF-8** in the **Open** dialog. The other way round (an ANSI file read as UTF-8) cannot happen with automatic detection, because such a file is not valid UTF-8.
 
 ## Converting a file
 

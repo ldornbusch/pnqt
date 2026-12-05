@@ -28,6 +28,10 @@ Im Menü Datei geht es darum, Dokumente in den Editor zu holen und wieder hinaus
 ### Kodierung und Export
 Das Häkchen unter **Kodierung** zeigt, wie das aktive Dokument gespeichert ist, und eine andere Wahl ändert, wie es beim nächsten Speichern geschrieben wird; der Text selbst bleibt gleich, aber das Dokument gilt bis dahin als geändert. **UTF-8** ist heute die übliche Wahl, **UTF-8 mit BOM** fügt eine Bytereihenfolge-Markierung hinzu, die manche Windows-Programme erwarten, **UTF-16 Big Endian** und **UTF-16 Little Endian** speichern zwei Bytes pro Zeichen, und **ANSI** ist der alte Ein-Byte-Zeichensatz, der nicht jedes Zeichen aufnehmen kann, deshalb werden Sie vorher gewarnt. Die Anleitung [Kodierungen](../guides/encodings.md) erklärt sie im Einzelnen. **Exportieren > Als RTF** und **Exportieren > Als HTML** speichern eine Kopie des Dokuments mit seinen Farben, für eine Textverarbeitung oder eine Webseite.
 
+<!-- id: file.reinterpret.utf8, file.reinterpret.utf16le, file.reinterpret.utf16be, file.reinterpret.ansi -->
+### Neu interpretieren als
+**Kodierung > Neu interpretieren als** liest die Bytes der Datei noch einmal in einer anderen Kodierung, wenn der Text falsch gelesen wurde: Eine UTF-8-Datei, die als ANSI angezeigt wird, hat `Ã©`, wo `é` hingehört, und **Als UTF-8 neu interpretieren** behebt das. Anders als die Einträge oben ändert das den Text und behält die Bytes; es wird zur Kodierung des Dokuments, und Strg+Z holt den alten Text zurück. Siehe [Die Bytes ansehen](../guides/byte-view.md).
+
 <!-- id: file.writeProtect, file.properties -->
 ### Schreibschutz und Eigenschaften
 **Schreibschutz** sperrt das Dokument im Editor gegen Änderungen, damit Sie es nicht versehentlich bearbeiten; die Datei auf der Festplatte bleibt unberührt, und erneutes Wählen des Befehls hebt die Sperre auf. **Eigenschaften** (Alt+Enter) zeigt Speicherort, Größe sowie Zeilen-, Zeichen- und Wortzahl der Datei und lässt Sie Schema, Zeilenenden, Kodierung und Tabulatorbreite ändern ([Dateieigenschaften](../dialogs/file-properties.md)).

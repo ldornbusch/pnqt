@@ -11,6 +11,10 @@ The Tools menu connects the editor to the outside world: your own tools such as 
 ### Line endings and tabs
 The tick under **Line Endings** shows the kind of line break the active document uses, which is also what Enter inserts: **Windows (CRLF)**, **Unix (LF)** as on Linux and macOS, or **Macintosh (CR)** from old Macs. With **Convert Automatically** ticked, picking another one also converts the line breaks already in the document; without it, only new lines get the new ending. **Use Tabs** decides whether the Tab key and automatic indentation insert tab characters or spaces.
 
+<!-- id: tools.fix.spaces, tools.fix.invisible, tools.fix.lookAlikes, tools.fix.invalidReplace, tools.fix.invalidRemove, tools.fix.invalidAnsi, tools.fix.lineEndings -->
+### Fix Characters
+**Fix Characters** repairs what you can't see in the text, in the selection or, without one, the whole document, as one step that Ctrl+Z undoes: **Replace Unusual Spaces** makes non-breaking spaces plain ones, **Remove Invisible Characters** removes zero-width characters, soft hyphens and direction controls, and **Replace Look-Alikes with ASCII** turns curly quotes, dashes and Cyrillic letters inside Latin words into plain ASCII. The next three handle bytes that are not valid UTF-8: replace them with `�`, remove them, or read them as ANSI, the usual case when a Latin-1 `é` ended up in a UTF-8 file. **Normalize Line Endings** gives every line the document's line ending. See [Looking at the bytes](../guides/byte-view.md).
+
 <!-- ui: menu.scripts -->
 <!-- id: tools.addTools, tools.stopTools, tools.recordScript, tools.stopRecording -->
 ### Tools, scripts and macros

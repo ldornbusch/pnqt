@@ -182,8 +182,10 @@ Decoded decodeAs(const QByteArray &raw, Encoding encoding, Eol defaultEol)
     switch (encoding) {
     case Encoding::Utf8:
     case Encoding::Utf8Bom: {
-        const QByteArray body = raw.startsWith(kBomUtf8) ? raw.mid(3) : raw;
-        d.utf8 = isValidUtf8(body) ? body : QString::fromUtf8(body).toUtf8();
+        // Invalid bytes stay as they are: the editor shows them (xFF), the
+        // Byte View marks them, Tools > Fix Characters repairs them, and
+        // saving writes them back unchanged.
+        d.utf8 = raw.startsWith(kBomUtf8) ? raw.mid(3) : raw;
         break;
     }
     case Encoding::Utf16LE:

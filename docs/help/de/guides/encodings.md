@@ -35,7 +35,7 @@ Grüße      read as UTF-8   (correct)
 GrÃ¼ÃŸe    read as ANSI    (wrong)
 ```
 
-Sehen Sie in einer Datei überall `Ã` gefolgt von einem weiteren Zeichen, ist es UTF-8, das als ANSI angezeigt wird. Schließen Sie die Datei ohne zu speichern und öffnen Sie sie erneut, mit **Kodierung** auf **UTF-8** im Dialog **Öffnen**. Der umgekehrte Fall (eine ANSI-Datei als UTF-8 gelesen) kann bei der automatischen Erkennung nicht auftreten, weil eine solche Datei kein gültiges UTF-8 ist.
+Sehen Sie in einer Datei überall `Ã` gefolgt von einem weiteren Zeichen, ist es UTF-8, das als ANSI angezeigt wird. Wählen Sie **Datei > Kodierung > Neu interpretieren als > Als UTF-8 neu interpretieren**, oder schließen Sie die Datei ohne zu speichern und öffnen Sie sie erneut, mit **Kodierung** auf **UTF-8** im Dialog **Öffnen**. Der umgekehrte Fall (eine ANSI-Datei als UTF-8 gelesen) kann bei der automatischen Erkennung nicht auftreten, weil eine solche Datei kein gültiges UTF-8 ist.
 
 ## Eine Datei umwandeln
 

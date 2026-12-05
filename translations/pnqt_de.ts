@@ -852,6 +852,34 @@ Die Datei wurde von einem anderen Programm geändert. Neu laden?</translation>
     </message>
 </context>
 <context>
+    <name>EncodingFixes</name>
+    <message>
+        <location filename="../src/features/EncodingFixes.cpp" line="+126"/>
+        <source>%1 is write protected (File &gt; Write Protect)</source>
+        <translation type="unfinished">%1 ist schreibgeschützt (Datei &gt; Schreibschutz)</translation>
+    </message>
+    <message>
+        <location line="+63"/>
+        <source>unusual spaces</source>
+        <translation type="unfinished">ungewöhnlichen Leerzeichen</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>invisible characters</source>
+        <translation type="unfinished">unsichtbaren Zeichen</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>look-alikes</source>
+        <translation type="unfinished">Doppelgänger</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>invalid bytes</source>
+        <translation type="unfinished">ungültigen Bytes</translation>
+    </message>
+</context>
+<context>
     <name>FileAssociations</name>
     <message>
         <location filename="../src/app/FileAssociations.cpp" line="+99"/>
@@ -1954,23 +1982,23 @@ Es gibt keine Ergebnisse</translation>
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/app/MainWindow.cpp" line="+150"/>
-        <location line="+2052"/>
+        <location filename="../src/app/MainWindow.cpp" line="+151"/>
+        <location line="+2113"/>
         <location line="+8"/>
         <location line="+1222"/>
-        <location line="+1141"/>
+        <location line="+1161"/>
         <location line="+531"/>
         <source>Programmer&apos;s Notepad</source>
         <translation>Cute Programmer&apos;s Notepad</translation>
     </message>
     <message>
-        <location line="-4911"/>
-        <location line="+4431"/>
+        <location line="-4992"/>
+        <location line="+4512"/>
         <source>The character at the caret. Double-click: Byte View</source>
         <translation type="unfinished">Das Zeichen am Cursor. Doppelklick: Byte-Ansicht</translation>
     </message>
     <message>
-        <location line="-4421"/>
+        <location line="-4502"/>
         <source>[line:column] : lines. Double-click: Go To Line</source>
         <translation>[line:column] : Zeilen. Doppelklick: springe zur Zeile</translation>
     </message>
@@ -2006,12 +2034,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+4368"/>
+        <location line="+4449"/>
         <source>Modified</source>
         <translation type="unfinished">Geändert</translation>
     </message>
     <message>
-        <location line="-4363"/>
+        <location line="-4444"/>
         <source>● REC</source>
         <translation type="unfinished">● REC</translation>
     </message>
@@ -2268,12 +2296,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+4410"/>
+        <location line="+4491"/>
         <source>Cancelled</source>
         <translation type="unfinished">Abgebrochen</translation>
     </message>
     <message>
-        <location line="-4409"/>
+        <location line="-4490"/>
         <source>Close Session</source>
         <translation type="unfinished">Sitzung schließen</translation>
     </message>
@@ -2414,12 +2442,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+504"/>
+        <location line="+561"/>
         <source>&amp;Line</source>
         <translation type="unfinished">&amp;Zeile</translation>
     </message>
     <message>
-        <location line="-502"/>
+        <location line="-559"/>
         <source>&amp;Stream</source>
         <translation type="unfinished">&amp;Stream</translation>
     </message>
@@ -2510,13 +2538,13 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+3"/>
-        <location line="+2133"/>
+        <location line="+2194"/>
         <location line="+5"/>
         <source>Use As Script</source>
         <translation type="unfinished">Als Skript verwenden</translation>
     </message>
     <message>
-        <location line="-2137"/>
+        <location line="-2198"/>
         <source>Script name (it reads the selection on stdin; its output replaces it):</source>
         <translation type="unfinished">Name des Skripts (es liest die Auswahl über stdin; seine Ausgabe ersetzt sie):</translation>
     </message>
@@ -2532,12 +2560,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+3"/>
-        <location line="+3183"/>
+        <location line="+3264"/>
         <source>There is no URL at the caret</source>
         <translation type="unfinished">Am Cursor steht keine URL</translation>
     </message>
     <message>
-        <location line="-3177"/>
+        <location line="-3258"/>
         <source>&amp;Find</source>
         <translation type="unfinished">&amp;Suchen</translation>
     </message>
@@ -2807,7 +2835,128 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">&amp;Macintosh (CR)</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+13"/>
+        <source>Nothing to fix: no %1 found</source>
+        <translation type="unfinished">Nichts zu reparieren: keine %1 gefunden</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+7"/>
+        <source>Fixed %n character(s)</source>
+        <translation type="unfinished">
+            <numerusform>%n Zeichen repariert</numerusform>
+            <numerusform>%n Zeichen repariert</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Replace Unusual &amp;Spaces</source>
+        <translation type="unfinished">Ungewöhnliche &amp;Leerzeichen ersetzen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Make non-breaking and other unusual spaces plain spaces</source>
+        <translation type="unfinished">Geschützte und andere ungewöhnliche Leerzeichen zu normalen machen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Remove &amp;Invisible Characters</source>
+        <translation type="unfinished">&amp;Unsichtbare Zeichen entfernen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Remove zero-width characters, soft hyphens, byte order marks inside the text and direction controls</source>
+        <translation type="unfinished">Zeichen ohne Breite, bedingte Trennstriche, Byte-Order-Marks im Text und Richtungssteuerzeichen entfernen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Replace &amp;Look-Alikes with ASCII</source>
+        <translation type="unfinished">&amp;Doppelgänger durch ASCII ersetzen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Make curly quotes, dashes, ellipses, full-width letters and Cyrillic or Greek letters in Latin words plain ASCII</source>
+        <translation type="unfinished">Typografische Anführungszeichen, Striche, Auslassungspunkte, vollbreite Buchstaben und kyrillische oder griechische Buchstaben in lateinischen Wörtern zu reinem ASCII machen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Replace Invalid &amp;Bytes with U+FFFD</source>
+        <translation type="unfinished">Ungültige &amp;Bytes durch U+FFFD ersetzen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Replace bytes that are not valid UTF-8 with the replacement character</source>
+        <translation type="unfinished">Bytes, die kein gültiges UTF-8 sind, durch das Ersatzzeichen ersetzen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>&amp;Remove Invalid Bytes</source>
+        <translation type="unfinished">Ungültige Bytes &amp;entfernen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Remove bytes that are not valid UTF-8</source>
+        <translation type="unfinished">Bytes entfernen, die kein gültiges UTF-8 sind</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Read Invalid Bytes as &amp;ANSI</source>
+        <translation type="unfinished">Ungültige Bytes als &amp;ANSI lesen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Read bytes that are not valid UTF-8 as ANSI (Windows-1252) characters, e.g. a Latin-1 é in a UTF-8 file</source>
+        <translation type="unfinished">Bytes, die kein gültiges UTF-8 sind, als ANSI-Zeichen (Windows-1252) lesen, z. B. ein Latin-1-é in einer UTF-8-Datei</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>&amp;Normalize Line Endings</source>
+        <translation type="unfinished">Zeilenenden &amp;vereinheitlichen</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>All line endings are already %1</source>
+        <translation type="unfinished">Alle Zeilenenden sind schon %1</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+1"/>
+        <source>Changed %n line ending(s) to %1</source>
+        <translation type="unfinished">
+            <numerusform>%n Zeilenende in %1 geändert</numerusform>
+            <numerusform>%n Zeilenenden in %1 geändert</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Make every line ending the document&apos;s line ending (Tools &gt; Line Endings)</source>
+        <translation type="unfinished">Jedes Zeilenende zum Zeilenende des Dokuments machen (Extras &gt; Zeilenenden)</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Reinterpret as &amp;UTF-8</source>
+        <translation type="unfinished">Als &amp;UTF-8 neu interpretieren</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Reinterpret as UTF-16 &amp;Little Endian</source>
+        <translation type="unfinished">Als UTF-16 &amp;Little Endian neu interpretieren</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Reinterpret as UTF-16 &amp;Big Endian</source>
+        <translation type="unfinished">Als UTF-16 &amp;Big Endian neu interpretieren</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Reinterpret as &amp;ANSI</source>
+        <translation type="unfinished">Als &amp;ANSI neu interpretieren</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Read the file&apos;s bytes again as %1, e.g. to fix text that shows Ã© instead of é</source>
+        <translation type="unfinished">Die Bytes der Datei noch einmal als %1 lesen, z. B. um Text zu reparieren, der Ã© statt é zeigt</translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>&amp;Convert Automatically</source>
         <translation type="unfinished">Automatisch &amp;konvertieren</translation>
     </message>
@@ -2853,12 +3002,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+1904"/>
+        <location line="+1911"/>
         <source>Stop Recording</source>
         <translation type="unfinished">Aufzeichnung beenden</translation>
     </message>
     <message>
-        <location line="-1904"/>
+        <location line="-1911"/>
         <source>Save the macro as:</source>
         <translation type="unfinished">Makro speichern als:</translation>
     </message>
@@ -3046,12 +3195,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+5"/>
-        <location line="+3713"/>
+        <location line="+3740"/>
         <source>Compare</source>
         <translation type="unfinished">Vergleichen</translation>
     </message>
     <message>
-        <location line="-3709"/>
+        <location line="-3736"/>
         <source>What did I change? Compare the document with its file on disk</source>
         <translation type="unfinished">Was habe ich geändert? Das Dokument mit seiner Datei auf der Festplatte vergleichen</translation>
     </message>
@@ -3367,6 +3516,11 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+10"/>
+        <source>&amp;Reinterpret As</source>
+        <translation type="unfinished">&amp;Neu interpretieren als</translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>&amp;Export</source>
         <translation type="unfinished">E&amp;xportieren</translation>
     </message>
@@ -3387,12 +3541,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+5"/>
-        <location line="+444"/>
+        <location line="+448"/>
         <source>Com&amp;ments</source>
         <translation type="unfinished">Ko&amp;mmentare</translation>
     </message>
     <message>
-        <location line="-437"/>
+        <location line="-441"/>
         <source>&amp;Search</source>
         <translation type="unfinished">&amp;Suchen</translation>
     </message>
@@ -3437,7 +3591,12 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">&amp;Zeilenenden</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+3"/>
+        <source>Fi&amp;x Characters</source>
+        <translation type="unfinished">Zeichen &amp;reparieren</translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>Scri&amp;pts</source>
         <translation type="unfinished">S&amp;kripte</translation>
     </message>
@@ -3600,13 +3759,13 @@ Geänderte Zeilen sind auf beiden Seiten gefärbt und gehen in Gelb/Orange über
     </message>
     <message>
         <location line="+1"/>
-        <location line="+3279"/>
+        <location line="+3299"/>
         <source>%1 no longer exists and was removed from the list.</source>
         <translation type="unfinished">%1 existiert nicht mehr und wurde aus der Liste entfernt.</translation>
     </message>
     <message>
-        <location line="-4205"/>
-        <location line="+1117"/>
+        <location line="-4286"/>
+        <location line="+1178"/>
         <source>Follow File</source>
         <translation type="unfinished">Datei verfolgen</translation>
     </message>
@@ -3667,7 +3826,7 @@ Von der Festplatte neu öffnen?</translation>
     </message>
     <message>
         <location line="+30"/>
-        <location line="+2494"/>
+        <location line="+2514"/>
         <location line="+7"/>
         <source>Could not open %1:
 %2</source>
@@ -3675,7 +3834,7 @@ Von der Festplatte neu öffnen?</translation>
 %2</translation>
     </message>
     <message>
-        <location line="-2466"/>
+        <location line="-2486"/>
         <location line="+6"/>
         <source>Revert</source>
         <translation type="unfinished">Zurücksetzen</translation>
@@ -3758,13 +3917,13 @@ Trotzdem in ANSI umwandeln?</translation>
     </message>
     <message>
         <location line="+15"/>
-        <location line="+1708"/>
+        <location line="+1728"/>
         <location line="+6"/>
         <source>&amp;Scheme:</source>
         <translation type="unfinished">&amp;Schema:</translation>
     </message>
     <message>
-        <location line="-1710"/>
+        <location line="-1730"/>
         <source>Windows (CRLF)</source>
         <translation type="unfinished">Windows (CRLF)</translation>
     </message>
@@ -3795,11 +3954,12 @@ Trotzdem in ANSI umwandeln?</translation>
     </message>
     <message>
         <location line="+3"/>
+        <location line="+1443"/>
         <source>The document is write protected (File &gt; Write Protect)</source>
         <translation type="unfinished">Das Dokument ist schreibgeschützt (Datei &gt; Schreibschutz)</translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="-1408"/>
         <source>Go To Line</source>
         <translation type="unfinished">Gehe zu Zeile</translation>
     </message>
@@ -4196,7 +4356,12 @@ Geöffnete Dokumente werden im Editor geändert, andere Dateien auf die Festplat
         <translation type="unfinished">Es gibt kein Ersetzen in Dateien, das rückgängig gemacht werden kann</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+29"/>
+        <source>The file is already read as %1</source>
+        <translation type="unfinished">Die Datei wird schon als %1 gelesen</translation>
+    </message>
+    <message>
+        <location line="+4"/>
         <source>Only a document saved as a file can be followed</source>
         <translation type="unfinished">Nur ein als Datei gespeichertes Dokument kann verfolgt werden</translation>
     </message>
@@ -4832,13 +4997,13 @@ Möchten Sie diese Endungen jetzt mit PN-Qt verknüpfen?</translation>
         <translation type="unfinished">Noch keine Projekte geöffnet</translation>
     </message>
     <message>
-        <location line="-3884"/>
-        <location line="+3892"/>
+        <location line="-3908"/>
+        <location line="+3916"/>
         <source>Recent Projects</source>
         <translation type="unfinished">Zuletzt geöffnete Pr&amp;ojekte</translation>
     </message>
     <message>
-        <location line="-4402"/>
+        <location line="-4483"/>
         <source>Clip&amp;board Swap</source>
         <translation type="unfinished">Zwischenablage &amp;tauschen</translation>
     </message>
@@ -4868,7 +5033,7 @@ Möchten Sie diese Endungen jetzt mit PN-Qt verknüpfen?</translation>
         <translation type="unfinished">&amp;Minimap</translation>
     </message>
     <message>
-        <location line="+88"/>
+        <location line="+142"/>
         <source>Previo&amp;us Window</source>
         <translation type="unfinished">V&amp;orheriges Fenster</translation>
     </message>
@@ -4913,7 +5078,7 @@ Möchten Sie diese Endungen jetzt mit PN-Qt verknüpfen?</translation>
         <translation type="unfinished">&amp;Kodierung</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+11"/>
         <source>Recent &amp;Files</source>
         <translation type="unfinished">Zuletzt &amp;geöffnete Dateien</translation>
     </message>
@@ -4928,7 +5093,7 @@ Möchten Sie diese Endungen jetzt mit PN-Qt verknüpfen?</translation>
         <translation type="unfinished">Sch&amp;ema ändern</translation>
     </message>
     <message>
-        <location line="+3360"/>
+        <location line="+3384"/>
         <source>Following (paused)</source>
         <translation type="unfinished">Wird verfolgt (angehalten)</translation>
     </message>
@@ -11071,7 +11236,7 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../src/app/MainWindow.cpp" line="-5307"/>
+        <location filename="../src/app/MainWindow.cpp" line="-5388"/>
         <source>Not available yet: comes with %1</source>
         <translation type="unfinished">Noch nicht verfügbar: kommt mit %1</translation>
     </message>
