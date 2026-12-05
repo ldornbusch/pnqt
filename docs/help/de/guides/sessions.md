@@ -19,7 +19,7 @@ Ungespeicherte Arbeit gehört dazu. Beim Beenden fragt PN-Qt nicht für jede Dat
 
 Hatten Sie ungespeicherte Änderungen in einer Datei und hat jemand anderes (ein `git pull`, ein anderer Editor) die Datei auf dem Datenträger geändert, bevor Sie zurückkamen, wählt PN-Qt nicht stillschweigend eine Fassung. Die Registerkarte bekommt ein Warnzeichen, und eine Leiste über dem Text bietet drei Möglichkeiten. **Vergleichen** zeigt Ihren Text und die Datei auf dem Datenträger nebeneinander in einem [Vergleichsfenster](../windows/diff-result.md). **Meine behalten** behält Ihren Text, und das nächste Speichern überschreibt die Datei auf dem Datenträger. **Version vom Datenträger laden** ersetzt Ihren Text durch die Datei vom Datenträger; Rückgängig (Strg+Z) holt Ihren Text zurück, falls Sie es sich anders überlegen.
 
-Eine Datei, die es nicht mehr gibt, kommt als ausgegrauter Platzhalter mit **Suchen...** (wählen, wo sie jetzt liegt) und **Schließen** zurück. Hatte sie ungespeicherten Text, kommt der Text zurück, und Sie können ihn anderswo speichern. Dateien auf einem noch nicht eingebundenen Netzlaufwerk werden geladen, sobald das Laufwerk wieder da ist und Sie zu dem Fenster wechseln.
+Eine Datei, die es nicht mehr gibt, kommt als ausgegrauter Platzhalter mit **Finden...** (wählen, wo sie jetzt liegt) und **Schließen** zurück. Hatte sie ungespeicherten Text, kommt der Text zurück, und Sie können ihn anderswo speichern. Dateien auf einem noch nicht eingebundenen Netzlaufwerk werden geladen, sobald das Laufwerk wieder da ist und Sie zu dem Fenster wechseln.
 
 ## Benannte Sitzungen
 

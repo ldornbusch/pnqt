@@ -8,6 +8,7 @@
 #include "schemes/ThemeManager.h"
 #include "settings/Settings.h"
 
+#include <QScrollBar>
 #include <QSettings>
 #include <QTemporaryDir>
 #include <QTest>
@@ -51,6 +52,36 @@ private slots:
                  qPrintable(mini.name() + " vs " + beside.name()));
         e->editor()->send(SCI_SETSAVEPOINT);
         delete w;
+    }
+
+    // The editor's horizontal scroll bar goes away again when the line that
+    // needed it is deleted (Scintilla's width tracking only grows).
+    void horizontalScrollBarShrinks()
+    {
+        auto *e = new EditorChild;
+        e->resize(500, 300);
+        e->show();
+        QVERIFY(QTest::qWaitForWindowExposed(e));
+        auto *view = e->editor();
+        auto *bar = view->horizontalScrollBar();
+        const QByteArray text = "short\n" + QByteArray(400, 'x') + "\nshort\n";
+        view->send(SCI_SETTEXT, 0, reinterpret_cast<sptr_t>(text.constData()));
+        QTRY_VERIFY(bar->maximum() > 0);
+        view->send(SCI_GOTOLINE, 1);
+        view->send(SCI_LINEDELETE);
+        QTRY_COMPARE(bar->maximum(), 0);
+
+        // Scrolled to the right: deleting keeps the position.
+        view->send(SCI_SETTEXT, 0, reinterpret_cast<sptr_t>(text.constData()));
+        QTRY_VERIFY(bar->maximum() > 0);
+        view->send(SCI_GOTOPOS, view->send(SCI_GETLINEENDPOSITION, 1));
+        QTRY_VERIFY(view->send(SCI_GETXOFFSET) > 0);
+        const sptr_t x = view->send(SCI_GETXOFFSET);
+        view->send(SCI_DELETEBACK);
+        QTest::qWait(50);
+        QCOMPARE(view->send(SCI_GETXOFFSET), x);
+        view->send(SCI_SETSAVEPOINT);
+        delete e;
     }
 
     void showAndFollow()
