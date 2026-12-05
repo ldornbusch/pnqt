@@ -10,7 +10,11 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
 endif()
 
 find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Network PrintSupport Core5Compat LinguistTools)
-if(LINUX)
+# CMake's own LINUX variable only exists from 3.25 on.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    set(PNQT_LINUX ON)
+endif()
+if(PNQT_LINUX)
     find_package(Qt6 6.4 REQUIRED COMPONENTS DBus)
 endif()
 
@@ -140,7 +144,7 @@ target_include_directories(pnqt_core PUBLIC src)
 target_include_directories(pnqt_core PRIVATE third_party/lexilla/lexlib)
 target_compile_definitions(pnqt_core PUBLIC PNQT_VERSION="${PROJECT_VERSION}")
 target_link_libraries(pnqt_core PUBLIC Qt6::Widgets Qt6::Network Qt6::PrintSupport scintilla lexilla PRIVATE tomlplusplus)
-if(LINUX)
+if(PNQT_LINUX)
     target_link_libraries(pnqt_core PRIVATE Qt6::DBus)
     # Optional: dark title bars on X11 (Qt itself already depends on libxcb).
     find_path(XCB_INCLUDE_DIR xcb/xcb.h)
@@ -162,6 +166,12 @@ endif()
 
 add_executable(pnqt WIN32 src/main.cpp)
 target_link_libraries(pnqt PRIVATE pnqt_core)
+if(WIN32)
+    # The icon of pnqt.exe and its version details.
+    set(PNQT_ICO "${CMAKE_CURRENT_SOURCE_DIR}/data/windows/pnqt.ico")
+    configure_file(data/windows/pnqt.rc.in ${CMAKE_CURRENT_BINARY_DIR}/pnqt.rc @ONLY)
+    target_sources(pnqt PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/pnqt.rc)
+endif()
 
 # Translations of the interface (translations/README.md): every tr() text in
 # the sources goes into translations/pnqt_<language>.ts; translate with Qt
@@ -174,7 +184,7 @@ qt_add_translations(pnqt_core TS_FILES translations/pnqt_de.ts RESOURCE_PREFIX /
 # Linux the menu entry and icon; CPack makes the .deb.
 include(GNUInstallDirs)
 install(TARGETS pnqt RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
-if(LINUX)
+if(PNQT_LINUX)
     install(FILES data/linux/pnqt.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
     install(FILES data/icons/pnqt.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
     foreach(size 16 24 32 48 64 128 256)

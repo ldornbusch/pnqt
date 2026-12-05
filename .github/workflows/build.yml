@@ -37,7 +37,7 @@ jobs:
           New-Item -ItemType Directory dist/pnqt | Out-Null
           Copy-Item build/pnqt.exe dist/pnqt/
           Copy-Item LICENSE, README.md dist/pnqt/
-          windeployqt --release --no-translations --compiler-runtime dist/pnqt/pnqt.exe
+          windeployqt --release --compiler-runtime dist/pnqt/pnqt.exe
           Compress-Archive -Path dist/pnqt -DestinationPath pnqt-windows-x64.zip
       - uses: actions/upload-artifact@v4
         with:
@@ -53,7 +53,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends build-essential cmake ninja-build file \
-            qt6-base-dev qt6-tools-dev qt6-l10n-tools qt6-5compat-dev libgl1-mesa-dev libxcb1-dev qt6-qpa-plugins
+            qt6-base-dev qt6-tools-dev qt6-l10n-tools qt6-5compat-dev libgl1-mesa-dev libxcb1-dev qt6-qpa-plugins \
+            universal-ctags
       - name: Build
         run: |
           cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
@@ -68,6 +69,36 @@ jobs:
         with:
           name: pnqt-deb
           path: build/pnqt_*.deb
+
+  # The tests again with the Qt the Windows zip and the AppImage ship, as a
+  # debug build (assertions on). Informative for now: it does not hold up
+  # the packages or a release.
+  tests-current-qt:
+    name: Tests (current Qt, debug)
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          arch: linux_gcc_64
+          modules: qt5compat
+          cache: true
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build libgl1-mesa-dev libxcb1-dev \
+            libxkbcommon-x11-0 libxcb-cursor0 libegl1 libfontconfig1 fonts-dejavu-core universal-ctags
+      - name: Build
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
+          cmake --build build
+      - name: Test
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ctest --test-dir build --output-on-failure --timeout 300
 
   appimage:
     name: Linux (AppImage)
