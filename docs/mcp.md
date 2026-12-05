@@ -43,6 +43,8 @@ The server listens on `http://127.0.0.1:7591/mcp` (the port is an option) and ac
 | `list_languages` | Schemes and their extensions |
 | `list_symbols` | ctags symbols of a document |
 | `list_tools` | User tools of the Tools menu for the active document |
+| `get_new_lines` | Read a file from a byte offset on, in whole lines (e.g. a growing log); pass the returned `offset` next time to get only what came since. `truncated` = the file got shorter and was read from its start |
+| `highlight_changes` | Light up line ranges that fade back (the change highlight), optionally for `duration` seconds |
 
 ## Help
 
@@ -77,11 +79,14 @@ With `perform: true` (needs full control), the editor runs the steps itself whil
 | `replace_lines`, `insert_text`, `set_text` | Line-based and position-based edits |
 | `apply_patch` | Apply a unified diff to a document; hunks are found near their stated line numbers, so small offsets do not matter; all or nothing |
 | `select`, `undo` | Show a place to the user; undo the last change |
+| `follow_file` | Follow a file like `tail -f` (*View → Follow File*), or stop with `on: false` |
 | `run_command` | Any menu command by id (a disabled one says why) |
 | `run_tool` | Run a user tool and return its exit code and output |
 | `replace_in_files` | Preview, then apply with `apply: true`; *Search → Undo Replace in Files* restores everything |
 | `set_setting`, `open_options` | Change an option (`null` resets it), open *Tools → Options* at an option |
 | `show_diff` | Open the Diff Result window for two files |
 | `add_to_project`, `remove_from_project` | Change project files (into folders such as `src/ui`); the project is saved |
+
+Every edit lights up the changed lines briefly (when *Options → General → Visual Help → Highlight lines changed from outside* is on); `set_text` changes only the lines that differ.
 
 Documents are addressed by the `id` from `list_documents`, a file path or a title; the default is the active document. Lines and columns are 1-based, and columns count characters.

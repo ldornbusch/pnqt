@@ -2,6 +2,7 @@
 
 #include "app/MainWindow.h"
 #include "editor/EditorChild.h"
+#include "editor/Fade.h"
 #include "mcp/McpServer.h"
 #include "mcp/McpTools.h"
 #include "mcp/Patch.h"
@@ -285,6 +286,73 @@ private slots:
         QVERIFY(!r.ok);
         QVERIFY(r.error.contains("zzz"));
         QVERIFY(!Patch::apply(text, "just prose").ok);
+    }
+
+    // Follow mode: follow_file, get_new_lines, highlight_changes; edits by
+    // the assistant light up.
+    void followAndHighlight()
+    {
+        QTemporaryDir dir;
+        const QString log = dir.filePath("app.log");
+        auto append = [&log](const QByteArray &data) {
+            QFile f(log);
+            QVERIFY(f.open(QIODevice::Append));
+            f.write(data);
+        };
+        append("one\ntwo\n");
+        QString error;
+        // get_new_lines works without opening the file, in whole lines.
+        QJsonObject r = call("get_new_lines", {{"path", log}});
+        QCOMPARE(r.value("text").toString(), QString("one\ntwo\n"));
+        QCOMPARE(r.value("lines").toInt(), 2);
+        const double offset = r.value("offset").toDouble();
+        QCOMPARE(offset, 8.0);
+        append("three\nfour");
+        r = call("get_new_lines", {{"path", log}, {"since", offset}, {"maxBytes", 8}});
+        QCOMPARE(r.value("text").toString(), QString("three\n"));
+        QVERIFY(r.value("more").toBool());
+        r = call("get_new_lines", {{"path", log}, {"since", r.value("offset").toDouble()}});
+        QCOMPARE(r.value("text").toString(), QString("four"));
+        r = call("get_new_lines", {{"path", log}, {"since", 1000}});
+        QVERIFY(r.value("truncated").toBool());
+        QVERIFY(r.value("text").toString().startsWith("one"));
+
+        // follow_file needs Full control.
+        call("follow_file", {{"path", log}}, &error);
+        QVERIFY(!error.isEmpty());
+        server->setAccess(Mcp::Access::Full);
+        r = call("follow_file", {{"path", log}});
+        QVERIFY(r.value("following").toBool());
+        EditorChild *e = w->activeEditor();
+        QVERIFY(e->isFollowing());
+        r = call("follow_file", {{"path", log}, {"on", false}});
+        QVERIFY(!r.value("following").toBool());
+        QVERIFY(!e->isFollowing());
+
+        // highlight_changes lights lines up; edits light up by themselves.
+        r = call("new_document", {{"text", "a\nb\nc\nd\n"}});
+        const int id = r.value("id").toInt();
+        EditorChild *doc = w->activeEditor();
+        QVERIFY(!Fade::active(doc->editor()));   // a new document doesn't light up
+        r = call("highlight_changes", {{"document", id}, {"ranges", QJsonArray{QJsonObject{{"startLine", 2}, {"endLine", 3}}}},
+                                       {"duration", 1}});
+        QCOMPARE(r.value("highlighted").toInt(), 1);
+        auto lit = [doc](int line) {
+            return doc->editor()->send(SCI_INDICATORVALUEAT, Fade::kIdIndicator, doc->editor()->send(SCI_POSITIONFROMLINE, line)) != 0;
+        };
+        QVERIFY(lit(1) && lit(2) && !lit(0) && !lit(3));
+        QTRY_VERIFY_WITH_TIMEOUT(!Fade::active(doc->editor()), 3000);
+        call("highlight_changes", {{"document", id}, {"ranges", QJsonArray{QJsonObject{{"startLine", 9}}}}}, &error);
+        QVERIFY(error.contains("outside"));
+        call("replace_lines", {{"document", id}, {"startLine", 3}, {"endLine", 3}, {"text", "C"}});
+        QVERIFY(lit(2) && !lit(1));
+        // set_text changes only the lines that differ.
+        Fade::clear(doc->editor());
+        r = call("set_text", {{"document", id}, {"text", "a\nb\nC\nD\n"}});
+        QCOMPARE(r.value("changes").toInt(), 1);
+        QVERIFY(lit(3) && !lit(2));
+        doc->editor()->send(SCI_SETSAVEPOINT);
+        server->setAccess(Mcp::Access::ReadOnly);
     }
 
     void writeTools()

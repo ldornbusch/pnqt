@@ -8,9 +8,11 @@
 #include "app/CommandLine.h"
 #include "app/MainWindow.h"
 #include "editor/EditorChild.h"
+#include "editor/Fade.h"
 #include "editor/TextFile.h"
 #include "features/FileReplace.h"
 #include "features/FileSearch.h"
+#include "features/Follow.h"
 #include "mcp/McpServer.h"
 #include "mcp/Patch.h"
 #include "prefs/Registry.h"
@@ -82,7 +84,7 @@ sptr_t positionOf(ScintillaEditBase *sci, int line, int column)
 
 // Replaces [start, end) with `bytes` as one undo step, selects the new
 // text and scrolls it into view so the user sees what changed.
-QJsonObject replaceRange(MainWindow *w, EditorChild *e, sptr_t start, sptr_t end, const QByteArray &bytes)
+QJsonObject replaceRange(MainWindow *w, EditorChild *e, sptr_t start, sptr_t end, const QByteArray &bytes, bool fade = true)
 {
     ScintillaEditBase *sci = e->editor();
     sci->send(SCI_BEGINUNDOACTION);
@@ -90,6 +92,8 @@ QJsonObject replaceRange(MainWindow *w, EditorChild *e, sptr_t start, sptr_t end
     sci->send(SCI_REPLACETARGET, uptr_t(bytes.size()), reinterpret_cast<sptr_t>(bytes.constData()));
     sci->send(SCI_ENDUNDOACTION);
     const sptr_t newEnd = start + bytes.size();
+    if (fade)
+        Fade::range(sci, start, newEnd);   // the user sees what the assistant changed
     sci->send(SCI_SETSEL, uptr_t(start), newEnd);
     sci->send(SCI_SCROLLRANGE, uptr_t(newEnd), start);
     QJsonObject j = describeDocument(w, e);
@@ -223,6 +227,41 @@ void registerWriteTools(Server &server, MainWindow *w)
              reply(describeDocument(w, e), {});
          }});
 
+    add({QStringLiteral("follow_file"), tr("Follow file"),
+         tr("Follows a file like tail -f (View > Follow File): opens it if needed, shows new lines as they are "
+            "written, read-only while following. on=false stops and loads the whole file again. Read what came in "
+            "with get_new_lines."),
+         schema({{QStringLiteral("path"), string(tr("File path (or use document)"))},
+                 {QStringLiteral("document"), doc},
+                 {QStringLiteral("on"), boolean(tr("Follow (default true) or stop following"))}}),
+         true, [w](const QJsonObject &a, const Reply &reply) {
+             const bool on = a.value(QStringLiteral("on")).toBool(true);
+             EditorChild *e = nullptr;
+             QString error;
+             if (a.contains(QStringLiteral("path"))) {
+                 const QString path = QFileInfo(QDir::fromNativeSeparators(a.value(QStringLiteral("path")).toString())).absoluteFilePath();
+                 if (on && !QFileInfo(path).isFile())
+                     return reply({}, tr("No such file: %1").arg(path));
+                 if (on)
+                     w->openFiles({path});
+                 e = findDocument(w, path, &error);
+             } else {
+                 e = findDocument(w, a.value(QStringLiteral("document")), &error);
+             }
+             if (!e)
+                 return reply({}, error.isEmpty() ? tr("The file is not open.") : error);
+             if (e->isUntitled())
+                 return reply({}, tr("%1 has no file to follow.").arg(e->displayName()));
+             if (on && !e->isFollowing() && e->isModified())
+                 return reply({}, tr("%1 has unsaved changes; save or revert it first.").arg(e->displayName()));
+             e->setFollowing(on);
+             QJsonObject j = describeDocument(w, e);
+             j.insert(QStringLiteral("following"), e->isFollowing());
+             if (FollowSession *f = e->followSession())
+                 j.insert(QStringLiteral("offset"), double(f->offset()));
+             reply(j, {});
+         }});
+
     add({QStringLiteral("new_document"), tr("New document"), tr("Opens a new, unsaved document, optionally with text."),
          schema({{QStringLiteral("language"), string(tr("Scheme name (list_languages); default: plain text"))},
                  {QStringLiteral("text"), string(tr("Initial text"))}}),
@@ -232,7 +271,7 @@ void registerWriteTools(Server &server, MainWindow *w)
                  return reply({}, tr("Could not create a document."));
              const QString text = a.value(QStringLiteral("text")).toString();
              if (!text.isEmpty())
-                 replaceRange(w, e, 0, 0, toDocument(e, text));
+                 replaceRange(w, e, 0, 0, toDocument(e, text), false);
              reply(describeDocument(w, e), {});
          }});
 
@@ -404,8 +443,14 @@ void registerWriteTools(Server &server, MainWindow *w)
              EditorChild *e = editable(w, a, &error);
              if (!e)
                  return reply({}, error);
-             reply(replaceRange(w, e, 0, e->editor()->send(SCI_GETLENGTH), toDocument(e, a.value(QStringLiteral("text")).toString())),
-                   {});
+             // Only the lines that differ change (caret, folds and bookmarks
+             // stay) and light up.
+             const Fade::Changes c = Fade::replaceText(e->views(), toDocument(e, a.value(QStringLiteral("text")).toString()));
+             QJsonObject j = describeDocument(w, e);
+             j.insert(QStringLiteral("changes"), c.hunks);
+             j.insert(QStringLiteral("linesAdded"), c.added);
+             j.insert(QStringLiteral("linesRemoved"), c.removed);
+             reply(j, {});
          }});
 
     add({QStringLiteral("insert_text"), tr("Insert text"),
@@ -524,6 +569,7 @@ void registerWriteTools(Server &server, MainWindow *w)
                  const QByteArray bytes = rep.toUtf8();
                  sci->send(SCI_SETTARGETRANGE, uptr_t(start), end);
                  sci->send(SCI_REPLACETARGET, uptr_t(bytes.size()), reinterpret_cast<sptr_t>(bytes.constData()));
+                 Fade::range(sci, start, start + bytes.size());
                  if (i == int(hits.size()) - 1)
                      lastEnd = start + bytes.size();
                  firstStart = start;

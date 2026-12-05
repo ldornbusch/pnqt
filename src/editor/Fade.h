@@ -3,6 +3,8 @@
 #include <QByteArray>
 #include <QList>
 
+#include <Sci_Position.h>
+
 class ScintillaEditBase;
 
 // Fading change highlights (docs/follow-mode.md, "Fade engine"): lines that
@@ -29,7 +31,11 @@ constexpr int kRemovedIndicator = 16;
 void setupView(ScintillaEditBase *sci);
 
 // Highlights whole lines [first, last] (0-based). No-op with the option off.
-void lines(ScintillaEditBase *sci, int first, int last);
+// `durationMs` > 0 fades over that time instead of the option's.
+void lines(ScintillaEditBase *sci, int first, int last, int durationMs = 0);
+// The lines of a changed byte range [start, end); an empty range (text
+// removed) gets the removed mark.
+void range(ScintillaEditBase *sci, Sci_Position start, Sci_Position end);
 // Marks the place where lines were removed: a thin line under `line`
 // (above the first line: under line 0).
 void removed(ScintillaEditBase *sci, int line);
