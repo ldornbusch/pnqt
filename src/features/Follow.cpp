@@ -98,7 +98,9 @@ FollowSession::FollowSession(EditorChild *editor)
     editor->insertTopBar(bar);
 
     // The marker over the bottom of the text: new lines below.
-    m_marker = new QToolButton(editor->textArea());
+    // Over the text, but not a child of the text area: that is a QSplitter,
+    // which makes every child widget a pane of its own.
+    m_marker = new QToolButton(editor->widget());
     m_marker->setObjectName(QStringLiteral("follow.marker"));
     m_marker->setToolTip(tr("New lines below. Click or press End to jump to them and keep following"));
     m_marker->setCursor(Qt::PointingHandCursor);
@@ -542,14 +544,16 @@ void FollowSession::updateMarker()
                                : tr("▼ %n new line(s)", nullptr, m_newLines));
     m_marker->adjustSize();
     QWidget *area = m_editor->textArea();
-    m_marker->move((area->width() - m_marker->width()) / 2, area->height() - m_marker->height() - 24);
+    const QPoint origin = area->mapTo(m_marker->parentWidget(), QPoint(0, 0));
+    m_marker->move(origin.x() + (area->width() - m_marker->width()) / 2,
+                   origin.y() + area->height() - m_marker->height() - 24);
     m_marker->show();
     m_marker->raise();
 }
 
 bool FollowSession::eventFilter(QObject *watched, QEvent *event)
 {
-    if (m_editor && watched == m_editor->textArea() && event->type() == QEvent::Resize)
+    if (m_editor && watched == m_editor->textArea() && (event->type() == QEvent::Resize || event->type() == QEvent::Move))
         updateMarker();
     if (event->type() == QEvent::KeyPress) {
         auto *ke = static_cast<QKeyEvent *>(event);
