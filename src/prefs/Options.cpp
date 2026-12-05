@@ -306,6 +306,17 @@ void declareOptions(Registry &r)
                                  60, 0, 255, tr("Alpha:"), {}, tr("0 = invisible, 255 = solid"),
                                  {tr("alpha"), tr("transparent"), tr("current line")});
         alpha.enabledBy = QStringLiteral("editor.highlightLineBlend");
+        // PN-Qt addition (docs/hex-view.md): characters you can't tell apart
+        // from others or can't see at all.
+        d.choice(QStringLiteral("editor.markCharacters"), QStringLiteral("editor/mark_characters"), QStringLiteral("off"),
+                 tr("Mark &characters:"),
+                 {{tr("None"), QStringLiteral("off")},
+                  {tr("Suspicious ones (look-alikes, invisible, invalid bytes)"), QStringLiteral("suspicious")},
+                  {tr("All non-ASCII characters"), QStringLiteral("nonAscii")}},
+                 tr("Marks characters that look like others or can't be seen, e.g. a non-breaking space, a curly quote "
+                    "or a zero-width space; invisible ones are shown as small labels"),
+                 {tr("unicode"), tr("homoglyph"), tr("look-alike"), tr("zero width"), tr("nbsp"), tr("invisible"),
+                  tr("non-ascii"), tr("encoding")});
         d.group = tr("Line Padding");
         d.number(QStringLiteral("editor.paddingTop"), QStringLiteral("editor/padding_top"), 1, 0, 20, tr("Top:"),
                  tr(" pixels"), tr("Extra space above each line"), {tr("line spacing"), tr("line height")});

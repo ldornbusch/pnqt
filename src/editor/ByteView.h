@@ -125,6 +125,7 @@ protected:
 
 private:
     void restyle();
+    void updateInfo();
     void updateScrollBars();
     void ensureVisible(qint64 offset);
     void pushToEditor();
@@ -135,6 +136,7 @@ private:
     int offsetDigits();
 
     QPointer<EditorChild> m_child;
+    class QLabel *m_info = nullptr;   // the character at the caret, below the bytes
     Bytes::Map m_map;
     int m_rowBytes = 16;
     QFont m_font;

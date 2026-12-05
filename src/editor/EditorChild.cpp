@@ -133,7 +133,7 @@ void EditorChild::preferenceChanged(const QString &id)
         QStringLiteral("editor.highlightLine"), QStringLiteral("editor.paddingTop"),
         QStringLiteral("editor.paddingBottom"), QStringLiteral("editor.longLines"),
         QStringLiteral("editor.longLineColumn"), QStringLiteral("editor.highlightLineBlend"),
-        QStringLiteral("editor.highlightLineAlpha")};
+        QStringLiteral("editor.highlightLineAlpha"), QStringLiteral("editor.markCharacters")};
     if (live.contains(id) || id.startsWith(QLatin1String("colors."))) {
         applyStyles();
     } else if (id == QLatin1String("interface.miniToolbar")) {

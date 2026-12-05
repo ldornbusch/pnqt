@@ -11,9 +11,9 @@ Die Symbolleiste beginnt mit **Neu**, **Öffnen**, **Speichern**, **Alles speich
 ### Meldungen und Dokumentzustand
 Das breite Feld links zeigt kurze Meldungen von Befehlen und wie viele Zeichen ausgewählt sind, daneben ein rotes **REC**, während ein Makro aufgezeichnet wird. **Geändert** erscheint, solange das Dokument ungespeicherte Änderungen hat, und das Schema-Feld nennt die Sprache, als die es hervorgehoben wird.
 
-<!-- id: status.position, status.encoding, status.lineEndings, status.overtype -->
+<!-- id: status.character, status.position, status.encoding, status.lineEndings, status.overtype -->
 ### Position und Dateiformat
-Das Positionsfeld zeigt Zeile und Spalte des Cursors und die Zeilenzahl als `[line:column] : lines`; ein Doppelklick darauf springt zu einer anderen Zeile. Danach folgen die Kodierung, etwa UTF-8 oder ANSI (**Datei > Kodierung**, siehe [Kodierungen](../guides/encodings.md)), und die Zeilenenden, CR+LF, LF oder CR (**Extras > Zeilenenden**). **EINF** oder **ÜB** zeigt, ob Tippen einfügt oder die Zeichen rechts überschreibt; die Insert-Taste oder ein Doppelklick schaltet um.
+Das Zeichenfeld zeigt den Codepunkt des Zeichens am Cursor, etwa `U+00E9`, mit ⚠ bei einem, das einen genaueren Blick verdient; der Mauszeiger darüber zeigt Name und Bytes, ein Doppelklick öffnet die [Byte-Ansicht](../guides/byte-view.md). Das Positionsfeld zeigt Zeile und Spalte des Cursors und die Zeilenzahl als `[line:column] : lines`; ein Doppelklick darauf springt zu einer anderen Zeile. Danach folgen die Kodierung, etwa UTF-8 oder ANSI (**Datei > Kodierung**, siehe [Kodierungen](../guides/encodings.md)), und die Zeilenenden, CR+LF, LF oder CR (**Extras > Zeilenenden**). **EINF** oder **ÜB** zeigt, ob Tippen einfügt oder die Zeichen rechts überschreibt; die Insert-Taste oder ein Doppelklick schaltet um.
 
 ### MCP
 **MCP** wird angezeigt, solange der eingebaute MCP-Server läuft, sodass KI-Assistenten mit PN-Qt arbeiten können. Es leuchtet kurz auf, sobald ein Assistent etwas tut, und der Mauszeiger darüber zeigt seine Adresse ([KI-Assistent](../guides/ai-assistant.md)).
