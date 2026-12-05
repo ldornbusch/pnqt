@@ -23,6 +23,10 @@ A file with NUL bytes or many control bytes, such as an image or a program, is n
 
 Most fixes change the length of the text, so they are made in the text, not in the byte view: **Tools > [Fix Characters](../menus/tools.md)** replaces unusual spaces, removes invisible characters, turns look-alikes into ASCII, repairs invalid bytes and normalizes line endings, in the selection or the whole document. **File > Encoding** adds or removes the byte order mark (**UTF-8** or **UTF-8 with BOM**) and converts the file to another encoding when you save; **File > Encoding > [Reinterpret As](../menus/file.md)** reads the same bytes again as another encoding, which repairs text like `Ã©` that was read with the wrong one.
 
+## With an AI assistant
+
+An [AI assistant](ai-assistant.md) connected over MCP can read the bytes and the character info too, list every suspicious character of a document, point you at bytes in the byte view and, with **Full control**, run the fixes. Ask it, for example, why a file looks wrong in another program.
+
 ## What the colours mean
 
 Characters made of several bytes have a frame around their bytes. Coloured bytes deserve a closer look; hover over one to see what it is:

@@ -44,6 +44,10 @@ The server listens on `http://127.0.0.1:7591/mcp` (the port is an option) and ac
 | `list_symbols` | ctags symbols of a document |
 | `list_tools` | User tools of the Tools menu for the active document |
 | `get_new_lines` | Read a file from a byte offset on, in whole lines (e.g. a growing log); pass the returned `offset` next time to get only what came since. `truncated` = the file got shorter and was read from its start |
+| `read_bytes` | The bytes of a document as stored in its file (encoding, byte order mark, unsaved edits included) as hex, with the characters they make up and their kind (`bom`, `invalid`, `noBreakSpace`, `invisible`, `lineEnd`, ...) |
+| `char_info` | One character by line/column or file offset: code point, Unicode name, bytes, offset, kind, the ASCII it looks like, warning |
+| `find_suspicious_characters` | Invalid bytes, unusual and non-breaking spaces, zero-width and direction characters, control characters and look-alikes of a document, with positions; or every non-ASCII character |
+| `show_bytes` | Open *View → Byte View* and select bytes there (and their characters in the text), to point the user at them |
 | `highlight_changes` | Light up line ranges that fade back (the change highlight), optionally for `duration` seconds |
 
 ## Help
@@ -79,6 +83,8 @@ With `perform: true` (needs full control), the editor runs the steps itself whil
 | `replace_lines`, `insert_text`, `set_text` | Line-based and position-based edits |
 | `apply_patch` | Apply a unified diff to a document; hunks are found near their stated line numbers, so small offsets do not matter; all or nothing |
 | `select`, `undo` | Show a place to the user; undo the last change |
+| `fix_characters` | *Tools → Fix Characters* on a whole document: `spaces`, `invisible`, `lookAlikes`, `invalidReplace`, `invalidRemove`, `invalidAnsi`, `lineEndings`; one undo step |
+| `reinterpret_encoding` | *File → Encoding → Reinterpret As*: the same bytes read as `utf8`, `utf16le`, `utf16be` or `ansi` (fixes mojibake) |
 | `follow_file` | Follow a file like `tail -f` (*View → Follow File*), or stop with `on: false` |
 | `run_command` | Any menu command by id (a disabled one says why) |
 | `run_tool` | Run a user tool and return its exit code and output |

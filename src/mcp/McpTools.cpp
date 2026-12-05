@@ -3,6 +3,8 @@
 #include "help/HelpIndex.h"
 
 #include "app/MainWindow.h"
+#include "editor/ByteView.h"
+#include "editor/CharInfo.h"
 #include "editor/EditorChild.h"
 #include "editor/Fade.h"
 #include "editor/TextFile.h"
@@ -350,6 +352,183 @@ void registerReadTools(Server &server, MainWindow *w)
              j.insert(QStringLiteral("startLine"), first);
              j.insert(QStringLiteral("endLine"), last);
              j.insert(QStringLiteral("text"), text);
+             reply(j, {});
+         }});
+
+    // The Encoding View (docs/hex-view.md): bytes, characters, suspects.
+    const QStringList kindNames{QStringLiteral("plain"),   QStringLiteral("multiByte"), QStringLiteral("bom"),
+                                QStringLiteral("invalid"), QStringLiteral("lineEnd"),   QStringLiteral("tab"),
+                                QStringLiteral("control"), QStringLiteral("noBreakSpace"), QStringLiteral("invisible")};
+    // A document position from line/column (1-based, column in characters) or
+    // from a file byte offset (the character that byte belongs to).
+    auto positionFrom = [](EditorChild *e, const QJsonObject &a, Bytes::Map &map, QString *error) -> Sci_Position {
+        ScintillaEditBase *sci = e->editor();
+        if (a.contains(QStringLiteral("offset"))) {
+            const qint64 off = qint64(a.value(QStringLiteral("offset")).toDouble());
+            if (off < 0 || off >= map.size()) {
+                *error = tr("Offset %1 is outside the file (0..%2).").arg(off).arg(map.size() - 1);
+                return -1;
+            }
+            return map.unitAt(off).pos;
+        }
+        const int lines = int(sci->send(SCI_GETLINECOUNT));
+        const int line = a.value(QStringLiteral("line")).toInt(0);
+        if (line < 1 || line > lines) {
+            *error = tr("Pass line (1..%1) and column, or offset.").arg(lines);
+            return -1;
+        }
+        const Sci_Position start = sci->send(SCI_POSITIONFROMLINE, uptr_t(line - 1));
+        const Sci_Position end = sci->send(SCI_GETLINEENDPOSITION, uptr_t(line - 1));
+        const int column = std::max(1, a.value(QStringLiteral("column")).toInt(1));
+        Sci_Position pos = start;
+        for (int c = 1; c < column && pos < end; ++c)
+            pos = sci->send(SCI_POSITIONAFTER, uptr_t(pos));
+        return pos;
+    };
+    auto describeChar = [kindNames](EditorChild *e, Bytes::Map &map, Sci_Position pos) {
+        ScintillaEditBase *sci = e->editor();
+        const CharInfo::Info ci = CharInfo::at(e, pos);
+        const qint64 off = map.offsetOf(pos);
+        const Bytes::Unit u = map.unitAt(off);
+        QJsonObject j = location(sci, pos);
+        j.insert(QStringLiteral("offset"), double(off));
+        j.insert(QStringLiteral("bytes"), QString::fromLatin1(ci.bytes.toHex(' ').toUpper()));
+        if (ci.codePoint >= 0) {
+            j.insert(QStringLiteral("codePoint"), CharInfo::codePointText(ci.codePoint));
+            j.insert(QStringLiteral("name"), ci.name);
+            const QString ascii = CharInfo::asciiFor(ci.codePoint, !ci.warning.isEmpty());
+            if (!ascii.isNull())
+                j.insert(QStringLiteral("ascii"), ascii);
+        }
+        j.insert(QStringLiteral("kind"), kindNames.value(int(u.kind)));
+        if (!ci.warning.isEmpty())
+            j.insert(QStringLiteral("warning"), ci.warning);
+        return j;
+    };
+    server.addTool(
+        {QStringLiteral("read_bytes"), tr("Read bytes"),
+         tr("The bytes of a document as stored in its file (in its encoding, with the byte order mark, unsaved "
+            "edits included), like View > Byte View: hex, and the characters they make up with their kind "
+            "(bom, invalid, noBreakSpace, invisible, lineEnd, ...)."),
+         schema({{QStringLiteral("document"), docProp},
+                 {QStringLiteral("offset"), prop(QStringLiteral("integer"), tr("First byte (default 0)"))},
+                 {QStringLiteral("length"), prop(QStringLiteral("integer"), tr("Bytes to read (default 256, up to 65536)"))}}),
+         false, [w, kindNames](const QJsonObject &a, const Reply &reply) {
+             QString error;
+             EditorChild *e = findDocument(w, a.value(QStringLiteral("document")), &error);
+             if (!e)
+                 return reply({}, error);
+             Bytes::Map map;
+             map.reset(e->editor(), e->encoding());
+             const qint64 size = map.size();
+             const qint64 offset = std::clamp<qint64>(qint64(a.value(QStringLiteral("offset")).toDouble(0)), 0, size);
+             const qint64 length = std::clamp<qint64>(qint64(a.value(QStringLiteral("length")).toDouble(256)), 0, 65536);
+             const QByteArray bytes = map.bytes(offset, length);
+             QJsonArray chars;
+             for (const Bytes::Unit &u : map.units(offset, offset + bytes.size())) {
+                 QJsonObject c{{QStringLiteral("offset"), double(u.offset)}, {QStringLiteral("length"), u.length},
+                               {QStringLiteral("kind"), kindNames.value(int(u.kind))}};
+                 if (u.codePoint >= 0 && u.kind != Bytes::Kind::Bom)
+                     c.insert(QStringLiteral("codePoint"), CharInfo::codePointText(u.codePoint));
+                 chars.append(c);
+             }
+             QJsonObject j = describeDocument(w, e);
+             j.insert(QStringLiteral("fileSize"), double(size));
+             j.insert(QStringLiteral("offset"), double(offset));
+             j.insert(QStringLiteral("length"), int(bytes.size()));
+             j.insert(QStringLiteral("hex"), QString::fromLatin1(bytes.toHex(' ').toUpper()));
+             j.insert(QStringLiteral("characters"), chars);
+             reply(j, {});
+         }});
+    server.addTool(
+        {QStringLiteral("char_info"), tr("Character info"),
+         tr("What a character is: code point, Unicode name, bytes in the file's encoding and file offset, its "
+            "kind, the ASCII it looks like, and a warning when it deserves a look (non-breaking space, zero-width, "
+            "look-alike, invalid byte). Give line and column (1-based, characters) or a file byte offset."),
+         schema({{QStringLiteral("document"), docProp},
+                 {QStringLiteral("line"), prop(QStringLiteral("integer"), tr("1-based line"))},
+                 {QStringLiteral("column"), prop(QStringLiteral("integer"), tr("1-based column in characters (default 1)"))},
+                 {QStringLiteral("offset"), prop(QStringLiteral("integer"), tr("Byte offset in the file, instead of line and column"))}}),
+         false, [w, positionFrom, describeChar](const QJsonObject &a, const Reply &reply) {
+             QString error;
+             EditorChild *e = findDocument(w, a.value(QStringLiteral("document")), &error);
+             if (!e)
+                 return reply({}, error);
+             Bytes::Map map;
+             map.reset(e->editor(), e->encoding());
+             const Sci_Position pos = positionFrom(e, a, map, &error);
+             if (pos < 0)
+                 return reply({}, error);
+             if (pos >= e->editor()->send(SCI_GETLENGTH))
+                 return reply({}, tr("That is the end of the document."));
+             reply(describeChar(e, map, pos), {});
+         }});
+    server.addTool(
+        {QStringLiteral("find_suspicious_characters"), tr("Find suspicious characters"),
+         tr("Lists the characters of a document that may cause trouble and can't be seen in the text: invalid "
+            "bytes, non-breaking and unusual spaces, zero-width and direction characters, control characters, "
+            "look-alikes (curly quotes, dashes, Cyrillic letters in Latin words), and a byte order mark. Each with "
+            "line, column, offset, code point, name and warning. Fix them with fix_characters."),
+         schema({{QStringLiteral("document"), docProp},
+                 {QStringLiteral("nonAscii"), prop(QStringLiteral("boolean"), tr("List every non-ASCII character instead"))},
+                 {QStringLiteral("maxResults"), prop(QStringLiteral("integer"), tr("Default 200"))}}),
+         false, [w, describeChar](const QJsonObject &a, const Reply &reply) {
+             QString error;
+             EditorChild *e = findDocument(w, a.value(QStringLiteral("document")), &error);
+             if (!e)
+                 return reply({}, error);
+             ScintillaEditBase *sci = e->editor();
+             Bytes::Map map;
+             map.reset(sci, e->encoding());
+             const QString mode = a.value(QStringLiteral("nonAscii")).toBool() ? QStringLiteral("nonAscii") : QStringLiteral("suspicious");
+             const int max = std::clamp(a.value(QStringLiteral("maxResults")).toInt(200), 1, 5000);
+             const QByteArray text = documentText(sci);
+             QJsonArray found;
+             int total = 0, prev = 0;
+             for (qint64 i = 0; i < text.size();) {
+                 const auto [cp, l] = Bytes::decodeUtf8(text.constData() + i, text.size() - i);
+                 const int next = i + l < text.size() ? Bytes::decodeUtf8(text.constData() + i + l, text.size() - i - l).first : 0;
+                 if ((cp < 0 || cp >= 0x80 || cp < 0x20 || cp == 0x7F) && CharInfo::Marks::marked(mode, cp, prev, next)) {
+                     if (found.size() < max)
+                         found.append(describeChar(e, map, i));
+                     ++total;
+                 }
+                 prev = cp;
+                 i += l;
+             }
+             QJsonObject j = describeDocument(w, e);
+             if (map.bomLength() > 0)
+                 j.insert(QStringLiteral("byteOrderMark"), QString::fromLatin1(map.bytes(0, map.bomLength()).toHex(' ').toUpper()));
+             j.insert(QStringLiteral("total"), total);
+             j.insert(QStringLiteral("characters"), found);
+             reply(j, {});
+         }});
+    server.addTool(
+        {QStringLiteral("show_bytes"), tr("Show bytes"),
+         tr("Opens View > Byte View for a document and selects bytes there (and their characters in the text), "
+            "to point the user at exactly these bytes."),
+         schema({{QStringLiteral("document"), docProp},
+                 {QStringLiteral("offset"), prop(QStringLiteral("integer"), tr("First byte"))},
+                 {QStringLiteral("length"), prop(QStringLiteral("integer"), tr("Bytes to select (default 1)"))}},
+                {QStringLiteral("offset")}),
+         false, [w](const QJsonObject &a, const Reply &reply) {
+             QString error;
+             EditorChild *e = findDocument(w, a.value(QStringLiteral("document")), &error);
+             if (!e)
+                 return reply({}, error);
+             if (auto *mdi = w->findChild<QMdiArea *>())
+                 mdi->setActiveSubWindow(e);
+             e->setByteViewVisible(true);
+             ByteView *bv = e->byteView();
+             const qint64 size = bv->map().size();
+             const qint64 offset = qint64(a.value(QStringLiteral("offset")).toDouble());
+             if (offset < 0 || offset >= size)
+                 return reply({}, tr("Offset %1 is outside the file (0..%2).").arg(offset).arg(size - 1));
+             const qint64 length = std::clamp<qint64>(qint64(a.value(QStringLiteral("length")).toDouble(1)), 1, size - offset);
+             bv->setCaret(offset + length, offset);
+             QJsonObject j = describeDocument(w, e);
+             j.insert(QStringLiteral("offset"), double(offset));
+             j.insert(QStringLiteral("length"), double(length));
              reply(j, {});
          }});
 

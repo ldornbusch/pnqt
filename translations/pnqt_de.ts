@@ -5282,13 +5282,13 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">%1 ändert Dokumente oder Einstellungen, aber der MCP-Zugriff ist „%2“. Der Benutzer kann unter Extras &gt; Optionen &gt; MCP-Server „Volle Kontrolle“ wählen.</translation>
     </message>
     <message>
-        <location filename="../src/mcp/McpTools.cpp" line="+141"/>
-        <location line="+245"/>
+        <location filename="../src/mcp/McpTools.cpp" line="+143"/>
+        <location line="+422"/>
         <source>Cannot read %1: %2</source>
         <translation type="unfinished">%1 kann nicht gelesen werden: %2</translation>
     </message>
     <message>
-        <location line="-185"/>
+        <location line="-362"/>
         <source>No document is open.</source>
         <translation type="unfinished">Es ist kein Dokument geöffnet.</translation>
     </message>
@@ -5299,7 +5299,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location line="+35"/>
-        <location filename="../src/mcp/McpWriteTools.cpp" line="+120"/>
+        <location filename="../src/mcp/McpWriteTools.cpp" line="+121"/>
         <source>Document id from list_documents, a file path or a title; default: the active document</source>
         <translation type="unfinished">Dokument-ID aus list_documents, ein Dateipfad oder ein Titel; Standard: das aktive Dokument</translation>
     </message>
@@ -5345,12 +5345,12 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location line="+3"/>
-        <location line="+99"/>
+        <location line="+276"/>
         <source>First line (1-based)</source>
         <translation type="unfinished">Erste Zeile (ab 1 gezählt)</translation>
     </message>
     <message>
-        <location line="-98"/>
+        <location line="-275"/>
         <source>Last line (inclusive)</source>
         <translation type="unfinished">Letzte Zeile (einschließlich)</translation>
     </message>
@@ -5360,7 +5360,103 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Zeilen mit ihrer Nummer beginnen lassen</translation>
     </message>
     <message>
-        <location line="+28"/>
+        <location line="+37"/>
+        <location line="+157"/>
+        <source>Offset %1 is outside the file (0..%2).</source>
+        <translation type="unfinished">Offset %1 liegt außerhalb der Datei (0..%2).</translation>
+    </message>
+    <message>
+        <location line="-149"/>
+        <source>Pass line (1..%1) and column, or offset.</source>
+        <translation type="unfinished">Zeile (1..%1) und Spalte angeben, oder offset.</translation>
+    </message>
+    <message>
+        <location line="+32"/>
+        <source>Read bytes</source>
+        <translation type="unfinished">Bytes lesen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The bytes of a document as stored in its file (in its encoding, with the byte order mark, unsaved edits included), like View &gt; Byte View: hex, and the characters they make up with their kind (bom, invalid, noBreakSpace, invisible, lineEnd, ...).</source>
+        <translation type="unfinished">Die Bytes eines Dokuments, wie sie in seiner Datei stehen (in seiner Kodierung, mit Byte-Order-Mark, ungespeicherte Änderungen eingeschlossen), wie Ansicht &gt; Byte-Ansicht: Hex und die Zeichen, die sie bilden, mit ihrer Art (bom, invalid, noBreakSpace, invisible, lineEnd, ...).</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>First byte (default 0)</source>
+        <translation type="unfinished">Erstes Byte (Standard 0)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Bytes to read (default 256, up to 65536)</source>
+        <translation type="unfinished">Zu lesende Bytes (Standard 256, bis 65536)</translation>
+    </message>
+    <message>
+        <location line="+29"/>
+        <source>Character info</source>
+        <translation type="unfinished">Zeicheninformation</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>What a character is: code point, Unicode name, bytes in the file&apos;s encoding and file offset, its kind, the ASCII it looks like, and a warning when it deserves a look (non-breaking space, zero-width, look-alike, invalid byte). Give line and column (1-based, characters) or a file byte offset.</source>
+        <translation type="unfinished">Was ein Zeichen ist: Codepunkt, Unicode-Name, Bytes in der Kodierung der Datei und Offset in der Datei, seine Art, das ASCII, dem es ähnelt, und eine Warnung, wenn es einen genaueren Blick verdient (geschütztes Leerzeichen, ohne Breite, Doppelgänger, ungültiges Byte). Zeile und Spalte angeben (ab 1, in Zeichen) oder einen Byte-Offset in der Datei.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>1-based column in characters (default 1)</source>
+        <translation type="unfinished">Spalte in Zeichen, ab 1 (Standard 1)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Byte offset in the file, instead of line and column</source>
+        <translation type="unfinished">Byte-Offset in der Datei, statt Zeile und Spalte</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>That is the end of the document.</source>
+        <translation type="unfinished">Das ist das Ende des Dokuments.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Find suspicious characters</source>
+        <translation type="unfinished">Verdächtige Zeichen finden</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Lists the characters of a document that may cause trouble and can&apos;t be seen in the text: invalid bytes, non-breaking and unusual spaces, zero-width and direction characters, control characters, look-alikes (curly quotes, dashes, Cyrillic letters in Latin words), and a byte order mark. Each with line, column, offset, code point, name and warning. Fix them with fix_characters.</source>
+        <translation type="unfinished">Listet die Zeichen eines Dokuments, die Ärger machen können und im Text nicht zu sehen sind: ungültige Bytes, geschützte und ungewöhnliche Leerzeichen, Zeichen ohne Breite und Richtungszeichen, Steuerzeichen, Doppelgänger (typografische Anführungszeichen, Striche, kyrillische Buchstaben in lateinischen Wörtern) und eine Byte-Order-Mark. Jedes mit Zeile, Spalte, Offset, Codepunkt, Name und Warnung. Mit fix_characters beheben.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>List every non-ASCII character instead</source>
+        <translation type="unfinished">Stattdessen jedes Nicht-ASCII-Zeichen auflisten</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Default 200</source>
+        <translation type="unfinished">Standard 200</translation>
+    </message>
+    <message>
+        <location line="+33"/>
+        <source>Show bytes</source>
+        <translation type="unfinished">Bytes zeigen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Opens View &gt; Byte View for a document and selects bytes there (and their characters in the text), to point the user at exactly these bytes.</source>
+        <translation type="unfinished">Öffnet Ansicht &gt; Byte-Ansicht für ein Dokument und wählt dort Bytes aus (und ihre Zeichen im Text), um den Benutzer genau auf diese Bytes hinzuweisen.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>First byte</source>
+        <translation type="unfinished">Erstes Byte</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Bytes to select (default 1)</source>
+        <translation type="unfinished">Auszuwählende Bytes (Standard 1)</translation>
+    </message>
+    <message>
+        <location line="+25"/>
         <source>Get new lines</source>
         <translation type="unfinished">Neue Zeilen lesen</translation>
     </message>
@@ -5371,7 +5467,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location line="+3"/>
-        <location filename="../src/mcp/McpWriteTools.cpp" line="+114"/>
+        <location filename="../src/mcp/McpWriteTools.cpp" line="+170"/>
         <source>File path (or use document)</source>
         <translation type="unfinished">Dateipfad (oder document verwenden)</translation>
     </message>
@@ -5835,7 +5931,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Noch keine Hilfe zu &quot;%1&quot; (help_search findet verwandte Seiten)</translation>
     </message>
     <message>
-        <location filename="../src/mcp/McpWriteTools.cpp" line="-727"/>
+        <location filename="../src/mcp/McpWriteTools.cpp" line="-783"/>
         <source>%1 is write protected (File &gt; Write Protect).</source>
         <translation type="unfinished">%1 ist schreibgeschützt (Datei &gt; Schreibschutz).</translation>
     </message>
@@ -5891,12 +5987,12 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location line="+1"/>
-        <location line="+734"/>
+        <location line="+790"/>
         <source>File path</source>
         <translation type="unfinished">Dateipfad</translation>
     </message>
     <message>
-        <location line="-733"/>
+        <location line="-789"/>
         <source>1-based line to go to</source>
         <translation type="unfinished">Anzuspringende Zeile (ab 1 gezählt)</translation>
     </message>
@@ -5917,18 +6013,53 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location line="+5"/>
-        <location line="+29"/>
+        <location line="+85"/>
         <location line="+638"/>
         <source>No such file: %1</source>
         <translation type="unfinished">Datei nicht gefunden: %1</translation>
     </message>
     <message>
-        <location line="-656"/>
+        <location line="-712"/>
         <source>Could not open %1.</source>
         <translation type="unfinished">%1 konnte nicht geöffnet werden.</translation>
     </message>
     <message>
         <location line="+4"/>
+        <source>Fix characters</source>
+        <translation type="unfinished">Zeichen reparieren</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Tools &gt; Fix Characters on a document (the selection is ignored: the whole text), one undo step: spaces (non-breaking and unusual spaces -&gt; space), invisible (remove zero-width, soft hyphen, BOM in the text, direction controls), lookAlikes (curly quotes, dashes, Cyrillic in Latin words -&gt; ASCII), invalidReplace / invalidRemove / invalidAnsi (bytes that are not UTF-8 -&gt; U+FFFD / removed / read as ANSI), lineEndings (every line ending the document&apos;s). Returns how many were changed.</source>
+        <translation type="unfinished">Extras &gt; Zeichen reparieren für ein Dokument (die Auswahl zählt nicht: der ganze Text), ein Rückgängig-Schritt: spaces (geschützte und ungewöhnliche Leerzeichen -&gt; Leerzeichen), invisible (Zeichen ohne Breite, bedingte Trennstriche, BOM im Text, Richtungssteuerzeichen entfernen), lookAlikes (typografische Anführungszeichen, Striche, Kyrillisch in lateinischen Wörtern -&gt; ASCII), invalidReplace / invalidRemove / invalidAnsi (Bytes, die kein UTF-8 sind -&gt; U+FFFD / entfernt / als ANSI gelesen), lineEndings (jedes Zeilenende das des Dokuments). Gibt zurück, wie viele geändert wurden.</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>What to fix</source>
+        <translation type="unfinished">Was repariert werden soll</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Unknown fix: %1</source>
+        <translation type="unfinished">Unbekannte Korrektur: %1</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Reinterpret encoding</source>
+        <translation type="unfinished">Kodierung neu interpretieren</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>File &gt; Encoding &gt; Reinterpret As: reads the document&apos;s bytes (as they are in its current encoding) again as another encoding, e.g. utf8 for text that shows Ã© instead of é. The text changes, the bytes stay; one undo step. To convert a file to another encoding instead, use run_command with file.encoding.&lt;name&gt;.</source>
+        <translation type="unfinished">Datei &gt; Kodierung &gt; Neu interpretieren als: liest die Bytes des Dokuments (wie sie in seiner aktuellen Kodierung sind) noch einmal in einer anderen Kodierung, z. B. utf8 für Text, der Ã© statt é zeigt. Der Text ändert sich, die Bytes bleiben; ein Rückgängig-Schritt. Um eine Datei stattdessen in eine andere Kodierung umzuwandeln, run_command mit file.encoding.&lt;name&gt; verwenden.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>How to read the bytes</source>
+        <translation type="unfinished">Wie die Bytes gelesen werden</translation>
+    </message>
+    <message>
+        <location line="+13"/>
         <source>Follow file</source>
         <translation type="unfinished">Datei verfolgen</translation>
     </message>
@@ -6148,13 +6279,14 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Einzufügender Text; \n wird zum Zeilenende des Dokuments</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location filename="../src/mcp/McpTools.cpp" line="-742"/>
+        <location filename="../src/mcp/McpWriteTools.cpp" line="+1"/>
         <location line="+165"/>
         <source>1-based line</source>
         <translation type="unfinished">Zeile (ab 1 gezählt)</translation>
     </message>
     <message>
-        <location line="-164"/>
+        <location filename="../src/mcp/McpWriteTools.cpp" line="-164"/>
         <location line="+165"/>
         <source>1-based column (default 1)</source>
         <translation type="unfinished">Spalte (ab 1 gezählt, Standard 1)</translation>
@@ -6185,7 +6317,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Neue Zeilen (ein abschließender Zeilenumbruch ist optional)</translation>
     </message>
     <message>
-        <location filename="../src/mcp/McpTools.cpp" line="-562"/>
+        <location filename="../src/mcp/McpTools.cpp" line="+180"/>
         <location filename="../src/mcp/McpWriteTools.cpp" line="+12"/>
         <source>Lines %1..%2 are outside the document (1..%3).</source>
         <translation type="unfinished">Die Zeilen %1..%2 liegen außerhalb des Dokuments (1..%3).</translation>

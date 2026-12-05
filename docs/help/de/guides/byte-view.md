@@ -23,6 +23,10 @@ Eine Datei mit NUL-Bytes oder vielen Steuerbytes, etwa ein Bild oder ein Program
 
 Die meisten Korrekturen ändern die Länge des Texts, deshalb geschehen sie im Text, nicht in der Byte-Ansicht: **Extras > [Zeichen reparieren](../menus/tools.md)** ersetzt ungewöhnliche Leerzeichen, entfernt unsichtbare Zeichen, macht Doppelgänger zu ASCII, repariert ungültige Bytes und vereinheitlicht Zeilenenden, in der Auswahl oder im ganzen Dokument. **Datei > Kodierung** fügt die Byte-Order-Mark hinzu oder entfernt sie (**UTF-8** oder **UTF-8 mit BOM**) und wandelt die Datei beim Speichern in eine andere Kodierung um; **Datei > Kodierung > [Neu interpretieren als](../menus/file.md)** liest dieselben Bytes noch einmal in einer anderen Kodierung, was Text wie `Ã©` repariert, der mit der falschen gelesen wurde.
 
+## Mit einem KI-Assistenten
+
+Ein [KI-Assistent](ai-assistant.md), der über MCP verbunden ist, kann die Bytes und die Zeicheninformationen ebenfalls lesen, alle verdächtigen Zeichen eines Dokuments auflisten, Ihnen Bytes in der Byte-Ansicht zeigen und mit **Volle Kontrolle** die Korrekturen ausführen. Fragen Sie ihn zum Beispiel, warum eine Datei in einem anderen Programm falsch aussieht.
+
 ## Was die Farben bedeuten
 
 Zeichen aus mehreren Bytes haben einen Rahmen um ihre Bytes. Farbige Bytes verdienen einen genaueren Blick; zeigen Sie mit der Maus darauf, um zu sehen, was es ist:
