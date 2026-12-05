@@ -20,9 +20,17 @@ struct Decoded {
     QByteArray utf8;      // document text as UTF-8, without BOM
     Encoding encoding = Encoding::Utf8;
     Eol eol = Eol::Lf;
+    // Not text (NUL bytes, many control bytes): the bytes are kept exactly
+    // as they are (`utf8` is the raw file, `encoding` UTF-8), to be shown in
+    // the Byte View, write protected.
+    bool binary = false;
 };
 
-// Detects BOMs, then valid UTF-8, then falls back to ANSI
+// NUL bytes or more than 10% control bytes in the first 64 KB.
+bool looksBinary(const QByteArray &raw);
+
+// Detects BOMs, then files that are not text (looksBinary), then valid
+// UTF-8, then falls back to ANSI
 // (Windows-1252 on Linux, the system code page on Windows).
 Decoded decode(const QByteArray &raw, Eol defaultEol);
 // Decodes as `encoding` whatever the bytes look like (File > Open with a

@@ -21,6 +21,7 @@
 #include <QJsonObject>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QPushButton>
 #include <QStatusBar>
 #include <QTemporaryDir>
 #include <QTest>
@@ -432,6 +433,49 @@ private slots:
         QTRY_VERIFY(!w.command("tools.fix.spaces")->isEnabled());
         e->setReadOnly(false);
         sci->send(SCI_SETSAVEPOINT);
+    }
+
+    // Files that are not text open as bytes, write protected; saving after
+    // an overwrite changes exactly that byte.
+    void binaryFiles()
+    {
+        QVERIFY(TextFile::looksBinary(QByteArray("PNG\x00\x01", 5)));
+        QVERIFY(!TextFile::looksBinary("plain text\n"));
+        QVERIFY(!TextFile::looksBinary(QByteArray("caf\xE9\r\n", 6)));   // ANSI text
+        QVERIFY(TextFile::looksBinary(QByteArray("\x01\x02\x03\x04 ab", 7)));
+        QByteArray raw;
+        for (int i = 0; i < 256; ++i)
+            raw += char(i);
+        const TextFile::Decoded d = TextFile::decode(raw, TextFile::Eol::Lf);
+        QVERIFY(d.binary);
+        QCOMPARE(d.utf8, raw);
+
+        const QString p = file("data.bin", raw);
+        EditorChild e;
+        e.resize(700, 500);
+        e.show();
+        QString error;
+        QVERIFY(e.load(p, &error));
+        QVERIFY(e.isReadOnly());
+        QVERIFY(e.byteView());
+        QVERIFY(e.infoBarVisible());
+        QVERIFY(e.infoBarText().contains("not a text file"));
+        QCOMPARE(e.byteView()->map().size(), 256);
+        QCOMPARE(e.byteView()->map().bytes(0, 256), raw);
+        QVERIFY(!e.byteView()->overwrite(0x41, "Z", &error));
+        // Allow Overwriting (the info bar's button).
+        auto *allow = e.infoBar()->findChild<QPushButton *>();
+        QVERIFY(allow);
+        allow->click();
+        QVERIFY(!e.isReadOnly());
+        QVERIFY(!e.infoBarVisible());
+        QVERIFY(e.byteView()->overwrite(0x41, "Z", &error));
+        QVERIFY(e.save());
+        QFile f(p);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        QByteArray expected = raw;
+        expected[0x41] = 'Z';
+        QCOMPARE(f.readAll(), expected);
     }
 
     void screenshot()

@@ -719,7 +719,22 @@ Alle Registerkarten sind sichtbar oder die letzte wird angezeigt</translation>
         <translation type="unfinished">(keine anderen Fenster)</translation>
     </message>
     <message>
-        <location line="+391"/>
+        <location line="+355"/>
+        <source>%1 is not a text file: it is shown as bytes and write protected.</source>
+        <translation type="unfinished">%1 ist keine Textdatei: Sie wird als Bytes angezeigt und ist schreibgeschützt.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Allow Overwriting</source>
+        <translation type="unfinished">Überschreiben erlauben</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Turn off the write protection to overwrite bytes in the Byte View</source>
+        <translation type="unfinished">Den Schreibschutz ausschalten, um Bytes in der Byte-Ansicht zu überschreiben</translation>
+    </message>
+    <message>
+        <location line="+49"/>
         <source>The file is being followed (View &gt; Follow File)</source>
         <translation type="unfinished">Die Datei wird verfolgt (Ansicht &gt; Datei verfolgen)</translation>
     </message>
