@@ -152,6 +152,20 @@ QByteArray StreamDecoder::decode(const QByteArray &chunk)
     return in;
 }
 
+bool looksBinary(const QByteArray &raw)
+{
+    const qsizetype n = std::min<qsizetype>(raw.size(), 64 * 1024);
+    qsizetype control = 0;
+    for (qsizetype i = 0; i < n; ++i) {
+        const uchar c = uchar(raw[i]);
+        if (c == 0)
+            return true;
+        if (c < 0x20 && c != '\t' && c != '\n' && c != '\r' && c != '\f' && c != 0x1b)
+            ++control;
+    }
+    return n > 0 && control * 10 > n;
+}
+
 Decoded decode(const QByteArray &raw, Eol defaultEol)
 {
     Decoded d;
@@ -164,6 +178,10 @@ Decoded decode(const QByteArray &raw, Eol defaultEol)
     } else if (raw.startsWith(kBomUtf16BE)) {
         d.encoding = Encoding::Utf16BE;
         d.utf8 = fromUtf16(raw.mid(2), QStringConverter::Utf16BE);
+    } else if (looksBinary(raw)) {
+        d.encoding = Encoding::Utf8;
+        d.utf8 = raw;
+        d.binary = true;
     } else if (isValidUtf8(raw)) {
         d.encoding = Encoding::Utf8;
         d.utf8 = raw;

@@ -1218,6 +1218,20 @@ bool EditorChild::load(const QString &path, QString *error, std::optional<TextFi
     // Files we may not write open write-protected (PN), unless allowed.
     if (!QFileInfo(m_path).isWritable() && !Prefs::flag(QStringLiteral("general.editReadOnly")))
         setReadOnly(true);
+    // Not text: the bytes as they are, in the Byte View, write protected
+    // (docs/hex-view.md).
+    if (d.binary) {
+        setReadOnly(true);
+        setByteViewVisible(true);
+        showInfoBar(tr("%1 is not a text file: it is shown as bytes and write protected.").arg(QFileInfo(m_path).fileName()),
+                    {{tr("Allow Overwriting"), tr("Turn off the write protection to overwrite bytes in the Byte View"),
+                      [this] {
+                          setReadOnly(false);
+                          hideInfoBar();
+                          if (m_byteView)
+                              m_byteView->setFocus();
+                      }}});
+    }
     updateTitle();
     return true;
 }

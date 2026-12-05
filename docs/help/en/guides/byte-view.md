@@ -15,6 +15,10 @@ You can change bytes right in the byte view: it always overwrites (the status ba
 
 Nothing is fixed behind your back. If an overwrite cuts a character of several bytes in two, the bytes left over are invalid and show in red, and the line below the bytes says so. The byte order mark can't be overwritten (change it with **File > Encoding**), and in a UTF-16 file the view refuses bytes that are not valid UTF-16. To remove or insert bytes, edit the text.
 
+## Files that are not text
+
+A file with NUL bytes or many control bytes, such as an image or a program, is not text. PN-Qt opens it anyway, with its bytes exactly as they are: the byte view is open, the document is write protected, and a bar above the text says so. **Allow Overwriting** in the bar turns the protection off so you can overwrite bytes; saving then changes only those bytes. A UTF-16 file without a byte order mark looks like this too: allow overwriting and choose **File > Encoding > Reinterpret As > Reinterpret as UTF-16 Little Endian**.
+
 ## Fixing what you found
 
 Most fixes change the length of the text, so they are made in the text, not in the byte view: **Tools > [Fix Characters](../menus/tools.md)** replaces unusual spaces, removes invisible characters, turns look-alikes into ASCII, repairs invalid bytes and normalizes line endings, in the selection or the whole document. **File > Encoding** adds or removes the byte order mark (**UTF-8** or **UTF-8 with BOM**) and converts the file to another encoding when you save; **File > Encoding > [Reinterpret As](../menus/file.md)** reads the same bytes again as another encoding, which repairs text like `Ã©` that was read with the wrong one.

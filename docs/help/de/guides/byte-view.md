@@ -15,6 +15,10 @@ Sie können Bytes direkt in der Byte-Ansicht ändern: Sie überschreibt immer (d
 
 Nichts wird heimlich repariert. Schneidet ein Überschreiben ein Zeichen aus mehreren Bytes entzwei, sind die übrigen Bytes ungültig und erscheinen rot, und die Zeile unter den Bytes sagt es. Die Byte-Order-Mark lässt sich nicht überschreiben (ändern Sie sie mit **Datei > Kodierung**), und in einer UTF-16-Datei lehnt die Ansicht Bytes ab, die kein gültiges UTF-16 sind. Um Bytes zu entfernen oder einzufügen, bearbeiten Sie den Text.
 
+## Dateien, die kein Text sind
+
+Eine Datei mit NUL-Bytes oder vielen Steuerbytes, etwa ein Bild oder ein Programm, ist kein Text. PN-Qt öffnet sie trotzdem, mit ihren Bytes genau so, wie sie sind: Die Byte-Ansicht ist offen, das Dokument ist schreibgeschützt, und eine Leiste über dem Text sagt es. **Überschreiben erlauben** in der Leiste schaltet den Schutz aus, sodass Sie Bytes überschreiben können; beim Speichern ändern sich dann nur diese Bytes. Eine UTF-16-Datei ohne Byte-Order-Mark sieht genauso aus: Erlauben Sie das Überschreiben und wählen Sie **Datei > Kodierung > Neu interpretieren als > Als UTF-16 Little Endian neu interpretieren**.
+
 ## Beheben, was Sie gefunden haben
 
 Die meisten Korrekturen ändern die Länge des Texts, deshalb geschehen sie im Text, nicht in der Byte-Ansicht: **Extras > [Zeichen reparieren](../menus/tools.md)** ersetzt ungewöhnliche Leerzeichen, entfernt unsichtbare Zeichen, macht Doppelgänger zu ASCII, repariert ungültige Bytes und vereinheitlicht Zeilenenden, in der Auswahl oder im ganzen Dokument. **Datei > Kodierung** fügt die Byte-Order-Mark hinzu oder entfernt sie (**UTF-8** oder **UTF-8 mit BOM**) und wandelt die Datei beim Speichern in eine andere Kodierung um; **Datei > Kodierung > [Neu interpretieren als](../menus/file.md)** liest dieselben Bytes noch einmal in einer anderen Kodierung, was Text wie `Ã©` repariert, der mit der falschen gelesen wurde.
