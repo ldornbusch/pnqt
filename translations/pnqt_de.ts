@@ -1004,7 +1004,7 @@ Die Datei wurde von einem anderen Programm geändert. Neu laden?</translation>
         <translation type="unfinished">Übergeordneter Ordner (dies ist bereits die oberste Ebene des Laufwerks)</translation>
     </message>
     <message>
-        <location line="+37"/>
+        <location line="+46"/>
         <source>&amp;Open</source>
         <translation type="unfinished">Ö&amp;ffnen</translation>
     </message>
@@ -1507,7 +1507,7 @@ Es gibt keine Ergebnisse</translation>
 <context>
     <name>FollowSession</name>
     <message>
-        <location filename="../src/features/Follow.cpp" line="+59"/>
+        <location filename="../src/features/Follow.cpp" line="+63"/>
         <source>Filter lines</source>
         <translation type="unfinished">Zeilen filtern</translation>
     </message>
@@ -1552,7 +1552,7 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">Neue Zeilen darunter. Klicken oder Ende drücken, um hinzuspringen und weiter zu verfolgen</translation>
     </message>
     <message numerus="yes">
-        <location line="+83"/>
+        <location line="+99"/>
         <source>— earlier lines not shown (Follow File starts with the last %n line(s)) —</source>
         <translation type="unfinished">
             <numerusform>— frühere Zeilen nicht angezeigt (Datei verfolgen beginnt mit der letzten Zeile) —</numerusform>
@@ -11824,7 +11824,12 @@ Nachher: %2</translation>
         <translation type="unfinished">%1 wird zum Ausführen von %2-Skripten benötigt und wurde nicht gefunden</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+36"/>
+        <source>%1 is needed to run %2 and was not found</source>
+        <translation type="unfinished">%1 wird zum Ausführen von %2 benötigt und wurde nicht gefunden</translation>
+    </message>
+    <message>
+        <location line="+10"/>
         <source>%1 is not executable and has no known script extension (make it executable or use .py, .sh, .pl, .rb, .js, .lua, .php)</source>
         <translation type="unfinished">%1 ist nicht ausführbar und hat keine bekannte Skript-Endung (ausführbar machen oder .py, .sh, .pl, .rb, .js, .lua, .php verwenden)</translation>
     </message>
@@ -12967,7 +12972,7 @@ Skripte sind Dateien in %1 (Unterordner sind Gruppen)</translation>
 <context>
     <name>WindowArranger</name>
     <message>
-        <location filename="../src/app/WindowArranger.cpp" line="+653"/>
+        <location filename="../src/app/WindowArranger.cpp" line="+654"/>
         <source>Columns</source>
         <translation type="unfinished">Spalten</translation>
     </message>

@@ -140,7 +140,16 @@ void FileBrowserPane::reveal(const QString &file)
     if (!fi.exists())
         return;
     const QString dir = fi.absolutePath();
-    if (!dir.startsWith(rootPath()) || rootPath().isEmpty())
+    // Stay in the current folder when the file can be shown in it: it is
+    // inside, and no hidden folder on the way keeps it out of the tree
+    // (e.g. AppData on Windows).
+    const QString root = rootPath();
+    bool shown = !root.isEmpty()
+                 && (dir == root || dir.startsWith(root.endsWith(QLatin1Char('/')) ? root : root + QLatin1Char('/')));
+    if (shown && !(m_model->filter() & QDir::Hidden))
+        for (QString p = dir; shown && p.size() > root.size(); p = QFileInfo(p).absolutePath())
+            shown = !QFileInfo(p).isHidden();
+    if (!shown)
         setRootPath(dir);
     const QModelIndex index = m_model->index(fi.absoluteFilePath());
     m_tree->setCurrentIndex(index);

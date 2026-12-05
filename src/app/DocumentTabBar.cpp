@@ -243,4 +243,10 @@ void DocumentTabStrip::updateArrows()
                                            : tr("Scroll Left\nAll tabs are visible or the first one is shown"));
     m_right->setToolTip(m_right->isEnabled() ? tr("Scroll Right")
                                              : tr("Scroll Right\nAll tabs are visible or the last one is shown"));
+    // Qt's own arrows have no width, but some styles still count them as
+    // shown: they say the same.
+    if (m_qtLeft)
+        m_qtLeft->setToolTip(m_left->toolTip());
+    if (m_qtRight)
+        m_qtRight->setToolTip(m_right->toolTip());
 }
