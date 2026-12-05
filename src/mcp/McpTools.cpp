@@ -159,6 +159,13 @@ bool sideLines(MainWindow *w, const QJsonValue &v, QList<QByteArray> *lines, QSt
 
 } // namespace
 
+QJsonObject docProp()
+{
+    return QJsonObject{
+        {QStringLiteral("type"), QJsonArray{QStringLiteral("integer"), QStringLiteral("string")}},
+        {QStringLiteral("description"), tr("Document id from list_documents, a file path or a title; default: the active document")}};
+}
+
 QByteArray documentText(ScintillaEditBase *sci)
 {
     return SciUtil::text(sci);
@@ -252,9 +259,7 @@ QJsonObject describeDocument(MainWindow *window, EditorChild *e)
 
 void registerReadTools(Server &server, MainWindow *w)
 {
-    const QJsonObject docProp = QJsonObject{
-        {QStringLiteral("type"), QJsonArray{QStringLiteral("integer"), QStringLiteral("string")}},
-        {QStringLiteral("description"), tr("Document id from list_documents, a file path or a title; default: the active document")}};
+    const QJsonObject docProp = Mcp::docProp();
 
     server.addTool({QStringLiteral("get_editor_info"), tr("Editor info"),
                     tr("PN-Qt version, MCP access level, active document, night/focus mode, config folder and project group."),

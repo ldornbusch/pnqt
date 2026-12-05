@@ -1,5 +1,7 @@
 #include "projects/Project.h"
 
+#include "editor/TextFile.h"
+
 #include <QCoreApplication>
 #include <QDir>
 #include <QDirIterator>
@@ -16,11 +18,6 @@
 namespace Projects {
 
 namespace {
-
-QString tr(const char *text)
-{
-    return QCoreApplication::translate("Projects", text);
-}
 
 QString absolute(const QString &base, const QString &path)
 {
@@ -407,13 +404,8 @@ QByteArray Project::toXml() const
 
 bool Project::save(QString *error)
 {
-    QSaveFile f(fileName);
-    const QByteArray xml = toXml();
-    if (!f.open(QIODevice::WriteOnly) || f.write(xml) != xml.size() || !f.commit()) {
-        if (error)
-            *error = f.errorString();
+    if (!TextFile::writeAtomic(fileName, toXml(), error))
         return false;
-    }
     modified = false;
     missing = false;
     return true;
@@ -507,13 +499,8 @@ QByteArray Workspace::toXml(const QString &file) const
 
 bool Workspace::save(const QString &file, QString *error)
 {
-    QSaveFile f(file);
-    const QByteArray xml = toXml(file);
-    if (!f.open(QIODevice::WriteOnly) || f.write(xml) != xml.size() || !f.commit()) {
-        if (error)
-            *error = f.errorString();
+    if (!TextFile::writeAtomic(file, toXml(file), error))
         return false;
-    }
     fileName = QFileInfo(file).absoluteFilePath();
     modified = false;
     return true;

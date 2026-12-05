@@ -48,6 +48,9 @@ EditorChild *findDocument(MainWindow *window, const QJsonValue &value, QString *
 void confirmWrite(MainWindow *window, const Tool &tool, const QJsonObject &args, const std::function<void()> &run,
                   const Reply &reply);
 
+// The schema of the `document` argument most tools take.
+QJsonObject docProp();
+
 // A short description of a document (id, title, path, language, state).
 QJsonObject describeDocument(MainWindow *window, EditorChild *e);
 

@@ -1,5 +1,7 @@
 #include "tools/Tool.h"
 
+#include "editor/TextFile.h"
+
 #include "settings/Settings.h"
 
 #include <QCoreApplication>
@@ -196,14 +198,7 @@ bool Store::load(const QString &path, QString *error)
 
 bool Store::save(const QString &path, QString *error) const
 {
-    QSaveFile f(path);
-    const QByteArray xml = toXml();
-    if (!f.open(QIODevice::WriteOnly) || f.write(xml) != xml.size() || !f.commit()) {
-        if (error)
-            *error = f.errorString();
-        return false;
-    }
-    return true;
+    return TextFile::writeAtomic(path, toXml(), error);
 }
 
 // ------------------------------------------------------------ variables

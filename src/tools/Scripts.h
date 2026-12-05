@@ -42,6 +42,8 @@ struct Script {
 
 // <config>/scripts (created if missing).
 QString directory();
+// A name as a file name: characters no file system likes become '_'.
+QString safeFileName(QString name);
 // All scripts, sorted by group and name.
 QVector<Script> scan(const QString &dir = directory());
 // Reads the header of one file.

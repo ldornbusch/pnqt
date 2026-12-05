@@ -293,6 +293,7 @@ private:
     Tools::Context toolContext() const;
     // Diff
     void compareDialog();
+    void compareWithSaved(EditorChild *e);   // Diff: the file on disk and the document as edited
     bool changeEncoding(EditorChild *e, TextFile::Encoding encoding);
     void pageSetup();
     void printDocument(EditorChild *e);

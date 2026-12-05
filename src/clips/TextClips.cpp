@@ -1,5 +1,7 @@
 #include "clips/TextClips.h"
 
+#include "editor/TextFile.h"
+
 #include "settings/Settings.h"
 
 #include <QCoreApplication>
@@ -195,13 +197,8 @@ bool Library::save(Set *set, QString *error)
 {
     const QString dir = userDir() + QLatin1Char('/') + set->scheme;
     QDir().mkpath(dir);
-    QSaveFile f(dir + QLatin1Char('/') + set->fileName);
-    const QByteArray xml = toXml(*set);
-    if (!f.open(QIODevice::WriteOnly) || f.write(xml) != xml.size() || !f.commit()) {
-        if (error)
-            *error = f.errorString();
+    if (!TextFile::writeAtomic(dir + QLatin1Char('/') + set->fileName, toXml(*set), error))
         return false;
-    }
     set->builtin = false;
     emit changed();
     return true;

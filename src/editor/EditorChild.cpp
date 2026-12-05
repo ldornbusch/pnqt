@@ -1278,11 +1278,8 @@ bool EditorChild::saveTo(const QString &path, QString *error)
         QFile::copy(path, bak);
     }
 
-    QSaveFile f(path);
-    if (!f.open(QIODevice::WriteOnly) || f.write(bytes) != bytes.size() || !f.commit()) {
-        *error = f.errorString();
+    if (!TextFile::writeAtomic(path, bytes, error))
         return false;
-    }
     // While following, this wrote a copy of what is shown: the window stays
     // with its file.
     if (m_follow)
