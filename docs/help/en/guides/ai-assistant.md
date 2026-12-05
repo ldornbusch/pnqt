@@ -17,6 +17,8 @@ Choose in **Tools > Options > [MCP Server](../options/mcp.md)**:
 
 With **Full control** you can also tick **Ask before each change**. Then every edit, save, command or setting change waits until you click **Allow**, **Allow Until Restart** or **Deny**.
 
+Keep in mind what the levels mean. Any program on your computer can connect while the server is on; there is no password. **Read only** lets the assistant read any file you can read, not just the open ones. **Full control** is as much as a terminal: the assistant can save files anywhere, change settings and run your tools, so give it only to an assistant you would also let type into your shell.
+
 Whatever the setting, each edit by the assistant is one step in the editor's **Undo**, and nothing is saved to disk until the assistant asks to save. The assistant can never change the MCP settings themselves. While the server runs, the status bar shows **MCP**, which lights up briefly whenever the assistant does something.
 
 ## Tutorial: connect Claude Code

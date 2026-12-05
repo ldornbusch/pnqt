@@ -12,11 +12,17 @@ It is **off by default**. Turn it on in *Tools → Options → MCP Server*:
 
 With full control, **Ask before each change** makes every write wait for your answer: *Allow*, *Allow Until Restart* or *Deny*. Each edit is one undo step in the editor, and edits are not saved until the assistant calls `save_document`. The assistant cannot change the MCP settings.
 
+### What the access levels mean for your files
+
+- There is no password. **Every program running on this computer under any account can use the server** while it is on, with the access you chose.
+- **Read only** is not limited to open documents: `find_in_files`, `diff` and `get_new_lines` read any file that you can read.
+- **Full control is as much as a terminal.** The assistant can save a document under any path, change settings (among them which program runs as ctags) and run your tools and scripts. Use it with an assistant you would also let type into your shell, and keep **Ask before each change** on if you want to see each step first.
+
 While the server runs, an **MCP** label sits in the status bar. Its tooltip shows the address, and it lights up briefly on every tool call.
 
 ## Connecting a client
 
-The server listens on `http://127.0.0.1:7591/mcp` (the port is an option) and accepts connections from this computer only. Requests whose `Host` or browser `Origin` is not a local address are refused.
+The server listens on `http://127.0.0.1:7591/mcp` (the port is an option) and accepts connections from this computer only. Requests must name `127.0.0.1`, `localhost` or `[::1]` as their `Host` (and as their `Origin`, if a browser sends one) and must be `application/json`; everything else is refused, so a web page cannot reach the server.
 
 - **HTTP clients**, for example Claude Code:
   `claude mcp add --transport http pnqt http://127.0.0.1:7591/mcp`

@@ -17,6 +17,8 @@ Wählen Sie es unter **Extras > Optionen > [MCP-Server](../options/mcp.md)**:
 
 Bei **Volle Kontrolle** können Sie zusätzlich **Vor jeder Änderung fragen** ankreuzen. Dann wartet jede Bearbeitung, jedes Speichern, jeder Befehl und jede Einstellungsänderung, bis Sie auf **Zulassen**, **Bis zum Neustart zulassen** oder **Ablehnen** klicken.
 
+Bedenken Sie, was die Stufen bedeuten. Solange der Server läuft, kann sich jedes Programm auf Ihrem Rechner verbinden; ein Passwort gibt es nicht. Mit **Nur lesen** kann der Assistent jede Datei lesen, die Sie lesen können, nicht nur die geöffneten. **Volle Kontrolle** ist so viel wie ein Terminal: Der Assistent kann Dateien überall speichern, Einstellungen ändern und Ihre Werkzeuge starten. Geben Sie sie also nur einem Assistenten, den Sie auch in Ihre Shell tippen ließen.
+
 Unabhängig von der Einstellung ist jede Bearbeitung des Assistenten ein Schritt im **Rückgängig** des Editors, und nichts wird auf die Festplatte geschrieben, bevor der Assistent das Speichern verlangt. Die MCP-Einstellungen selbst kann der Assistent nie ändern. Solange der Server läuft, zeigt die Statusleiste **MCP**, das kurz aufleuchtet, wenn der Assistent etwas tut.
 
 ## Anleitung: Claude Code verbinden
