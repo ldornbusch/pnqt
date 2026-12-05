@@ -66,6 +66,19 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: ctest --test-dir build --output-on-failure --timeout 300
+      - name: Show failures
+        if: failure()
+        shell: bash
+        run: |
+          for f in build/tests/results/*.txt; do
+            if grep -qE 'FAIL!|QFATAL|XPASS' "$f" || ! grep -q '^Totals:' "$f"; then
+              echo "::group::$(basename "$f")"
+              grep -E -A8 'FAIL!|QFATAL|XPASS' "$f" | head -200
+              echo "--- last lines"
+              tail -n 6 "$f"
+              echo "::endgroup::"
+            fi
+          done
 
   deb:
     name: Ubuntu 24.04 (.deb, tests)
