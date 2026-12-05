@@ -457,6 +457,26 @@ private slots:
         QVERIFY(asked);
         QCOMPARE(defaults.value(FileAssociations::mimeType(QStringLiteral("py"))), FileAssociations::desktopName());
 
+        // The task bar icon: our icons and an entry the window class "pnqt"
+        // maps to (StartupWMClass), so a desktop doesn't take another
+        // program's pnqt.desktop (distrobox) for us.
+        QVERIFY(text.contains(QStringLiteral("StartupWMClass=pnqt\n")));
+        QFile::remove(FileAssociations::desktopFilePath());
+        QVERIFY(FileAssociations::installDesktopEntry());
+        QVERIFY(QFile::exists(data.path() + QStringLiteral("/icons/hicolor/48x48/apps/pnqt.png")));
+        QVERIFY(QFile::exists(FileAssociations::desktopFilePath()));
+        QVERIFY(!FileAssociations::installDesktopEntry());   // nothing missing: nothing written
+        {
+            // Someone else's entry under our name stays as it is.
+            QFile other(FileAssociations::desktopFilePath());
+            QVERIFY(other.open(QIODevice::WriteOnly));
+            other.write("[Desktop Entry]\nName=Other\n");
+        }
+        QVERIFY(!FileAssociations::installDesktopEntry());
+        QFile kept(FileAssociations::desktopFilePath());
+        QVERIFY(kept.open(QIODevice::ReadOnly));
+        QVERIFY(kept.readAll().contains("Name=Other"));
+
         FileAssociations::save({});
         FileAssociations::setRunner(nullptr);
         if (oldData.isNull())

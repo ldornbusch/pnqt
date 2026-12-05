@@ -897,7 +897,7 @@ Die Datei wurde von einem anderen Programm geändert. Neu laden?</translation>
 <context>
     <name>FileAssociations</name>
     <message>
-        <location filename="../src/app/FileAssociations.cpp" line="+99"/>
+        <location filename="../src/app/FileAssociations.cpp" line="+100"/>
         <source>Open</source>
         <translation type="unfinished">Öffnen</translation>
     </message>
@@ -922,7 +922,7 @@ Die Datei wurde von einem anderen Programm geändert. Neu laden?</translation>
         <translation type="unfinished">Nur unter &quot;Öffnen mit&quot; anbieten</translation>
     </message>
     <message>
-        <location line="+110"/>
+        <location line="+178"/>
         <source>Could not write to the registry</source>
         <translation type="unfinished">Konnte nicht in die Registry schreiben</translation>
     </message>
@@ -932,7 +932,8 @@ Die Datei wurde von einem anderen Programm geändert. Neu laden?</translation>
         <translation type="unfinished">%1 existiert und wurde nicht von PN-Qt geschrieben; bitte zuerst verschieben</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="-70"/>
+        <location line="+80"/>
         <source>Could not write %1: %2</source>
         <translation type="unfinished">%1 konnte nicht geschrieben werden: %2</translation>
     </message>
@@ -1524,7 +1525,7 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">Das Verfolgen beenden und die Datei als normales Dokument laden (Ansicht &gt; Datei verfolgen)</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+11"/>
         <source>New lines below. Click or press End to jump to them and keep following</source>
         <translation type="unfinished">Neue Zeilen darunter. Klicken oder Ende drücken, um hinzuspringen und weiter zu verfolgen</translation>
     </message>
@@ -7186,7 +7187,7 @@ Geändert</translation>
 <context>
     <name>Prefs</name>
     <message>
-        <location filename="../src/prefs/Options.cpp" line="+691"/>
+        <location filename="../src/prefs/Options.cpp" line="+701"/>
         <source>Extensions</source>
         <translation type="unfinished">Erweiterungen</translation>
     </message>
@@ -7299,7 +7300,7 @@ Geändert</translation>
     <message>
         <location line="+48"/>
         <location line="+2"/>
-        <location filename="../src/prefs/Options.cpp" line="-52"/>
+        <location filename="../src/prefs/Options.cpp" line="-62"/>
         <source>Integration</source>
         <translation type="unfinished">Integration</translation>
     </message>
@@ -8223,12 +8224,12 @@ Geändert</translation>
     <message>
         <location line="+0"/>
         <location line="+148"/>
-        <location line="+210"/>
+        <location line="+220"/>
         <source>outline</source>
         <translation type="unfinished">Gliederung</translation>
     </message>
     <message>
-        <location line="-356"/>
+        <location line="-366"/>
         <source>Highlight all instances of selected word</source>
         <translation type="unfinished">Alle Vorkommen des ausgewählten Worts hervorheben</translation>
     </message>
@@ -8977,12 +8978,12 @@ Geändert</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+216"/>
+        <location line="+226"/>
         <source>tags</source>
         <translation type="unfinished">Tags</translation>
     </message>
     <message>
-        <location line="-216"/>
+        <location line="-226"/>
         <source>all files</source>
         <translation type="unfinished">alle Dateien</translation>
     </message>
@@ -9111,14 +9112,14 @@ Geändert</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+187"/>
+        <location line="+197"/>
         <location line="+6"/>
         <location line="+3"/>
         <source>ctags</source>
         <translation type="unfinished">ctags</translation>
     </message>
     <message>
-        <location line="-192"/>
+        <location line="-202"/>
         <source>AutoComplete when asked</source>
         <translation type="unfinished">Autovervollständigung auf Anforderung</translation>
     </message>
@@ -9708,7 +9709,52 @@ Geändert</translation>
         <translation type="unfinished">Fragt, ob die Endungen unten neu zugeordnet werden sollen, wenn ein anderes Programm sie übernommen hat</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+2"/>
+        <source>Desktop</source>
+        <translation type="unfinished">Desktop</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Add PN-Qt to the &amp;applications menu</source>
+        <translation type="unfinished">PN-Qt zum &amp;Anwendungsmenü hinzufügen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Installs PN-Qt&apos;s icon and menu entry for your user, so the task bar shows its icon</source>
+        <translation type="unfinished">Installiert das Symbol und den Menüeintrag von PN-Qt für Ihren Benutzer, damit die Taskleiste sein Symbol zeigt</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>task bar</source>
+        <translation type="unfinished">Taskleiste</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>taskbar</source>
+        <translation type="unfinished">Taskleiste</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>icon</source>
+        <translation type="unfinished">Symbol</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>launcher</source>
+        <translation type="unfinished">Starter</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>desktop file</source>
+        <translation type="unfinished">Desktop-Datei</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Not available on Windows: the installer adds the Start menu entry</source>
+        <translation type="unfinished">Unter Windows nicht verfügbar: Das Installationsprogramm legt den Startmenü-Eintrag an</translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <location filename="../src/prefs/KeyboardPage.cpp" line="+29"/>
         <source>Tools</source>
         <translation type="unfinished">Werkzeuge</translation>
@@ -9795,8 +9841,8 @@ Geändert</translation>
         <translation type="unfinished">Aus: nur wenn ein Dokument geöffnet, gespeichert oder aktiviert wird</translation>
     </message>
     <message>
-        <location line="-531"/>
-        <location line="+531"/>
+        <location line="-541"/>
+        <location line="+541"/>
         <source>refresh</source>
         <translation type="unfinished">aktualisieren</translation>
     </message>
