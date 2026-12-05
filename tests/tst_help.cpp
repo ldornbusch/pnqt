@@ -359,8 +359,10 @@ private slots:
         QApplication::processEvents();
         if (QStandardPaths::findExecutable("ctags").isEmpty())   // Jump To needs ctags
             known << "dialog.jumpTo" << "jumpTo.filter" << "jumpTo.list";
-        // Message boxes, only there while they ask (EditorChild).
-        known << "dialog.fileChanged" << "dialog.saveReadOnly";
+        // Message boxes, only there while they ask (EditorChild), and the
+        // byte view's context menu, only there while it is open.
+        known << "dialog.fileChanged" << "dialog.saveReadOnly" << "byteView.menu";
+        example->setByteViewVisible(true);
         if (auto *mdi = w->findChild<QMdiArea *>())
             mdi->setActiveSubWindow(example);
         QApplication::processEvents();
