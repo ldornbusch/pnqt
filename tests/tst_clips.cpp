@@ -112,6 +112,7 @@ private slots:
     void session()
     {
         ScintillaEditBase sci;
+        sci.send(SCI_SETEOLMODE, SC_EOL_LF);   // Scintilla's default depends on the platform
         type(&sci, "  once");
         Clip c{"Guard", "once", "#ifndef ${1:G}\n#define $1\n$0\n#endif // $1"};
         ClipSession *s = ClipSession::insert(&sci, c, {}, 2, 6);

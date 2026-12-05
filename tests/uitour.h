@@ -14,6 +14,7 @@
 #include "app/SaveModifiedDialog.h"
 #include "clips/ClipsPane.h"
 #include "features/HighlightPatterns.h"
+#include "features/Tags.h"
 #include "projects/Project.h"
 #include "projects/ProjectsPane.h"
 #include "tools/ToolDialogs.h"
@@ -122,7 +123,7 @@ inline void forEachDialog(MainWindow *w, QObject *ctx, const QString &home,
     run(command("tools.addTools"), "dialog.tools", "tools");
     run(command("help.showMeHow"), "showMeHow", "show-me-how");
     run(command("help.about"), "dialog.about", "about");
-    if (!QStandardPaths::findExecutable("ctags").isEmpty())
+    if (Tags::unavailableReason().isEmpty())   // needs universal-ctags
         run(command("edit.jumpTo"), "dialog.jumpTo", "jump-to");
     run([w] {
         SaveModifiedDialog d({{"example.cpp", "/home/user/projects/example.cpp", demoTime(), {}},

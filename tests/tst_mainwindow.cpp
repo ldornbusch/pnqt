@@ -128,6 +128,8 @@ private slots:
     {
         SchemeRegistry::instance().load();
         ThemeManager::instance().init();
+        // The expected texts use "\n"; the default for new documents is the platform's.
+        Prefs::Registry::instance().setValue(QStringLiteral("editor.lineEndings"), QStringLiteral("lf"));
         w = new MainWindow;
         w->show();
         QVERIFY(QTest::qWaitForWindowExposed(w));
@@ -1579,7 +1581,7 @@ private slots:
         QCOMPARE(EditorCommands::text(sci), QByteArray());
 
         // Use As Script
-        sci->sends(SCI_SETTEXT, 0, "#!/bin/sh\nrev\n");
+        sci->sends(SCI_SETTEXT, 0, "#!/bin/sh\ntr abc cba\n");
         const QString saved = w->useAsScript(e, "reverse");
         QVERIFY(saved.endsWith("reverse"));
         QVERIFY(QFileInfo(saved).isExecutable());
@@ -1721,7 +1723,11 @@ private slots:
         QCOMPARE(pane->rootPath(), QDir(dir.path()).absolutePath());
         QFileSystemModel *model = pane->model();
         const QModelIndex root = pane->tree()->rootIndex();
+#ifdef Q_OS_WIN
+        QTRY_COMPARE(model->rowCount(root), 3);           // a leading dot does not hide a file there
+#else
         QTRY_COMPARE(model->rowCount(root), 2);           // sub, browse.txt (not .secret)
+#endif
         pane->setShowHidden(true);
         QTRY_COMPARE(model->rowCount(root), 3);
         pane->setShowHidden(false);

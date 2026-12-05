@@ -85,7 +85,8 @@ private slots:
         c.projectName = "app";
         QString out;
         QVERIFY(expand("%f|%d|%n|%l|%c|%w|%%|$$|$(ProjectName)|$(ProjectPath)|%p", c, true, &out));
-        QCOMPARE(out, QString("main.cpp|/home/u/src/|main|12|5|foo|%|$|app|/home/u/proj/|/home/u/proj/app.pnproj"));
+        QCOMPARE(out, QString("main.cpp|%1/|main|12|5|foo|%|$|app|%2/|/home/u/proj/app.pnproj")
+                          .arg(absPath("/home/u/src"), absPath("/home/u/proj")));
         qputenv("PNQT_TOOL_TEST", "xyz");
         QVERIFY(expand("[%(PNQT_TOOL_TEST)]", c, false, &out));
         QCOMPARE(out, QString("[xyz]"));
@@ -105,7 +106,12 @@ private slots:
     {
         QCOMPARE(splitArguments("a  b"), (QStringList{"a", "b"}));
         QCOMPARE(splitArguments("-c 'echo $HOME; x' \"two words\" ''"), (QStringList{"-c", "echo $HOME; x", "two words", ""}));
+#ifdef Q_OS_WIN
+        // A backslash is part of a path there; it only escapes a quote.
+        QCOMPARE(splitArguments("C:\\dir\\x \"a\\\"b\""), (QStringList{"C:\\dir\\x", "a\"b"}));
+#else
         QCOMPARE(splitArguments("say\\ hi \"a\\\"b\""), (QStringList{"say hi", "a\"b"}));
+#endif
         QCOMPARE(splitArguments("x=\"1 2\"y"), (QStringList{"x=1 2y"}));
         QVERIFY(splitArguments("   ").isEmpty());
     }
@@ -245,7 +251,7 @@ private slots:
         ToolRun bad(spec);
         QSignalSpy badDone(&bad, &ToolRun::finished);
         bad.start();
-        QVERIFY(badDone.wait(3000));
+        QVERIFY(!badDone.isEmpty() || badDone.wait(3000));   // Windows reports it at once
         QVERIFY(out.text().contains("Failed to create process"));
     }
 };
