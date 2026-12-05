@@ -26,6 +26,13 @@ indent_guide = "#d8d8d8"
 edge = "#e0e0e0"
 change_new = "#ffd840"
 change_removed = "#d02020"
+# View > Byte View
+byte_invalid = "#ffb0b0"
+byte_bom = "#e0c8f0"
+byte_eol = "#d8e8f8"
+byte_nbsp = "#ffe090"
+byte_invisible = "#ffc888"
+byte_multibyte = "#e4f4e4"
 
 [roles]
 default         = { fg = "#000000", bg = "#ffffff" }

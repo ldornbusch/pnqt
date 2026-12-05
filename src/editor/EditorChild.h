@@ -21,6 +21,7 @@ class FollowSession;
 class QJsonObject;
 class QMenu;
 class QSplitter;
+class ByteView;
 class ScintillaEditBase;
 struct Scheme;
 
@@ -139,6 +140,10 @@ public:
     // window. New windows follow the "view/minimap" setting.
     bool minimapVisible() const { loadIfPending(); return m_minimap; }
     void setMinimapVisible(bool on);
+    // View > Byte View (docs/hex-view.md): the file's bytes below the text.
+    bool byteViewVisible() const;
+    void setByteViewVisible(bool on);
+    ByteView *byteView() const;
 
     // View > Follow File (docs/follow-mode.md, FollowSession): a live view
     // of the growing file; read-only while on. Off loads the whole file
@@ -311,6 +316,7 @@ private:
     int m_untitledNumber = 0;
     int m_transparency = 0;
     bool m_minimap = false;
+    QPointer<ByteView> m_byteView;
     bool m_smartStart = true;   // still watching the first characters typed (PN SmartStart)
     // SmartStart: picks the scheme from the start of the text; true if it did.
     bool smartStartScan();

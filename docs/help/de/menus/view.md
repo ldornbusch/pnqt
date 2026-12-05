@@ -27,6 +27,10 @@ Das Menü Ansicht bestimmt, was Sie sehen: welche Leisten und Bereiche angezeigt
 ### Datei verfolgen
 **Datei verfolgen** (Strg+Umschalt+F12) zeigt die aktive Datei live, während sie wächst, wie `tail -f`: Neue Zeilen erscheinen unten, leuchten auf und verblassen, und das Fenster scrollt mit, solange Sie am Ende sind. Während des Verfolgens ist das Dokument schreibgeschützt; der Befehl noch einmal lädt die ganze Datei zum Bearbeiten. Mehr unter [Logdateien und Änderungen verfolgen](../guides/follow-mode.md).
 
+<!-- id: view.byteView -->
+### Byte-Ansicht
+**Byte-Ansicht** zeigt unter dem Text die Bytes der Datei, so wie sie in ihrer Kodierung auf der Platte stehen: Offset, Hex-Bytes und Zeichen. Sie folgt dem Cursor und der Auswahl im Text und umgekehrt und färbt, was man im Text nicht sieht, etwa eine Byte-Order-Mark, geschützte Leerzeichen, Zeichen ohne Breite und ungültige Bytes. Mehr unter [Die Bytes ansehen](../guides/byte-view.md).
+
 <!-- id: view.bookmarks.toggle, view.bookmarks.next, view.bookmarks.previous, view.bookmarks.clear -->
 ### Lesezeichen
 **Lesezeichen umschalten** (Strg+F2) setzt oder entfernt ein Lesezeichen in der Zeile mit dem Cursor, **Nächstes Lesezeichen** (F2) und **Vorheriges Lesezeichen** (Umschalt+F2) springen zwischen den Lesezeichen des Dokuments, und **Alle Lesezeichen löschen** entfernt sie alle. Für nummerierte Lesezeichen drücken Sie Strg+K und eine Ziffer, um eines zu setzen, und Strg+Q und die Ziffer, um dorthin zurückzuspringen.

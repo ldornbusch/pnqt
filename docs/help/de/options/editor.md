@@ -3,9 +3,9 @@
 
 **Extras > Optionen > Allgemein > Standardwerte** legt fest, womit neue Dokumente und Fenster beginnen. Geöffnete Dateien behalten ihre eigenen Zeilenenden und ihre Kodierung, und das Menü **Ansicht** ändert das meiste davon nur für das aktive Fenster.
 
-<!-- id: editor.lineNumbers, editor.wordWrap, editor.eolMarkers, editor.whitespace, view.minimap, view.minimapWidth -->
+<!-- id: editor.lineNumbers, editor.wordWrap, editor.eolMarkers, editor.whitespace, view.minimap, view.minimapWidth, byteView.rowBytes -->
 ### Was neue Fenster zeigen
-**Zeilennummern anzeigen** und **Zeilenumbruch** schalten Zeilennummern und das Umbrechen langer Zeilen ein, **Zeilenenden sichtbar** zeigt die Zeichen CR und LF, und **Leerzeichen sichtbar** zeigt Leerzeichen als Punkte und Tabulatoren als Pfeile. **Minimap in neuen Fenstern anzeigen** fügt am rechten Rand die kleine Übersicht über das ganze Dokument hinzu, und **Breite** legt ihre Breite in Pixeln fest.
+**Zeilennummern anzeigen** und **Zeilenumbruch** schalten Zeilennummern und das Umbrechen langer Zeilen ein, **Zeilenenden sichtbar** zeigt die Zeichen CR und LF, und **Leerzeichen sichtbar** zeigt Leerzeichen als Punkte und Tabulatoren als Pfeile. **Minimap in neuen Fenstern anzeigen** fügt am rechten Rand die kleine Übersicht über das ganze Dokument hinzu, und **Breite** legt ihre Breite in Pixeln fest. **Bytes pro Zeile** gibt an, wie viele Bytes eine Zeile der **Ansicht > Byte-Ansicht** zeigt.
 
 <!-- id: editor.useTabs, editor.tabWidth -->
 ### Tabulatoren und Einrückung
