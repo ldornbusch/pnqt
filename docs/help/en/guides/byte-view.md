@@ -1,4 +1,5 @@
 <!-- order: 12 -->
+<!-- ui: byteView, byteView.menu -->
 # Looking at the bytes
 
 Many problems with text files can't be seen in the text: a byte order mark at the start, Windows line endings in a Linux script, a non-breaking space that breaks a command, a zero-width space in an identifier, or bytes that are not valid UTF-8. **View > Byte View** shows what is underneath the text you are editing, so you can find such things and fix them.
