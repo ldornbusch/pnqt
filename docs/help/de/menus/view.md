@@ -29,7 +29,7 @@ Das Menü Ansicht bestimmt, was Sie sehen: welche Leisten und Bereiche angezeigt
 
 <!-- id: view.byteView -->
 ### Byte-Ansicht
-**Byte-Ansicht** zeigt unter dem Text die Bytes der Datei, so wie sie in ihrer Kodierung auf der Platte stehen: Offset, Hex-Bytes und Zeichen. Sie folgt dem Cursor und der Auswahl im Text und umgekehrt und färbt, was man im Text nicht sieht, etwa eine Byte-Order-Mark, geschützte Leerzeichen, Zeichen ohne Breite und ungültige Bytes. Mehr unter [Die Bytes ansehen](../guides/byte-view.md).
+**Byte-Ansicht** zeigt unter dem Text die Bytes der Datei, so wie sie in ihrer Kodierung auf der Platte stehen: Offset, Hex-Bytes und Zeichen. Sie folgt dem Cursor und der Auswahl im Text und umgekehrt wo Sie auch Bytes überschreiben können, und färbt, was man im Text nicht sieht, etwa eine Byte-Order-Mark, geschützte Leerzeichen, Zeichen ohne Breite und ungültige Bytes. Mehr unter [Die Bytes ansehen](../guides/byte-view.md).
 
 <!-- id: view.bookmarks.toggle, view.bookmarks.next, view.bookmarks.previous, view.bookmarks.clear -->
 ### Lesezeichen

@@ -9,6 +9,12 @@ The byte view opens below the text of the active window. Each row shows the offs
 
 The byte view and the text are linked: put the caret before `é` in the text and the byte view's caret is on `C3`; select text and its bytes are selected. Click a byte or select bytes with the mouse or the keyboard, and the characters they belong to are selected in the text. Ctrl+C in the byte view copies the selected bytes as hex, for example `C3 A9`; Esc goes back to the text.
 
+## Overwriting bytes
+
+You can change bytes right in the byte view: it always overwrites (the status bar shows **OVR** while it has the focus) and never inserts or deletes, so the file keeps its length. Type two hex digits to replace the byte at the caret, or press Tab to switch to the character column and type characters there; each takes as many bytes as it needs in the file's encoding. Every change is a normal edit of the document: the text shows it at once, and Ctrl+Z undoes it.
+
+Nothing is fixed behind your back. If an overwrite cuts a character of several bytes in two, the bytes left over are invalid and show in red, and the line below the bytes says so. The byte order mark can't be overwritten (change it with **File > Encoding**), and in a UTF-16 file the view refuses bytes that are not valid UTF-16. To remove or insert bytes, edit the text.
+
 ## What the colours mean
 
 Characters made of several bytes have a frame around their bytes. Coloured bytes deserve a closer look; hover over one to see what it is:

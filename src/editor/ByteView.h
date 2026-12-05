@@ -107,6 +107,17 @@ public:
     // Rectangle of a byte in the hex column (viewport coordinates).
     QRect byteRect(qint64 offset) const;
 
+    // Overwrite mode (docs/hex-view.md): replaces bytes from `offset` on
+    // with `bytes`, as an edit of the document (Ctrl+Z undoes it). Never
+    // changes the length of the file; refuses the byte order mark, a write
+    // protected document and bytes that the encoding can't hold (UTF-16).
+    // A short note says when the overwrite split or merged characters.
+    bool overwrite(qint64 offset, const QByteArray &bytes, QString *error = nullptr);
+    // The column typing goes to: hex digits or characters (Tab switches).
+    bool typingCharacters() const { return m_charSide; }
+    void setTypingCharacters(bool on);
+    QString message() const { return m_message; }
+
     // From the text: the text changed, the encoding changed, the caret moved.
     void documentChanged();
     void encodingChanged();
@@ -120,6 +131,10 @@ protected:
     void mouseReleaseEvent(QMouseEvent *event) override;
     void keyPressEvent(QKeyEvent *event) override;
     void contextMenuEvent(QContextMenuEvent *event) override;
+    void focusInEvent(QFocusEvent *event) override;
+    void focusOutEvent(QFocusEvent *event) override;
+    bool focusNextPrevChild(bool next) override;
+    bool event(QEvent *event) override;
     bool viewportEvent(QEvent *event) override;
     void scrollContentsBy(int dx, int dy) override;
 
@@ -145,4 +160,7 @@ private:
     Sci_Position m_lastDocCaret = -1;
     bool m_dragging = false;
     bool m_pushing = false;   // the text's selection is being set from here
+    bool m_charSide = false;  // typing goes to the character column
+    int m_nibble = -1;        // the first hex digit typed for the caret's byte
+    QString m_message;        // a note about the last overwrite
 };

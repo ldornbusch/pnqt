@@ -4576,7 +4576,9 @@ void MainWindow::updateStatus()
     ScintillaEditBase *sci = e->editor();
     m_posLabel->setText(tr("[%1:%2] : %3").arg(e->caretLine()).arg(e->caretColumn()).arg(sci->send(SCI_GETLINECOUNT)));
     m_modLabel->setText(e->isModified() ? tr("Modified") : QString());
-    m_insLabel->setText(sci->send(SCI_GETOVERTYPE) ? tr("OVR") : tr("INS"));
+    // The byte view always overwrites.
+    const bool byteView = e->byteView() && e->byteView()->hasFocus();
+    m_insLabel->setText(sci->send(SCI_GETOVERTYPE) || byteView ? tr("OVR") : tr("INS"));
     // The character at the caret; its name and bytes in the tooltip (the
     // name table loads when it is first needed).
     {

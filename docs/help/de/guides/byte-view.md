@@ -9,6 +9,12 @@ Die Byte-Ansicht öffnet sich unter dem Text des aktiven Fensters. Jede Zeile ze
 
 Byte-Ansicht und Text sind verbunden: Setzen Sie den Cursor im Text vor `é`, steht der Cursor der Byte-Ansicht auf `C3`; wählen Sie Text aus, sind seine Bytes ausgewählt. Klicken Sie auf ein Byte oder wählen Sie Bytes mit Maus oder Tastatur aus, werden die Zeichen, zu denen sie gehören, im Text ausgewählt. Strg+C in der Byte-Ansicht kopiert die ausgewählten Bytes als Hex, etwa `C3 A9`; Esc kehrt zum Text zurück.
 
+## Bytes überschreiben
+
+Sie können Bytes direkt in der Byte-Ansicht ändern: Sie überschreibt immer (die Statusleiste zeigt **ÜB**, solange sie den Fokus hat) und fügt nie ein oder löscht, sodass die Datei ihre Länge behält. Tippen Sie zwei Hex-Ziffern, um das Byte am Cursor zu ersetzen, oder wechseln Sie mit Tab in die Zeichenspalte und tippen Sie dort Zeichen; jedes nimmt so viele Bytes ein, wie es in der Kodierung der Datei braucht. Jede Änderung ist eine normale Bearbeitung des Dokuments: Der Text zeigt sie sofort, und Strg+Z macht sie rückgängig.
+
+Nichts wird heimlich repariert. Schneidet ein Überschreiben ein Zeichen aus mehreren Bytes entzwei, sind die übrigen Bytes ungültig und erscheinen rot, und die Zeile unter den Bytes sagt es. Die Byte-Order-Mark lässt sich nicht überschreiben (ändern Sie sie mit **Datei > Kodierung**), und in einer UTF-16-Datei lehnt die Ansicht Bytes ab, die kein gültiges UTF-16 sind. Um Bytes zu entfernen oder einzufügen, bearbeiten Sie den Text.
+
 ## Was die Farben bedeuten
 
 Zeichen aus mehreren Bytes haben einen Rahmen um ihre Bytes. Farbige Bytes verdienen einen genaueren Blick; zeigen Sie mit der Maus darauf, um zu sehen, was es ist:

@@ -17,7 +17,7 @@
 <context>
     <name>ByteView</name>
     <message>
-        <location filename="../src/editor/ByteView.cpp" line="+797"/>
+        <location filename="../src/editor/ByteView.cpp" line="+962"/>
         <source>&amp;Copy as Hex</source>
         <translation type="unfinished">Als Hex &amp;kopieren</translation>
     </message>
@@ -42,18 +42,18 @@
         <translation type="unfinished">Ungültiges Byte: Teil keines UTF-8-Zeichens</translation>
     </message>
     <message>
-        <location line="-206"/>
-        <location line="+209"/>
+        <location line="-362"/>
+        <location line="+365"/>
         <source>Byte order mark (%1)</source>
         <translation type="unfinished">Byte-Order-Mark (%1)</translation>
     </message>
     <message>
-        <location line="-463"/>
+        <location line="-628"/>
         <source>The character at the caret of the byte view: code point, name, bytes</source>
         <translation type="unfinished">Das Zeichen am Cursor der Byte-Ansicht: Codepunkt, Name, Bytes</translation>
     </message>
     <message numerus="yes">
-        <location line="+252"/>
+        <location line="+261"/>
         <source>End of the file (%n byte(s))</source>
         <translation type="unfinished">
             <numerusform>Ende der Datei (%n Byte)</numerusform>
@@ -66,7 +66,47 @@
         <translation type="unfinished">Offset %1</translation>
     </message>
     <message>
-        <location line="+205"/>
+        <location line="+108"/>
+        <source>The document is write protected (File &gt; Write Protect)</source>
+        <translation type="unfinished">Das Dokument ist schreibgeschützt (Datei &gt; Schreibschutz)</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>The byte order mark belongs to the encoding: change it with File &gt; Encoding</source>
+        <translation type="unfinished">Die Byte-Order-Mark gehört zur Kodierung: ändern Sie sie mit Datei &gt; Kodierung</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Overwriting can&apos;t add bytes at the end of the file: type in the text instead</source>
+        <translation type="unfinished">Überschreiben kann am Dateiende keine Bytes anfügen: tippen Sie stattdessen im Text</translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>These bytes are not valid in %1; nothing was changed</source>
+        <translation type="unfinished">Diese Bytes sind in %1 nicht gültig; nichts wurde geändert</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>The bytes are no longer valid UTF-8 (shown in red); Ctrl+Z undoes it</source>
+        <translation type="unfinished">Die Bytes sind kein gültiges UTF-8 mehr (rot dargestellt); Strg+Z macht es rückgängig</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The overwrite changed the characters around it</source>
+        <translation type="unfinished">Das Überschreiben hat die Zeichen drumherum verändert</translation>
+    </message>
+    <message>
+        <location line="+118"/>
+        <source>Type hex digits 0-9 and A-F here, or press Tab to type characters</source>
+        <translation type="unfinished">Tippen Sie hier Hex-Ziffern 0-9 und A-F, oder drücken Sie Tab, um Zeichen zu tippen</translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>The byte view only overwrites bytes; delete in the text instead</source>
+        <translation type="unfinished">Die Byte-Ansicht überschreibt nur Bytes; löschen Sie stattdessen im Text</translation>
+    </message>
+    <message>
+        <location line="+73"/>
         <source>Non-breaking space: looks like a space but is not one</source>
         <translation type="unfinished">Geschütztes Leerzeichen: sieht aus wie ein Leerzeichen, ist aber keins</translation>
     </message>
@@ -1919,18 +1959,18 @@ Es gibt keine Ergebnisse</translation>
         <location line="+8"/>
         <location line="+1222"/>
         <location line="+1141"/>
-        <location line="+529"/>
+        <location line="+531"/>
         <source>Programmer&apos;s Notepad</source>
         <translation>Cute Programmer&apos;s Notepad</translation>
     </message>
     <message>
-        <location line="-4909"/>
-        <location line="+4429"/>
+        <location line="-4911"/>
+        <location line="+4431"/>
         <source>The character at the caret. Double-click: Byte View</source>
         <translation type="unfinished">Das Zeichen am Cursor. Doppelklick: Byte-Ansicht</translation>
     </message>
     <message>
-        <location line="-4419"/>
+        <location line="-4421"/>
         <source>[line:column] : lines. Double-click: Go To Line</source>
         <translation>[line:column] : Zeilen. Doppelklick: springe zur Zeile</translation>
     </message>
@@ -2228,12 +2268,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+4408"/>
+        <location line="+4410"/>
         <source>Cancelled</source>
         <translation type="unfinished">Abgebrochen</translation>
     </message>
     <message>
-        <location line="-4407"/>
+        <location line="-4409"/>
         <source>Close Session</source>
         <translation type="unfinished">Sitzung schließen</translation>
     </message>
@@ -3006,12 +3046,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+5"/>
-        <location line="+3711"/>
+        <location line="+3713"/>
         <source>Compare</source>
         <translation type="unfinished">Vergleichen</translation>
     </message>
     <message>
-        <location line="-3707"/>
+        <location line="-3709"/>
         <source>What did I change? Compare the document with its file on disk</source>
         <translation type="unfinished">Was habe ich geändert? Das Dokument mit seiner Datei auf der Festplatte vergleichen</translation>
     </message>
@@ -3560,12 +3600,12 @@ Geänderte Zeilen sind auf beiden Seiten gefärbt und gehen in Gelb/Orange über
     </message>
     <message>
         <location line="+1"/>
-        <location line="+3277"/>
+        <location line="+3279"/>
         <source>%1 no longer exists and was removed from the list.</source>
         <translation type="unfinished">%1 existiert nicht mehr und wurde aus der Liste entfernt.</translation>
     </message>
     <message>
-        <location line="-4203"/>
+        <location line="-4205"/>
         <location line="+1117"/>
         <source>Follow File</source>
         <translation type="unfinished">Datei verfolgen</translation>
@@ -3627,7 +3667,7 @@ Von der Festplatte neu öffnen?</translation>
     </message>
     <message>
         <location line="+30"/>
-        <location line="+2492"/>
+        <location line="+2494"/>
         <location line="+7"/>
         <source>Could not open %1:
 %2</source>
@@ -3635,7 +3675,7 @@ Von der Festplatte neu öffnen?</translation>
 %2</translation>
     </message>
     <message>
-        <location line="-2464"/>
+        <location line="-2466"/>
         <location line="+6"/>
         <source>Revert</source>
         <translation type="unfinished">Zurücksetzen</translation>
@@ -4593,7 +4633,7 @@ Möchten Sie diese Endungen jetzt mit PN-Qt verknüpfen?</translation>
         <translation type="unfinished">[%1:%2] : %3</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+4"/>
         <source>OVR</source>
         <translation type="unfinished">ÜB</translation>
     </message>
@@ -4792,13 +4832,13 @@ Möchten Sie diese Endungen jetzt mit PN-Qt verknüpfen?</translation>
         <translation type="unfinished">Noch keine Projekte geöffnet</translation>
     </message>
     <message>
-        <location line="-3882"/>
-        <location line="+3890"/>
+        <location line="-3884"/>
+        <location line="+3892"/>
         <source>Recent Projects</source>
         <translation type="unfinished">Zuletzt geöffnete Pr&amp;ojekte</translation>
     </message>
     <message>
-        <location line="-4400"/>
+        <location line="-4402"/>
         <source>Clip&amp;board Swap</source>
         <translation type="unfinished">Zwischenablage &amp;tauschen</translation>
     </message>
@@ -4898,7 +4938,7 @@ Möchten Sie diese Endungen jetzt mit PN-Qt verknüpfen?</translation>
         <translation type="unfinished">Wird verfolgt</translation>
     </message>
     <message>
-        <location line="+513"/>
+        <location line="+515"/>
         <source>Exit and Discard Unsaved</source>
         <translation type="unfinished">Beenden und Ungespeichertes verwerfen</translation>
     </message>
@@ -11031,7 +11071,7 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../src/app/MainWindow.cpp" line="-5305"/>
+        <location filename="../src/app/MainWindow.cpp" line="-5307"/>
         <source>Not available yet: comes with %1</source>
         <translation type="unfinished">Noch nicht verfügbar: kommt mit %1</translation>
     </message>
