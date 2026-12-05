@@ -11,6 +11,7 @@
 #include "editor/Fade.h"
 #include "editor/TextFile.h"
 #include "features/FileReplace.h"
+#include "features/EncodingFixes.h"
 #include "features/FileSearch.h"
 #include "features/Follow.h"
 #include "mcp/McpServer.h"
@@ -224,6 +225,62 @@ void registerWriteTools(Server &server, MainWindow *w)
              EditorChild *e = findDocument(w, path, &error);
              if (!e)
                  return reply({}, tr("Could not open %1.").arg(path));
+             reply(describeDocument(w, e), {});
+         }});
+
+    add({QStringLiteral("fix_characters"), tr("Fix characters"),
+         tr("Tools > Fix Characters on a document (the selection is ignored: the whole text), one undo step: "
+            "spaces (non-breaking and unusual spaces -> space), invisible (remove zero-width, soft hyphen, BOM in "
+            "the text, direction controls), lookAlikes (curly quotes, dashes, Cyrillic in Latin words -> ASCII), "
+            "invalidReplace / invalidRemove / invalidAnsi (bytes that are not UTF-8 -> U+FFFD / removed / read as "
+            "ANSI), lineEndings (every line ending the document's). Returns how many were changed."),
+         schema({{QStringLiteral("document"), doc},
+                 {QStringLiteral("fix"), enumProp({QStringLiteral("spaces"), QStringLiteral("invisible"), QStringLiteral("lookAlikes"),
+                                                   QStringLiteral("invalidReplace"), QStringLiteral("invalidRemove"),
+                                                   QStringLiteral("invalidAnsi"), QStringLiteral("lineEndings")},
+                                                  tr("What to fix"))}},
+                {QStringLiteral("fix")}),
+         true, [w](const QJsonObject &a, const Reply &reply) {
+             QString error;
+             EditorChild *e = editable(w, a, &error);
+             if (!e)
+                 return reply({}, error);
+             const QString id = a.value(QStringLiteral("fix")).toString();
+             e->editor()->send(SCI_SETEMPTYSELECTION, e->editor()->send(SCI_GETCURRENTPOS));
+             int n = 0;
+             if (id == QLatin1String("lineEndings")) {
+                 n = EncodingFixes::normalizeLineEndings(e, &error);
+             } else {
+                 EncodingFixes::Fix fix;
+                 if (!EncodingFixes::fixFromId(id, &fix))
+                     return reply({}, tr("Unknown fix: %1").arg(id));
+                 n = EncodingFixes::applyTo(e, fix, &error);
+             }
+             if (!error.isEmpty())
+                 return reply({}, error);
+             QJsonObject j = describeDocument(w, e);
+             j.insert(QStringLiteral("changed"), n);
+             reply(j, {});
+         }});
+
+    add({QStringLiteral("reinterpret_encoding"), tr("Reinterpret encoding"),
+         tr("File > Encoding > Reinterpret As: reads the document's bytes (as they are in its current encoding) "
+            "again as another encoding, e.g. utf8 for text that shows Ã© instead of é. The text changes, the bytes "
+            "stay; one undo step. To convert a file to another encoding instead, use run_command with "
+            "file.encoding.<name>."),
+         schema({{QStringLiteral("document"), doc},
+                 {QStringLiteral("encoding"), enumProp({QStringLiteral("utf8"), QStringLiteral("utf16le"),
+                                                        QStringLiteral("utf16be"), QStringLiteral("ansi")},
+                                                       tr("How to read the bytes"))}},
+                {QStringLiteral("encoding")}),
+         true, [w](const QJsonObject &a, const Reply &reply) {
+             QString error;
+             EditorChild *e = editable(w, a, &error);
+             if (!e)
+                 return reply({}, error);
+             const TextFile::Encoding to = TextFile::encodingFromName(a.value(QStringLiteral("encoding")).toString());
+             if (!EncodingFixes::reinterpretAs(e, to, &error))
+                 return reply({}, error);
              reply(describeDocument(w, e), {});
          }});
 

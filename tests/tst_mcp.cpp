@@ -2,6 +2,7 @@
 
 #include "app/MainWindow.h"
 #include "editor/EditorChild.h"
+#include "editor/ByteView.h"
 #include "editor/Fade.h"
 #include "mcp/McpServer.h"
 #include "mcp/McpTools.h"
@@ -352,6 +353,62 @@ private slots:
         QCOMPARE(r.value("changes").toInt(), 1);
         QVERIFY(lit(3) && !lit(2));
         doc->editor()->send(SCI_SETSAVEPOINT);
+        server->setAccess(Mcp::Access::ReadOnly);
+    }
+
+    // The Encoding View: read_bytes, char_info, find_suspicious_characters,
+    // show_bytes; fix_characters and reinterpret_encoding (Full control).
+    void encodingTools()
+    {
+        QTemporaryDir dir;
+        const QString p = dir.filePath("enc.txt");
+        {
+            QFile f(p);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write("\xEF\xBB\xBF" "a\xC2\xA0" "b \xE2\x80\x9Cq\xE2\x80\x9D\n");
+        }
+        server->setAccess(Mcp::Access::Full);
+        QString error;
+        QJsonObject r = call("open_file", {{"path", p}});
+        const int id = r.value("id").toInt();
+        server->setAccess(Mcp::Access::ReadOnly);
+        r = call("read_bytes", {{"document", id}, {"length", 6}});
+        QCOMPARE(r.value("hex").toString(), QString("EF BB BF 61 C2 A0"));
+        QCOMPARE(r.value("fileSize").toInt(), 16);
+        const QJsonArray chars = r.value("characters").toArray();
+        QCOMPARE(chars.first().toObject().value("kind").toString(), QString("bom"));
+        QCOMPARE(chars.last().toObject().value("kind").toString(), QString("noBreakSpace"));
+        r = call("char_info", {{"document", id}, {"line", 1}, {"column", 2}});
+        QCOMPARE(r.value("codePoint").toString(), QString("U+00A0"));
+        QCOMPARE(r.value("name").toString(), QString("NO-BREAK SPACE"));
+        QCOMPARE(r.value("offset").toInt(), 4);
+        QCOMPARE(r.value("bytes").toString(), QString("C2 A0"));
+        QVERIFY(!r.value("warning").toString().isEmpty());
+        r = call("char_info", {{"document", id}, {"offset", 5}});   // the second byte of the NBSP
+        QCOMPARE(r.value("codePoint").toString(), QString("U+00A0"));
+        r = call("find_suspicious_characters", {{"document", id}});
+        QCOMPARE(r.value("total").toInt(), 3);   // NBSP, “ and ”
+        QCOMPARE(r.value("byteOrderMark").toString(), QString("EF BB BF"));
+        QCOMPARE(r.value("characters").toArray().at(1).toObject().value("ascii").toString(), QString("\""));
+        r = call("show_bytes", {{"document", id}, {"offset", 4}, {"length", 2}});
+        EditorChild *e = w->activeEditor();
+        QVERIFY(e->byteView());
+        QCOMPARE(e->byteView()->selection(), std::make_pair(qint64(4), qint64(6)));
+        QCOMPARE(e->editor()->send(SCI_GETSELECTIONSTART), 1);
+
+        call("fix_characters", {{"document", id}, {"fix", "spaces"}}, &error);
+        QVERIFY(!error.isEmpty());   // needs Full control
+        server->setAccess(Mcp::Access::Full);
+        r = call("fix_characters", {{"document", id}, {"fix", "lookAlikes"}});
+        QCOMPARE(r.value("changed").toInt(), 2);
+        r = call("fix_characters", {{"document", id}, {"fix", "spaces"}});
+        QCOMPARE(r.value("changed").toInt(), 1);
+        QCOMPARE(call("read_document", {{"document", id}}).value("text").toString(), QString("a b \"q\"\n"));
+        call("fix_characters", {{"document", id}, {"fix", "nonsense"}}, &error);
+        QVERIFY(error.contains("nonsense"));
+        r = call("reinterpret_encoding", {{"document", id}, {"encoding", "ansi"}});
+        QCOMPARE(r.value("encoding").toString(), QString("ANSI"));
+        e->editor()->send(SCI_SETSAVEPOINT);
         server->setAccess(Mcp::Access::ReadOnly);
     }
 
