@@ -17,7 +17,7 @@
 <context>
     <name>ByteView</name>
     <message>
-        <location filename="../src/editor/ByteView.cpp" line="+967"/>
+        <location filename="../src/editor/ByteView.cpp" line="+965"/>
         <source>&amp;Copy as Hex</source>
         <translation type="unfinished">Als Hex &amp;kopieren</translation>
     </message>
@@ -144,7 +144,7 @@
 <context>
     <name>CharInfo</name>
     <message>
-        <location filename="../src/editor/CharInfo.cpp" line="+143"/>
+        <location filename="../src/editor/CharInfo.cpp" line="+144"/>
         <source>Invalid byte: not part of a UTF-8 character</source>
         <translation type="unfinished">Ungültiges Byte: Teil keines UTF-8-Zeichens</translation>
     </message>
@@ -217,7 +217,7 @@
 <context>
     <name>ClipEditorDialog</name>
     <message>
-        <location filename="../src/clips/ClipsPane.cpp" line="+47"/>
+        <location filename="../src/clips/ClipsPane.cpp" line="+49"/>
         <source>Text Clip Editor</source>
         <translation type="unfinished">Textbaustein-Editor</translation>
     </message>
@@ -565,7 +565,12 @@ Eine Datei namens &quot;portable&quot; neben dem Programm legt die Einstellungen
 <context>
     <name>DiffWindow</name>
     <message>
-        <location filename="../src/diff/DiffWindow.cpp" line="+203"/>
+        <location filename="../src/diff/DiffWindow.cpp" line="+164"/>
+        <source>This file is not text: it is compared as it is and cannot be changed here</source>
+        <translation type="unfinished">Diese Datei ist kein Text: Sie wird so verglichen, wie sie ist, und kann hier nicht geändert werden</translation>
+    </message>
+    <message>
+        <location line="+27"/>
         <source>%1 (saved)</source>
         <translation type="unfinished">%1 (gespeichert)</translation>
     </message>
@@ -631,17 +636,22 @@ Eine Datei namens &quot;portable&quot; neben dem Programm legt die Einstellungen
         <translation type="unfinished">Keine Änderungen zu speichern in %1</translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+25"/>
+        <source>%1 has changed since it was compared. Compare again, so that those changes are not lost.</source>
+        <translation type="unfinished">%1 wurde seit dem Vergleich geändert. Vergleichen Sie erneut, damit diese Änderungen nicht verloren gehen.</translation>
+    </message>
+    <message>
+        <location line="+13"/>
         <source>%1 was not saved</source>
         <translation type="unfinished">%1 wurde nicht gespeichert</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+12"/>
         <source>%1 contains characters that %2 cannot store</source>
         <translation type="unfinished">%1 enthält Zeichen, die %2 nicht speichern kann</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+23"/>
         <location line="+10"/>
         <source>Diff</source>
         <translation type="unfinished">Vergleich</translation>
@@ -689,7 +699,7 @@ Alle Registerkarten sind sichtbar oder die letzte wird angezeigt</translation>
 <context>
     <name>EditorChild</name>
     <message>
-        <location filename="../src/editor/EditorChild.cpp" line="+248"/>
+        <location filename="../src/editor/EditorChild.cpp" line="+241"/>
         <source>SmartStart selected the scheme: %1</source>
         <translation type="unfinished">SmartStart hat das Schema gewählt: %1</translation>
     </message>
@@ -739,15 +749,16 @@ Alle Registerkarten sind sichtbar oder die letzte wird angezeigt</translation>
         <translation type="unfinished">Die Datei wird verfolgt (Ansicht &gt; Datei verfolgen)</translation>
     </message>
     <message>
-        <location line="+47"/>
+        <location line="+48"/>
         <location line="+28"/>
         <location line="+22"/>
         <location line="+9"/>
+        <location line="+19"/>
         <source>Save</source>
         <translation type="unfinished">Speichern</translation>
     </message>
     <message>
-        <location line="-58"/>
+        <location line="-77"/>
         <source>%1 contains characters that cannot be saved as ANSI.
 
 Save it as UTF-8 instead?</source>
@@ -785,13 +796,14 @@ Möchten Sie unter einem anderen Namen speichern?</translation>
     </message>
     <message>
         <location line="+9"/>
+        <location line="+19"/>
         <source>Could not save %1:
 %2</source>
         <translation type="unfinished">%1 konnte nicht gespeichert werden:
 %2</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+15"/>
         <source>&lt;new %1&gt;</source>
         <translation type="unfinished">&lt;neu %1&gt;</translation>
     </message>
@@ -879,7 +891,7 @@ Die Datei wurde von einem anderen Programm geändert. Neu laden?</translation>
 <context>
     <name>EncodingFixes</name>
     <message>
-        <location filename="../src/features/EncodingFixes.cpp" line="+126"/>
+        <location filename="../src/features/EncodingFixes.cpp" line="+118"/>
         <source>%1 is write protected (File &gt; Write Protect)</source>
         <translation type="unfinished">%1 ist schreibgeschützt (Datei &gt; Schreibschutz)</translation>
     </message>
@@ -1495,7 +1507,7 @@ Es gibt keine Ergebnisse</translation>
 <context>
     <name>FollowSession</name>
     <message>
-        <location filename="../src/features/Follow.cpp" line="+58"/>
+        <location filename="../src/features/Follow.cpp" line="+59"/>
         <source>Filter lines</source>
         <translation type="unfinished">Zeilen filtern</translation>
     </message>
@@ -1540,7 +1552,7 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">Neue Zeilen darunter. Klicken oder Ende drücken, um hinzuspringen und weiter zu verfolgen</translation>
     </message>
     <message numerus="yes">
-        <location line="+87"/>
+        <location line="+83"/>
         <source>— earlier lines not shown (Follow File starts with the last %n line(s)) —</source>
         <translation type="unfinished">
             <numerusform>— frühere Zeilen nicht angezeigt (Datei verfolgen beginnt mit der letzten Zeile) —</numerusform>
@@ -1903,7 +1915,7 @@ Es gibt keine Ergebnisse</translation>
 <context>
     <name>HighlightPatternsDialog</name>
     <message>
-        <location filename="../src/features/HighlightPatterns.cpp" line="+114"/>
+        <location filename="../src/features/HighlightPatterns.cpp" line="+115"/>
         <source>Highlight Patterns</source>
         <translation type="unfinished">Hervorhebungsmuster</translation>
     </message>
@@ -2008,23 +2020,23 @@ Es gibt keine Ergebnisse</translation>
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/app/MainWindow.cpp" line="+151"/>
-        <location line="+2122"/>
+        <location filename="../src/app/MainWindow.cpp" line="+152"/>
+        <location line="+2135"/>
         <location line="+8"/>
-        <location line="+1222"/>
-        <location line="+1161"/>
+        <location line="+1237"/>
+        <location line="+1170"/>
         <location line="+531"/>
         <source>Programmer&apos;s Notepad</source>
         <translation>Cute Programmer&apos;s Notepad</translation>
     </message>
     <message>
-        <location line="-5001"/>
-        <location line="+4521"/>
+        <location line="-5038"/>
+        <location line="+4558"/>
         <source>The character at the caret. Double-click: Byte View</source>
         <translation type="unfinished">Das Zeichen am Cursor. Doppelklick: Byte-Ansicht</translation>
     </message>
     <message>
-        <location line="-4511"/>
+        <location line="-4548"/>
         <source>[line:column] : lines. Double-click: Go To Line</source>
         <translation>[line:column] : Zeilen. Doppelklick: springe zur Zeile</translation>
     </message>
@@ -2060,12 +2072,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+4458"/>
+        <location line="+4495"/>
         <source>Modified</source>
         <translation type="unfinished">Geändert</translation>
     </message>
     <message>
-        <location line="-4453"/>
+        <location line="-4490"/>
         <source>● REC</source>
         <translation type="unfinished">● REC</translation>
     </message>
@@ -2322,12 +2334,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+4500"/>
+        <location line="+4537"/>
         <source>Cancelled</source>
         <translation type="unfinished">Abgebrochen</translation>
     </message>
     <message>
-        <location line="-4499"/>
+        <location line="-4536"/>
         <source>Close Session</source>
         <translation type="unfinished">Sitzung schließen</translation>
     </message>
@@ -2468,12 +2480,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+561"/>
+        <location line="+555"/>
         <source>&amp;Line</source>
         <translation type="unfinished">&amp;Zeile</translation>
     </message>
     <message>
-        <location line="-559"/>
+        <location line="-553"/>
         <source>&amp;Stream</source>
         <translation type="unfinished">&amp;Stream</translation>
     </message>
@@ -2564,13 +2576,13 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+3"/>
-        <location line="+2203"/>
+        <location line="+2224"/>
         <location line="+5"/>
         <source>Use As Script</source>
         <translation type="unfinished">Als Skript verwenden</translation>
     </message>
     <message>
-        <location line="-2207"/>
+        <location line="-2228"/>
         <source>Script name (it reads the selection on stdin; its output replaces it):</source>
         <translation type="unfinished">Name des Skripts (es liest die Auswahl über stdin; seine Ausgabe ersetzt sie):</translation>
     </message>
@@ -2586,12 +2598,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+3"/>
-        <location line="+3273"/>
+        <location line="+3309"/>
         <source>There is no URL at the caret</source>
         <translation type="unfinished">Am Cursor steht keine URL</translation>
     </message>
     <message>
-        <location line="-3267"/>
+        <location line="-3303"/>
         <source>&amp;Find</source>
         <translation type="unfinished">&amp;Suchen</translation>
     </message>
@@ -3028,12 +3040,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+1920"/>
+        <location line="+1942"/>
         <source>Stop Recording</source>
         <translation type="unfinished">Aufzeichnung beenden</translation>
     </message>
     <message>
-        <location line="-1920"/>
+        <location line="-1942"/>
         <source>Save the macro as:</source>
         <translation type="unfinished">Makro speichern als:</translation>
     </message>
@@ -3179,18 +3191,18 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+126"/>
+        <location line="+120"/>
         <source>Go to the next difference</source>
         <translation type="unfinished">Zum nächsten Unterschied gehen</translation>
     </message>
     <message>
-        <location line="-125"/>
-        <location line="+126"/>
+        <location line="-119"/>
+        <location line="+120"/>
         <source>Go to the previous difference</source>
         <translation type="unfinished">Zum vorherigen Unterschied gehen</translation>
     </message>
     <message>
-        <location line="-125"/>
+        <location line="-119"/>
         <source>Stop the overlay and move the windows apart</source>
         <translation type="unfinished">Die Überlagerung beenden und die Fenster auseinanderschieben</translation>
     </message>
@@ -3220,14 +3232,23 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">Zwei Dateien oder geöffnete Fenster nebeneinander vergleichen</translation>
     </message>
     <message>
-        <location line="+5"/>
-        <location line="+1079"/>
-        <location line="+2670"/>
+        <location line="+1680"/>
+        <source>another script is still running</source>
+        <translation type="unfinished">ein anderes Skript läuft noch</translation>
+    </message>
+    <message>
+        <location line="+233"/>
+        <source>A script belongs into the scripts folder %1.</source>
+        <translation type="unfinished">Ein Skript gehört in den Skriptordner %1.</translation>
+    </message>
+    <message>
+        <location line="+931"/>
+        <location line="+947"/>
         <source>Compare</source>
         <translation type="unfinished">Vergleichen</translation>
     </message>
     <message>
-        <location line="-3745"/>
+        <location line="-3788"/>
         <source>What did I change? Compare the document with its file on disk</source>
         <translation type="unfinished">Was habe ich geändert? Das Dokument mit seiner Datei auf der Festplatte vergleichen</translation>
     </message>
@@ -3568,12 +3589,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+5"/>
-        <location line="+448"/>
+        <location line="+444"/>
         <source>Com&amp;ments</source>
         <translation type="unfinished">Ko&amp;mmentare</translation>
     </message>
     <message>
-        <location line="-441"/>
+        <location line="-437"/>
         <source>&amp;Search</source>
         <translation type="unfinished">&amp;Suchen</translation>
     </message>
@@ -3716,7 +3737,7 @@ Der Pfeil wählt das Schema</translation>
         <translation type="unfinished">&amp;Symbolleiste</translation>
     </message>
     <message>
-        <location line="+132"/>
+        <location line="+128"/>
         <source>Overlay</source>
         <translation type="unfinished">Überlagerung</translation>
     </message>
@@ -3775,24 +3796,24 @@ Geänderte Zeilen sind auf beiden Seiten gefärbt und gehen in Gelb/Orange über
     </message>
     <message>
         <location line="+123"/>
-        <location line="+2084"/>
+        <location line="+2130"/>
         <source>There is no other window</source>
         <translation type="unfinished">Es gibt kein anderes Fenster</translation>
     </message>
     <message>
-        <location line="-2059"/>
+        <location line="-2105"/>
         <source>Recent Files</source>
         <translation type="unfinished">Zuletzt geöffnete Dateien</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+3308"/>
+        <location line="+3355"/>
         <source>%1 no longer exists and was removed from the list.</source>
         <translation type="unfinished">%1 existiert nicht mehr und wurde aus der Liste entfernt.</translation>
     </message>
     <message>
-        <location line="-4295"/>
-        <location line="+1178"/>
+        <location line="-4332"/>
+        <location line="+1168"/>
         <source>Follow File</source>
         <translation type="unfinished">Datei verfolgen</translation>
     </message>
@@ -3810,7 +3831,7 @@ Geänderte Zeilen sind auf beiden Seiten gefärbt und gehen in Gelb/Orange über
         </translation>
     </message>
     <message>
-        <location line="+49"/>
+        <location line="+41"/>
         <source>Add to Pro&amp;ject</source>
         <translation type="unfinished">Zu Pro&amp;jekt hinzufügen</translation>
     </message>
@@ -3820,7 +3841,7 @@ Geänderte Zeilen sind auf beiden Seiten gefärbt und gehen in Gelb/Orange über
         <translation type="unfinished">%1 zu %2 hinzugefügt</translation>
     </message>
     <message>
-        <location line="+69"/>
+        <location line="+100"/>
         <source>Unknown scheme &quot;%1&quot;</source>
         <translation type="unfinished">Unbekanntes Schema „%1“</translation>
     </message>
@@ -3853,7 +3874,7 @@ Von der Festplatte neu öffnen?</translation>
     </message>
     <message>
         <location line="+30"/>
-        <location line="+2514"/>
+        <location line="+2538"/>
         <location line="+7"/>
         <source>Could not open %1:
 %2</source>
@@ -3861,7 +3882,7 @@ Von der Festplatte neu öffnen?</translation>
 %2</translation>
     </message>
     <message>
-        <location line="-2486"/>
+        <location line="-2510"/>
         <location line="+6"/>
         <source>Revert</source>
         <translation type="unfinished">Zurücksetzen</translation>
@@ -3944,13 +3965,13 @@ Trotzdem in ANSI umwandeln?</translation>
     </message>
     <message>
         <location line="+15"/>
-        <location line="+1728"/>
+        <location line="+1753"/>
         <location line="+6"/>
         <source>&amp;Scheme:</source>
         <translation type="unfinished">&amp;Schema:</translation>
     </message>
     <message>
-        <location line="-1730"/>
+        <location line="-1755"/>
         <source>Windows (CRLF)</source>
         <translation type="unfinished">Windows (CRLF)</translation>
     </message>
@@ -3981,12 +4002,12 @@ Trotzdem in ANSI umwandeln?</translation>
     </message>
     <message>
         <location line="+3"/>
-        <location line="+1443"/>
+        <location line="+1466"/>
         <source>The document is write protected (File &gt; Write Protect)</source>
         <translation type="unfinished">Das Dokument ist schreibgeschützt (Datei &gt; Schreibschutz)</translation>
     </message>
     <message>
-        <location line="-1408"/>
+        <location line="-1431"/>
         <source>Go To Line</source>
         <translation type="unfinished">Gehe zu Zeile</translation>
     </message>
@@ -4031,7 +4052,7 @@ Trotzdem in ANSI umwandeln?</translation>
         <translation type="unfinished">Öffnen Sie ein Dokument, auf dem „%1“ laufen soll</translation>
     </message>
     <message>
-        <location line="+28"/>
+        <location line="+34"/>
         <location line="+19"/>
         <source>&gt; %1</source>
         <translation type="unfinished">&gt; %1</translation>
@@ -4058,12 +4079,13 @@ Trotzdem in ANSI umwandeln?</translation>
     </message>
     <message>
         <location line="+21"/>
-        <location line="+44"/>
+        <location line="+48"/>
         <source>Ran &quot;%1&quot;</source>
         <translation type="unfinished">„%1“ ausgeführt</translation>
     </message>
     <message>
-        <location line="-40"/>
+        <location line="-112"/>
+        <location line="+68"/>
         <source>Cannot run &quot;%1&quot;: %2</source>
         <translation type="unfinished">„%1“ kann nicht ausgeführt werden: %2</translation>
     </message>
@@ -4073,7 +4095,7 @@ Trotzdem in ANSI umwandeln?</translation>
         <translation type="unfinished">Beenden Sie die Aufzeichnung, bevor Sie ein Makro ausführen</translation>
     </message>
     <message>
-        <location line="+32"/>
+        <location line="+36"/>
         <source>Ran &quot;%1&quot; (%2 steps skipped: command unknown or disabled)</source>
         <translation type="unfinished">„%1“ ausgeführt (%2 Schritte übersprungen: Befehl unbekannt oder deaktiviert)</translation>
     </message>
@@ -4083,18 +4105,18 @@ Trotzdem in ANSI umwandeln?</translation>
         <translation type="unfinished">Aufzeichnung: tippen und Befehle verwenden, dann Extras &gt; Aufzeichnung beenden</translation>
     </message>
     <message>
-        <location line="+27"/>
-        <location line="+31"/>
+        <location line="+26"/>
+        <location line="+30"/>
         <source>Cannot save %1: %2</source>
         <translation type="unfinished">%1 kann nicht gespeichert werden: %2</translation>
     </message>
     <message>
-        <location line="-26"/>
+        <location line="-25"/>
         <source>Saved macro &quot;%1&quot; (%2 steps) in the Scripts pane</source>
         <translation type="unfinished">Makro „%1“ (%2 Schritte) im Skriptbereich gespeichert</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+20"/>
         <source>%1 exists. Replace it?</source>
         <translation type="unfinished">%1 existiert bereits. Ersetzen?</translation>
     </message>
@@ -4110,16 +4132,17 @@ Trotzdem in ANSI umwandeln?</translation>
     </message>
     <message>
         <location line="+9"/>
+        <location line="+12"/>
         <source>New Script</source>
         <translation type="unfinished">Neues Skript</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-11"/>
         <source>File name (.py, .sh, .pl, .rb, .js, .lua; a subfolder/ makes a group):</source>
         <translation type="unfinished">Dateiname (.py, .sh, .pl, .rb, .js, .lua; ein Unterordner/ bildet eine Gruppe):</translation>
     </message>
     <message>
-        <location line="+96"/>
+        <location line="+103"/>
         <source>No document</source>
         <translation type="unfinished">Kein Dokument</translation>
     </message>
@@ -4136,12 +4159,12 @@ Trotzdem in ANSI umwandeln?</translation>
     <message>
         <location line="+1"/>
         <location line="+37"/>
-        <location line="+754"/>
+        <location line="+762"/>
         <source>Tags %1</source>
         <translation type="unfinished">Tags %1</translation>
     </message>
     <message>
-        <location line="-773"/>
+        <location line="-781"/>
         <source>line %1</source>
         <translation type="unfinished">Zeile %1</translation>
     </message>
@@ -4358,7 +4381,7 @@ Geöffnete Dokumente werden im Editor geändert, andere Dateien auf die Festplat
         <translation type="unfinished">Natürlich anordnen: %1</translation>
     </message>
     <message>
-        <location line="+72"/>
+        <location line="+80"/>
         <source>Open or create a document first</source>
         <translation type="unfinished">Öffnen oder erstellen Sie zuerst ein Dokument</translation>
     </message>
@@ -4499,7 +4522,7 @@ Geöffnete Dokumente werden im Editor geändert, andere Dateien auf die Festplat
         <translation type="unfinished">Die obere Seite ist bereits undurchsichtig</translation>
     </message>
     <message>
-        <location line="+89"/>
+        <location line="+91"/>
         <source>Tools</source>
         <translation type="unfinished">Werkzeuge</translation>
     </message>
@@ -4810,17 +4833,17 @@ Möchten Sie diese Endungen jetzt mit PN-Qt verknüpfen?</translation>
     </message>
     <message>
         <location line="+6"/>
-        <location line="+7"/>
+        <location line="+6"/>
         <source>Export Unified Diff</source>
         <translation type="unfinished">Unified Diff exportieren</translation>
     </message>
     <message>
-        <location line="-6"/>
+        <location line="-5"/>
         <source>Patch files (*.patch *.diff);;All files (*)</source>
         <translation type="unfinished">Patch-Dateien (*.patch *.diff);;Alle Dateien (*)</translation>
     </message>
     <message>
-        <location line="+54"/>
+        <location line="+53"/>
         <source>[%1:%2] : %3</source>
         <translation type="unfinished">[%1:%2] : %3</translation>
     </message>
@@ -5024,13 +5047,13 @@ Möchten Sie diese Endungen jetzt mit PN-Qt verknüpfen?</translation>
         <translation type="unfinished">Noch keine Projekte geöffnet</translation>
     </message>
     <message>
-        <location line="-3917"/>
-        <location line="+3925"/>
+        <location line="-3960"/>
+        <location line="+3968"/>
         <source>Recent Projects</source>
         <translation type="unfinished">Zuletzt geöffnete Pr&amp;ojekte</translation>
     </message>
     <message>
-        <location line="-4492"/>
+        <location line="-4529"/>
         <source>Clip&amp;board Swap</source>
         <translation type="unfinished">Zwischenablage &amp;tauschen</translation>
     </message>
@@ -5090,7 +5113,7 @@ Möchten Sie diese Endungen jetzt mit PN-Qt verknüpfen?</translation>
         <translation type="unfinished">Mit &amp;gespeicherter Version vergleichen</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+3"/>
         <source>Compare &amp;with Clipboard</source>
         <translation type="unfinished">Mit Zwischen&amp;ablage vergleichen</translation>
     </message>
@@ -5120,7 +5143,7 @@ Möchten Sie diese Endungen jetzt mit PN-Qt verknüpfen?</translation>
         <translation type="unfinished">Sch&amp;ema ändern</translation>
     </message>
     <message>
-        <location line="+3393"/>
+        <location line="+3436"/>
         <source>Following (paused)</source>
         <translation type="unfinished">Wird verfolgt (angehalten)</translation>
     </message>
@@ -5173,7 +5196,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
 Ändern unter Extras &gt; Optionen &gt; MCP-Server</translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location line="+31"/>
         <source>Script: %1</source>
         <translation type="unfinished">Skript: %1</translation>
     </message>
@@ -5240,7 +5263,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">%1 geöffnet</translation>
     </message>
     <message>
-        <location line="+28"/>
+        <location line="+23"/>
         <location line="+1"/>
         <source>Script: </source>
         <translation type="unfinished">Skript: </translation>
@@ -5294,13 +5317,13 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">%1 ändert Dokumente oder Einstellungen, aber der MCP-Zugriff ist „%2“. Der Benutzer kann unter Extras &gt; Optionen &gt; MCP-Server „Volle Kontrolle“ wählen.</translation>
     </message>
     <message>
-        <location filename="../src/mcp/McpTools.cpp" line="+143"/>
-        <location line="+422"/>
+        <location filename="../src/mcp/McpTools.cpp" line="+144"/>
+        <location line="+425"/>
         <source>Cannot read %1: %2</source>
         <translation type="unfinished">%1 kann nicht gelesen werden: %2</translation>
     </message>
     <message>
-        <location line="-362"/>
+        <location line="-360"/>
         <source>No document is open.</source>
         <translation type="unfinished">Es ist kein Dokument geöffnet.</translation>
     </message>
@@ -5310,13 +5333,12 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Kein geöffnetes Dokument %1 (IDs liefert list_documents).</translation>
     </message>
     <message>
-        <location line="+35"/>
-        <location filename="../src/mcp/McpWriteTools.cpp" line="+121"/>
+        <location line="-63"/>
         <source>Document id from list_documents, a file path or a title; default: the active document</source>
         <translation type="unfinished">Dokument-ID aus list_documents, ein Dateipfad oder ein Titel; Standard: das aktive Dokument</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+98"/>
         <source>Editor info</source>
         <translation type="unfinished">Editor-Informationen</translation>
     </message>
@@ -5479,7 +5501,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location line="+3"/>
-        <location filename="../src/mcp/McpWriteTools.cpp" line="+170"/>
+        <location filename="../src/mcp/McpWriteTools.cpp" line="+290"/>
         <source>File path (or use document)</source>
         <translation type="unfinished">Dateipfad (oder document verwenden)</translation>
     </message>
@@ -5788,7 +5810,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">perform führt die Schritte aus (Befehle, Dialoge); dafür ist „Volle Kontrolle“ unter Extras &gt; Optionen &gt; MCP-Server nötig. Ohne perform folgt der Benutzer den Hervorhebungen.</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+16"/>
         <source>The steps run one by one while the user watches.</source>
         <translation type="unfinished">Die Schritte laufen nacheinander ab, während der Benutzer zusieht.</translation>
     </message>
@@ -5798,7 +5820,17 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Der Benutzer folgt den Hervorhebungen; die Anleitung geht weiter, sobald er einen Schritt ausführt.</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+10"/>
+        <source>Perform steps</source>
+        <translation type="unfinished">Schritte ausführen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Runs the commands and opens the menus and dialogs of these steps while you watch.</source>
+        <translation type="unfinished">Führt die Befehle aus und öffnet die Menüs und Dialoge dieser Schritte, während Sie zusehen.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>Target id (list_ui_elements), e.g. command:edit.line.duplicate</source>
         <translation type="unfinished">Ziel-ID (list_ui_elements), z. B. command:edit.line.duplicate</translation>
     </message>
@@ -5943,12 +5975,12 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Noch keine Hilfe zu &quot;%1&quot; (help_search findet verwandte Seiten)</translation>
     </message>
     <message>
-        <location filename="../src/mcp/McpWriteTools.cpp" line="-783"/>
+        <location filename="../src/mcp/McpWriteTools.cpp" line="-782"/>
         <source>%1 is write protected (File &gt; Write Protect).</source>
         <translation type="unfinished">%1 ist schreibgeschützt (Datei &gt; Schreibschutz).</translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+28"/>
         <source>AI Assistant</source>
         <translation type="unfinished">KI-Assistent</translation>
     </message>
@@ -5988,7 +6020,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Kein geöffnetes Projekt %1 (siehe list_projects).</translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+31"/>
         <source>Open file</source>
         <translation type="unfinished">Datei öffnen</translation>
     </message>
@@ -6291,7 +6323,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Einzufügender Text; \n wird zum Zeilenende des Dokuments</translation>
     </message>
     <message>
-        <location filename="../src/mcp/McpTools.cpp" line="-742"/>
+        <location filename="../src/mcp/McpTools.cpp" line="-753"/>
         <location filename="../src/mcp/McpWriteTools.cpp" line="+1"/>
         <location line="+165"/>
         <source>1-based line</source>
@@ -6983,7 +7015,7 @@ Geändert</translation>
 <context>
     <name>OutputPane</name>
     <message>
-        <location filename="../src/tools/Output.cpp" line="+268"/>
+        <location filename="../src/tools/Output.cpp" line="+269"/>
         <source>Output</source>
         <translation type="unfinished">Ausgabe</translation>
     </message>
@@ -10339,7 +10371,7 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
 <context>
     <name>Prefs::SchemeOptionsPage</name>
     <message>
-        <location filename="../src/prefs/SchemeOptionsPage.cpp" line="+123"/>
+        <location filename="../src/prefs/SchemeOptionsPage.cpp" line="+116"/>
         <source>The scheme to change</source>
         <translation type="unfinished">Das zu ändernde Schema</translation>
     </message>
@@ -10468,12 +10500,12 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
     </message>
     <message>
         <location line="+29"/>
-        <location line="+453"/>
+        <location line="+429"/>
         <source>Override indentation</source>
         <translation type="unfinished">Einrückung überschreiben</translation>
     </message>
     <message>
-        <location line="-451"/>
+        <location line="-427"/>
         <source>&amp;Use the defaults (Options &gt; Defaults)</source>
         <translation type="unfinished">Standardwerte &amp;verwenden (Optionen &gt; Standardwerte)</translation>
     </message>
@@ -10609,7 +10641,7 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
         <translation type="unfinished">Die Textfarbe auswählen</translation>
     </message>
     <message>
-        <location line="+68"/>
+        <location line="+44"/>
         <source>Keywords of a scheme</source>
         <translation type="unfinished">Schlüsselwörter eines Schemata</translation>
     </message>
@@ -10637,7 +10669,7 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
 <context>
     <name>Prefs::StylesPage</name>
     <message>
-        <location filename="../src/prefs/StylesPage.cpp" line="+181"/>
+        <location filename="../src/prefs/StylesPage.cpp" line="+174"/>
         <source>night</source>
         <translation type="unfinished">Nacht</translation>
     </message>
@@ -10805,12 +10837,12 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
     <message>
         <location line="+6"/>
         <location line="+2"/>
-        <location line="+531"/>
+        <location line="+530"/>
         <source>Load Theme</source>
         <translation type="unfinished">Design laden</translation>
     </message>
     <message>
-        <location line="-533"/>
+        <location line="-532"/>
         <source>Themes (*.toml)</source>
         <translation type="unfinished">Designs (*.toml)</translation>
     </message>
@@ -10821,12 +10853,12 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
     </message>
     <message>
         <location line="+59"/>
-        <location line="+538"/>
+        <location line="+536"/>
         <source>Styles</source>
         <translation type="unfinished">Stile</translation>
     </message>
     <message>
-        <location line="-537"/>
+        <location line="-535"/>
         <source>Delete your changes to the theme &quot;%1&quot;?</source>
         <translation type="unfinished">Ihre Änderungen am Design „%1“ löschen?</translation>
     </message>
@@ -10999,12 +11031,12 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
         <translation type="unfinished">Hintergrundfarbe</translation>
     </message>
     <message>
-        <location line="+113"/>
+        <location line="+112"/>
         <source>Replace your theme &quot;%1&quot;?</source>
         <translation type="unfinished">Ihr Design „%1“ ersetzen?</translation>
     </message>
     <message>
-        <location line="+66"/>
+        <location line="+65"/>
         <source>Could not save the theme: %1</source>
         <translation type="unfinished">Das Design konnte nicht gespeichert werden: %1</translation>
     </message>
@@ -11027,14 +11059,14 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
         <translation type="unfinished">die Vorlage benötigt eine id und einen Namespace (ns)</translation>
     </message>
     <message>
-        <location filename="../src/projects/Project.cpp" line="+285"/>
+        <location filename="../src/projects/Project.cpp" line="+282"/>
         <location line="+37"/>
         <source>Not a project file</source>
         <translation type="unfinished">Keine Projektdatei</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+231"/>
+        <location line="+221"/>
         <source>Line %1: %2</source>
         <translation type="unfinished">Zeile %1: %2</translation>
     </message>
@@ -11119,6 +11151,15 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
     </message>
     <message>
         <location line="+8"/>
+        <source>%1 cannot be moved to the trash.
+
+Delete it permanently?</source>
+        <translation type="unfinished">%1 kann nicht in den Papierkorb verschoben werden.
+
+Endgültig löschen?</translation>
+    </message>
+    <message>
+        <location line="+10"/>
         <source>%1 could not be deleted</source>
         <translation type="unfinished">%1 konnte nicht gelöscht werden</translation>
     </message>
@@ -11181,7 +11222,7 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
     </message>
     <message>
         <location line="+3"/>
-        <location line="+52"/>
+        <location line="+62"/>
         <location line="+33"/>
         <location line="+36"/>
         <location line="+17"/>
@@ -11189,7 +11230,7 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
         <translation type="unfinished">&amp;Umbenennen</translation>
     </message>
     <message>
-        <location line="-127"/>
+        <location line="-137"/>
         <source>&amp;Compare</source>
         <translation type="unfinished">&amp;Vergleichen</translation>
     </message>
@@ -11215,14 +11256,14 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
     </message>
     <message>
         <location line="+3"/>
-        <location line="+61"/>
+        <location line="+71"/>
         <location line="+34"/>
         <source>&amp;Add Files...</source>
         <translation type="unfinished">Dateien &amp;hinzufügen...</translation>
     </message>
     <message>
-        <location line="-94"/>
-        <location line="+36"/>
+        <location line="-104"/>
+        <location line="+46"/>
         <location line="+64"/>
         <source>&amp;Remove</source>
         <translation type="unfinished">&amp;Entfernen</translation>
@@ -11244,7 +11285,8 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
         <translation type="unfinished">&amp;Löschen</translation>
     </message>
     <message>
-        <location line="-30"/>
+        <location line="-241"/>
+        <location line="+211"/>
         <location line="+5"/>
         <location line="+26"/>
         <location line="+7"/>
@@ -11440,12 +11482,12 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../src/app/MainWindow.cpp" line="-5397"/>
+        <location filename="../src/app/MainWindow.cpp" line="-5426"/>
         <source>Not available yet: comes with %1</source>
         <translation type="unfinished">Noch nicht verfügbar: kommt mit %1</translation>
     </message>
     <message>
-        <location filename="../src/session/SessionStore.cpp" line="+122"/>
+        <location filename="../src/session/SessionStore.cpp" line="+123"/>
         <source>The session file is damaged and has no usable backup</source>
         <translation type="unfinished">Die Sitzungsdatei ist beschädigt und hat keine verwendbare Sicherung</translation>
     </message>
@@ -11455,7 +11497,7 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
         <translation type="unfinished">Keine gespeicherte Sitzung</translation>
     </message>
     <message>
-        <location filename="../src/features/FileReplace.cpp" line="+79"/>
+        <location filename="../src/features/FileReplace.cpp" line="+62"/>
         <source>changed since the preview; search again</source>
         <translation type="unfinished">seit der Vorschau geändert; erneut suchen</translation>
     </message>
@@ -11465,7 +11507,12 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
         <translation type="unfinished">schreibgeschützt</translation>
     </message>
     <message>
-        <location line="+39"/>
+        <location line="+10"/>
+        <source>the document has invalid UTF-8 bytes (Tools &gt; Fix Characters)</source>
+        <translation type="unfinished">das Dokument enthält ungültige UTF-8-Bytes (Extras &gt; Zeichen reparieren)</translation>
+    </message>
+    <message>
+        <location line="+34"/>
         <source>not found</source>
         <translation type="unfinished">nicht gefunden</translation>
     </message>
@@ -11475,7 +11522,12 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
         <translation type="unfinished">schreibgeschützt</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+12"/>
+        <source>not a text file</source>
+        <translation type="unfinished">keine Textdatei</translation>
+    </message>
+    <message>
+        <location line="+12"/>
         <source>the replacement has characters that %1 cannot store</source>
         <translation type="unfinished">die Ersetzung enthält Zeichen, die %1 nicht speichern kann</translation>
     </message>
@@ -11495,7 +11547,7 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
         <translation type="unfinished">seit dem Ersetzen geschlossen</translation>
     </message>
     <message>
-        <location filename="../src/features/FileSearch.cpp" line="+307"/>
+        <location filename="../src/features/FileSearch.cpp" line="+306"/>
         <source>Enter the text to find</source>
         <translation type="unfinished">Suchtext eingeben</translation>
     </message>
@@ -11567,7 +11619,7 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
         <translation type="unfinished">Zuerst einen Eintrag in der Liste auswählen</translation>
     </message>
     <message>
-        <location filename="../src/prefs/StylesPage.cpp" line="-763"/>
+        <location filename="../src/prefs/StylesPage.cpp" line="-761"/>
         <source>inherited</source>
         <translation type="unfinished">geerbt</translation>
     </message>
@@ -11767,7 +11819,7 @@ Nachher: %2</translation>
 <context>
     <name>Scripts</name>
     <message>
-        <location filename="../src/tools/Scripts.cpp" line="+127"/>
+        <location filename="../src/tools/Scripts.cpp" line="+133"/>
         <source>%1 is needed to run %2 scripts and was not found</source>
         <translation type="unfinished">%1 wird zum Ausführen von %2-Skripten benötigt und wurde nicht gefunden</translation>
     </message>
@@ -11777,7 +11829,7 @@ Nachher: %2</translation>
         <translation type="unfinished">%1 ist nicht ausführbar und hat keine bekannte Skript-Endung (ausführbar machen oder .py, .sh, .pl, .rb, .js, .lua, .php verwenden)</translation>
     </message>
     <message>
-        <location line="+77"/>
+        <location line="+201"/>
         <source>not a PN-Qt macro</source>
         <translation type="unfinished">kein PN-Qt-Makro</translation>
     </message>
@@ -11995,7 +12047,7 @@ Skripte sind Dateien in %1 (Unterordner sind Gruppen)</translation>
 <context>
     <name>StyleApplier</name>
     <message>
-        <location filename="../src/schemes/StyleApplier.cpp" line="+220"/>
+        <location filename="../src/schemes/StyleApplier.cpp" line="+221"/>
         <source>Cursor colour:</source>
         <translation type="unfinished">Cursorfarbe:</translation>
     </message>
@@ -12229,7 +12281,7 @@ Skripte sind Dateien in %1 (Unterordner sind Gruppen)</translation>
 <context>
     <name>TextClips</name>
     <message>
-        <location filename="../src/clips/TextClips.cpp" line="+60"/>
+        <location filename="../src/clips/TextClips.cpp" line="+62"/>
         <source>Line %1: %2</source>
         <translation type="unfinished">Zeile %1: %2</translation>
     </message>
@@ -12237,7 +12289,7 @@ Skripte sind Dateien in %1 (Unterordner sind Gruppen)</translation>
 <context>
     <name>TextClips::Library</name>
     <message>
-        <location line="+180"/>
+        <location line="+175"/>
         <source>Built-in clip sets cannot be removed</source>
         <translation type="unfinished">Eingebaute Textbaustein-Sammlungen können nicht entfernt werden</translation>
     </message>
@@ -12694,12 +12746,12 @@ Skripte sind Dateien in %1 (Unterordner sind Gruppen)</translation>
 <context>
     <name>Tools</name>
     <message>
-        <location filename="../src/tools/Tool.cpp" line="+127"/>
+        <location filename="../src/tools/Tool.cpp" line="+129"/>
         <source>Line %1: %2</source>
         <translation type="unfinished">Zeile %1: %2</translation>
     </message>
     <message>
-        <location line="+241"/>
+        <location line="+234"/>
         <source>File name (main.cpp)</source>
         <translation type="unfinished">Dateiname (main.cpp)</translation>
     </message>
