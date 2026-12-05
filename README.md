@@ -1,4 +1,4 @@
-# PN-Qt
+# PN-Qt The Cute Programmer's Notepad 
 
 **A cross-platform rewrite of [Programmer's Notepad](https://github.com/simonsteele/pn) for Linux and Windows.**
 
