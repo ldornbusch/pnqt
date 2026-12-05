@@ -9,7 +9,7 @@ Ist **Mehrere Instanzen von Programmer's Notepad erlauben** aus, wird eine Datei
 
 <!-- id: general.maximizeNew, general.fullPath, general.tabOrderRecent -->
 ### Dokumentfenster
-**Neue Dokumentfenster maximieren** öffnet neue Fenster maximiert; sobald ein Fenster offen ist, richten sich neue nach ihm, maximiert oder nicht. **Vollständigen Dateipfad in Dokumentfenstern anzeigen** zeigt den ganzen Pfad in den Fenstertiteln, was hilft, wenn mehrere Dateien gleich heißen. Mit **Reihenfolge der Registerkarten nach letzter Verwendung** wechseln Strg+Tab und Strg+F6 zum zuletzt benutzten Fenster, wie beim Wechseln zwischen Programmen; ohne die Option gehen sie die Fenster in der Reihenfolge durch, in der sie geöffnet wurden.
+**Neue Dokumentfenster maximieren** öffnet neue Fenster maximiert; sobald ein Fenster offen ist, richten sich neue nach ihm, maximiert oder nicht; ein neues, nicht maximiertes Fenster bekommt die Größe des aktiven, etwas nach rechts unten versetzt, oder drei Viertel des Platzes, wenn keines da ist. **Vollständigen Dateipfad in Dokumentfenstern anzeigen** zeigt den ganzen Pfad in den Fenstertiteln, was hilft, wenn mehrere Dateien gleich heißen. Mit **Reihenfolge der Registerkarten nach letzter Verwendung** wechseln Strg+Tab und Strg+F6 zum zuletzt benutzten Fenster, wie beim Wechseln zwischen Programmen; ohne die Option gehen sie die Fenster in der Reihenfolge durch, in der sie geöffnet wurden.
 
 <!-- id: general.backups, general.editReadOnly, general.autoReload -->
 ### Sicherungen, schreibgeschützte und geänderte Dateien

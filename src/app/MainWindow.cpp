@@ -2181,12 +2181,43 @@ EditorChild *MainWindow::addChild(EditorChild *child)
         child->show();   // the session sets size, state and focus afterwards
         return child;
     }
-    if (maximize)
+    if (maximize) {
         child->showMaximized();
-    else
+    } else {
         child->show();
+        placeNewWindow(child, prev);
+    }
     child->editor()->setFocus();
     return child;
+}
+
+void MainWindow::placeNewWindow(QMdiSubWindow *w, QMdiSubWindow *prev)
+{
+    const QRect area = m_mdi->viewport()->rect();
+    if (area.width() < 100 || area.height() < 100)
+        return;
+    // One title bar further down and right, as Windows cascades MDI windows.
+    const int step = std::max(16, w->style()->pixelMetric(QStyle::PM_TitleBarHeight, nullptr, w));
+    QSize size;
+    QPoint pos;
+    if (prev && prev != w && prev->isVisible() && !prev->isMaximized() && !prev->isMinimized()) {
+        size = prev->size();
+        pos = prev->pos() + QPoint(step, step);
+    } else {
+        size = area.size() * 3 / 4;
+        int normal = 0;   // cascade the first windows from the top left
+        for (QMdiSubWindow *s : m_mdi->subWindowList())
+            if (s != w && s->isVisible() && !s->isMinimized())
+                ++normal;
+        pos = QPoint(step, step) * (normal % 8);
+    }
+    size = size.boundedTo(area.size()).expandedTo(w->minimumSizeHint().boundedTo(area.size()));
+    // Off the bottom or the right: start again at that edge's beginning.
+    if (pos.x() + size.width() > area.width())
+        pos.setX(0);
+    if (pos.y() + size.height() > area.height())
+        pos.setY(0);
+    w->setGeometry(QRect(pos, size));
 }
 
 EditorChild *MainWindow::newDocument(const QString &schemeName)
@@ -4070,10 +4101,12 @@ DiffWindow *MainWindow::openDiff(const DiffWindow::Source &left, const DiffWindo
         updateTabBar();
         updateStatus();
     });
-    if (maximize)
+    if (maximize) {
         d->showMaximized();
-    else
+    } else {
         d->show();
+        placeNewWindow(d, prev);
+    }
     m_mdi->setActiveSubWindow(d);
     d->view(d->activeSide())->setFocus();
     updateStatus();

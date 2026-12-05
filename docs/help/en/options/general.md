@@ -9,7 +9,7 @@ With **Allow multiple instances of Programmer's Notepad to start** off, opening 
 
 <!-- id: general.maximizeNew, general.fullPath, general.tabOrderRecent -->
 ### Document windows
-**Maximize new document windows** opens new windows maximized; once a window is open, new ones follow it, maximized or not. **Show full file path in document windows** puts the whole path in the window titles, which helps when several files have the same name. With **Tab order controlled by recent use**, Ctrl+Tab and Ctrl+F6 go to the window you used last, like switching programs; without it they step through the windows in the order they were opened.
+**Maximize new document windows** opens new windows maximized; once a window is open, new ones follow it, maximized or not; a new window that is not maximized gets the size of the active one, a little further down and right, or three quarters of the space when there is none. **Show full file path in document windows** puts the whole path in the window titles, which helps when several files have the same name. With **Tab order controlled by recent use**, Ctrl+Tab and Ctrl+F6 go to the window you used last, like switching programs; without it they step through the windows in the order they were opened.
 
 <!-- id: general.backups, general.editReadOnly, general.autoReload -->
 ### Backups, read-only and changed files
