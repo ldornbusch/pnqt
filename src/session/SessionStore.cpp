@@ -1,5 +1,7 @@
 #include "session/SessionStore.h"
 
+#include "editor/TextFile.h"
+
 #include "settings/Settings.h"
 
 #include <QCoreApplication>
@@ -45,13 +47,12 @@ bool processAlive(qint64 pid)
 bool writeAtomic(const QString &path, const QByteArray &bytes, QString *error)
 {
     QDir().mkpath(QFileInfo(path).absolutePath());
-    QSaveFile f(path);   // temporary file, flushed and renamed on commit
-    if (!f.open(QIODevice::WriteOnly) || f.write(bytes) != bytes.size() || !f.commit()) {
-        if (error)
-            *error = QStringLiteral("%1: %2").arg(QDir::toNativeSeparators(path), f.errorString());
-        return false;
-    }
-    return true;
+    QString why;
+    if (TextFile::writeAtomic(path, bytes, &why))
+        return true;
+    if (error)
+        *error = QStringLiteral("%1: %2").arg(QDir::toNativeSeparators(path), why);
+    return false;
 }
 
 QString lockPath(const QString &name)

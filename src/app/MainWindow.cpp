@@ -1042,13 +1042,7 @@ void MainWindow::createCommands()
     cmd(QStringLiteral("tools.compareFiles"), tr("Compare &Files..."), K{keys(C | A | Qt::Key_D)}, [this] { compareDialog(); })
         ->setProperty("pnqtDescription", tr("Compare two files or open windows side by side"));
     docCmd(QStringLiteral("tools.compareSaved"), tr("Compare with Saved &Version"), {}, [this](EditorChild *e) {
-        QString error;
-        const DiffWindow::Source saved = DiffWindow::fromSavedVersion(e, &error);
-        if (!error.isEmpty()) {
-            QMessageBox::warning(this, tr("Compare"), error);
-            return;
-        }
-        openDiff(saved, DiffWindow::fromEditor(e));
+        compareWithSaved(e);
     })->setProperty("pnqtDescription", tr("What did I change? Compare the document with its file on disk"));
     docCmd(QStringLiteral("tools.compareClipboard"), tr("Compare &with Clipboard"), {}, [this](EditorChild *e) {
         openDiff(DiffWindow::fromText(tr("Clipboard"), QApplication::clipboard()->text().toUtf8()), DiffWindow::fromEditor(e));
@@ -1491,11 +1485,7 @@ void MainWindow::customizeToolbar()
                                QStringLiteral("tools.recordScript"), QStringLiteral("tools.stopRecording"),
                                QStringLiteral("file.revert")};
     // Names with their menu path ("File > New > Project"): one walk of the menus.
-    auto plain = [](QString t) {
-        t.remove(QRegularExpression(QStringLiteral("&(?!&)")));
-        t.remove(QRegularExpression(QStringLiteral("\\.\\.\\.$")));
-        return t.trimmed();
-    };
+    const auto plain = &Prefs::Keymap::plainText;
     QHash<QAction *, QString> paths;
     std::function<void(QMenu *, const QString &)> walk = [&](QMenu *menu, const QString &prefix) {
         const QString here = prefix + plain(menu->title());
@@ -2120,15 +2110,7 @@ EditorChild *MainWindow::addChild(EditorChild *child)
                 e->editor()->setFocus();
         }
     });
-    connect(child, &EditorChild::compareWithDiskRequested, this, [this, child] {
-        QString error;
-        const DiffWindow::Source disk = DiffWindow::fromSavedVersion(child, &error);
-        if (!error.isEmpty()) {
-            QMessageBox::warning(this, tr("Compare"), error);
-            return;
-        }
-        openDiff(disk, DiffWindow::fromEditor(child));
-    });
+    connect(child, &EditorChild::compareWithDiskRequested, this, [this, child] { compareWithSaved(child); });
     connect(child, &EditorChild::commandRequested, this, [this, child](const QString &id) {
         if (m_mdi->activeSubWindow() != child)
             m_mdi->setActiveSubWindow(child);
@@ -2902,8 +2884,7 @@ QString MainWindow::finishRecording(const QString &name)
     }
     m_recordingEditor = nullptr;
     m_macro.name = name;
-    QString file = name;
-    file.replace(QRegularExpression(QStringLiteral("[\\\\/:*?\"<>|]")), QStringLiteral("_"));
+    const QString file = Scripts::safeFileName(name);
     const QString dir = Scripts::directory() + QStringLiteral("/Recorded");
     QDir().mkpath(dir);
     const QString path = dir + QLatin1Char('/') + file + QStringLiteral(".pnmacro");
@@ -2929,8 +2910,7 @@ QString MainWindow::useAsScript(EditorChild *e, const QString &name)
     QString suffix = e->isUntitled() ? QString() : QFileInfo(e->filePath()).suffix();
     if (suffix.isEmpty() && !text.startsWith("#!") && e->scheme() && !e->scheme()->extensions.isEmpty())
         suffix = e->scheme()->extensions.first();
-    QString file = name;
-    file.replace(QRegularExpression(QStringLiteral("[\\\\/:*?\"<>|]")), QStringLiteral("_"));
+    QString file = Scripts::safeFileName(name);
     if (!suffix.isEmpty() && !file.endsWith(QLatin1Char('.') + suffix))
         file += QLatin1Char('.') + suffix;
     const QString path = Scripts::directory() + QLatin1Char('/') + file;
@@ -2968,7 +2948,14 @@ void MainWindow::newScript()
         return;
     if (QFileInfo(name).suffix().isEmpty())
         name += QStringLiteral(".py");
-    const QString path = Scripts::directory() + QLatin1Char('/') + name;
+    // A subfolder is fine, a way out of the scripts folder ("../") is not.
+    const QString root = QDir(Scripts::directory()).absolutePath();
+    const QString path = QDir::cleanPath(root + QLatin1Char('/') + name);
+    if (!path.startsWith(root + QLatin1Char('/'))) {
+        QMessageBox::warning(this, tr("New Script"),
+                             tr("A script belongs into the scripts folder %1.").arg(QDir::toNativeSeparators(root)));
+        return;
+    }
     QDir().mkpath(QFileInfo(path).absolutePath());
     if (!QFileInfo::exists(path)) {
         const QString base = QFileInfo(path).completeBaseName();
@@ -3892,16 +3879,24 @@ void MainWindow::setCommandEnabled(const QString &id, bool enabled, const QStrin
     a->setProperty("pnqtReason", enabled ? QString() : reason);
 }
 
+void MainWindow::compareWithSaved(EditorChild *e)
+{
+    QString error;
+    const DiffWindow::Source saved = DiffWindow::fromSavedVersion(e, &error);
+    if (!error.isEmpty()) {
+        QMessageBox::warning(this, tr("Compare"), error);
+        return;
+    }
+    openDiff(saved, DiffWindow::fromEditor(e));
+}
+
 void MainWindow::updateToolTip(QAction *a)
 {
     // UI rule (CLAUDE.md): every command's tooltip names its function and
     // shortcut; a disabled command says why it is disabled.
     QString tip = a->property("pnqtDescription").toString();
     if (tip.isEmpty()) {
-        tip = a->text();
-        tip.remove(QRegularExpression(QStringLiteral("&(?!&)")));
-        tip.remove(QRegularExpression(QStringLiteral("\\.\\.\\.$")));
-        tip = tip.trimmed();
+        tip = Prefs::Keymap::displayName(a);
     }
     if (!a->shortcut().isEmpty())
         tip += QStringLiteral(" (%1)").arg(a->shortcut().toString(QKeySequence::NativeText));
@@ -4344,7 +4339,7 @@ QString MainWindow::shortcutUser(const QKeySequence &seq) const
 {
     for (QAction *a : m_commands)
         if (a->shortcuts().contains(seq))
-            return QString(a->text()).remove(QLatin1Char('&'));
+            return Prefs::Keymap::displayName(a);
     return QString();
 }
 
@@ -4617,9 +4612,9 @@ void MainWindow::exportDocument(EditorChild *e, bool html)
     const qint64 end = copy->send(SCI_GETLENGTH);
     const QByteArray bytes = html ? Exporter::toHtml(copy.get(), 0, end, e->displayName()).toUtf8()
                                   : Exporter::toRtf(copy.get(), 0, end);
-    QSaveFile f(path);
-    if (!f.open(QIODevice::WriteOnly) || f.write(bytes) != bytes.size() || !f.commit())
-        QMessageBox::warning(this, html ? tr("Export As HTML") : tr("Export As RTF"), f.errorString());
+    QString error;
+    if (!TextFile::writeAtomic(path, bytes, &error))
+        QMessageBox::warning(this, html ? tr("Export As HTML") : tr("Export As RTF"), error);
     else
         statusBar()->showMessage(tr("Exported to %1").arg(QDir::toNativeSeparators(path)), 5000);
 }
@@ -4658,10 +4653,9 @@ void MainWindow::exportPatch(DiffWindow *d)
                                                       tr("Patch files (*.patch *.diff);;All files (*)"));
     if (path.isEmpty())
         return;
-    QSaveFile f(path);
-    const QByteArray bytes = d->unifiedDiff();
-    if (!f.open(QIODevice::WriteOnly) || f.write(bytes) != bytes.size() || !f.commit())
-        QMessageBox::warning(this, tr("Export Unified Diff"), f.errorString());
+    QString error;
+    if (!TextFile::writeAtomic(path, d->unifiedDiff(), &error))
+        QMessageBox::warning(this, tr("Export Unified Diff"), error);
 }
 
 void MainWindow::updateStatus()
@@ -5376,13 +5370,10 @@ QStringList MainWindow::commandLineCompletions() const
 {
     QStringList out;
     auto add = [&out](const QAction *a) {
-        QString text = a->text();
-        text.remove(QLatin1Char('&'));
-        if (text.endsWith(QLatin1String("...")))
-            text.chop(3);
-        if (text.trimmed().isEmpty() || a->objectName().isEmpty() || a->menu())
+        const QString text = Prefs::Keymap::displayName(a);
+        if (text.isEmpty() || a->objectName().isEmpty() || a->menu())
             return;
-        out << QStringLiteral("%1 (%2)").arg(text.trimmed(), a->objectName());
+        out << QStringLiteral("%1 (%2)").arg(text, a->objectName());
     };
     for (const QAction *a : m_commands)
         if (!a->objectName().startsWith(QLatin1String("toolbar.")) && a->objectName() != QLatin1String("tools.commandMode"))
@@ -5528,12 +5519,7 @@ QString MainWindow::runCommandLine(EditorChild *e, const QString &input, bool *o
     static const QRegularExpression tail(QStringLiteral("\\(([\\w.:-]+)\\)$"));
     if (const QRegularExpressionMatch m = tail.match(line); m.hasMatch())
         id = m.captured(1);
-    auto plain = [](QString t) {
-        t.remove(QLatin1Char('&'));
-        if (t.endsWith(QLatin1String("...")))
-            t.chop(3);
-        return t.trimmed();
-    };
+    const auto plain = &Prefs::Keymap::plainText;
     QList<QAction *> all = m_commands.values();
     all += m_toolActions;
     QAction *found = nullptr;

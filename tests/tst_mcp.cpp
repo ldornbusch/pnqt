@@ -236,7 +236,7 @@ private slots:
                 return QByteArray();
             s.write(raw);
             QByteArray all;
-            QTest::qWaitFor([&] {
+            (void)QTest::qWaitFor([&] {
                 all += s.readAll();
                 return all.contains("\r\n\r\n")
                        && all.size() >= all.indexOf("\r\n\r\n") + 4

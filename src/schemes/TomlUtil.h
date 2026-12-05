@@ -1,13 +1,29 @@
 #pragma once
 
-// Small helpers around toml++ for reading Qt types. Private to schemes/.
+// Small helpers around toml++ for reading Qt types (schemes/, and the
+// options pages that edit theme and scheme files).
 
+#include <QFile>
 #include <QString>
 #include <QStringList>
 
 #include <toml.hpp>
 
 namespace TomlUtil {
+
+// Reads and parses a TOML file; false if it cannot be read or is not TOML.
+inline bool readFile(const QString &path, toml::table *out)
+{
+    QFile f(path);
+    if (!f.open(QIODevice::ReadOnly))
+        return false;
+    const QByteArray data = f.readAll();
+    toml::parse_result r = toml::parse(std::string_view(data.constData(), size_t(data.size())));
+    if (!r)
+        return false;
+    *out = std::move(r).table();
+    return true;
+}
 
 template <typename View>
 inline QString str(const View &v, const QString &fallback = QString())

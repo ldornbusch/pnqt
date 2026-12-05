@@ -7,6 +7,9 @@
 #include "schemes/ThemeManager.h"
 #include "settings/Settings.h"
 
+#include "prefs/UserFiles.h"
+#include "schemes/TomlUtil.h"
+
 #include <toml.hpp>
 
 #include <QCheckBox>
@@ -73,18 +76,8 @@ namespace {
 
 constexpr int kRoleRole = Qt::UserRole;
 
-bool readToml(const QString &path, toml::table *out)
-{
-    QFile f(path);
-    if (!f.open(QIODevice::ReadOnly))
-        return false;
-    const QByteArray data = f.readAll();
-    toml::parse_result r = toml::parse(std::string_view(data.constData(), size_t(data.size())));
-    if (!r)
-        return false;
-    *out = std::move(r).table();
-    return true;
-}
+using TomlUtil::readFile;
+bool readToml(const QString &path, toml::table *out) { return readFile(path, out); }
 
 QString roleTitle(const QString &role)
 {
@@ -786,8 +779,7 @@ QString StylesPage::saveThemeAs(const QString &title)
         << root << '\n';
     const std::string text = out.str();
     QDir().mkpath(Settings::userThemesDir());
-    QSaveFile f(userFile(name));
-    if (!f.open(QIODevice::WriteOnly) || f.write(text.data(), qint64(text.size())) != qint64(text.size()) || !f.commit())
+    if (!TextFile::writeAtomic(userFile(name), QByteArray::fromStdString(text)))
         return QString();
     SchemeRegistry::instance().load();
     for (Mode m : {Light, Night})
@@ -871,10 +863,9 @@ void StylesPage::save(Mode m)
         << d.root << '\n';
     const std::string text = out.str();
     QDir().mkpath(Settings::userThemesDir());
-    QSaveFile f(userFile(d.name));
-    if (!f.open(QIODevice::WriteOnly) || f.write(text.data(), qint64(text.size())) != qint64(text.size())
-        || !f.commit()) {
-        QMessageBox::warning(this, tr("Styles"), tr("Could not save the theme: %1").arg(f.errorString()));
+    QString error;
+    if (!TextFile::writeAtomic(userFile(d.name), QByteArray::fromStdString(text), &error)) {
+        QMessageBox::warning(this, tr("Styles"), tr("Could not save the theme: %1").arg(error));
         return;
     }
     SchemeRegistry::instance().load();   // editors restyle (themeChanged)
@@ -892,34 +883,10 @@ CustomPage StylesPage::customPage()
         auto *p = new StylesPage(parent);
         // Cancel in the Options dialog puts the theme files back.
         if (auto *dlg = qobject_cast<QDialog *>(parent->window())) {
-            QHash<QString, QByteArray> before;   // null: there was no user file
-            for (const QString &n : SchemeRegistry::instance().themeNames()) {
-                QFile f(userFile(n));
-                before.insert(n, f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray());
-            }
-            QObject::connect(dlg, &QDialog::rejected, dlg, [before] {
-                bool changed = false;
-                for (auto it = before.cbegin(); it != before.cend(); ++it) {
-                    const QString path = userFile(it.key());
-                    QFile f(path);
-                    const QByteArray now = f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
-                    f.close();
-                    if (now == it.value() && (QFileInfo::exists(path) == !it.value().isNull()))
-                        continue;
-                    changed = true;
-                    if (it.value().isNull()) {
-                        QFile::remove(path);
-                    } else {
-                        QSaveFile out(path);
-                        if (out.open(QIODevice::WriteOnly)) {
-                            out.write(it.value());
-                            out.commit();
-                        }
-                    }
-                }
-                if (changed)
-                    SchemeRegistry::instance().load();
-            });
+            QStringList files;
+            for (const QString &n : SchemeRegistry::instance().themeNames())
+                files << userFile(n);
+            restoreFilesOnCancel(dlg, files, [] { SchemeRegistry::instance().load(); });
         }
         return p;
     };

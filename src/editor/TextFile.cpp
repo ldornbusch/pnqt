@@ -2,6 +2,7 @@
 
 #include "prefs/Registry.h"
 
+#include <QSaveFile>
 #include <QStringDecoder>
 #include <QStringEncoder>
 #include <QTextCodec>
@@ -243,6 +244,16 @@ QByteArray encode(const QByteArray &utf8, Encoding encoding)
         return ansiCodec()->fromUnicode(QString::fromUtf8(utf8));
     }
     return utf8;
+}
+
+bool writeAtomic(const QString &path, const QByteArray &bytes, QString *error)
+{
+    QSaveFile f(path);
+    if (f.open(QIODevice::WriteOnly) && f.write(bytes) == bytes.size() && f.commit())
+        return true;
+    if (error)
+        *error = f.errorString();
+    return false;
 }
 
 bool canEncode(const QByteArray &utf8, Encoding encoding)

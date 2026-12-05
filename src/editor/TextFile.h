@@ -45,6 +45,11 @@ Decoded decodeAs(const QByteArray &raw, Encoding encoding, Eol defaultEol);
 QByteArray encode(const QByteArray &utf8, Encoding encoding);
 bool canEncode(const QByteArray &utf8, Encoding encoding);
 
+// Writes a file so that it is either complete or untouched: into a
+// temporary file next to it, renamed over it at the end (QSaveFile).
+// On failure `error` gets the system's message.
+bool writeAtomic(const QString &path, const QByteArray &bytes, QString *error = nullptr);
+
 // Decodes a file that arrives in pieces (Follow File): keeps what a piece
 // ends in the middle of (part of a UTF-8 or UTF-16 character, a multi-byte
 // ANSI character) for the next one. A byte order mark at the very start is

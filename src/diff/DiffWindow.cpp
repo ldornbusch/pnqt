@@ -967,13 +967,9 @@ bool DiffWindow::save(int side, QString *error)
                              .arg(s.source.title, TextFile::encodingName(s.source.encoding));
             return false;
         }
-        QSaveFile f(s.source.path);
         const QByteArray bytes = TextFile::encode(utf8, s.source.encoding);
-        if (!f.open(QIODevice::WriteOnly) || f.write(bytes) != bytes.size() || !f.commit()) {
-            if (error)
-                *error = f.errorString();
+        if (!TextFile::writeAtomic(s.source.path, bytes, error))
             return false;
-        }
         s.source.stamp = stampOf(bytes);
     }
     s.view->send(SCI_SETSAVEPOINT);

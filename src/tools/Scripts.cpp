@@ -33,6 +33,12 @@ QString directory()
     return dir;
 }
 
+QString safeFileName(QString name)
+{
+    static const QRegularExpression bad(QStringLiteral("[\\\\/:*?\"<>|]"));
+    return name.replace(bad, QStringLiteral("_"));
+}
+
 Script read(const QString &path, const QString &group)
 {
     Script s;

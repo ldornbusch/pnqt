@@ -57,16 +57,6 @@ QString applied(const QString &text, const QVector<FileSearch::Hit> &hits)
     return out;
 }
 
-bool writeFile(const QString &path, const QByteArray &bytes, QString *error)
-{
-    QSaveFile f(path);
-    if (!f.open(QIODevice::WriteOnly) || f.write(bytes) != bytes.size() || !f.commit()) {
-        *error = f.errorString();
-        return false;
-    }
-    return true;
-}
-
 QString changedSincePreview()
 {
     return QObject::tr("changed since the preview; search again");
@@ -165,12 +155,12 @@ Outcome apply(const FileSearch::Request &request, const QVector<Selection> &sele
         QString error;
         if (options.backups) {
             const QString bak = sel.file + QStringLiteral(".bak");
-            if (!writeFile(bak, raw, &error)) {
+            if (!TextFile::writeAtomic(bak, raw, &error)) {
                 skip(QObject::tr("could not write the backup: %1").arg(error));
                 continue;
             }
         }
-        if (!writeFile(sel.file, bytes, &error)) {
+        if (!TextFile::writeAtomic(sel.file, bytes, &error)) {
             skip(error);
             continue;
         }
@@ -206,7 +196,7 @@ UndoOutcome undo(const Batch &batch, const Options &options)
         }
         f.close();
         QString error;
-        if (!writeFile(d.path, d.original, &error)) {
+        if (!TextFile::writeAtomic(d.path, d.original, &error)) {
             out.skipped << QStringLiteral("%1: %2").arg(d.path, error);
             continue;
         }

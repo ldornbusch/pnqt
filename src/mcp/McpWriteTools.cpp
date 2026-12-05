@@ -114,13 +114,6 @@ EditorChild *editable(MainWindow *w, const QJsonObject &a, QString *error)
     return e;
 }
 
-QJsonObject docProp()
-{
-    return QJsonObject{
-        {QStringLiteral("type"), QJsonArray{QStringLiteral("integer"), QStringLiteral("string")}},
-        {QStringLiteral("description"), tr("Document id from list_documents, a file path or a title; default: the active document")}};
-}
-
 void activate(MainWindow *w, EditorChild *e)
 {
     if (e->isMinimized())

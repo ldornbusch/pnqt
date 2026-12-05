@@ -41,6 +41,7 @@ public:
     void restore(const QHash<QString, Keys> &snapshot);
 
     static QString displayName(const QAction *a);   // menu text without & and "..."
+    static QString plainText(QString menuText);      // the same for any menu text
 
 signals:
     void changed(const QString &id);

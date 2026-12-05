@@ -133,9 +133,15 @@ void Keymap::restore(const QHash<QString, Keys> &snapshot)
 
 QString Keymap::displayName(const QAction *a)
 {
-    QString t = a->text();
-    t.remove(QRegularExpression(QStringLiteral("&(?!&)")));
-    t.remove(QRegularExpression(QStringLiteral("(\\.\\.\\.|…)$")));
+    return plainText(a->text());
+}
+
+QString Keymap::plainText(QString t)
+{
+    static const QRegularExpression mnemonic(QStringLiteral("&(?!&)"));
+    static const QRegularExpression dots(QStringLiteral("(\\.\\.\\.|…)$"));
+    t.remove(mnemonic);
+    t.remove(dots);
     return t.trimmed();
 }
 

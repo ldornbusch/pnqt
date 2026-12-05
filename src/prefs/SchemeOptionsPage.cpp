@@ -11,6 +11,9 @@
 #include "settings/Settings.h"
 
 #include <ILexer.h>
+#include "prefs/UserFiles.h"
+#include "schemes/TomlUtil.h"
+
 #include <toml.hpp>
 
 #include <QCheckBox>
@@ -48,18 +51,8 @@ namespace Prefs {
 
 namespace {
 
-bool readToml(const QString &path, toml::table *out)
-{
-    QFile f(path);
-    if (!f.open(QIODevice::ReadOnly))
-        return false;
-    const QByteArray data = f.readAll();
-    toml::parse_result r = toml::parse(std::string_view(data.constData(), size_t(data.size())));
-    if (!r)
-        return false;
-    *out = std::move(r).table();
-    return true;
-}
+using TomlUtil::readFile;
+bool readToml(const QString &path, toml::table *out) { return readFile(path, out); }
 
 QString builtinFile(const QString &scheme)
 {
@@ -497,9 +490,9 @@ bool SchemeOptionsPage::write(const std::function<void(void *)> &edit)
         << root << '\n';
     const std::string text = out.str();
     QDir().mkpath(Settings::userSchemesDir());
-    QSaveFile f(user);
-    if (!f.open(QIODevice::WriteOnly) || f.write(text.data(), qint64(text.size())) != qint64(text.size()) || !f.commit()) {
-        QMessageBox::warning(this, tr("Advanced"), tr("Could not save the scheme: %1").arg(f.errorString()));
+    QString error;
+    if (!TextFile::writeAtomic(user, QByteArray::fromStdString(text), &error)) {
+        QMessageBox::warning(this, tr("Advanced"), tr("Could not save the scheme: %1").arg(error));
         return false;
     }
     reloadSchemes();
@@ -705,35 +698,11 @@ CustomPage SchemeOptionsPage::customPage()
         auto *p = new SchemeOptionsPage(parent);
         // Cancel in the Options dialog puts the scheme files back.
         if (auto *dlg = qobject_cast<QDialog *>(parent->window())) {
-            QHash<QString, QByteArray> before;   // null: there was no user file
-            for (const Scheme *s : SchemeRegistry::instance().schemes()) {
-                QFile f(userFile(s->name));
-                before.insert(s->name, f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray());
-            }
+            QStringList files;
+            for (const Scheme *s : SchemeRegistry::instance().schemes())
+                files << userFile(s->name);
             QObject::connect(dlg, &QDialog::accepted, p, [p] { p->saveKeywordsNow(); });
-            QObject::connect(dlg, &QDialog::rejected, dlg, [before] {
-                bool changed = false;
-                for (auto it = before.cbegin(); it != before.cend(); ++it) {
-                    const QString path = userFile(it.key());
-                    QFile f(path);
-                    const QByteArray now = f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
-                    f.close();
-                    if (now == it.value() && (QFileInfo::exists(path) == !it.value().isNull()))
-                        continue;
-                    changed = true;
-                    if (it.value().isNull()) {
-                        QFile::remove(path);
-                    } else {
-                        QSaveFile out(path);
-                        if (out.open(QIODevice::WriteOnly)) {
-                            out.write(it.value());
-                            out.commit();
-                        }
-                    }
-                }
-                if (changed)
-                    reloadSchemes();
-            });
+            restoreFilesOnCancel(dlg, files, [] { reloadSchemes(); });
         }
         return p;
     };
