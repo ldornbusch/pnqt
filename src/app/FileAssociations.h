@@ -51,4 +51,16 @@ QString desktopName();   // "pn-qt.desktop"
 QString desktopFilePath();
 QString desktopFileText(const QList<Entry> &list);
 
+// Linux (Options > Integration > Applications menu): our icon in the user's
+// icon theme and our desktop entry (pn-qt.desktop, StartupWMClass=pnqt), so
+// the task bar and the menu show PN-Qt's icon. Without it a desktop may match
+// the window class "pnqt" to another entry, e.g. the one distrobox writes
+// for a box called pnqt. Writes only what is missing or outdated, never an
+// entry someone else wrote, nothing when PN-Qt is installed system-wide.
+// Returns true when something was written.
+bool installDesktopEntry(QString *error = nullptr);
+// The program the desktop entry starts: the AppImage, distrobox's exported
+// wrapper (~/.local/bin/pnqt) inside a box, else this executable.
+QString launcher();
+
 } // namespace FileAssociations

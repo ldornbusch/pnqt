@@ -643,6 +643,16 @@ void declareOptions(Registry &r)
                 tr("PN-Qt should &check the associations when starting"),
                 tr("Asks to associate the extensions below again when another program took them over"),
                 {tr("file associations"), tr("default editor")});
+        d.group = tr("Desktop");
+        Option &menuEntry = d.check(QStringLiteral("integration.desktopEntry"), QStringLiteral("integration/desktop_entry"), true,
+                                    tr("Add PN-Qt to the &applications menu"),
+                                    tr("Installs PN-Qt's icon and menu entry for your user, so the task bar shows its icon"),
+                                    {tr("task bar"), tr("taskbar"), tr("icon"), tr("launcher"), tr("desktop file")});
+#ifdef Q_OS_WIN
+        menuEntry.unavailable = tr("Not available on Windows: the installer adds the Start menu entry");
+#else
+        Q_UNUSED(menuEntry);
+#endif
     }
 
     // ------------------------------------------------------------ Tools

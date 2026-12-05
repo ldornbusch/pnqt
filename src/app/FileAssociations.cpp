@@ -3,6 +3,7 @@
 #include "settings/Settings.h"
 
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -144,9 +145,7 @@ QString desktopFileText(const QList<Entry> &list)
         if (!types.contains(t))
             types << t;
     }
-    QString exec = QCoreApplication::applicationFilePath();
-    if (const QByteArray appImage = qgetenv("APPIMAGE"); !appImage.isEmpty())
-        exec = QString::fromLocal8Bit(appImage);   // the AppImage, not its mount point
+    const QString exec = launcher();
     return QStringLiteral("[Desktop Entry]\n"
                           "Type=Application\n"
                           "Name=PN-Qt\n"
@@ -157,8 +156,78 @@ QString desktopFileText(const QList<Entry> &list)
                           "Terminal=false\n"
                           "Categories=Development;TextEditor;Utility;\n"
                           "MimeType=%2;\n"
+                          "StartupWMClass=pnqt\n"
                           "X-PNQt-Generated=true\n")
         .arg(exec, types.join(QLatin1Char(';')));
+}
+
+QString launcher()
+{
+    if (const QByteArray appImage = qgetenv("APPIMAGE"); !appImage.isEmpty())
+        return QString::fromLocal8Bit(appImage);   // the AppImage, not its mount point
+    // Inside a distrobox the program only runs in the box; the host starts
+    // it through the wrapper distrobox-export --bin wrote.
+    if (!qEnvironmentVariableIsEmpty("CONTAINER_ID")) {
+        const QString wrapper = QDir::homePath() + QStringLiteral("/.local/bin/") + QFileInfo(QCoreApplication::applicationFilePath()).fileName();
+        if (QFileInfo(wrapper).isExecutable())
+            return wrapper;
+    }
+    return QCoreApplication::applicationFilePath();
+}
+
+bool installDesktopEntry(QString *error)
+{
+#ifdef Q_OS_WIN
+    Q_UNUSED(error);
+    return false;
+#else
+    const QString data = QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation);
+    // Installed system-wide (package): its entry and icons are there already.
+    for (const QString &dir : QStandardPaths::standardLocations(QStandardPaths::GenericDataLocation)) {
+        if (dir != data && (QFile::exists(dir + QStringLiteral("/applications/pn-qt.desktop"))
+                            || QFile::exists(dir + QStringLiteral("/applications/pnqt.desktop"))))
+            return false;
+    }
+    bool wrote = false;
+    for (const int size : {16, 24, 32, 48, 64, 128, 256}) {
+        const QString target = QStringLiteral("%1/icons/hicolor/%2x%2/apps/pnqt.png").arg(data).arg(size);
+        QFile source(QStringLiteral(":/icons/pnqt-%1.png").arg(size));
+        if (!source.open(QIODevice::ReadOnly))
+            continue;
+        const QByteArray png = source.readAll();
+        QFile existing(target);
+        if (existing.open(QIODevice::ReadOnly) && existing.readAll() == png)
+            continue;
+        existing.close();
+        QDir().mkpath(QFileInfo(target).absolutePath());
+        QSaveFile out(target);
+        if (out.open(QIODevice::WriteOnly) && out.write(png) == png.size() && out.commit())
+            wrote = true;
+    }
+    if (wrote)   // the hicolor theme notices new sizes by its directory time
+        QFile(data + QStringLiteral("/icons/hicolor")).setFileTime(QDateTime::currentDateTime(), QFileDevice::FileModificationTime);
+    const QString path = desktopFilePath();
+    QByteArray old;
+    {
+        QFile f(path);
+        if (f.open(QIODevice::ReadOnly))
+            old = f.readAll();
+    }
+    if (!old.isEmpty() && !old.contains("X-PNQt-Generated=true"))
+        return wrote;   // someone else's: leave it
+    const QByteArray text = desktopFileText(load()).toUtf8();
+    if (old == text)
+        return wrote;
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    QSaveFile f(path);
+    if (!f.open(QIODevice::WriteOnly) || f.write(text) != text.size() || !f.commit()) {
+        if (error)
+            *error = QCoreApplication::translate("FileAssociations", "Could not write %1: %2").arg(path, f.errorString());
+        return wrote;
+    }
+    run(QStringLiteral("update-desktop-database"), {QFileInfo(path).absolutePath()});   // optional
+    return true;
+#endif
 }
 
 bool isOurs(const Entry &e)

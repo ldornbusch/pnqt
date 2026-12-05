@@ -1,5 +1,6 @@
 #include "app/CommandLine.h"
 #include "app/Translation.h"
+#include "app/FileAssociations.h"
 #include "app/MainWindow.h"
 #include "session/SessionManager.h"
 #include "session/SessionStore.h"
@@ -104,12 +105,14 @@ int main(int argc, char *argv[])
     QApplication::setApplicationVersion(QStringLiteral(PNQT_VERSION));
     QApplication::setOrganizationName(QStringLiteral("pnqt"));
     // The application icon (data/icons): window title bars and the task bar;
-    // on Wayland the compositor takes it from pnqt.desktop.
+    // on Wayland the compositor takes it from pn-qt.desktop.
     QIcon icon;
     for (const int size : {16, 24, 32, 48, 64, 128, 256})
         icon.addFile(QStringLiteral(":/icons/pnqt-%1.png").arg(size), QSize(size, size));
     QApplication::setWindowIcon(icon);
-    QGuiApplication::setDesktopFileName(QStringLiteral("pnqt"));
+    // Our desktop entry (FileAssociations::installDesktopEntry): not
+    // "pnqt.desktop", which distrobox writes for a box called pnqt.
+    QGuiApplication::setDesktopFileName(QStringLiteral("pn-qt"));
     // Before anything translatable is created (options, commands, --help).
     Translation::install(&app);
 
@@ -177,6 +180,11 @@ int main(int argc, char *argv[])
             QTimer::singleShot(0, &app, &QApplication::quit);
             return;
         }
+        // Our icon and menu entry for the task bar (Linux, real displays only).
+        const QString platform = QGuiApplication::platformName();
+        if (Prefs::flag(QStringLiteral("integration.desktopEntry")) && platform != QLatin1String("offscreen")
+            && platform != QLatin1String("minimal"))
+            QTimer::singleShot(1000, &app, [] { FileAssociations::installDesktopEntry(); });
         // PN: check the file associations at start (option) or when asked.
         if (args.checkAssoc || Prefs::flag(QStringLiteral("integration.checkOnStart")))
             QTimer::singleShot(500, &window, [&window, force = args.checkAssoc] { window.checkAssociations(force); });
