@@ -12,6 +12,7 @@
 #include "editor/EditorCommands.h"
 #include "editor/EditorView.h"
 #include "editor/Minimap.h"
+#include "editor/ScrollWidth.h"
 #include "tools/Output.h"
 #include "prefs/Registry.h"
 #include "settings/Settings.h"
@@ -377,23 +378,6 @@ ScintillaEditBase *EditorChild::createView(QSplitter *into)
                 if (m_session && (int(type) & (SC_MOD_INSERTTEXT | SC_MOD_DELETETEXT)))
                     m_session->scheduleRediff();
             });
-    // Scintilla's scroll width tracking only ever grows, so the horizontal
-    // scroll bar stayed after the long line was deleted. After a deletion,
-    // shrink it once the edit is done: the next paint grows it again to the
-    // widest line on screen (keeping the current horizontal position).
-    connect(sci, &ScintillaEditBase::modified, sci,
-            [sci](Scintilla::ModificationFlags type, Scintilla::Position, Scintilla::Position,
-                  Scintilla::Position, const QByteArray &, Scintilla::Position,
-                  Scintilla::FoldLevel, Scintilla::FoldLevel) {
-                if (!(int(type) & SC_MOD_DELETETEXT) || sci->property("pnqtShrinkWidth").toBool())
-                    return;
-                sci->setProperty("pnqtShrinkWidth", true);
-                QTimer::singleShot(0, sci, [sci] {
-                    sci->setProperty("pnqtShrinkWidth", false);
-                    const sptr_t x = sci->send(SCI_GETXOFFSET);
-                    sci->send(SCI_SETSCROLLWIDTH, x > 0 ? x + sci->viewport()->width() : 1);
-                });
-            });
     connect(sci, &ScintillaEditBase::charAdded, this, [this, sci](int ch) {
         // What charAdded does (indent, close tags) happens again on replay:
         // keep it out of a recorded macro.
@@ -453,8 +437,8 @@ void EditorChild::setupView(ScintillaEditBase *sci)
     sci->send(SCI_SETTABWIDTH, 4);
     sci->send(SCI_SETUSETABS, 1);
     sci->send(SCI_SETINDENT, 0);
-    sci->send(SCI_SETSCROLLWIDTHTRACKING, 1);
     sci->send(SCI_SETSCROLLWIDTH, 1);
+    ScrollWidth::attach(sci);
     sci->send(SCI_SETMULTIPLESELECTION, 1);
     sci->send(SCI_SETADDITIONALSELECTIONTYPING, 1);
     sci->send(SCI_SETMULTIPASTE, SC_MULTIPASTE_EACH);

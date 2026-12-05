@@ -4,10 +4,12 @@
 #include "editor/EditorCommands.h"
 #include "editor/EditorView.h"
 #include "editor/Minimap.h"
+#include "editor/ScrollWidth.h"
 #include "schemes/SchemeRegistry.h"
 #include "schemes/ThemeManager.h"
 #include "settings/Settings.h"
 
+#include <QElapsedTimer>
 #include <QScrollBar>
 #include <QSettings>
 #include <QTemporaryDir>
@@ -54,9 +56,10 @@ private slots:
         delete w;
     }
 
-    // The editor's horizontal scroll bar goes away again when the line that
-    // needed it is deleted (Scintilla's width tracking only grows).
-    void horizontalScrollBarShrinks()
+    // The editor's horizontal scroll range is the width of the longest line
+    // in the whole document: there from the start even when that line is off
+    // screen, and gone again when it is deleted.
+    void horizontalScrollBarFollowsLongestLine()
     {
         auto *e = new EditorChild;
         e->resize(500, 300);
@@ -64,22 +67,55 @@ private slots:
         QVERIFY(QTest::qWaitForWindowExposed(e));
         auto *view = e->editor();
         auto *bar = view->horizontalScrollBar();
-        const QByteArray text = "short\n" + QByteArray(400, 'x') + "\nshort\n";
+        QByteArray text;
+        for (int i = 0; i < 300; ++i)
+            text += "short line\n";
+        text += QByteArray(400, 'x') + "\nshort\n";   // line 300, far off screen
         view->send(SCI_SETTEXT, 0, reinterpret_cast<sptr_t>(text.constData()));
         QTRY_VERIFY(bar->maximum() > 0);
-        view->send(SCI_GOTOLINE, 1);
+        const sptr_t full = view->send(SCI_GETSCROLLWIDTH);
+        QVERIFY(full > view->send(SCI_TEXTWIDTH, STYLE_DEFAULT, reinterpret_cast<sptr_t>("x")) * 390);
+
+        // Shorten it (off screen): the range shrinks with it.
+        view->send(SCI_SETTARGETRANGE, view->send(SCI_POSITIONFROMLINE, 300) + 200,
+                   view->send(SCI_GETLINEENDPOSITION, 300));
+        view->send(SCI_REPLACETARGET, 0, reinterpret_cast<sptr_t>(""));
+        QTRY_VERIFY(view->send(SCI_GETSCROLLWIDTH) < full * 2 / 3);
+        QVERIFY(bar->maximum() > 0);
+
+        // Delete it: no scroll bar any more.
+        view->send(SCI_GOTOLINE, 300);
         view->send(SCI_LINEDELETE);
         QTRY_COMPARE(bar->maximum(), 0);
 
-        // Scrolled to the right: deleting keeps the position.
+        // Zoom in: the same text needs more room.
         view->send(SCI_SETTEXT, 0, reinterpret_cast<sptr_t>(text.constData()));
-        QTRY_VERIFY(bar->maximum() > 0);
-        view->send(SCI_GOTOPOS, view->send(SCI_GETLINEENDPOSITION, 1));
-        QTRY_VERIFY(view->send(SCI_GETXOFFSET) > 0);
-        const sptr_t x = view->send(SCI_GETXOFFSET);
-        view->send(SCI_DELETEBACK);
-        QTest::qWait(50);
-        QCOMPARE(view->send(SCI_GETXOFFSET), x);
+        QTRY_COMPARE(view->send(SCI_GETSCROLLWIDTH), full);
+        view->send(SCI_SETZOOM, 5);
+        QTRY_VERIFY(view->send(SCI_GETSCROLLWIDTH) > full);
+        view->send(SCI_SETZOOM, 0);
+        QTRY_COMPARE(view->send(SCI_GETSCROLLWIDTH), full);
+        view->send(SCI_SETSAVEPOINT);
+        delete e;
+    }
+
+    // The scan is fast enough to run after every pause in typing.
+    void scrollWidthScanIsFast()
+    {
+        auto *e = new EditorChild;
+        e->show();
+        QVERIFY(QTest::qWaitForWindowExposed(e));
+        auto *view = e->editor();
+        QByteArray text;
+        const QByteArray line = "\tsome code(with, arguments); // and a comment, \xc3\xa4\xc3\xb6\xc3\xbc\n";
+        while (text.size() < 20 * 1024 * 1024)
+            text += line;
+        view->send(SCI_SETTEXT, 0, reinterpret_cast<sptr_t>(text.constData()));
+        QElapsedTimer t;
+        t.start();
+        ScrollWidth::update(view);
+        qInfo("scan of 20 MB: %lld ms", t.elapsed());
+        QVERIFY(t.elapsed() < 500);
         view->send(SCI_SETSAVEPOINT);
         delete e;
     }

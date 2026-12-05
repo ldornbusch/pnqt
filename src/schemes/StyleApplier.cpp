@@ -4,6 +4,7 @@
 #include "schemes/Theme.h"
 #include "schemes/ThemeManager.h"
 #include "prefs/Registry.h"
+#include "editor/ScrollWidth.h"
 
 #include <ScintillaEditBase.h>
 #include <ILexer.h>
@@ -203,6 +204,7 @@ void apply(ScintillaEditBase *sci, const Scheme &scheme, const Theme &theme)
 
     applyChrome(sci, theme);
     sci->send(SCI_COLOURISE, 0, -1);
+    ScrollWidth::schedule(sci);   // other fonts, other line widths
 }
 
 const QList<ColourKey> &userColourKeys()
