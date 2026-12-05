@@ -363,7 +363,7 @@ Eine Datei namens &quot;portable&quot; neben dem Programm legt die Einstellungen
 <context>
     <name>DiffWindow</name>
     <message>
-        <location filename="../src/diff/DiffWindow.cpp" line="+202"/>
+        <location filename="../src/diff/DiffWindow.cpp" line="+203"/>
         <source>%1 (saved)</source>
         <translation type="unfinished">%1 (gespeichert)</translation>
     </message>
@@ -487,7 +487,7 @@ Alle Registerkarten sind sichtbar oder die letzte wird angezeigt</translation>
 <context>
     <name>EditorChild</name>
     <message>
-        <location filename="../src/editor/EditorChild.cpp" line="+244"/>
+        <location filename="../src/editor/EditorChild.cpp" line="+246"/>
         <source>SmartStart selected the scheme: %1</source>
         <translation type="unfinished">SmartStart hat das Schema gewählt: %1</translation>
     </message>
@@ -605,7 +605,7 @@ Möchten Sie unter einem anderen Namen speichern?</translation>
         <translation type="unfinished">Warnung: Die Datei %1 existiert nicht mehr.</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+23"/>
         <source>File Changed</source>
         <translation type="unfinished">Datei geändert</translation>
     </message>
@@ -633,12 +633,12 @@ Die Datei wurde von einem anderen Programm geändert. Neu laden?</translation>
         <translation type="unfinished">Diese Datei nicht auf Änderungen prüfen</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+11"/>
         <source>Could not reload %1: %2</source>
         <translation type="unfinished">%1 konnte nicht neu geladen werden: %2</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+14"/>
         <source>The document has no file</source>
         <translation type="unfinished">Das Dokument hat keine Datei</translation>
     </message>
@@ -1547,8 +1547,8 @@ Es gibt keine Ergebnisse</translation>
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/app/MainWindow.cpp" line="+147"/>
-        <location line="+1922"/>
+        <location filename="../src/app/MainWindow.cpp" line="+148"/>
+        <location line="+2006"/>
         <location line="+8"/>
         <location line="+1221"/>
         <location line="+1126"/>
@@ -1557,7 +1557,7 @@ Es gibt keine Ergebnisse</translation>
         <translation>Cute Programmer&apos;s Notepad</translation>
     </message>
     <message>
-        <location line="-4723"/>
+        <location line="-4807"/>
         <source>[line:column] : lines. Double-click: Go To Line</source>
         <translation>[line:column] : Zeilen. Doppelklick: springe zur Zeile</translation>
     </message>
@@ -1593,12 +1593,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+4226"/>
+        <location line="+4310"/>
         <source>Modified</source>
         <translation type="unfinished">Geändert</translation>
     </message>
     <message>
-        <location line="-4221"/>
+        <location line="-4305"/>
         <source>● REC</source>
         <translation type="unfinished">● REC</translation>
     </message>
@@ -1608,7 +1608,17 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">Makro wird aufgezeichnet: Extras &gt; Aufzeichnung beenden speichert es</translation>
     </message>
     <message>
-        <location line="+80"/>
+        <location line="+7"/>
+        <source>Lines changed by the reload. Click to compare the text before and after it</source>
+        <translation type="unfinished">Durch das Neuladen geänderte Zeilen. Klicken, um den Text vor und nach dem Neuladen zu vergleichen</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>%1 before the reload</source>
+        <translation type="unfinished">%1 vor dem Neuladen</translation>
+    </message>
+    <message>
+        <location line="+82"/>
         <source>No tags: %1</source>
         <translation type="unfinished">Keine Tags: %1</translation>
     </message>
@@ -1840,12 +1850,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+4258"/>
+        <location line="+4322"/>
         <source>Cancelled</source>
         <translation type="unfinished">Abgebrochen</translation>
     </message>
     <message>
-        <location line="-4257"/>
+        <location line="-4321"/>
         <source>Close Session</source>
         <translation type="unfinished">Sitzung schließen</translation>
     </message>
@@ -2082,13 +2092,13 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+3"/>
-        <location line="+2032"/>
+        <location line="+2096"/>
         <location line="+5"/>
         <source>Use As Script</source>
         <translation type="unfinished">Als Skript verwenden</translation>
     </message>
     <message>
-        <location line="-2036"/>
+        <location line="-2100"/>
         <source>Script name (it reads the selection on stdin; its output replaces it):</source>
         <translation type="unfinished">Name des Skripts (es liest die Auswahl über stdin; seine Ausgabe ersetzt sie):</translation>
     </message>
@@ -2104,12 +2114,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+3"/>
-        <location line="+3074"/>
+        <location line="+3138"/>
         <source>There is no URL at the caret</source>
         <translation type="unfinished">Am Cursor steht keine URL</translation>
     </message>
     <message>
-        <location line="-3068"/>
+        <location line="-3132"/>
         <source>&amp;Find</source>
         <translation type="unfinished">&amp;Suchen</translation>
     </message>
@@ -2410,12 +2420,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+1813"/>
+        <location line="+1877"/>
         <source>Stop Recording</source>
         <translation type="unfinished">Aufzeichnung beenden</translation>
     </message>
     <message>
-        <location line="-1813"/>
+        <location line="-1877"/>
         <source>Save the macro as:</source>
         <translation type="unfinished">Makro speichern als:</translation>
     </message>
@@ -2603,12 +2613,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+5"/>
-        <location line="+3571"/>
+        <location line="+3635"/>
         <source>Compare</source>
         <translation type="unfinished">Vergleichen</translation>
     </message>
     <message>
-        <location line="-3567"/>
+        <location line="-3631"/>
         <source>What did I change? Compare the document with its file on disk</source>
         <translation type="unfinished">Was habe ich geändert? Das Dokument mit seiner Datei auf der Festplatte vergleichen</translation>
     </message>
@@ -3146,23 +3156,31 @@ Geänderte Zeilen sind auf beiden Seiten gefärbt und gehen in Gelb/Orange über
     </message>
     <message>
         <location line="+123"/>
-        <location line="+1984"/>
+        <location line="+2048"/>
         <source>There is no other window</source>
         <translation type="unfinished">Es gibt kein anderes Fenster</translation>
     </message>
     <message>
-        <location line="-1959"/>
+        <location line="-2023"/>
         <source>Recent Files</source>
         <translation type="unfinished">Zuletzt geöffnete Dateien</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+3137"/>
+        <location line="+3201"/>
         <source>%1 no longer exists and was removed from the list.</source>
         <translation type="unfinished">%1 existiert nicht mehr und wurde aus der Liste entfernt.</translation>
     </message>
+    <message numerus="yes">
+        <location line="-2959"/>
+        <source>Reloaded: %n change(s) (+%1 −%2)</source>
+        <translation type="unfinished">
+            <numerusform>Neu geladen: %n Änderung (+%1 −%2)</numerusform>
+            <numerusform>Neu geladen: %n Änderungen (+%1 −%2)</numerusform>
+        </translation>
+    </message>
     <message>
-        <location line="-2919"/>
+        <location line="+40"/>
         <source>Add to Pro&amp;ject</source>
         <translation type="unfinished">Zu Pro&amp;jekt hinzufügen</translation>
     </message>
@@ -4350,13 +4368,13 @@ Möchten Sie diese Endungen jetzt mit PN-Qt verknüpfen?</translation>
         <translation type="unfinished">Noch keine Projekte geöffnet</translation>
     </message>
     <message>
-        <location line="-3742"/>
-        <location line="+3750"/>
+        <location line="-3806"/>
+        <location line="+3814"/>
         <source>Recent Projects</source>
         <translation type="unfinished">Zuletzt geöffnete Pr&amp;ojekte</translation>
     </message>
     <message>
-        <location line="-4250"/>
+        <location line="-4314"/>
         <source>Clip&amp;board Swap</source>
         <translation type="unfinished">Zwischenablage &amp;tauschen</translation>
     </message>
@@ -4446,7 +4464,7 @@ Möchten Sie diese Endungen jetzt mit PN-Qt verknüpfen?</translation>
         <translation type="unfinished">Sch&amp;ema ändern</translation>
     </message>
     <message>
-        <location line="+3733"/>
+        <location line="+3797"/>
         <source>Exit and Discard Unsaved</source>
         <translation type="unfinished">Beenden und Ungespeichertes verwerfen</translation>
     </message>
@@ -6287,7 +6305,7 @@ Geändert</translation>
 <context>
     <name>Prefs</name>
     <message>
-        <location filename="../src/prefs/Options.cpp" line="+641"/>
+        <location filename="../src/prefs/Options.cpp" line="+662"/>
         <source>Extensions</source>
         <translation type="unfinished">Erweiterungen</translation>
     </message>
@@ -6426,19 +6444,19 @@ Geändert</translation>
         <translation type="unfinished">Dateizuordnungen Endung Standardeditor öffnen mit Explorer bearbeiten mit xdg-mime Registry</translation>
     </message>
     <message>
-        <location filename="../src/prefs/Options.cpp" line="-499"/>
+        <location filename="../src/prefs/Options.cpp" line="-520"/>
         <source>General</source>
         <translation type="unfinished">Allgemein</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+185"/>
-        <location line="+40"/>
+        <location line="+189"/>
+        <location line="+57"/>
         <source>Settings</source>
         <translation type="unfinished">Einstellungen</translation>
     </message>
     <message>
-        <location line="-223"/>
+        <location line="-244"/>
         <source>&amp;Allow multiple instances of Programmer&apos;s Notepad to start</source>
         <translation type="unfinished">&amp;Mehrere Instanzen von Programmer&apos;s Notepad erlauben</translation>
     </message>
@@ -6474,12 +6492,12 @@ Geändert</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+381"/>
+        <location line="+402"/>
         <source>mdi</source>
         <translation type="unfinished">mdi</translation>
     </message>
     <message>
-        <location line="-379"/>
+        <location line="-400"/>
         <source>&amp;Show full file path in document windows</source>
         <translation type="unfinished">&amp;Vollständigen Dateipfad in Dokumentfenstern anzeigen</translation>
     </message>
@@ -6599,7 +6617,7 @@ Geändert</translation>
         <translation type="unfinished">schreibgeschützt</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+5"/>
         <source>&amp;Display</source>
         <translation type="unfinished">&amp;Anzeigen</translation>
     </message>
@@ -6620,12 +6638,12 @@ Geändert</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+259"/>
+        <location line="+276"/>
         <source>mru</source>
         <translation type="unfinished">mru</translation>
     </message>
     <message>
-        <location line="-259"/>
+        <location line="-276"/>
         <source>history</source>
         <translation type="unfinished">Verlauf</translation>
     </message>
@@ -6750,11 +6768,12 @@ Geändert</translation>
     </message>
     <message>
         <location line="+0"/>
+        <location line="+160"/>
         <source> seconds</source>
         <translation type="unfinished"> Sekunden</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-159"/>
         <source>Also crash recovery: after an unexpected exit at most this much is lost (0: only when quitting)</source>
         <translation type="unfinished">Auch zur Absturzwiederherstellung: Nach einem unerwarteten Ende geht höchstens so viel verloren (0: nur beim Beenden)</translation>
     </message>
@@ -6851,12 +6870,12 @@ Geändert</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+198"/>
+        <location line="+215"/>
         <source>not found</source>
         <translation type="unfinished">nicht gefunden</translation>
     </message>
     <message>
-        <location line="-198"/>
+        <location line="-215"/>
         <source>deleted</source>
         <translation type="unfinished">gelöscht</translation>
     </message>
@@ -7321,13 +7340,13 @@ Geändert</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+108"/>
+        <location line="+125"/>
         <location line="+210"/>
         <source>outline</source>
         <translation type="unfinished">Gliederung</translation>
     </message>
     <message>
-        <location line="-316"/>
+        <location line="-333"/>
         <source>Highlight all instances of selected word</source>
         <translation type="unfinished">Alle Vorkommen des ausgewählten Worts hervorheben</translation>
     </message>
@@ -7376,12 +7395,12 @@ Geändert</translation>
     <message>
         <location line="+1"/>
         <location line="+4"/>
-        <location line="+58"/>
+        <location line="+75"/>
         <source>alpha</source>
         <translation type="unfinished">Alpha</translation>
     </message>
     <message>
-        <location line="-62"/>
+        <location line="-79"/>
         <location line="+4"/>
         <source>transparent</source>
         <translation type="unfinished">transparent</translation>
@@ -7477,7 +7496,7 @@ Geändert</translation>
         <translation type="unfinished">Rechteste Spalte:</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+20"/>
         <source>Confirmations</source>
         <translation type="unfinished">Bestätigungen</translation>
     </message>
@@ -7513,12 +7532,104 @@ Geändert</translation>
         <translation type="unfinished">bereits geöffnet</translation>
     </message>
     <message>
-        <location line="-3"/>
+        <location line="-221"/>
+        <location line="+191"/>
+        <location line="+27"/>
         <source>reload</source>
         <translation type="unfinished">neu laden</translation>
     </message>
     <message>
+        <location line="-220"/>
+        <source>Reload files changed by other programs without asking</source>
+        <translation type="unfinished">Von anderen Programmen geänderte Dateien ohne Nachfrage neu laden</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Only documents without unsaved changes; the changed lines light up (Visual Help &gt; Change Highlights)</source>
+        <translation type="unfinished">Nur Dokumente ohne ungespeicherte Änderungen; die geänderten Zeilen leuchten auf (Visuelle Hilfen &gt; Änderungen hervorheben)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>changed on disk</source>
+        <translation type="unfinished">auf der Festplatte geändert</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>auto</source>
+        <translation type="unfinished">automatisch</translation>
+    </message>
+    <message>
+        <location line="+190"/>
+        <source>Change Highlights</source>
+        <translation type="unfinished">Änderungen hervorheben</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>follow</source>
+        <translation type="unfinished">verfolgen</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>tail</source>
+        <translation type="unfinished">tail</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>log</source>
+        <translation type="unfinished">Log</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>changes</source>
+        <translation type="unfinished">Änderungen</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Highlight lines changed from outside</source>
+        <translation type="unfinished">Von außen geänderte Zeilen hervorheben</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Lines changed by a reload, a followed file or the AI assistant light up and fade back to normal</source>
+        <translation type="unfinished">Durch Neuladen, eine verfolgte Datei oder den KI-Assistenten geänderte Zeilen leuchten auf und verblassen wieder</translation>
+    </message>
+    <message>
         <location line="+3"/>
+        <source>Fade duration:</source>
+        <translation type="unfinished">Dauer des Verblassens:</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Starting intensity:</source>
+        <translation type="unfinished">Anfangsstärke:</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>How strong the highlight is when it appears</source>
+        <translation type="unfinished">Wie kräftig die Hervorhebung beim Erscheinen ist</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Fade smoothly</source>
+        <translation type="unfinished">Sanft verblassen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Off (less motion): the highlight stays the same and disappears at the end</source>
+        <translation type="unfinished">Aus (weniger Bewegung): Die Hervorhebung bleibt gleich und verschwindet am Ende</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>reduce motion</source>
+        <translation type="unfinished">weniger Bewegung</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>animation</source>
+        <translation type="unfinished">Animation</translation>
+    </message>
+    <message>
+        <location line="+16"/>
         <source>When an open file is dropped:</source>
         <translation type="unfinished">Wenn eine geöffnete Datei abgelegt wird:</translation>
     </message>
@@ -8329,7 +8440,8 @@ Geändert</translation>
         <translation type="unfinished">Abdunkeln:</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-244"/>
+        <location line="+245"/>
         <source> %</source>
         <translation type="unfinished"> %</translation>
     </message>
@@ -8339,7 +8451,8 @@ Geändert</translation>
         <translation type="unfinished">Blendet das Bild zur Hintergrundfarbe des Designs über, damit die Fenster hervortreten</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-254"/>
+        <location line="+255"/>
         <source>fade</source>
         <translation type="unfinished">verblassen</translation>
     </message>
@@ -8649,7 +8762,8 @@ Geändert</translation>
         <translation type="unfinished">Aus: nur wenn ein Dokument geöffnet, gespeichert oder aktiviert wird</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-502"/>
+        <location line="+502"/>
         <source>refresh</source>
         <translation type="unfinished">aktualisieren</translation>
     </message>
@@ -10231,7 +10345,7 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../src/app/MainWindow.cpp" line="-5125"/>
+        <location filename="../src/app/MainWindow.cpp" line="-5209"/>
         <source>Not available yet: comes with %1</source>
         <translation type="unfinished">Noch nicht verfügbar: kommt mit %1</translation>
     </message>
@@ -10786,7 +10900,7 @@ Skripte sind Dateien in %1 (Unterordner sind Gruppen)</translation>
 <context>
     <name>StyleApplier</name>
     <message>
-        <location filename="../src/schemes/StyleApplier.cpp" line="+212"/>
+        <location filename="../src/schemes/StyleApplier.cpp" line="+216"/>
         <source>Cursor colour:</source>
         <translation type="unfinished">Cursorfarbe:</translation>
     </message>
@@ -10829,6 +10943,16 @@ Skripte sind Dateien in %1 (Unterordner sind Gruppen)</translation>
         <location line="+1"/>
         <source>Long line indicator:</source>
         <translation type="unfinished">Markierung für lange Zeilen:</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Changed lines (fading):</source>
+        <translation type="unfinished">Geänderte Zeilen (verblassend):</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Removed lines mark (fading):</source>
+        <translation type="unfinished">Markierung entfernter Zeilen (verblassend):</translation>
     </message>
 </context>
 <context>

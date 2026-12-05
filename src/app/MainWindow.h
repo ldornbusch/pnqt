@@ -75,6 +75,7 @@ public:
     // Asks about files changed outside (PN: when the app or a window is
     // activated and after tools); `only` limits it to one window.
     void checkDiskChanges(EditorChild *only = nullptr);
+    void syncDiskWatch();
     // PN's "Save Modified Items" for `docs` (and the projects): false if
     // cancelled. Afterwards those windows close without asking again.
     bool saveModified(const QList<EditorChild *> &docs, bool projects);
@@ -325,6 +326,14 @@ private:
     Mcp::Server *m_mcp = nullptr;
     Mcp::HttpTransport *m_mcpHttp = nullptr;
     QLabel *m_mcpLabel = nullptr;
+    QLabel *m_reloadLabel = nullptr;     // "Reloaded: n changes", links to a diff
+    QTimer *m_reloadTimer = nullptr;
+    QPointer<EditorChild> m_reloadEditor;
+    QByteArray m_reloadBefore;
+    class QFileSystemWatcher *m_diskWatcher = nullptr;   // open files (syncDiskWatch)
+    QTimer *m_diskWatchSync = nullptr;
+    QTimer *m_diskChanged = nullptr;
+    QSet<QString> m_changedPaths;
     QString m_mcpError;
     MdiBackground::Cache m_background;     // Options > Fonts and Colours > Window Background
     QTimer *m_backgroundTimer = nullptr;   // re-render after a resize (debounced)

@@ -123,6 +123,10 @@ void declareOptions(Registry &r)
                 tr("Allow editing of read only files"),
                 tr("Off: files you may not write open write-protected (File > Write Protect)"),
                 {tr("write protect"), tr("readonly")});
+        d.check(QStringLiteral("general.autoReload"), QStringLiteral("general/auto_reload"), false,
+                tr("Reload files changed by other programs without asking"),
+                tr("Only documents without unsaved changes; the changed lines light up (Visual Help > Change Highlights)"),
+                {tr("reload"), tr("changed on disk"), tr("refresh"), tr("auto")});
         d.number(QStringLiteral("general.mruSize"), QStringLiteral("files/mru_size"), 4, 1, 50, tr("&Display"),
                  tr(" items in the most recently used list"), tr("Length of File > Recent Files (1 to 50)"),
                  {tr("recent files"), tr("mru"), tr("history")});
@@ -312,6 +316,23 @@ void declareOptions(Registry &r)
         ll.radio = true;
         d.number(QStringLiteral("editor.longLineColumn"), QStringLiteral("editor/long_line_column"), 76, 1, 1000,
                  tr("Rightmost Column:"), {}, {}, {tr("ruler"), tr("edge"), tr("80 columns")});
+        d.group = tr("Change Highlights");
+        const QStringList fadeWords{tr("fade"), tr("reload"), tr("follow"), tr("tail"), tr("log"), tr("changes")};
+        d.check(QStringLiteral("editor.fade"), QStringLiteral("editor/fade"), true,
+                tr("Highlight lines changed from outside"),
+                tr("Lines changed by a reload, a followed file or the AI assistant light up and fade back to normal"),
+                fadeWords);
+        d.number(QStringLiteral("editor.fadeSeconds"), QStringLiteral("editor/fade_seconds"), 4, 1, 30,
+                 tr("Fade duration:"), tr(" seconds"), {}, fadeWords)
+            .enabledBy = QStringLiteral("editor.fade");
+        d.number(QStringLiteral("editor.fadeIntensity"), QStringLiteral("editor/fade_intensity"), 60, 5, 100,
+                 tr("Starting intensity:"), tr(" %"), tr("How strong the highlight is when it appears"), fadeWords)
+            .enabledBy = QStringLiteral("editor.fade");
+        d.check(QStringLiteral("editor.fadeSmooth"), QStringLiteral("editor/fade_smooth"), true,
+                tr("Fade smoothly"),
+                tr("Off (less motion): the highlight stays the same and disappears at the end"),
+                fadeWords + QStringList{tr("reduce motion"), tr("animation")})
+            .enabledBy = QStringLiteral("editor.fade");
     }
 
     page("general.confirmations", "general", tr("Confirmations"));

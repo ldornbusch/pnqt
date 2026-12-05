@@ -108,6 +108,7 @@ void Minimap::restyle()
         send(SCI_INDICSETALPHA, i, m_editor->send(SCI_INDICGETALPHA, i));
         send(SCI_INDICSETOUTLINEALPHA, i, m_editor->send(SCI_INDICGETOUTLINEALPHA, i));
         send(SCI_INDICSETUNDER, i, m_editor->send(SCI_INDICGETUNDER, i));
+        send(SCI_INDICSETFLAGS, i, m_editor->send(SCI_INDICGETFLAGS, i));
     }
     send(SCI_SETTABWIDTH, m_editor->send(SCI_GETTABWIDTH));
     // The strip around the text (and the overlay's band above line 1),

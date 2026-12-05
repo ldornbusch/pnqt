@@ -11,9 +11,9 @@ Ist **Mehrere Instanzen von Programmer's Notepad erlauben** aus, wird eine Datei
 ### Dokumentfenster
 **Neue Dokumentfenster maximieren** öffnet neue Fenster maximiert; sobald ein Fenster offen ist, richten sich neue nach ihm, maximiert oder nicht. **Vollständigen Dateipfad in Dokumentfenstern anzeigen** zeigt den ganzen Pfad in den Fenstertiteln, was hilft, wenn mehrere Dateien gleich heißen. Mit **Reihenfolge der Registerkarten nach letzter Verwendung** wechseln Strg+Tab und Strg+F6 zum zuletzt benutzten Fenster, wie beim Wechseln zwischen Programmen; ohne die Option gehen sie die Fenster in der Reihenfolge durch, in der sie geöffnet wurden.
 
-<!-- id: general.backups, general.editReadOnly -->
-### Sicherungen und schreibgeschützte Dateien
-**Beim Speichern Sicherungsdateien anlegen** behält bei jedem Speichern die vorige Version einer Datei als *name.bak* daneben. Ist **Bearbeiten schreibgeschützter Dateien erlauben** aus, öffnen sich Dateien, für die Sie keine Schreibrechte haben, schreibgeschützt, damit Sie sie nicht versehentlich ändern; ist die Option an, können Sie sie bearbeiten, und beim Speichern wird dann ein anderer Ort oder das Aufheben des Schutzes angeboten.
+<!-- id: general.backups, general.editReadOnly, general.autoReload -->
+### Sicherungen, schreibgeschützte und geänderte Dateien
+**Beim Speichern Sicherungsdateien anlegen** behält bei jedem Speichern die vorige Version einer Datei als *name.bak* daneben. Ist **Bearbeiten schreibgeschützter Dateien erlauben** aus, öffnen sich Dateien, für die Sie keine Schreibrechte haben, schreibgeschützt, damit Sie sie nicht versehentlich ändern; ist die Option an, können Sie sie bearbeiten, und beim Speichern wird dann ein anderer Ort oder das Aufheben des Schutzes angeboten. **Von anderen Programmen geänderte Dateien ohne Nachfrage neu laden** lädt ein Dokument ohne ungespeicherte Änderungen neu, sobald sich seine Datei auf der Festplatte ändert (ein Generator, `git pull`, ein KI-Agent), und die geänderten Zeilen leuchten auf; bei ungespeicherten Änderungen wird weiterhin gefragt.
 
 <!-- id: general.tabs, general.tabsOnlyMaximized, general.tabsBottom -->
 ### Registerkarten

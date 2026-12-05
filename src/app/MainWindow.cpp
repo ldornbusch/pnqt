@@ -85,6 +85,7 @@
 #include <QPushButton>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QFileSystemWatcher>
 #include <QFormLayout>
 #include <QInputDialog>
 #include <QLabel>
@@ -211,6 +212,26 @@ MainWindow::MainWindow(QWidget *parent)
     m_recLabel->setToolTip(tr("Recording a macro: Tools > Stop Recording saves it"));
     m_recLabel->hide();
     statusBar()->addPermanentWidget(m_recLabel);
+    // "Reloaded: 4 changes (+12 −3)" after a file changed on disk was
+    // reloaded; the link shows the old and the new text in a Diff window.
+    m_reloadLabel = new QLabel(this);
+    m_reloadLabel->setObjectName(QStringLiteral("status.reloaded"));
+    m_reloadLabel->setToolTip(tr("Lines changed by the reload. Click to compare the text before and after it"));
+    m_reloadLabel->setContentsMargins(8, 0, 8, 0);
+    m_reloadLabel->hide();
+    statusBar()->addPermanentWidget(m_reloadLabel);
+    m_reloadTimer = new QTimer(this);
+    m_reloadTimer->setSingleShot(true);
+    m_reloadTimer->setInterval(20000);
+    connect(m_reloadTimer, &QTimer::timeout, m_reloadLabel, &QWidget::hide);
+    connect(m_reloadLabel, &QLabel::linkActivated, this, [this] {
+        if (!m_reloadEditor)
+            return;
+        openDiff(DiffWindow::Source(DiffWindow::fromText(tr("%1 before the reload").arg(m_reloadEditor->displayName()),
+                                                         m_reloadBefore)),
+                 DiffWindow::fromEditor(m_reloadEditor));
+        m_reloadLabel->hide();
+    });
     for (QLabel *l : {m_posLabel, m_modLabel, m_schemeLabel, m_encodingLabel, m_eolLabel, m_insLabel}) {
         l->setContentsMargins(8, 0, 8, 0);
         statusBar()->addPermanentWidget(l);
@@ -1858,6 +1879,55 @@ void MainWindow::focusPane(int step)
     next->setFocus(Qt::OtherFocusReason);
 }
 
+// Open files are watched, so a file changed by another program (a
+// generator, git, an AI agent) is noticed at once, not only when its
+// window is activated: documents without unsaved changes reload by
+// themselves if Options > General says so; otherwise the active window
+// asks as before (the others ask when they are activated).
+void MainWindow::syncDiskWatch()
+{
+    if (!m_diskWatchSync) {
+        m_diskWatcher = new QFileSystemWatcher(this);
+        m_diskWatchSync = new QTimer(this);
+        m_diskWatchSync->setSingleShot(true);
+        m_diskWatchSync->setInterval(200);
+        connect(m_diskWatchSync, &QTimer::timeout, this, [this] {
+            QSet<QString> paths;
+            for (EditorChild *e : editors())
+                if (!e->isUntitled())
+                    paths.insert(e->filePath());
+            const QStringList watched = m_diskWatcher->files();
+            for (const QString &p : watched)
+                if (!paths.contains(p))
+                    m_diskWatcher->removePath(p);
+            for (const QString &p : std::as_const(paths))
+                if (!watched.contains(p) && QFileInfo::exists(p))
+                    m_diskWatcher->addPath(p);
+        });
+        // Programs write in pieces: wait until the file has been quiet a moment.
+        m_diskChanged = new QTimer(this);
+        m_diskChanged->setSingleShot(true);
+        m_diskChanged->setInterval(150);
+        connect(m_diskWatcher, &QFileSystemWatcher::fileChanged, this, [this](const QString &path) {
+            m_changedPaths.insert(path);
+            m_diskChanged->start();
+        });
+        connect(m_diskChanged, &QTimer::timeout, this, [this] {
+            const QSet<QString> changed = std::exchange(m_changedPaths, {});
+            const bool appActive = qApp->applicationState() == Qt::ApplicationActive;
+            for (EditorChild *e : editors()) {
+                if (!changed.contains(e->filePath()) || e->isPending())
+                    continue;
+                const bool silent = !e->isModified() && Prefs::flag(QStringLiteral("general.autoReload"));
+                if (silent || (appActive && e == activeEditor() && !QApplication::activeModalWidget()))
+                    checkDiskChanges(e);
+            }
+            m_diskWatchSync->start();   // a replaced file (save via rename) is watched again
+        });
+    }
+    m_diskWatchSync->start();
+}
+
 void MainWindow::checkDiskChanges(EditorChild *only)
 {
     if (m_restoring || m_checkingDisk)
@@ -1888,7 +1958,10 @@ EditorChild *MainWindow::addChild(EditorChild *child)
             updateStatus();
     });
     connect(child, &QMdiSubWindow::windowStateChanged, this, [this] { updateTabBar(); });
+    syncDiskWatch();
+    connect(child, &QObject::destroyed, this, &MainWindow::syncDiskWatch);
     connect(child, &EditorChild::saved, this, [this, child](const QString &path) {
+        syncDiskWatch();
         m_lastDir = QFileInfo(path).absolutePath();
         addRecent(path);
         if ((m_tagsPane && m_tagsPane->isVisible()) || m_tagsManager->hasTags(child))
@@ -1905,6 +1978,18 @@ EditorChild *MainWindow::addChild(EditorChild *child)
         return false;
     });
     connect(child, &EditorChild::statusMessage, this, [this](const QString &text) { statusBar()->showMessage(text, 10000); });
+    connect(child, &EditorChild::reloaded, this,
+            [this, child](const QByteArray &before, int changes, int added, int removed) {
+                m_reloadEditor = child;
+                m_reloadBefore = before;
+                m_reloadLabel->setText(QStringLiteral("<a href=\"diff\">%1</a>")
+                                           .arg(tr("Reloaded: %n change(s) (+%1 −%2)", nullptr, changes)
+                                                    .arg(added)
+                                                    .arg(removed)
+                                                    .toHtmlEscaped()));
+                m_reloadLabel->show();
+                m_reloadTimer->start();
+            });
     // Mini toolbar: the same commands as the View/File menus, for that window.
     for (const QString &id : MiniToolBar::commandIds())
         if (QAction *a = command(id))

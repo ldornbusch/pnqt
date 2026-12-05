@@ -254,6 +254,9 @@ signals:
     void statusMessage(const QString &text);
     // A mini toolbar button: run this command for this window.
     void commandRequested(const QString &id);
+    // The text was replaced by the file on disk (only the lines that
+    // differ): `before` is the old text, for "show what changed".
+    void reloaded(const QByteArray &before, int changes, int added, int removed);
 
 protected:
     void closeEvent(QCloseEvent *event) override;
