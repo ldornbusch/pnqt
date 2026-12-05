@@ -44,6 +44,42 @@ jobs:
           name: pnqt-windows-x64
           path: pnqt-windows-x64.zip
 
+  # The tests on Windows, with the same Qt and compiler as the zip.
+  tests-windows:
+    name: Tests (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          arch: win64_msvc2022_64
+          modules: qt5compat
+          cache: true
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: Build
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build
+      - name: Test
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ctest --test-dir build --output-on-failure --timeout 300
+      - name: Show failures
+        if: failure()
+        shell: bash
+        run: |
+          for f in build/tests/results/*.txt; do
+            if grep -qE 'FAIL!|QFATAL|XPASS' "$f" || ! grep -q '^Totals:' "$f"; then
+              echo "::group::$(basename "$f")"
+              grep -E -A8 'FAIL!|QFATAL|XPASS' "$f" | head -200
+              echo "--- last lines"
+              tail -n 6 "$f"
+              echo "::endgroup::"
+            fi
+          done
+
   deb:
     name: Ubuntu 24.04 (.deb, tests)
     runs-on: ubuntu-24.04

@@ -665,7 +665,7 @@ void registerWriteTools(Server &server, MainWindow *w)
                     && oldBytes[oldBytes.size() - 1 - tail] == newBytes[newBytes.size() - 1 - tail])
                  ++tail;
              // Whole UTF-8 characters only.
-             while (head > 0 && (uchar(oldBytes[head]) & 0xC0) == 0x80)
+             while (head > 0 && head < oldBytes.size() && (uchar(oldBytes[head]) & 0xC0) == 0x80)
                  --head;
              while (tail > 0 && (uchar(oldBytes[oldBytes.size() - tail]) & 0xC0) == 0x80)
                  --tail;
