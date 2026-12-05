@@ -49,6 +49,9 @@ Ist Port 7591 auf Ihrem Rechner belegt, ändern Sie **Port** auf derselben Optio
 - *„Benenne in dieser Datei `cfg` in `config` um.“* Mit **Volle Kontrolle** erscheint die Änderung in Ihrem Fenster, und Strg+Z nimmt sie zurück.
 - *„Zeig mir, was du geändert hast.“* Er öffnet ein [Vergleichsfenster](compare-and-overlay.md) mit seinen Änderungen.
 - *„Führe das Build-Werkzeug aus und behebe den ersten Fehler.“* Er führt Ihre Benutzerwerkzeuge aus und liest den Bereich **Ausgabe**.
+- *„Beobachte das Server-Log, während ich das ausprobiere, und sag mir, was schiefgeht.“* Er [verfolgt die Datei](follow-mode.md) und liest nur die Zeilen, die seit seinem letzten Blick neu sind.
+
+Zeilen, die der Assistent ändert, leuchten kurz auf und verblassen wieder, wie Änderungen von außen (**Extras > Optionen > Allgemein > Visuelle Hilfen**), sodass Sie auf einen Blick sehen, wo er bearbeitet hat.
 
 ## Zeig mir, wie
 

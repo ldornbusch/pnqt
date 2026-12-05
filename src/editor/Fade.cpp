@@ -21,7 +21,11 @@ namespace Fade {
 namespace {
 
 struct Engine {
-    QHash<int, qint64> started;   // group id -> start (ms since epoch)
+    struct Group {
+        qint64 start;      // ms since epoch
+        qint64 duration;   // ms; 0: the option
+    };
+    QHash<int, Group> started;   // group id -> when it started, how long it fades
     QList<QPointer<ScintillaEditBase>> documents;
     QTimer *timer = nullptr;
     int nextId = 1;
@@ -34,7 +38,7 @@ Engine &engine()
 }
 
 bool enabled() { return Prefs::flag(QStringLiteral("editor.fade")); }
-qint64 durationMs() { return qint64(std::max(1, Prefs::number(QStringLiteral("editor.fadeSeconds")))) * 1000; }
+qint64 optionDurationMs() { return qint64(std::max(1, Prefs::number(QStringLiteral("editor.fadeSeconds")))) * 1000; }
 
 bool dark()
 {
@@ -112,16 +116,18 @@ bool tickDocument(ScintillaEditBase *sci, qint64 now, qint64 duration)
             break;
         const int id = int(sci->send(SCI_INDICATORVALUEAT, kIdIndicator, pos));
         if (id) {
-            const qint64 age = now - e.started.value(id, 0);
+            const Engine::Group g = e.started.value(id, {0, 0});
+            const qint64 age = now - g.start;
+            const qint64 length = g.duration > 0 ? g.duration : duration;
             const bool removedMark = sci->send(SCI_INDICATORVALUEAT, kRemovedIndicator, pos) != 0;
-            if (!e.started.contains(id) || age >= duration) {
+            if (!e.started.contains(id) || age >= length) {
                 fill(sci, kIdIndicator, pos, end, 0);
                 fill(sci, kLineIndicator, pos, end, 0);
                 fill(sci, kRemovedIndicator, pos, end, 0);
             } else {
                 alive = true;
                 fill(sci, removedMark ? kRemovedIndicator : kLineIndicator, pos, end,
-                     valueFor(sci, removedMark ? gone : line, age, duration));
+                     valueFor(sci, removedMark ? gone : line, age, length));
             }
         }
         pos = end;
@@ -133,7 +139,7 @@ void tick()
 {
     Engine &e = engine();
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
-    const qint64 duration = durationMs();
+    const qint64 duration = optionDurationMs();
     bool any = false;
     for (int i = e.documents.size() - 1; i >= 0; --i) {
         ScintillaEditBase *sci = e.documents.at(i);
@@ -143,7 +149,8 @@ void tick()
             any = true;
     }
     for (auto it = e.started.begin(); it != e.started.end();)
-        it = now - it.value() >= duration ? e.started.erase(it) : std::next(it);
+        it = now - it.value().start >= (it.value().duration > 0 ? it.value().duration : duration) ? e.started.erase(it)
+                                                                                                    : std::next(it);
     if (!any)
         e.timer->stop();
 }
@@ -159,7 +166,7 @@ std::pair<sptr_t, sptr_t> lineRange(ScintillaEditBase *sci, int first, int last)
     return {start, end};
 }
 
-void mark(ScintillaEditBase *sci, sptr_t start, sptr_t end, int paintIndicator, const QColor &colour)
+void mark(ScintillaEditBase *sci, sptr_t start, sptr_t end, int paintIndicator, const QColor &colour, int durationMs = 0)
 {
     if (!enabled() || end <= start)
         return;
@@ -167,9 +174,9 @@ void mark(ScintillaEditBase *sci, sptr_t start, sptr_t end, int paintIndicator, 
     const int id = e.nextId++;
     if (e.nextId <= 0)
         e.nextId = 1;
-    e.started.insert(id, QDateTime::currentMSecsSinceEpoch());
+    e.started.insert(id, {QDateTime::currentMSecsSinceEpoch(), qint64(std::max(0, durationMs))});
     fill(sci, kIdIndicator, start, end, id);
-    fill(sci, paintIndicator, start, end, valueFor(sci, colour, 0, durationMs()));
+    fill(sci, paintIndicator, start, end, valueFor(sci, colour, 0, durationMs > 0 ? durationMs : optionDurationMs()));
     ensureRunning(sci);
 }
 
@@ -187,10 +194,23 @@ void setupView(ScintillaEditBase *sci)
     sci->send(SCI_INDICSETFLAGS, kRemovedIndicator, SC_INDICFLAG_VALUEFORE);
 }
 
-void lines(ScintillaEditBase *sci, int first, int last)
+void lines(ScintillaEditBase *sci, int first, int last, int durationMs)
 {
     const auto [start, end] = lineRange(sci, first, last);
-    mark(sci, start, end, kLineIndicator, highlightColour());
+    mark(sci, start, end, kLineIndicator, highlightColour(), durationMs);
+}
+
+void range(ScintillaEditBase *sci, Sci_Position start, Sci_Position end)
+{
+    const int first = int(sci->send(SCI_LINEFROMPOSITION, start));
+    if (end <= start) {
+        removed(sci, std::max(0, first - (first > 0 && sci->send(SCI_POSITIONFROMLINE, first) == start ? 1 : 0)));
+        return;
+    }
+    int last = int(sci->send(SCI_LINEFROMPOSITION, end));
+    if (last > first && sci->send(SCI_POSITIONFROMLINE, last) == end)
+        --last;   // ends with a line end: not the next line
+    lines(sci, first, last);
 }
 
 void removed(ScintillaEditBase *sci, int line)

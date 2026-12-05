@@ -4,6 +4,7 @@
 
 #include "app/MainWindow.h"
 #include "editor/EditorChild.h"
+#include "editor/Fade.h"
 #include "editor/TextFile.h"
 #include "features/FileSearch.h"
 #include "features/LineDiff.h"
@@ -349,6 +350,116 @@ void registerReadTools(Server &server, MainWindow *w)
              j.insert(QStringLiteral("startLine"), first);
              j.insert(QStringLiteral("endLine"), last);
              j.insert(QStringLiteral("text"), text);
+             reply(j, {});
+         }});
+
+    // Follow mode (docs/follow-mode.md): watch a log with the user.
+    server.addTool(
+        {QStringLiteral("get_new_lines"), tr("Get new lines"),
+         tr("Reads a file from disk from a byte offset on, e.g. a build or server log while it grows: call it again "
+            "with the returned offset to get only what came since. Returns whole lines (up to maxBytes); "
+            "truncated=true means the file got shorter (rotated or cleared) and was read from its start."),
+         schema({{QStringLiteral("path"), prop(QStringLiteral("string"), tr("File path (or use document)"))},
+                 {QStringLiteral("document"), docProp},
+                 {QStringLiteral("since"), prop(QStringLiteral("integer"), tr("Byte offset from the previous call (default 0: the start)"))},
+                 {QStringLiteral("maxBytes"), prop(QStringLiteral("integer"), tr("At most this many bytes (default 65536, up to 1 MB)"))}}),
+         false, [w](const QJsonObject &a, const Reply &reply) {
+             QString path;
+             std::optional<TextFile::Encoding> encoding;
+             if (a.contains(QStringLiteral("path"))) {
+                 path = QFileInfo(QDir::fromNativeSeparators(a.value(QStringLiteral("path")).toString())).absoluteFilePath();
+                 QString ignored;
+                 if (EditorChild *open = findDocument(w, path, &ignored))
+                     encoding = open->encoding();
+             } else {
+                 QString error;
+                 EditorChild *e = findDocument(w, a.value(QStringLiteral("document")), &error);
+                 if (!e)
+                     return reply({}, error);
+                 if (e->isUntitled())
+                     return reply({}, tr("%1 has no file.").arg(e->displayName()));
+                 path = e->filePath();
+                 encoding = e->encoding();
+             }
+             QFile f(path);
+             if (!f.open(QIODevice::ReadOnly))
+                 return reply({}, tr("Cannot read %1: %2").arg(path, f.errorString()));
+             if (!encoding)   // from the start of the file
+                 encoding = TextFile::decode(f.read(64 * 1024), TextFile::Eol::Lf).encoding;
+             const qint64 size = f.size();
+             qint64 since = qint64(a.value(QStringLiteral("since")).toDouble(0));
+             const bool truncated = since > size;
+             if (truncated || since < 0)
+                 since = 0;
+             const qint64 maxBytes = std::clamp<qint64>(qint64(a.value(QStringLiteral("maxBytes")).toDouble(65536)), 1, 1024 * 1024);
+             f.seek(since);
+             QByteArray bytes = f.read(maxBytes);
+             qint64 next = since + bytes.size();
+             // Whole lines only, unless one line is longer than maxBytes.
+             if (next < size) {
+                 const qsizetype nl = bytes.lastIndexOf('\n');
+                 if (nl >= 0) {
+                     bytes.truncate(nl + 1);
+                     next = since + bytes.size();
+                 }
+             }
+             TextFile::StreamDecoder decoder(*encoding);
+             const QString text = QString::fromUtf8(decoder.decode(bytes));
+             QJsonObject j{{QStringLiteral("path"), QDir::toNativeSeparators(path)},
+                           {QStringLiteral("offset"), double(next)},
+                           {QStringLiteral("size"), double(size)},
+                           {QStringLiteral("truncated"), truncated},
+                           {QStringLiteral("more"), next < size},
+                           {QStringLiteral("lines"), int(text.count(QLatin1Char('\n')))},
+                           {QStringLiteral("text"), text}};
+             reply(j, {});
+         }});
+
+    server.addTool(
+        {QStringLiteral("highlight_changes"), tr("Highlight changes"),
+         tr("Lights up lines of a document that then fade back to normal (the change highlight of Options > "
+            "Visual Help), e.g. to show the user what you just changed. Edits through the editing tools light up "
+            "by themselves."),
+         schema({{QStringLiteral("document"), docProp},
+                 {QStringLiteral("ranges"),
+                  QJsonObject{{QStringLiteral("type"), QStringLiteral("array")},
+                              {QStringLiteral("items"),
+                               schema({{QStringLiteral("startLine"), prop(QStringLiteral("integer"), tr("First line (1-based)"))},
+                                       {QStringLiteral("endLine"), prop(QStringLiteral("integer"), tr("Last line (inclusive; default startLine)"))}},
+                                      {QStringLiteral("startLine")})},
+                              {QStringLiteral("description"), tr("Line ranges to light up")}}},
+                 {QStringLiteral("duration"), prop(QStringLiteral("integer"), tr("Seconds until gone (default: the option, 4)"))}},
+                {QStringLiteral("ranges")}),
+         false, [w](const QJsonObject &a, const Reply &reply) {
+             QString error;
+             EditorChild *e = findDocument(w, a.value(QStringLiteral("document")), &error);
+             if (!e)
+                 return reply({}, error);
+             if (!Prefs::flag(QStringLiteral("editor.fade")))
+                 return reply({}, tr("Change highlights are turned off (Options > General > Visual Help > Highlight lines "
+                                     "changed from outside)."));
+             ScintillaEditBase *sci = e->editor();
+             const int total = int(sci->send(SCI_GETLINECOUNT));
+             const int duration = std::clamp(a.value(QStringLiteral("duration")).toInt(0), 0, 600) * 1000;
+             int shown = 0, firstLine = -1;
+             for (const QJsonValue &v : a.value(QStringLiteral("ranges")).toArray()) {
+                 const QJsonObject r = v.toObject();
+                 const int start = r.value(QStringLiteral("startLine")).toInt();
+                 const int end = r.value(QStringLiteral("endLine")).toInt(start);
+                 if (start < 1 || start > total || end < start)
+                     return reply({}, tr("Lines %1..%2 are outside the document (1..%3).").arg(start).arg(end).arg(total));
+                 Fade::lines(sci, start - 1, std::min(end, total) - 1, duration);
+                 ++shown;
+                 if (firstLine < 0)
+                     firstLine = start - 1;
+             }
+             if (firstLine >= 0) {
+                 sci->send(SCI_ENSUREVISIBLEENFORCEPOLICY, uptr_t(firstLine));
+                 sci->send(SCI_SCROLLRANGE, sci->send(SCI_POSITIONFROMLINE, uptr_t(firstLine)),
+                           sci->send(SCI_POSITIONFROMLINE, uptr_t(firstLine)));
+             }
+             QJsonObject j = describeDocument(w, e);
+             j.insert(QStringLiteral("highlighted"), shown);
              reply(j, {});
          }});
 

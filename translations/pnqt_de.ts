@@ -4876,12 +4876,13 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">%1 ändert Dokumente oder Einstellungen, aber der MCP-Zugriff ist „%2“. Der Benutzer kann unter Extras &gt; Optionen &gt; MCP-Server „Volle Kontrolle“ wählen.</translation>
     </message>
     <message>
-        <location filename="../src/mcp/McpTools.cpp" line="+140"/>
+        <location filename="../src/mcp/McpTools.cpp" line="+141"/>
+        <location line="+245"/>
         <source>Cannot read %1: %2</source>
         <translation type="unfinished">%1 kann nicht gelesen werden: %2</translation>
     </message>
     <message>
-        <location line="+60"/>
+        <location line="-185"/>
         <source>No document is open.</source>
         <translation type="unfinished">Es ist kein Dokument geöffnet.</translation>
     </message>
@@ -4892,7 +4893,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location line="+35"/>
-        <location filename="../src/mcp/McpWriteTools.cpp" line="+116"/>
+        <location filename="../src/mcp/McpWriteTools.cpp" line="+120"/>
         <source>Document id from list_documents, a file path or a title; default: the active document</source>
         <translation type="unfinished">Dokument-ID aus list_documents, ein Dateipfad oder ein Titel; Standard: das aktive Dokument</translation>
     </message>
@@ -4938,11 +4939,12 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location line="+3"/>
+        <location line="+99"/>
         <source>First line (1-based)</source>
         <translation type="unfinished">Erste Zeile (ab 1 gezählt)</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-98"/>
         <source>Last line (inclusive)</source>
         <translation type="unfinished">Letzte Zeile (einschließlich)</translation>
     </message>
@@ -4952,7 +4954,68 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Zeilen mit ihrer Nummer beginnen lassen</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+28"/>
+        <source>Get new lines</source>
+        <translation type="unfinished">Neue Zeilen lesen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Reads a file from disk from a byte offset on, e.g. a build or server log while it grows: call it again with the returned offset to get only what came since. Returns whole lines (up to maxBytes); truncated=true means the file got shorter (rotated or cleared) and was read from its start.</source>
+        <translation type="unfinished">Liest eine Datei ab einem Byte-Offset von der Platte, z. B. ein Build- oder Server-Log, während es wächst: mit dem zurückgegebenen Offset erneut aufrufen, um nur das Neue zu erhalten. Liefert ganze Zeilen (bis maxBytes); truncated=true heißt, die Datei wurde kürzer (rotiert oder geleert) und wurde vom Anfang gelesen.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <location filename="../src/mcp/McpWriteTools.cpp" line="+114"/>
+        <source>File path (or use document)</source>
+        <translation type="unfinished">Dateipfad (oder document verwenden)</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Byte offset from the previous call (default 0: the start)</source>
+        <translation type="unfinished">Byte-Offset vom vorigen Aufruf (Standard 0: der Anfang)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>At most this many bytes (default 65536, up to 1 MB)</source>
+        <translation type="unfinished">Höchstens so viele Bytes (Standard 65536, bis 1 MB)</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>%1 has no file.</source>
+        <translation type="unfinished">%1 hat keine Datei.</translation>
+    </message>
+    <message>
+        <location line="+39"/>
+        <source>Highlight changes</source>
+        <translation type="unfinished">Änderungen hervorheben</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Lights up lines of a document that then fade back to normal (the change highlight of Options &gt; Visual Help), e.g. to show the user what you just changed. Edits through the editing tools light up by themselves.</source>
+        <translation type="unfinished">Lässt Zeilen eines Dokuments aufleuchten, die dann wieder verblassen (die Änderungshervorhebung unter Optionen &gt; Visuelle Hilfen), z. B. um dem Benutzer zu zeigen, was Sie gerade geändert haben. Änderungen über die Bearbeitungswerkzeuge leuchten von selbst auf.</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Last line (inclusive; default startLine)</source>
+        <translation type="unfinished">Letzte Zeile (einschließlich; Standard startLine)</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Line ranges to light up</source>
+        <translation type="unfinished">Zeilenbereiche, die aufleuchten sollen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Seconds until gone (default: the option, 4)</source>
+        <translation type="unfinished">Sekunden bis zum Verschwinden (Standard: die Option, 4)</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Change highlights are turned off (Options &gt; General &gt; Visual Help &gt; Highlight lines changed from outside).</source>
+        <translation type="unfinished">Die Änderungshervorhebung ist ausgeschaltet (Optionen &gt; Allgemein &gt; Visuelle Hilfen &gt; Von außen geänderte Zeilen hervorheben).</translation>
+    </message>
+    <message>
+        <location line="+28"/>
         <source>Get selection</source>
         <translation type="unfinished">Auswahl abfragen</translation>
     </message>
@@ -4963,7 +5026,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location line="+30"/>
-        <location filename="../src/mcp/McpWriteTools.cpp" line="+567"/>
+        <location filename="../src/mcp/McpWriteTools.cpp" line="+495"/>
         <source>Text or regular expression (PCRE) to find</source>
         <translation type="unfinished">Zu suchender Text oder regulärer Ausdruck (PCRE)</translation>
     </message>
@@ -5366,7 +5429,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Noch keine Hilfe zu &quot;%1&quot; (help_search findet verwandte Seiten)</translation>
     </message>
     <message>
-        <location filename="../src/mcp/McpWriteTools.cpp" line="-685"/>
+        <location filename="../src/mcp/McpWriteTools.cpp" line="-727"/>
         <source>%1 is write protected (File &gt; Write Protect).</source>
         <translation type="unfinished">%1 ist schreibgeschützt (Datei &gt; Schreibschutz).</translation>
     </message>
@@ -5422,12 +5485,12 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location line="+1"/>
-        <location line="+692"/>
+        <location line="+734"/>
         <source>File path</source>
         <translation type="unfinished">Dateipfad</translation>
     </message>
     <message>
-        <location line="-691"/>
+        <location line="-733"/>
         <source>1-based line to go to</source>
         <translation type="unfinished">Anzuspringende Zeile (ab 1 gezählt)</translation>
     </message>
@@ -5448,17 +5511,48 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location line="+5"/>
-        <location line="+625"/>
+        <location line="+29"/>
+        <location line="+638"/>
         <source>No such file: %1</source>
         <translation type="unfinished">Datei nicht gefunden: %1</translation>
     </message>
     <message>
-        <location line="-614"/>
+        <location line="-656"/>
         <source>Could not open %1.</source>
         <translation type="unfinished">%1 konnte nicht geöffnet werden.</translation>
     </message>
     <message>
         <location line="+4"/>
+        <source>Follow file</source>
+        <translation type="unfinished">Datei verfolgen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Follows a file like tail -f (View &gt; Follow File): opens it if needed, shows new lines as they are written, read-only while following. on=false stops and loads the whole file again. Read what came in with get_new_lines.</source>
+        <translation type="unfinished">Verfolgt eine Datei wie tail -f (Ansicht &gt; Datei verfolgen): öffnet sie bei Bedarf, zeigt neue Zeilen, sobald sie geschrieben werden, schreibgeschützt während des Verfolgens. on=false beendet es und lädt die ganze Datei neu. Das Neue mit get_new_lines lesen.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Follow (default true) or stop following</source>
+        <translation type="unfinished">Verfolgen (Standard true) oder Verfolgen beenden</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>The file is not open.</source>
+        <translation type="unfinished">Die Datei ist nicht geöffnet.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>%1 has no file to follow.</source>
+        <translation type="unfinished">%1 hat keine Datei zum Verfolgen.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>%1 has unsaved changes; save or revert it first.</source>
+        <translation type="unfinished">%1 hat ungespeicherte Änderungen; zuerst speichern oder verwerfen.</translation>
+    </message>
+    <message>
+        <location line="+9"/>
         <source>New document</source>
         <translation type="unfinished">Neues Dokument</translation>
     </message>
@@ -5633,7 +5727,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Der neue Text</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+17"/>
         <source>Insert text</source>
         <translation type="unfinished">Text einfügen</translation>
     </message>
@@ -5649,18 +5743,18 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location line="+1"/>
-        <location line="+164"/>
+        <location line="+165"/>
         <source>1-based line</source>
         <translation type="unfinished">Zeile (ab 1 gezählt)</translation>
     </message>
     <message>
-        <location line="-163"/>
-        <location line="+164"/>
+        <location line="-164"/>
+        <location line="+165"/>
         <source>1-based column (default 1)</source>
         <translation type="unfinished">Spalte (ab 1 gezählt, Standard 1)</translation>
     </message>
     <message>
-        <location line="-143"/>
+        <location line="-144"/>
         <source>Replace lines</source>
         <translation type="unfinished">Zeilen ersetzen</translation>
     </message>
@@ -5685,12 +5779,13 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Neue Zeilen (ein abschließender Zeilenumbruch ist optional)</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location filename="../src/mcp/McpTools.cpp" line="-562"/>
+        <location filename="../src/mcp/McpWriteTools.cpp" line="+12"/>
         <source>Lines %1..%2 are outside the document (1..%3).</source>
         <translation type="unfinished">Die Zeilen %1..%2 liegen außerhalb des Dokuments (1..%3).</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location filename="../src/mcp/McpWriteTools.cpp" line="+26"/>
         <source>Replace text</source>
         <translation type="unfinished">Text ersetzen</translation>
     </message>
@@ -5740,7 +5835,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">%1-mal gefunden; umgebenden Text hinzufügen, um ihn eindeutig zu machen, oder all übergeben.</translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+30"/>
         <source>Apply patch</source>
         <translation type="unfinished">Patch anwenden</translation>
     </message>

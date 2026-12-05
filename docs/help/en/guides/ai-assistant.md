@@ -49,6 +49,9 @@ If port 7591 is taken on your computer, change **Port** on the same Options page
 - *"Rename `cfg` to `config` in this file."* With **Full control** the change appears in your window, and Ctrl+Z takes it back.
 - *"Show me what you changed."* It opens a [Diff Result](compare-and-overlay.md) window with its edits.
 - *"Run the Build tool and fix the first error."* It runs your user tools and reads the **Output** pane.
+- *"Watch the server log while I try this and tell me what goes wrong."* It [follows the file](follow-mode.md) and reads only the lines that are new since it last looked.
+
+Lines the assistant changes light up briefly and fade back, like changes from outside (**Options > General > Visual Help**), so you see at a glance where it edited.
 
 ## Show Me How
 
