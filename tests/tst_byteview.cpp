@@ -7,6 +7,7 @@
 #include "editor/EditorChild.h"
 #include "editor/EditorCommands.h"
 #include "editor/TextFile.h"
+#include "features/EncodingFixes.h"
 #include "prefs/Registry.h"
 #include "schemes/SchemeRegistry.h"
 #include "schemes/ThemeManager.h"
@@ -372,6 +373,65 @@ private slots:
         QVERIFY(error.contains("not valid"));
         QCOMPARE(bv->map().bytes(2, 4), QByteArray("c\x00" "b\x01", 4));
         e.editor()->send(SCI_SETSAVEPOINT);
+    }
+
+    // Tools > Fix Characters, Normalize Line Endings, Reinterpret As.
+    void fixes()
+    {
+        using EncodingFixes::Fix;
+        const QByteArray text("a\xC2\xA0" "b\xE2\x80\x8B" "c \xE2\x80\x9Cq\xE2\x80\x9D \xE2\x80\x93 p\xD0\xB0y \xD0\xB4\xD0\xB0 \xFF\xE9");
+        EncodingFixes::Result r = EncodingFixes::apply(Fix::Spaces, text);
+        QCOMPARE(r.count, 1);
+        QVERIFY(r.text.startsWith("a b"));
+        r = EncodingFixes::apply(Fix::Invisible, text);
+        QCOMPARE(r.count, 1);
+        QVERIFY(r.text.contains("bc"));
+        r = EncodingFixes::apply(Fix::LookAlikes, text);
+        QCOMPARE(r.count, 4);   // “ ” – and the а in "pаy", not the one in "да"
+        QVERIFY(r.text.contains("\"q\" - pay \xD0\xB4\xD0\xB0"));
+        r = EncodingFixes::apply(Fix::InvalidReplace, text);
+        QCOMPARE(r.count, 2);
+        QVERIFY(r.text.endsWith("\xEF\xBF\xBD\xEF\xBF\xBD"));
+        r = EncodingFixes::apply(Fix::InvalidRemove, text);
+        QVERIFY(r.text.endsWith("\xD0\xB0 "));
+        r = EncodingFixes::apply(Fix::InvalidAnsi, text);
+        QVERIFY(r.text.endsWith("\xC3\xBF\xC3\xA9"));   // ÿé
+        r = EncodingFixes::normalizeLineEndings("a\r\nb\nc\rd\n", TextFile::Eol::Lf);
+        QCOMPARE(r.text, QByteArray("a\nb\nc\nd\n"));
+        QCOMPARE(r.count, 2);
+        // Mojibake: UTF-8 read as ANSI, reinterpreted as UTF-8.
+        const QByteArray mojibake = QString::fromUtf8("Gr\xC3\x83\xC2\xBC\xC3\x83\xC5\xB8" "e").toUtf8();   // GrÃ¼ÃŸe
+        QCOMPARE(EncodingFixes::reinterpret(mojibake, TextFile::Encoding::Ansi, TextFile::Encoding::Utf8),
+                 QByteArray("Gr\xC3\xBC\xC3\x9F" "e"));
+
+        // The commands: the selection or the whole document, one undo step.
+        MainWindow w;
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        w.openFiles({file("fix.txt", QByteArray("x\xC2\xA0y\r\nz\xC2\xA0w\n"))});
+        EditorChild *e = w.activeEditor();
+        ScintillaEditBase *sci = e->editor();
+        auto doc = [sci] { return QByteArray(reinterpret_cast<const char *>(sci->send(SCI_GETCHARACTERPOINTER)), int(sci->send(SCI_GETLENGTH))); };
+        sci->send(SCI_SETSEL, 0, 4);
+        w.command("tools.fix.spaces")->trigger();
+        QCOMPARE(doc(), QByteArray("x y\r\nz\xC2\xA0w\n"));
+        sci->send(SCI_SETEMPTYSELECTION, 0);
+        w.command("tools.fix.spaces")->trigger();
+        QCOMPARE(doc(), QByteArray("x y\r\nz w\n"));
+        sci->send(SCI_UNDO);
+        QCOMPARE(doc(), QByteArray("x y\r\nz\xC2\xA0w\n"));
+        w.command("tools.fix.lineEndings")->trigger();
+        QCOMPARE(doc(), QByteArray("x y\r\nz\xC2\xA0w\r\n"));   // the document's CRLF
+        QVERIFY(!w.command("file.reinterpret.utf8")->isEnabled());   // already UTF-8
+        w.command("file.reinterpret.ansi")->trigger();
+        QCOMPARE(e->encoding(), TextFile::Encoding::Ansi);
+        QCOMPARE(doc(), QByteArray("x y\r\nz\xC3\x82\xC2\xA0w\r\n"));   // Â + NBSP
+        w.command("file.reinterpret.utf8")->trigger();
+        QCOMPARE(doc(), QByteArray("x y\r\nz\xC2\xA0w\r\n"));
+        e->setReadOnly(true);
+        QTRY_VERIFY(!w.command("tools.fix.spaces")->isEnabled());
+        e->setReadOnly(false);
+        sci->send(SCI_SETSAVEPOINT);
     }
 
     void screenshot()

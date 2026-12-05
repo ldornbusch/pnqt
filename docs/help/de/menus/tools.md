@@ -11,6 +11,10 @@ Das Menü Extras verbindet den Editor mit der Außenwelt: mit Ihren eigenen Werk
 ### Zeilenenden und Tabulatoren
 Das Häkchen unter **Zeilenenden** zeigt, welche Art Zeilenumbruch das aktive Dokument verwendet, und genau diese fügt auch Enter ein: **Windows (CRLF)**, **Unix (LF)** wie unter Linux und macOS oder **Macintosh (CR)** von alten Macs. Ist **Automatisch konvertieren** angehakt, wandelt die Wahl einer anderen Art auch die vorhandenen Zeilenumbrüche des Dokuments um; sonst bekommen nur neue Zeilen das neue Ende. **Tabulatoren verwenden** legt fest, ob die Tab-Taste und die automatische Einrückung Tabulatorzeichen oder Leerzeichen einfügen.
 
+<!-- id: tools.fix.spaces, tools.fix.invisible, tools.fix.lookAlikes, tools.fix.invalidReplace, tools.fix.invalidRemove, tools.fix.invalidAnsi, tools.fix.lineEndings -->
+### Zeichen reparieren
+**Zeichen reparieren** behebt, was man im Text nicht sieht, in der Auswahl oder ohne Auswahl im ganzen Dokument, als ein Schritt, den Strg+Z rückgängig macht: **Ungewöhnliche Leerzeichen ersetzen** macht geschützte Leerzeichen zu normalen, **Unsichtbare Zeichen entfernen** entfernt Zeichen ohne Breite, bedingte Trennstriche und Richtungssteuerzeichen, und **Doppelgänger durch ASCII ersetzen** macht typografische Anführungszeichen, Striche und kyrillische Buchstaben in lateinischen Wörtern zu reinem ASCII. Die nächsten drei behandeln Bytes, die kein gültiges UTF-8 sind: durch `�` ersetzen, entfernen oder als ANSI lesen, der übliche Fall, wenn ein Latin-1-`é` in einer UTF-8-Datei gelandet ist. **Zeilenenden vereinheitlichen** gibt jeder Zeile das Zeilenende des Dokuments. Siehe [Die Bytes ansehen](../guides/byte-view.md).
+
 <!-- ui: menu.scripts -->
 <!-- id: tools.addTools, tools.stopTools, tools.recordScript, tools.stopRecording -->
 ### Werkzeuge, Skripte und Makros

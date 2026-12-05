@@ -37,6 +37,7 @@
 
 #include "editor/EditorChild.h"
 #include "editor/CharInfo.h"
+#include "features/EncodingFixes.h"
 #include "editor/CommandBar.h"
 #include "help/HelpContext.h"
 #include "help/HelpWindow.h"
@@ -879,6 +880,60 @@ void MainWindow::createCommands()
         a->setData(int(value));
         m_eolGroup->addAction(a);
     }
+    // PN-Qt addition (docs/hex-view.md): fixes for characters you can't see
+    // or can't tell apart, and for bytes that are not valid UTF-8; the
+    // selection, or the whole document without one; one undo step each.
+    const QString nothingToFix = tr("Nothing to fix: no %1 found");
+    auto fixCmd = [this, nothingToFix](const char *id, const QString &text, EncodingFixes::Fix fix, const QString &description) {
+        docCmd(QString::fromLatin1(id), text, {}, [this, fix, nothingToFix](EditorChild *e) {
+            QString error;
+            const int n = EncodingFixes::applyTo(e, fix, &error);
+            statusBar()->showMessage(!error.isEmpty() ? error
+                                     : n == 0       ? nothingToFix.arg(EncodingFixes::fixName(fix))
+                                                    : tr("Fixed %n character(s)", nullptr, n),
+                                     10000);
+        })->setProperty("pnqtDescription", description);
+    };
+    fixCmd("tools.fix.spaces", tr("Replace Unusual &Spaces"), EncodingFixes::Fix::Spaces,
+           tr("Make non-breaking and other unusual spaces plain spaces"));
+    fixCmd("tools.fix.invisible", tr("Remove &Invisible Characters"), EncodingFixes::Fix::Invisible,
+           tr("Remove zero-width characters, soft hyphens, byte order marks inside the text and direction controls"));
+    fixCmd("tools.fix.lookAlikes", tr("Replace &Look-Alikes with ASCII"), EncodingFixes::Fix::LookAlikes,
+           tr("Make curly quotes, dashes, ellipses, full-width letters and Cyrillic or Greek letters in Latin words plain ASCII"));
+    fixCmd("tools.fix.invalidReplace", tr("Replace Invalid &Bytes with U+FFFD"), EncodingFixes::Fix::InvalidReplace,
+           tr("Replace bytes that are not valid UTF-8 with the replacement character"));
+    fixCmd("tools.fix.invalidRemove", tr("&Remove Invalid Bytes"), EncodingFixes::Fix::InvalidRemove,
+           tr("Remove bytes that are not valid UTF-8"));
+    fixCmd("tools.fix.invalidAnsi", tr("Read Invalid Bytes as &ANSI"), EncodingFixes::Fix::InvalidAnsi,
+           tr("Read bytes that are not valid UTF-8 as ANSI (Windows-1252) characters, e.g. a Latin-1 \u00E9 in a UTF-8 file"));
+    docCmd(QStringLiteral("tools.fix.lineEndings"), tr("&Normalize Line Endings"), {}, [this](EditorChild *e) {
+        QString error;
+        const int n = EncodingFixes::normalizeLineEndings(e, &error);
+        statusBar()->showMessage(!error.isEmpty() ? error
+                                 : n == 0       ? tr("All line endings are already %1").arg(TextFile::eolName(e->eol()))
+                                                : tr("Changed %n line ending(s) to %1", nullptr, n).arg(TextFile::eolName(e->eol())),
+                                 10000);
+    })->setProperty("pnqtDescription", tr("Make every line ending the document's line ending (Tools > Line Endings)"));
+    // File > Encoding > Reinterpret As: the same bytes read as another encoding.
+    const struct {
+        const char *id;
+        QString text;
+        TextFile::Encoding encoding;
+    } reinterpret[] = {
+        {"file.reinterpret.utf8", tr("Reinterpret as &UTF-8"), TextFile::Encoding::Utf8},
+        {"file.reinterpret.utf16le", tr("Reinterpret as UTF-16 &Little Endian"), TextFile::Encoding::Utf16LE},
+        {"file.reinterpret.utf16be", tr("Reinterpret as UTF-16 &Big Endian"), TextFile::Encoding::Utf16BE},
+        {"file.reinterpret.ansi", tr("Reinterpret as &ANSI"), TextFile::Encoding::Ansi},
+    };
+    for (const auto &r : reinterpret) {
+        const TextFile::Encoding to = r.encoding;
+        docCmd(QString::fromLatin1(r.id), r.text, {}, [this, to](EditorChild *e) {
+            QString error;
+            if (!EncodingFixes::reinterpretAs(e, to, &error))
+                statusBar()->showMessage(error, 10000);
+        })->setProperty("pnqtDescription", tr("Read the file's bytes again as %1, e.g. to fix text that shows \u00C3\u00A9 "
+                                              "instead of \u00E9").arg(TextFile::encodingName(to)));
+    }
     QAction *convert = checkable(cmd(QStringLiteral("tools.lineEndings.convert"), tr("&Convert Automatically"), {}, {}));
     convert->setChecked(Settings::ini().value(QStringLiteral("editor/convert_line_endings"), true).toBool());
     connect(convert, &QAction::toggled, this,
@@ -1142,7 +1197,10 @@ void MainWindow::createMenus()
     QMenu *enc = menu(file, QT_TR_NOOP("Encodin&g"));
     m_docActions << enc->menuAction();
     addAll(enc, {"file.encoding.ansi", "file.encoding.utf8", "file.encoding.utf16be",
-                 "file.encoding.utf16le", "file.encoding.utf8NoMark"});
+                 "file.encoding.utf16le", "file.encoding.utf8NoMark", ""});
+    QMenu *reinterpretMenu = menu(enc, QT_TR_NOOP("&Reinterpret As"));
+    addAll(reinterpretMenu, {"file.reinterpret.utf8", "file.reinterpret.utf16le", "file.reinterpret.utf16be",
+                             "file.reinterpret.ansi"});
     QMenu *exp = menu(file, QT_TR_NOOP("&Export"));
     addAll(exp, {"file.export.rtf", "file.export.html"});
     addAll(file, {"file.writeProtect", "", "file.properties", "", "file.close", "file.closeProject",
@@ -1230,6 +1288,10 @@ void MainWindow::createMenus()
     QMenu *eol = menu(tools, QT_TR_NOOP("&Line Endings"));
     m_docActions << eol->menuAction();
     addAll(eol, {"tools.lineEndings.crlf", "tools.lineEndings.lf", "tools.lineEndings.cr", "", "tools.lineEndings.convert"});
+    QMenu *fixes = menu(tools, QT_TR_NOOP("Fi&x Characters"));
+    m_docActions << fixes->menuAction();
+    addAll(fixes, {"tools.fix.spaces", "tools.fix.invisible", "tools.fix.lookAlikes", "", "tools.fix.invalidReplace",
+                   "tools.fix.invalidRemove", "tools.fix.invalidAnsi", "", "tools.fix.lineEndings"});
     addAll(tools, {"tools.useTabs", "", "tools.addTools", "tools.stopTools", "", "tools.recordScript",
                    "tools.stopRecording"});
     // Scripts from <config>/scripts, read when the menu opens.
@@ -3837,6 +3899,26 @@ void MainWindow::updateCommandStates()
         command(QStringLiteral("view.minimap"))->setChecked(e->minimapVisible());
         command(QStringLiteral("view.follow"))->setChecked(e->isFollowing());
         command(QStringLiteral("view.byteView"))->setChecked(e->byteViewVisible());
+        {
+            const QString writeProtected = tr("The document is write protected (File > Write Protect)");
+            for (const char *id : {"tools.fix.spaces", "tools.fix.invisible", "tools.fix.lookAlikes", "tools.fix.invalidReplace",
+                                   "tools.fix.invalidRemove", "tools.fix.invalidAnsi", "tools.fix.lineEndings"})
+                setCommandEnabled(QString::fromLatin1(id), !e->isReadOnly(), writeProtected);
+            const struct {
+                const char *id;
+                TextFile::Encoding encoding;
+            } reinterpret[] = {{"file.reinterpret.utf8", TextFile::Encoding::Utf8},
+                               {"file.reinterpret.utf16le", TextFile::Encoding::Utf16LE},
+                               {"file.reinterpret.utf16be", TextFile::Encoding::Utf16BE},
+                               {"file.reinterpret.ansi", TextFile::Encoding::Ansi}};
+            for (const auto &r : reinterpret) {
+                const bool same = e->encoding() == r.encoding
+                                  || (r.encoding == TextFile::Encoding::Utf8 && e->encoding() == TextFile::Encoding::Utf8Bom);
+                setCommandEnabled(QString::fromLatin1(r.id), !e->isReadOnly() && !same,
+                                  e->isReadOnly() ? writeProtected
+                                                  : tr("The file is already read as %1").arg(TextFile::encodingName(e->encoding())));
+            }
+        }
         setCommandEnabled(QStringLiteral("view.follow"), !e->isUntitled(),
                           tr("Only a document saved as a file can be followed"));
         command(QStringLiteral("file.writeProtect"))->setChecked(e->isReadOnly());
