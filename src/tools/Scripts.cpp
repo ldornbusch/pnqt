@@ -156,6 +156,130 @@ bool messageHasText(int message)
     }
 }
 
+// The messages Scintilla reports while recording (Editor::NotifyMacroRecord):
+// caret moves, selections, typing, clipboard and line commands. Their
+// parameters are numbers, or a text we pass ourselves.
+bool replayable(int message)
+{
+    switch (message) {
+    case SCI_CUT:
+    case SCI_COPY:
+    case SCI_PASTE:
+    case SCI_CLEAR:
+    case SCI_REPLACESEL:
+    case SCI_ADDTEXT:
+    case SCI_INSERTTEXT:
+    case SCI_APPENDTEXT:
+    case SCI_CLEARALL:
+    case SCI_SELECTALL:
+    case SCI_GOTOLINE:
+    case SCI_GOTOPOS:
+    case SCI_SEARCHANCHOR:
+    case SCI_SEARCHNEXT:
+    case SCI_SEARCHPREV:
+    case SCI_LINEDOWN:
+    case SCI_LINEDOWNEXTEND:
+    case SCI_PARADOWN:
+    case SCI_PARADOWNEXTEND:
+    case SCI_LINEUP:
+    case SCI_LINEUPEXTEND:
+    case SCI_PARAUP:
+    case SCI_PARAUPEXTEND:
+    case SCI_CHARLEFT:
+    case SCI_CHARLEFTEXTEND:
+    case SCI_CHARRIGHT:
+    case SCI_CHARRIGHTEXTEND:
+    case SCI_WORDLEFT:
+    case SCI_WORDLEFTEXTEND:
+    case SCI_WORDRIGHT:
+    case SCI_WORDRIGHTEXTEND:
+    case SCI_WORDPARTLEFT:
+    case SCI_WORDPARTLEFTEXTEND:
+    case SCI_WORDPARTRIGHT:
+    case SCI_WORDPARTRIGHTEXTEND:
+    case SCI_WORDLEFTEND:
+    case SCI_WORDLEFTENDEXTEND:
+    case SCI_WORDRIGHTEND:
+    case SCI_WORDRIGHTENDEXTEND:
+    case SCI_HOME:
+    case SCI_HOMEEXTEND:
+    case SCI_LINEEND:
+    case SCI_LINEENDEXTEND:
+    case SCI_HOMEWRAP:
+    case SCI_HOMEWRAPEXTEND:
+    case SCI_LINEENDWRAP:
+    case SCI_LINEENDWRAPEXTEND:
+    case SCI_DOCUMENTSTART:
+    case SCI_DOCUMENTSTARTEXTEND:
+    case SCI_DOCUMENTEND:
+    case SCI_DOCUMENTENDEXTEND:
+    case SCI_STUTTEREDPAGEUP:
+    case SCI_STUTTEREDPAGEUPEXTEND:
+    case SCI_STUTTEREDPAGEDOWN:
+    case SCI_STUTTEREDPAGEDOWNEXTEND:
+    case SCI_PAGEUP:
+    case SCI_PAGEUPEXTEND:
+    case SCI_PAGEDOWN:
+    case SCI_PAGEDOWNEXTEND:
+    case SCI_EDITTOGGLEOVERTYPE:
+    case SCI_CANCEL:
+    case SCI_DELETEBACK:
+    case SCI_TAB:
+    case SCI_LINEINDENT:
+    case SCI_BACKTAB:
+    case SCI_LINEDEDENT:
+    case SCI_FORMFEED:
+    case SCI_VCHOME:
+    case SCI_VCHOMEEXTEND:
+    case SCI_VCHOMEWRAP:
+    case SCI_VCHOMEWRAPEXTEND:
+    case SCI_VCHOMEDISPLAY:
+    case SCI_VCHOMEDISPLAYEXTEND:
+    case SCI_DELWORDLEFT:
+    case SCI_DELWORDRIGHT:
+    case SCI_DELWORDRIGHTEND:
+    case SCI_DELLINELEFT:
+    case SCI_DELLINERIGHT:
+    case SCI_LINECOPY:
+    case SCI_LINECUT:
+    case SCI_LINEDELETE:
+    case SCI_LINETRANSPOSE:
+    case SCI_LINEREVERSE:
+    case SCI_LINEDUPLICATE:
+    case SCI_LOWERCASE:
+    case SCI_UPPERCASE:
+    case SCI_LINESCROLLDOWN:
+    case SCI_LINESCROLLUP:
+    case SCI_DELETEBACKNOTLINE:
+    case SCI_HOMEDISPLAY:
+    case SCI_HOMEDISPLAYEXTEND:
+    case SCI_LINEENDDISPLAY:
+    case SCI_LINEENDDISPLAYEXTEND:
+    case SCI_SETSELECTIONMODE:
+    case SCI_LINEDOWNRECTEXTEND:
+    case SCI_LINEUPRECTEXTEND:
+    case SCI_CHARLEFTRECTEXTEND:
+    case SCI_CHARRIGHTRECTEXTEND:
+    case SCI_HOMERECTEXTEND:
+    case SCI_VCHOMERECTEXTEND:
+    case SCI_LINEENDRECTEXTEND:
+    case SCI_PAGEUPRECTEXTEND:
+    case SCI_PAGEDOWNRECTEXTEND:
+    case SCI_SELECTIONDUPLICATE:
+    case SCI_COPYALLOWLINE:
+    case SCI_CUTALLOWLINE:
+    case SCI_VERTICALCENTRECARET:
+    case SCI_MOVESELECTEDLINESUP:
+    case SCI_MOVESELECTEDLINESDOWN:
+    case SCI_SCROLLTOSTART:
+    case SCI_SCROLLTOEND:
+    case SCI_NEWLINE:
+        return true;
+    default:
+        return false;
+    }
+}
+
 void appendMessage(Macro &m, int message, qint64 wParam, qint64 lParam, const char *text)
 {
     Step s;
@@ -224,7 +348,7 @@ bool fromJson(const QByteArray &json, Macro *out, QString *error)
             s.message = o.value(QLatin1String("sci")).toInt();
             if (s.message == 0)
                 continue;
-            s.hasText = o.contains(QLatin1String("text")) || messageHasText(s.message);
+            s.hasText = messageHasText(s.message);
             s.text = o.value(QLatin1String("text")).toString().toUtf8();
             s.wParam = qint64(o.value(QLatin1String("w")).toDouble());
             s.lParam = qint64(o.value(QLatin1String("l")).toDouble());

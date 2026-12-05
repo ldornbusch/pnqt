@@ -862,7 +862,17 @@ bool ProjectsPane::deleteNode(Node *node, QString *error)
     }
     const QString path = node->path;
     if (QFileInfo::exists(path) && !QFile::moveToTrash(path)) {
-        // No trash (e.g. some network drives): delete for good.
+        // No trash (e.g. some network drives): deleting for good was not
+        // what the user agreed to, so ask again.
+        QMessageBox box(QMessageBox::Warning, tr("Delete"),
+                        tr("%1 cannot be moved to the trash.\n\nDelete it permanently?").arg(QDir::toNativeSeparators(path)),
+                        QMessageBox::Yes | QMessageBox::No, this);
+        box.setObjectName(QStringLiteral("dialog.deletePermanently"));
+        box.setDefaultButton(QMessageBox::No);
+        if (box.exec() != QMessageBox::Yes) {
+            error->clear();   // cancelled: nothing to report
+            return false;
+        }
         const bool ok = QFileInfo(path).isDir() ? QDir(path).removeRecursively() : QFile::remove(path);
         if (!ok) {
             *error = tr("%1 could not be deleted").arg(QDir::toNativeSeparators(path));
@@ -1047,7 +1057,17 @@ QMenu *ProjectsPane::contextMenu(QTreeWidgetItem *item, QWidget *parent)
         menu->addSeparator();
         QAction *addF = add(tr("&Add Files..."), [this, node] { addFilesDialog(node->parent); });
         QAction *rem = add(tr("&Remove"), [this, selection] {
-            for (Node *n : selection)
+            // A folder takes its contents with it: selected nodes inside a
+            // selected folder are gone by then and must not be touched.
+            QList<Node *> top;
+            for (Node *n : selection) {
+                bool inside = false;
+                for (Node *p = n->parent; p && !inside; p = p->parent)
+                    inside = selection.contains(p);
+                if (!inside)
+                    top << n;
+            }
+            for (Node *n : top)
                 removeNode(n);
         });
         if (node->generated) {
@@ -1059,7 +1079,7 @@ QMenu *ProjectsPane::contextMenu(QTreeWidgetItem *item, QWidget *parent)
                 != QMessageBox::Yes)
                 return;
             QString error;
-            if (!deleteNode(node, &error))
+            if (!deleteNode(node, &error) && !error.isEmpty())
                 QMessageBox::warning(this, tr("Delete"), error);
         });
         add(tr("Re&name"), [this, item] { startRename(item); });
@@ -1092,7 +1112,7 @@ QMenu *ProjectsPane::contextMenu(QTreeWidgetItem *item, QWidget *parent)
                 != QMessageBox::Yes)
                 return;
             QString error;
-            if (!deleteNode(node, &error))
+            if (!deleteNode(node, &error) && !error.isEmpty())
                 QMessageBox::warning(this, tr("Delete"), error);
         });
         add(tr("Re&name"), [this, item] { startRename(item); });
