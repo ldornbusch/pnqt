@@ -6,6 +6,7 @@
 #include "editor/Fade.h"
 #include "editor/TextFile.h"
 #include "features/Follow.h"
+#include "features/HighlightPatterns.h"
 #include "prefs/Registry.h"
 #include "schemes/SchemeRegistry.h"
 #include "schemes/ThemeManager.h"
@@ -214,6 +215,76 @@ private slots:
         QCOMPARE(f->newLines(), 0);
         QVERIFY(!f->marker()->isVisible());
         QCOMPARE(sci->send(SCI_GETCURRENTPOS), sci->send(SCI_GETLENGTH));
+        e.setFollowing(false);
+    }
+
+    // The filter hides the lines that don't match (separators stay); the
+    // marker counts only matching new lines; highlight patterns colour lines
+    // and are saved for the file.
+    void filterAndPatterns()
+    {
+        const QString p = path("filter.log");
+        QByteArray start;
+        for (int i = 0; i < 100; ++i)
+            start += (i % 10 == 0 ? "ERROR failed " : "INFO ok ") + QByteArray::number(i) + "\n";
+        write(p, start, false);
+        EditorChild e;
+        e.resize(600, 300);
+        e.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&e));
+        QString error;
+        QVERIFY(e.load(p, &error));
+        e.setFollowing(true);
+        QCOMPARE(e.schemeName(), QString("log"));
+        FollowSession *f = e.followSession();
+        ScintillaEditBase *sci = e.editor();
+        auto visible = [sci](int line) { return sci->send(SCI_GETLINEVISIBLE, line) != 0; };
+
+        f->setFilter("error");
+        QCOMPARE(f->shownLines(), 10);
+        QVERIFY(visible(10));
+        QVERIFY(!visible(11));
+        auto *count = f->bar()->findChild<QLabel *>("follow.count");
+        QVERIFY(count);
+        QTRY_VERIFY(count->isVisible());
+        QCOMPARE(count->text(), QString("10 / 100 lines"));
+
+        sci->send(SCI_GOTOPOS, 0);
+        sci->send(SCI_SETFIRSTVISIBLELINE, 0);
+        write(p, "INFO a\nERROR b\nINFO c\nERROR d\n");
+        f->poll();
+        QCOMPARE(f->shownLines(), 12);
+        QVERIFY(!visible(100));
+        QVERIFY(visible(101));
+        QCOMPARE(count->text(), QString("12 / 104 lines"));
+
+        // A regular expression; an unfinished one shows everything.
+        f->setFilter("^INFO (a|c)$", true);
+        QCOMPARE(f->shownLines(), 2);
+        f->setFilter("(", true);
+        QVERIFY(visible(11));
+        QVERIFY(!count->isVisible());
+        f->setFilter(QString());
+        QVERIFY(visible(11));
+
+        // Highlight patterns: the first matching pattern colours the line.
+        f->setPatterns({{"error", QColor(255, 0, 0)}, {"ok 1", QColor(0, 0, 255)}});
+        auto mark = [sci](int line) {
+            return int(sci->send(SCI_INDICATORVALUEAT, HighlightPatterns::kIndicator, sci->send(SCI_POSITIONFROMLINE, line)));
+        };
+        QCOMPARE(mark(10), 0xff | SC_INDICVALUEBIT);
+        QCOMPARE(mark(1), (255 << 16) | SC_INDICVALUEBIT);
+        QCOMPARE(mark(2), 0);
+        write(p, "ERROR new\n");
+        f->poll();
+        QCOMPARE(mark(104), 0xff | SC_INDICVALUEBIT);
+        QCOMPARE(HighlightPatterns::load(p).size(), 2);
+        e.setFollowing(false);
+        // Next time the patterns are back.
+        e.setFollowing(true);
+        QCOMPARE(e.followSession()->patterns().size(), 2);
+        e.followSession()->setPatterns({});
+        QVERIFY(HighlightPatterns::load(p).isEmpty());
         e.setFollowing(false);
     }
 

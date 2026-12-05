@@ -641,12 +641,12 @@ Die Datei wurde von einem anderen Programm geändert. Neu laden?</translation>
     </message>
     <message>
         <location line="+11"/>
-        <location line="+55"/>
+        <location line="+58"/>
         <source>Could not reload %1: %2</source>
         <translation type="unfinished">%1 konnte nicht neu geladen werden: %2</translation>
     </message>
     <message>
-        <location line="-41"/>
+        <location line="-44"/>
         <source>The document has no file</source>
         <translation type="unfinished">Das Dokument hat keine Datei</translation>
     </message>
@@ -1241,7 +1241,37 @@ Es gibt keine Ergebnisse</translation>
 <context>
     <name>FollowSession</name>
     <message>
-        <location filename="../src/features/Follow.cpp" line="+63"/>
+        <location filename="../src/features/Follow.cpp" line="+58"/>
+        <source>Filter lines</source>
+        <translation type="unfinished">Zeilen filtern</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Show only the lines that contain this text (case is ignored); the others are hidden, not removed</source>
+        <translation type="unfinished">Nur die Zeilen zeigen, die diesen Text enthalten (Groß-/Kleinschreibung zählt nicht); die anderen werden ausgeblendet, nicht entfernt</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>The filter is a regular expression</source>
+        <translation type="unfinished">Der Filter ist ein regulärer Ausdruck</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Lines shown by the filter / all lines</source>
+        <translation type="unfinished">Vom Filter angezeigte Zeilen / alle Zeilen</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Highlights...</source>
+        <translation type="unfinished">Hervorhebungen...</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Colour the lines that match patterns, e.g. error|exception (saved for this file)</source>
+        <translation type="unfinished">Zeilen färben, die zu Mustern passen, z. B. error|exception (für diese Datei gespeichert)</translation>
+    </message>
+    <message>
+        <location line="+11"/>
         <source>Stop Following</source>
         <translation type="unfinished">Verfolgen beenden</translation>
     </message>
@@ -1256,7 +1286,7 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">Neue Zeilen darunter. Klicken oder Ende drücken, um hinzuspringen und weiter zu verfolgen</translation>
     </message>
     <message numerus="yes">
-        <location line="+86"/>
+        <location line="+87"/>
         <source>— earlier lines not shown (Follow File starts with the last %n line(s)) —</source>
         <translation type="unfinished">
             <numerusform>— frühere Zeilen nicht angezeigt (Datei verfolgen beginnt mit der letzten Zeile) —</numerusform>
@@ -1264,7 +1294,7 @@ Es gibt keine Ergebnisse</translation>
         </translation>
     </message>
     <message numerus="yes">
-        <location line="+107"/>
+        <location line="+123"/>
         <source>— older lines removed (Follow File keeps at most %n line(s)) —</source>
         <translation type="unfinished">
             <numerusform>— ältere Zeilen entfernt (Datei verfolgen behält höchstens %n Zeile) —</numerusform>
@@ -1292,7 +1322,12 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">Datei gekürzt</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+81"/>
+        <source>%1 / %2 lines</source>
+        <translation type="unfinished">%1 / %2 Zeilen</translation>
+    </message>
+    <message>
+        <location line="+46"/>
         <source>Resume</source>
         <translation type="unfinished">Fortsetzen</translation>
     </message>
@@ -1609,6 +1644,65 @@ Es gibt keine Ergebnisse</translation>
         <location line="+2"/>
         <source>Forward (Alt+Right): no later page</source>
         <translation type="unfinished">Vorwärts (Alt+Rechts): keine spätere Seite</translation>
+    </message>
+</context>
+<context>
+    <name>HighlightPatternsDialog</name>
+    <message>
+        <location filename="../src/features/HighlightPatterns.cpp" line="+114"/>
+        <source>Highlight Patterns</source>
+        <translation type="unfinished">Hervorhebungsmuster</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Lines of %1 that match a pattern get its colour. Patterns are regular expressions and ignore case; the first matching one counts.</source>
+        <translation type="unfinished">Zeilen von %1, die zu einem Muster passen, erhalten seine Farbe. Muster sind reguläre Ausdrücke und beachten keine Groß-/Kleinschreibung; das erste passende zählt.</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Pattern</source>
+        <translation type="unfinished">Muster</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Colour</source>
+        <translation type="unfinished">Farbe</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>&amp;Add</source>
+        <translation type="unfinished">&amp;Hinzufügen</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Add a pattern; type the regular expression into the new row</source>
+        <translation type="unfinished">Ein Muster hinzufügen; den regulären Ausdruck in die neue Zeile eingeben</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>&amp;Remove</source>
+        <translation type="unfinished">&amp;Entfernen</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <location line="+21"/>
+        <source>Remove the selected pattern</source>
+        <translation type="unfinished">Das ausgewählte Muster entfernen</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Select a pattern first</source>
+        <translation type="unfinished">Zuerst ein Muster auswählen</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Choose the colour</source>
+        <translation type="unfinished">Die Farbe wählen</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Pattern Colour</source>
+        <translation type="unfinished">Farbe des Musters</translation>
     </message>
 </context>
 <context>
@@ -11128,7 +11222,7 @@ Skripte sind Dateien in %1 (Unterordner sind Gruppen)</translation>
 <context>
     <name>StyleApplier</name>
     <message>
-        <location filename="../src/schemes/StyleApplier.cpp" line="+216"/>
+        <location filename="../src/schemes/StyleApplier.cpp" line="+218"/>
         <source>Cursor colour:</source>
         <translation type="unfinished">Cursorfarbe:</translation>
     </message>

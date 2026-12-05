@@ -1,10 +1,13 @@
 #pragma once
 
 #include "editor/TextFile.h"
+#include "features/HighlightPatterns.h"
 
 #include <QByteArray>
 #include <QDateTime>
 #include <QLabel>
+#include <QLineEdit>
+#include <QRegularExpression>
 #include <QToolButton>
 #include <QObject>
 #include <QPointer>
@@ -13,7 +16,6 @@
 
 class EditorChild;
 class QFileSystemWatcher;
-class QLineEdit;
 class QTimer;
 class ScintillaEditBase;
 
@@ -49,6 +51,15 @@ public:
     // The follow bar above the text and the marker over it.
     QWidget *bar() const { return m_bar; }
     QToolButton *marker() const { return m_marker; }
+    // Filter (the bar's field): only matching lines are shown (the others
+    // are hidden, not removed); plain text, or a regular expression with
+    // the .* button; case is ignored. Empty: all lines.
+    void setFilter(const QString &text, bool regex = false);
+    int shownLines() const { return m_shownLines; }
+    // Highlight patterns of this file (saved per path).
+    QList<HighlightPatterns::Pattern> patterns() const { return m_patterns; }
+    void setPatterns(const QList<HighlightPatterns::Pattern> &patterns);
+    void editPatterns();   // the Highlights... dialog
 
 signals:
     void stateChanged();   // paused, new lines
@@ -66,6 +77,10 @@ private:
     QByteArray fileId() const;
     QString eolString() const;
     void insertAtEnd(const QByteArray &utf8);
+    // Hides the lines from firstLine on that don't match; returns how many match.
+    int applyFilter(int firstLine);
+    bool lineMatches(const QString &line) const;
+    void updateCount();
 
     QPointer<EditorChild> m_editor;
     QString m_path;
@@ -84,4 +99,12 @@ private:
     QPointer<QLabel> m_label;
     QPointer<QToolButton> m_pause;
     QPointer<QToolButton> m_marker;
+    QPointer<QLineEdit> m_filterEdit;
+    QPointer<QToolButton> m_regexButton;
+    QPointer<QLabel> m_count;
+    QString m_filter;
+    bool m_filterRegex = false;
+    QRegularExpression m_filterRe;
+    int m_shownLines = 0;
+    QList<HighlightPatterns::Pattern> m_patterns;
 };

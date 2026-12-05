@@ -129,7 +129,11 @@ private slots:
         QTest::newRow("verilog") << "top.sv" << "verilog";
         QTest::newRow("vhdl") << "alu.vhd" << "vhdl";
         QTest::newRow("inno") << "setup.iss" << "inno";
-        QTest::newRow("log") << "build.log" << "output";
+        QTest::newRow("log") << "build.log" << "log";
+        QTest::newRow("rotated log") << "/srv/app/app.log.1" << "log";
+        QTest::newRow("syslog") << "/var/log/syslog" << "log";
+        QTest::newRow("log folder") << "/var/log/apt/history" << "text";
+        QTest::newRow("logs folder") << "/srv/app/logs/current" << "log";
         QTest::newRow("idl") << "api.idl" << "idl";
         QTest::newRow("docbook") << "book.dbk" << "docbook";
         QTest::newRow("specman") << "test.e" << "specman";
@@ -204,6 +208,56 @@ private slots:
         const int commentStyle = int(sci.send(SCI_GETSTYLEAT, 26));
         const sptr_t fg = sci.send(SCI_STYLEGETFORE, commentStyle);
         QCOMPARE(QColor(int(fg & 0xff), int((fg >> 8) & 0xff), int((fg >> 16) & 0xff)), commentFg);
+    }
+
+    // Our own Log lexer: timestamps, levels, addresses, paths, strings.
+    void logLexer()
+    {
+        const Scheme *scheme = SchemeRegistry::instance().scheme(QStringLiteral("log"));
+        const Theme *theme = SchemeRegistry::instance().theme(QStringLiteral("light"));
+        QVERIFY(scheme && theme);
+        ScintillaEditBase sci;
+        StyleApplier::apply(&sci, *scheme, *theme);
+        const QByteArray text =
+            "2026-12-05T10:00:00.123Z INFO request from 192.168.0.12:8080 took 42 ms\n"
+            "Dec  5 10:00:01 myhost sshd[1234]: error: failed for /home/user/.ssh/key\n"
+            "10.0.0.1 - - [05/Dec/2026:10:00:02 +0100] \"GET /index.html HTTP/1.1\" 200 512\n"
+            "{\"time\":\"10:00:03\",\"level\":\"warn\",\"msg\":\"see https://example.com/x.\"}\n"
+            "[DEBUG] information about debugging, Warning: FATAL\n"
+            "\xE2\x80\x94 file truncated 10:00:04 \xE2\x80\x94\n";
+        sci.send(SCI_SETTEXT, 0, reinterpret_cast<sptr_t>(text.constData()));
+        sci.send(SCI_COLOURISE, 0, -1);
+        auto styleAt = [&](const char *needle, int offset = 0) {
+            const int pos = text.indexOf(needle);
+            Q_ASSERT(pos >= 0);
+            return int(sci.send(SCI_GETSTYLEAT, pos + offset));
+        };
+        enum { Def, Time, Trace, Debug, Info, Warn, Error, Fatal, Ip, Url, Path, Str, Key, Num, Source, Sep };
+        QCOMPARE(styleAt("2026-12-05T"), int(Time));
+        QCOMPARE(styleAt(".123Z", 4), int(Time));
+        QCOMPARE(styleAt("INFO"), int(Info));
+        QCOMPARE(styleAt("request"), int(Def));
+        QCOMPARE(styleAt("192.168"), int(Ip));
+        QCOMPARE(styleAt(":8080", 1), int(Ip));
+        QCOMPARE(styleAt("42 ms"), int(Num));
+        QCOMPARE(styleAt("Dec  5"), int(Time));
+        QCOMPARE(styleAt("myhost"), int(Source));
+        QCOMPARE(styleAt("sshd[1234]:", 10), int(Source));
+        QCOMPARE(styleAt("error:"), int(Error));
+        QCOMPARE(styleAt("failed for"), int(Error));
+        QCOMPARE(styleAt("/home/user"), int(Path));
+        QCOMPARE(styleAt("[05/Dec"), int(Time));
+        QCOMPARE(styleAt("\"GET"), int(Str));
+        QCOMPARE(styleAt("200 512"), int(Num));
+        QCOMPARE(styleAt("\"time\""), int(Key));
+        QCOMPARE(styleAt("\"10:00:03\""), int(Str));
+        QCOMPARE(styleAt("\"warn\""), int(Warn));
+        QCOMPARE(styleAt("[DEBUG]", 1), int(Debug));
+        QCOMPARE(styleAt("information"), int(Def));            // whole words only
+        QCOMPARE(styleAt("debugging"), int(Def));
+        QCOMPARE(styleAt("Warning:"), int(Warn));
+        QCOMPARE(styleAt("FATAL"), int(Fatal));
+        QCOMPARE(styleAt("file truncated"), int(Sep));
     }
 
     // Our own Velocity lexer: one sample with every kind of token.

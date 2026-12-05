@@ -15,6 +15,10 @@ New lines light up and fade back to normal, so a burst of messages stands out. A
 
 **Pause** in the bar (or the Pause key) freezes the view, for example to select and copy a message. The file is still read and the marker counts what came in; **Resume** adds those lines at once.
 
+## Finding your way in a log
+
+Log files get the **Log File** scheme, which colours timestamps, levels (INFO, WARN, ERROR, FATAL ...), IP addresses, URLs, paths and quoted strings in common formats: syslog, journal text, Apache and nginx access logs and JSON lines. The **Filter lines** field in the bar shows only the lines that contain its text (case is ignored; with **.\*** it is a regular expression); the other lines are hidden, not removed, and the bar shows how many are shown, for example **312 / 18 040 lines**. While a filter is set, the marker counts only matching new lines. **Highlights...** colours lines that match patterns of your own ([Highlight Patterns](../dialogs/highlight-patterns.md)).
+
 ## Rotation, truncation and deleted files
 
 Log files get rotated: renamed and replaced by a new file, or cut back to nothing. PN-Qt notices both and puts a separator line into the window, such as `— file truncated 15:42:07 —` or `— file replaced 15:42:07 —`, and goes on with the new content. When the file is deleted, a separator says so and PN-Qt waits for it to come back.
