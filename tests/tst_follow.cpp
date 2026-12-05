@@ -288,6 +288,65 @@ private slots:
         e.setFollowing(false);
     }
 
+    // The bar keeps its height when pausing.
+    void barKeepsItsHeight()
+    {
+        const QString p = path("height.log");
+        write(p, "1\n2\n", false);
+        EditorChild e;
+        e.resize(700, 500);
+        e.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&e));
+        QString error;
+        QVERIFY(e.load(p, &error));
+        e.setFollowing(true);
+        QWidget *bar = e.followSession()->bar();
+        QTRY_VERIFY(bar->isVisible());
+        QTest::qWait(50);
+        const int before = bar->height();
+        QVERIFY(before < 60);
+        e.followSession()->setPaused(true);
+        QTest::qWait(50);
+        QCOMPARE(bar->height(), before);
+        e.resize(700, 700);
+        QTest::qWait(50);
+        QCOMPARE(bar->height(), before);
+        e.followSession()->setPaused(false);
+        e.setFollowing(false);
+    }
+
+    // Paused with new lines: the marker appears over the text, and the bar
+    // keeps its height (the marker was once a pane of the text's splitter,
+    // which squeezed the text and grew the bar to half the window).
+    void barInMainWindow()
+    {
+        const QString p = path("height2.log");
+        write(p, "1\n2\n", false);
+        MainWindow w;
+        w.resize(900, 600);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        w.openFiles({p});
+        w.command("view.follow")->trigger();
+        EditorChild *e = w.activeEditor();
+        QWidget *bar = e->followSession()->bar();
+        QTRY_VERIFY(bar->isVisible());
+        QTest::qWait(100);
+        const int before = bar->height();
+        bar->findChild<QToolButton *>("follow.pause")->click();
+        write(p, "3\n4\n");
+        e->followSession()->poll();
+        QTest::qWait(200);
+        QCOMPARE(bar->height(), before);
+        // The marker floats over the bottom of the text, inside it.
+        auto *marker = e->findChild<QToolButton *>("follow.marker");
+        QVERIFY(marker && marker->isVisible());
+        const QRect text(e->textArea()->mapTo(marker->parentWidget(), QPoint(0, 0)), e->textArea()->size());
+        QVERIFY(text.contains(marker->geometry()));
+        QVERIFY(marker->height() < 60);
+        e->setFollowing(false);
+    }
+
     // The command, the status bar and the command line.
     void command()
     {
