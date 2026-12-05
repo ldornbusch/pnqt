@@ -6832,7 +6832,7 @@ Geändert</translation>
     <message>
         <location line="+1"/>
         <source>Keep a placeholder window (Locate... / Close)</source>
-        <translation type="unfinished">Platzhalterfenster behalten (Suchen... / Schließen)</translation>
+        <translation type="unfinished">Platzhalterfenster behalten (Finden... / Schließen)</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -10760,7 +10760,7 @@ Skripte sind Dateien in %1 (Unterordner sind Gruppen)</translation>
     <message>
         <location line="+1"/>
         <source>Locate...</source>
-        <translation type="unfinished">Suchen...</translation>
+        <translation type="unfinished">Finden...</translation>
     </message>
     <message>
         <location line="+0"/>
@@ -10770,7 +10770,7 @@ Skripte sind Dateien in %1 (Unterordner sind Gruppen)</translation>
     <message>
         <location line="+5"/>
         <source>Locate %1</source>
-        <translation type="unfinished">%1 suchen</translation>
+        <translation type="unfinished">%1 finden</translation>
     </message>
     <message>
         <location line="+5"/>
