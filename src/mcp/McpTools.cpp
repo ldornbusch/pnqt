@@ -1,5 +1,6 @@
 #include "mcp/McpTools.h"
 
+#include "editor/SciUtil.h"
 #include "help/HelpIndex.h"
 
 #include "app/MainWindow.h"
@@ -160,9 +161,7 @@ bool sideLines(MainWindow *w, const QJsonValue &v, QList<QByteArray> *lines, QSt
 
 QByteArray documentText(ScintillaEditBase *sci)
 {
-    const auto length = sci->send(SCI_GETLENGTH);
-    const auto *p = reinterpret_cast<const char *>(sci->send(SCI_GETCHARACTERPOINTER));
-    return QByteArray(p, int(length));
+    return SciUtil::text(sci);
 }
 
 QString rangeText(ScintillaEditBase *sci, Sci_Position start, Sci_Position end)

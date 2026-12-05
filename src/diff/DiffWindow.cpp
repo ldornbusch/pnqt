@@ -1,4 +1,6 @@
 #include "diff/DiffWindow.h"
+
+#include "editor/SciUtil.h"
 #include "editor/ScrollWidth.h"
 
 #include "editor/EditorChild.h"
@@ -12,6 +14,7 @@
 #include "settings/Settings.h"
 
 #include <QCloseEvent>
+#include <QCryptographicHash>
 #include <QDir>
 #include <QRegularExpression>
 #include <QFile>
@@ -38,28 +41,14 @@ constexpr int kChangedMarker = 22;
 constexpr int kInlineIndicator = 9;
 constexpr int kFillerStyle = 250;   // spacer rows (annotations)
 
-int bgr(const QColor &c)
-{
-    return c.red() | (c.green() << 8) | (c.blue() << 16);
-}
+using SciUtil::bgr;
 
-int sciEol(TextFile::Eol eol)
-{
-    switch (eol) {
-    case TextFile::Eol::CrLf: return SC_EOL_CRLF;
-    case TextFile::Eol::Cr: return SC_EOL_CR;
-    case TextFile::Eol::Lf: break;
-    }
-    return SC_EOL_LF;
-}
+using SciUtil::eolBytes;
+using SciUtil::setText;
 
-QByteArray eolBytes(ScintillaEditBase *sci)
+QByteArray stampOf(const QByteArray &bytes)
 {
-    switch (int(sci->send(SCI_GETEOLMODE))) {
-    case SC_EOL_CRLF: return "\r\n";
-    case SC_EOL_CR: return "\r";
-    default: return "\n";
-    }
+    return QCryptographicHash::hash(bytes, QCryptographicHash::Sha1);
 }
 
 // Start of a line; the document length for the line after the last.
@@ -72,8 +61,7 @@ sptr_t lineStart(ScintillaEditBase *sci, int line)
 
 QByteArray textRange(ScintillaEditBase *sci, sptr_t start, sptr_t end)
 {
-    return QByteArray(reinterpret_cast<const char *>(sci->send(SCI_GETRANGEPOINTER, start, end - start)),
-                      int(end - start));
+    return SciUtil::range(sci, start, end);
 }
 
 QByteArray withEol(QByteArray text, const QByteArray &eol)
@@ -88,11 +76,6 @@ QByteArray withEol(QByteArray text, const QByteArray &eol)
 bool endsWithEol(const QByteArray &text)
 {
     return text.endsWith('\n') || text.endsWith('\r');
-}
-
-void setText(ScintillaEditBase *sci, const QByteArray &utf8)
-{
-    sci->send(SCI_SETTEXT, 0, reinterpret_cast<sptr_t>(utf8.constData()));
 }
 
 // Replaces [start, end) as one undo step.
@@ -174,7 +157,11 @@ DiffWindow::Source DiffWindow::fromFile(const QString &path, QString *error)
             *error = QStringLiteral("%1: %2").arg(QDir::toNativeSeparators(path), f.errorString());
         return s;
     }
-    const TextFile::Decoded d = TextFile::decode(f.readAll(), TextFile::platformEol());
+    const QByteArray raw = f.readAll();
+    const TextFile::Decoded d = TextFile::decode(raw, TextFile::platformEol());
+    s.stamp = stampOf(raw);
+    if (d.binary)
+        s.readOnlyReason = tr("This file is not text: it is compared as it is and cannot be changed here");
     s.path = QFileInfo(path).absoluteFilePath();
     s.title = QFileInfo(path).fileName();
     s.utf8 = d.utf8;
@@ -190,6 +177,7 @@ DiffWindow::Source DiffWindow::fromEditor(EditorChild *e)
     s.title = e->displayName();
     s.path = e->isUntitled() ? QString() : e->filePath();
     s.utf8 = EditorCommands::text(e->editor());
+    s.stamp = stampOf(s.utf8);
     s.encoding = e->encoding();
     s.eol = e->eol();
     s.schemeName = e->scheme()->name;
@@ -438,7 +426,7 @@ void DiffWindow::setupView(int side)
     Side &s = m_sides[side];
     EditorView *sci = s.view;
     sci->send(SCI_SETCODEPAGE, SC_CP_UTF8);
-    sci->send(SCI_SETEOLMODE, sciEol(s.source.eol));
+    sci->send(SCI_SETEOLMODE, SciUtil::eolMode(s.source.eol));
     sci->send(SCI_SETTABWIDTH, 4);
     sci->send(SCI_SETSCROLLWIDTH, 1);
     ScrollWidth::attach(sci);
@@ -948,16 +936,31 @@ bool DiffWindow::save(int side, QString *error)
     }
     Side &s = m_sides[side];
     const QByteArray utf8 = textRange(s.view, 0, s.view->send(SCI_GETLENGTH));
+    const auto stale = [&] {
+        if (error)
+            *error = tr("%1 has changed since it was compared. Compare again, so that those changes are not lost.")
+                         .arg(s.source.title);
+        return false;
+    };
     if (EditorChild *e = s.source.editor) {
         // Into the document window (undoable there), then its normal save.
         ScintillaEditBase *target = e->editor();
+        if (!s.source.stamp.isEmpty() && stampOf(SciUtil::text(target)) != s.source.stamp)
+            return stale();
         replaceRange(target, 0, target->send(SCI_GETLENGTH), utf8);
+        s.source.stamp = stampOf(utf8);
         if (!e->save()) {
             if (error)
                 *error = tr("%1 was not saved").arg(e->displayName());
             return false;
         }
+        s.source.stamp = stampOf(SciUtil::text(target));
     } else {
+        if (!s.source.stamp.isEmpty()) {
+            QFile disk(s.source.path);
+            if (disk.open(QIODevice::ReadOnly) && stampOf(disk.readAll()) != s.source.stamp)
+                return stale();
+        }
         if (!TextFile::canEncode(utf8, s.source.encoding)) {
             if (error)
                 *error = tr("%1 contains characters that %2 cannot store")
@@ -971,6 +974,7 @@ bool DiffWindow::save(int side, QString *error)
                 *error = f.errorString();
             return false;
         }
+        s.source.stamp = stampOf(bytes);
     }
     s.view->send(SCI_SETSAVEPOINT);
     updateLabels();

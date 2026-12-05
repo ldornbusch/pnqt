@@ -1,5 +1,6 @@
 #include "schemes/StyleApplier.h"
 
+#include "editor/SciUtil.h"
 #include "schemes/Scheme.h"
 #include "schemes/Theme.h"
 #include "schemes/ThemeManager.h"
@@ -23,7 +24,7 @@ namespace {
 
 sptr_t rgb(const QColor &c)
 {
-    return sptr_t(c.red()) | (sptr_t(c.green()) << 8) | (sptr_t(c.blue()) << 16);
+    return SciUtil::bgr(c);
 }
 
 sptr_t rgba(const QColor &c)

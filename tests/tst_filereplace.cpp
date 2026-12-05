@@ -167,6 +167,25 @@ private slots:
         QCOMPARE(o.replaced, 0);
         QCOMPARE(o.skipped.size(), 1);
     }
+
+    // What the editor would open as bytes is never rewritten, even when the
+    // first kilobytes look like text.
+    void binaryFilesAreLeftAlone()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("data.bin");
+        QByteArray bytes = QByteArray("x=1\n").repeated(4000);
+        bytes += QByteArray("\x00\xFF\xFE\x80 x=1\n", 9);
+        write(path, bytes);
+        QVERIFY(TextFile::decode(bytes, TextFile::Eol::Lf).binary);
+        Request r;
+        r.findText = "x=1";
+        r.replaceText = "y=2";
+        const FileReplace::Outcome o = FileReplace::apply(r, {select(r, path, {0})}, {});
+        QCOMPARE(o.replaced, 0);
+        QCOMPARE(o.skipped.size(), 1);
+        QCOMPARE(readAll(path), bytes);
+    }
 };
 
 QTEST_MAIN(TstFileReplace)

@@ -3,6 +3,8 @@
 #include <ScintillaEditBase.h>
 #include <Scintilla.h>
 
+#include "editor/ByteView.h"
+#include "editor/TextFile.h"
 #include "features/Regex.h"
 
 #include <QRegularExpression>
@@ -54,11 +56,30 @@ Pattern compile(const Options &opt)
 
 struct DocText {
     QString text;
+    // Documents keep invalid UTF-8 bytes as they are. Each one is a U+FFFD
+    // here; these are their indexes in `text` (ascending), so that the
+    // offsets count one byte for them, not the three of a real U+FFFD.
+    std::vector<qsizetype> invalid;
     explicit DocText(ScintillaEditBase *sci)
     {
         const sptr_t len = sci->send(SCI_GETLENGTH);
         const char *p = reinterpret_cast<const char *>(sci->send(SCI_GETCHARACTERPOINTER));
-        text = QString::fromUtf8(p, qsizetype(len));
+        if (TextFile::isValidUtf8(QByteArray::fromRawData(p, qsizetype(len)))) {
+            text = QString::fromUtf8(p, qsizetype(len));
+            return;
+        }
+        text.reserve(qsizetype(len));
+        for (sptr_t i = 0; i < len;) {
+            const auto [cp, n] = Bytes::decodeUtf8(p + i, len - i);
+            if (cp < 0) {
+                invalid.push_back(text.size());
+                text += QChar(QChar::ReplacementCharacter);
+            } else {
+                const char32_t c = char32_t(cp);
+                text += QString::fromUcs4(&c, 1);
+            }
+            i += n;
+        }
     }
 };
 
@@ -67,7 +88,7 @@ struct DocText {
 // asked for an earlier one.
 class OffsetMap {
 public:
-    explicit OffsetMap(const QString &t) : m_t(t) {}
+    explicit OffsetMap(const DocText &doc) : m_t(doc.text), m_invalid(doc.invalid) {}
 
     sptr_t toByte(qsizetype index)
     {
@@ -87,11 +108,14 @@ public:
     }
 
 private:
-    void reset() { m_i = 0; m_b = 0; }
+    void reset() { m_i = 0; m_b = 0; m_next = 0; }
     void step()
     {
         const char16_t c = m_t.at(m_i).unicode();
-        if (c < 0x80)
+        if (m_next < m_invalid.size() && m_invalid[m_next] == m_i) {
+            m_b += 1;   // one invalid byte
+            ++m_next;
+        } else if (c < 0x80)
             m_b += 1;
         else if (c < 0x800)
             m_b += 2;
@@ -103,6 +127,8 @@ private:
         ++m_i;
     }
     const QString &m_t;
+    const std::vector<qsizetype> &m_invalid;
+    size_t m_next = 0;   // the first entry of m_invalid at or after m_i
     qsizetype m_i = 0;
     sptr_t m_b = 0;
 };
@@ -117,10 +143,10 @@ struct Hit {
 std::vector<Hit> regexAll(const Pattern &p, const DocText &doc, sptr_t start, sptr_t end)
 {
     std::vector<Hit> out;
-    OffsetMap map(doc.text);
+    OffsetMap map(doc);
     const qsizetype from = map.toIndex(start);
     const qsizetype to = map.toIndex(end);
-    OffsetMap pos(doc.text);
+    OffsetMap pos(doc);
     QRegularExpressionMatchIterator it = p.re.globalMatch(doc.text, from);
     while (it.hasNext()) {
         QRegularExpressionMatch m = it.next();
@@ -138,14 +164,14 @@ void selectRange(ScintillaEditBase *sci, sptr_t s, sptr_t e);
 Result regexFindNext(ScintillaEditBase *sci, const Pattern &p, const Options &opt)
 {
     const DocText doc(sci);
-    OffsetMap map(doc.text);
+    OffsetMap map(doc);
     const sptr_t selStart = sci->send(SCI_GETSELECTIONSTART);
     const sptr_t selEnd = sci->send(SCI_GETSELECTIONEND);
     const qsizetype startIdx = map.toIndex(selStart);
     const qsizetype endIdx = map.toIndex(selEnd);
 
     auto found = [&](const QRegularExpressionMatch &m, Result r) {
-        OffsetMap pm(doc.text);
+        OffsetMap pm(doc);
         const sptr_t s = pm.toByte(m.capturedStart());
         selectRange(sci, s, pm.toByte(m.capturedEnd()));
         return r;
@@ -300,7 +326,7 @@ Result replace(ScintillaEditBase *sci, const Options &opt)
     if (p.regex) {
         // Is the selection itself a match? (Look-around sees the text around it.)
         const DocText doc(sci);
-        OffsetMap map(doc.text);
+        OffsetMap map(doc);
         const qsizetype s = map.toIndex(selStart);
         const qsizetype e = map.toIndex(selEnd);
         const QRegularExpressionMatch m = p.re.match(doc.text, s, QRegularExpression::NormalMatch,

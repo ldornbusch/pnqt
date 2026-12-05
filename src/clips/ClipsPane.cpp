@@ -1,4 +1,6 @@
 #include "clips/ClipsPane.h"
+
+#include "editor/SciUtil.h"
 #include "prefs/Registry.h"
 
 #include "schemes/Scheme.h"
@@ -63,7 +65,7 @@ ClipEditorDialog::ClipEditorDialog(const Clip &clip, const QString &scheme, QWid
         m_text->send(SCI_SETMARGINWIDTHN, m, 0);
     m_text->send(SCI_SETMARGINLEFT, 0, 4);
     const QByteArray utf8 = clip.text.toUtf8();
-    m_text->send(SCI_SETTEXT, 0, reinterpret_cast<sptr_t>(utf8.constData()));
+    SciUtil::setText(m_text, utf8);
     m_text->send(SCI_EMPTYUNDOBUFFER);
     auto *help = new QLabel(tr("$1, ${1:default}: fields (Tab moves on; repeating a number mirrors it) · "
                                "$0: caret at the end · ${PN_FileName}, ${PN_SelectedText}, ${PN_Date}…: "

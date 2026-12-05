@@ -32,6 +32,8 @@ QTextCodec *ansiCodec()
 #endif
 }
 
+} // namespace
+
 // Strict UTF-8 check (RFC 3629): no overlong forms, no surrogates, nothing
 // above U+10FFFF, no sequence cut off at the end of the file.
 // QStringDecoder doesn't report a truncated final sequence, so it can't be used.
@@ -69,6 +71,8 @@ bool isValidUtf8(const QByteArray &raw)
     }
     return true;
 }
+
+namespace {
 
 QByteArray fromUtf16(const QByteArray &raw, QStringConverter::Encoding enc)
 {

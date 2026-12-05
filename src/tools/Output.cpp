@@ -1,5 +1,6 @@
 #include "tools/Output.h"
 
+#include "editor/SciUtil.h"
 #include "schemes/SchemeRegistry.h"
 #include "schemes/StyleApplier.h"
 #include "schemes/Theme.h"
@@ -141,7 +142,7 @@ void OutputView::applyTheme()
     const sptr_t back = send(SCI_STYLEGETBACK, STYLE_DEFAULT);
     const QColor link = theme.editorColor("output_link", theme.dark ? QColor(240, 120, 110) : QColor(200, 30, 30));
     const QColor info = theme.editorColor("output_info", theme.dark ? QColor(140, 140, 150) : QColor(110, 110, 120));
-    auto bgr = [](const QColor &c) { return c.red() | (c.green() << 8) | (c.blue() << 16); };
+    using SciUtil::bgr;
     // The extra styles: default font and background.
     QByteArray font(128, '\0');
     send(SCI_STYLEGETFONT, STYLE_DEFAULT, reinterpret_cast<sptr_t>(font.data()));

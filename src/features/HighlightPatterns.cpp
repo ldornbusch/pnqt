@@ -1,5 +1,6 @@
 #include "features/HighlightPatterns.h"
 
+#include "editor/SciUtil.h"
 #include "settings/Settings.h"
 
 #include <ScintillaEditBase.h>
@@ -27,7 +28,7 @@ QString key(const QString &path)
            + QString::fromLatin1(QCryptographicHash::hash(path.toUtf8(), QCryptographicHash::Sha1).toHex());
 }
 
-int toValue(const QColor &c) { return (c.red() | (c.green() << 8) | (c.blue() << 16)) | SC_INDICVALUEBIT; }
+int toValue(const QColor &c) { return SciUtil::bgr(c) | SC_INDICVALUEBIT; }
 
 } // namespace
 

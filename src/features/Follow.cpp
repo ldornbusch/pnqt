@@ -1,5 +1,6 @@
 #include "features/Follow.h"
 
+#include "editor/SciUtil.h"
 #include "editor/EditorChild.h"
 #include "editor/Fade.h"
 #include "prefs/Registry.h"
@@ -143,11 +144,7 @@ QByteArray FollowSession::fileId() const
 
 QString FollowSession::eolString() const
 {
-    switch (m_editor->eol()) {
-    case TextFile::Eol::CrLf: return QStringLiteral("\r\n");
-    case TextFile::Eol::Cr: return QStringLiteral("\r");
-    default: return QStringLiteral("\n");
-    }
+    return QString::fromLatin1(SciUtil::eolBytes(m_editor->eol()));
 }
 
 void FollowSession::start()
@@ -200,7 +197,7 @@ void FollowSession::start()
     }
     sci->send(SCI_SETREADONLY, 0);
     sci->send(SCI_SETUNDOCOLLECTION, 0);
-    sci->send(SCI_SETTEXT, 0, reinterpret_cast<sptr_t>(text.constData()));
+    SciUtil::setText(sci, text);
     sci->send(SCI_EMPTYUNDOBUFFER);
     sci->send(SCI_SETSAVEPOINT);
     sci->send(SCI_SETREADONLY, 1);

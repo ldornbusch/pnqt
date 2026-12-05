@@ -1,5 +1,6 @@
 #include "features/FileReplace.h"
 
+#include "editor/SciUtil.h"
 #include "editor/EditorCommands.h"
 #include "editor/TextFile.h"
 
@@ -15,15 +16,7 @@ namespace FileReplace {
 
 namespace {
 
-QString eolString(TextFile::Eol eol)
-{
-    switch (eol) {
-    case TextFile::Eol::CrLf: return QStringLiteral("\r\n");
-    case TextFile::Eol::Cr: return QStringLiteral("\r");
-    case TextFile::Eol::Lf: break;
-    }
-    return QStringLiteral("\n");
-}
+QString eolString(TextFile::Eol eol) { return QString::fromLatin1(SciUtil::eolBytes(eol)); }
 
 TextFile::Eol editorEol(ScintillaEditBase *sci)
 {
@@ -100,6 +93,11 @@ Outcome apply(const FileSearch::Request &request, const QVector<Selection> &sele
                 skip(changedSincePreview());
                 continue;
             }
+            if (!TextFile::isValidUtf8(utf8)) {
+                // Positions could not be mapped back to the bytes reliably.
+                skip(QObject::tr("the document has invalid UTF-8 bytes (Tools > Fix Characters)"));
+                continue;
+            }
             const QString text = QString::fromUtf8(utf8);
             const QVector<FileSearch::Hit> hits
                 = chosen(FileSearch::findHits(request, text), sel.changes, eolString(editorEol(sci)));
@@ -146,6 +144,10 @@ Outcome apply(const FileSearch::Request &request, const QVector<Selection> &sele
         const QByteArray raw = f.readAll();
         f.close();
         const TextFile::Decoded decoded = TextFile::decode(raw, TextFile::platformEol());
+        if (decoded.binary) {
+            skip(QObject::tr("not a text file"));
+            continue;
+        }
         if (FileSearch::fingerprint(decoded.utf8) != sel.fingerprint) {
             skip(changedSincePreview());
             continue;

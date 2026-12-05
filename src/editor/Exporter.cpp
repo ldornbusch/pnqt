@@ -1,5 +1,6 @@
 #include "editor/Exporter.h"
 
+#include "editor/SciUtil.h"
 #include <ScintillaEditBase.h>
 
 #include <QColor>
@@ -18,10 +19,7 @@ struct Style {
     bool bold = false, italic = false, underline = false;
 };
 
-QColor fromBgr(sptr_t c)
-{
-    return QColor(int(c & 0xff), int((c >> 8) & 0xff), int((c >> 16) & 0xff));
-}
+using SciUtil::fromBgr;
 
 Style styleOf(ScintillaEditBase *sci, int s)
 {

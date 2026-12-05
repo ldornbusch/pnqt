@@ -1,4 +1,6 @@
 #include "clips/ClipSession.h"
+
+#include "editor/SciUtil.h"
 #include "schemes/StyleApplier.h"
 
 #include <QCoreApplication>
@@ -22,22 +24,7 @@ QHash<ScintillaEditBase *, QPointer<ClipSession>> &sessions()
     return map;
 }
 
-QString eolOf(ScintillaEditBase *sci)
-{
-    switch (int(sci->send(SCI_GETEOLMODE))) {
-    case SC_EOL_CRLF: return QStringLiteral("\r\n");
-    case SC_EOL_CR: return QStringLiteral("\r");
-    default: return QStringLiteral("\n");
-    }
-}
-
-QByteArray range(ScintillaEditBase *sci, sptr_t start, sptr_t end)
-{
-    if (end <= start)
-        return {};
-    return QByteArray(reinterpret_cast<const char *>(sci->send(SCI_GETRANGEPOINTER, start, end - start)),
-                      int(end - start));
-}
+using SciUtil::range;
 
 } // namespace
 
@@ -135,7 +122,7 @@ ClipSession *ClipSession::insert(ScintillaEditBase *sci, const TextClips::Clip &
             break;
         indent += QLatin1Char(c);
     }
-    const TextClips::Expansion e = TextClips::expand(clip.text, vars, indent, eolOf(sci));
+    const TextClips::Expansion e = TextClips::expand(clip.text, vars, indent, QString::fromLatin1(SciUtil::eolBytes(sci)));
     const QByteArray utf8 = e.text.toUtf8();
     auto bytes = [&e](int utf16) { return sptr_t(QStringView(e.text).left(utf16).toUtf8().size()); };
 
@@ -168,7 +155,7 @@ ClipSession::ClipSession(ScintillaEditBase *sci, std::vector<Field> fields, Fiel
 {
     sci->send(SCI_INDICSETSTYLE, kFieldIndicator, INDIC_STRAIGHTBOX);
     const QColor field = StyleApplier::editorColour("template_field", QColor(0x30, 0x70, 0xd0));
-    sci->send(SCI_INDICSETFORE, kFieldIndicator, field.red() | (field.green() << 8) | (field.blue() << 16));
+    sci->send(SCI_INDICSETFORE, kFieldIndicator, SciUtil::bgr(field));
     sci->send(SCI_INDICSETALPHA, kFieldIndicator, 40);
     sci->send(SCI_INDICSETOUTLINEALPHA, kFieldIndicator, 160);
     sci->send(SCI_INDICSETUNDER, kFieldIndicator, 1);
