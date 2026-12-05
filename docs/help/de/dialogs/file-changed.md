@@ -5,9 +5,9 @@ Zwei Fragen, die PN-Qt zu Dateien auf der Festplatte stellt: wenn ein anderes Pr
 
 ## Datei geändert
 
-PN-Qt bemerkt, wenn eine geöffnete Datei von einem anderen Programm geändert wurde, etwa von der Versionsverwaltung oder einem Werkzeug. Es prüft das, wenn Sie zu PN-Qt zurückkehren, wenn Sie zum Fenster wechseln und wenn ein Werkzeug fertig ist.
+PN-Qt bemerkt, wenn eine geöffnete Datei von einem anderen Programm geändert wurde, etwa von der Versionsverwaltung oder einem Werkzeug. Das aktive Fenster fragt, sobald sich seine Datei ändert, die anderen, wenn Sie zu ihnen wechseln. Mit **Extras > Optionen > Allgemein > Von anderen Programmen geänderte Dateien ohne Nachfrage neu laden** laden sich Dokumente ohne ungespeicherte Änderungen von selbst neu.
 
-Die Frage warnt nur dann, dass Ihre Änderungen verloren gehen, wenn Sie ungespeicherte haben. **Ja** lädt die Datei neu von der Festplatte. Cursor und Bildlaufposition bleiben erhalten, und das Neuladen ist ein Rückgängig-Schritt, sodass **Bearbeiten > Rückgängig** Ihren alten Text zurückholt. **Nein** lässt Ihren Text, wie er ist; das Dokument gilt dann als geändert, weil es nicht mehr zur Datei passt, und beim Speichern werden die Änderungen des anderen Programms überschrieben.
+Die Frage warnt nur dann, dass Ihre Änderungen verloren gehen, wenn Sie ungespeicherte haben. **Ja** lädt die Datei neu von der Festplatte und ändert dabei nur die Zeilen, die sich unterscheiden: Cursor, Bildlaufposition, Faltungen und Lesezeichen bleiben, die geänderten Zeilen leuchten auf und verblassen, und die Statusleiste sagt, wie viele Änderungen hereinkamen (ein Klick vergleicht den Text vor und nach dem Neuladen). Das Neuladen ist ein Rückgängig-Schritt, sodass **Bearbeiten > Rückgängig** Ihren alten Text zurückholt. **Nein** lässt Ihren Text, wie er ist; das Dokument gilt dann als geändert, weil es nicht mehr zur Datei passt, und beim Speichern werden die Änderungen des anderen Programms überschrieben.
 
 Setzen Sie ein Häkchen bei **Diese Datei nicht auf Änderungen prüfen**, um die Frage für diese Datei bis zum Schließen abzuschalten; das ist nützlich für Protokolldateien, die sich ständig ändern.
 

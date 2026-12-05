@@ -5,9 +5,9 @@ Two questions PN-Qt asks about files on disk: when another program has changed a
 
 ## File Changed
 
-PN-Qt notices when a file you have open was changed by another program, for example by version control or a tool. It checks when you come back to PN-Qt, when you switch to the window and when a tool has finished.
+PN-Qt notices when a file you have open was changed by another program, for example by version control or a tool. The active window asks as soon as its file changes, the others when you switch to them. With **Tools > Options > General > Reload files changed by other programs without asking**, documents without unsaved changes reload by themselves.
 
-The question warns that your changes would be lost only when you have unsaved ones. **Yes** reloads the file from disk. Your caret and scroll position stay, and the reload is one undo step, so **Edit > Undo** brings your old text back. **No** keeps your text as it is; the document is then marked as changed, because it no longer matches the file, and saving it overwrites the other program's changes.
+The question warns that your changes would be lost only when you have unsaved ones. **Yes** reloads the file from disk, changing only the lines that differ: your caret, scroll position, folds and bookmarks stay, the changed lines light up and fade, and the status bar says how many changes came in (click it to compare the text before and after). The reload is one undo step, so **Edit > Undo** brings your old text back. **No** keeps your text as it is; the document is then marked as changed, because it no longer matches the file, and saving it overwrites the other program's changes.
 
 Tick **Do not check for updates to this file** to stop the question for this file until you close it, which is useful for log files that change all the time.
 

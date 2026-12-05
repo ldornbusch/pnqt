@@ -11,9 +11,9 @@ With **Allow multiple instances of Programmer's Notepad to start** off, opening 
 ### Document windows
 **Maximize new document windows** opens new windows maximized; once a window is open, new ones follow it, maximized or not. **Show full file path in document windows** puts the whole path in the window titles, which helps when several files have the same name. With **Tab order controlled by recent use**, Ctrl+Tab and Ctrl+F6 go to the window you used last, like switching programs; without it they step through the windows in the order they were opened.
 
-<!-- id: general.backups, general.editReadOnly -->
-### Backups and read-only files
-**Create backup files when saving** keeps the previous version of a file as *name.bak* next to it each time you save. With **Allow editing of read only files** off, files you have no permission to write open write-protected, so you don't change them by accident; with it on you can edit them, and saving then offers another location or removing the protection.
+<!-- id: general.backups, general.editReadOnly, general.autoReload -->
+### Backups, read-only and changed files
+**Create backup files when saving** keeps the previous version of a file as *name.bak* next to it each time you save. With **Allow editing of read only files** off, files you have no permission to write open write-protected, so you don't change them by accident; with it on you can edit them, and saving then offers another location or removing the protection. **Reload files changed by other programs without asking** reloads a document without unsaved changes as soon as its file changes on disk (a generator, `git pull`, an AI agent), and the changed lines light up; documents with unsaved changes still ask.
 
 <!-- id: general.tabs, general.tabsOnlyMaximized, general.tabsBottom -->
 ### Tabs

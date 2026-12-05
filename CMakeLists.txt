@@ -47,6 +47,7 @@ add_library(pnqt_core STATIC
     src/editor/EditorCommands.cpp   src/editor/EditorCommands.h
     src/editor/EditorView.cpp       src/editor/EditorView.h
     src/editor/Minimap.cpp          src/editor/Minimap.h
+    src/editor/Fade.cpp             src/editor/Fade.h
     src/editor/ScrollWidth.cpp      src/editor/ScrollWidth.h
     src/editor/MiniToolBar.cpp      src/editor/MiniToolBar.h
     src/editor/CommandBar.cpp       src/editor/CommandBar.h

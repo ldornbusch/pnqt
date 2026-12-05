@@ -11,6 +11,7 @@
 
 #include "editor/EditorCommands.h"
 #include "editor/EditorView.h"
+#include "editor/Fade.h"
 #include "editor/Minimap.h"
 #include "editor/ScrollWidth.h"
 #include "tools/Output.h"
@@ -1838,36 +1839,32 @@ void EditorChild::checkDisk()
     m_diskState = now;   // asked once per change
     if (sameText)        // only touched
         return;
-    m_checkingDisk = true;
-    // Only warn about losing changes when there are unsaved ones.
-    QMessageBox box(QMessageBox::Warning, tr("File Changed"),
-                    (isModified() ? tr("%1\n\nThe file has been changed by another program. "
-                                       "Reload it and lose your unsaved changes?")
-                                  : tr("%1\n\nThe file has been changed by another program. Reload it?"))
-                        .arg(shown),
-                    QMessageBox::Yes | QMessageBox::No, this);
-    box.setObjectName(QStringLiteral("dialog.fileChanged"));
-    box.setDefaultButton(QMessageBox::Yes);
-    box.setEscapeButton(QMessageBox::No);
-    box.setCheckBox(new QCheckBox(tr("Do not check for updates to this file"), &box));
-    const bool reload = box.exec() == QMessageBox::Yes;
-    m_ignoreDiskChanges = box.checkBox()->isChecked();
-    m_checkingDisk = false;
+    // Option: documents without unsaved changes reload without asking.
+    bool reload = !isModified() && Prefs::flag(QStringLiteral("general.autoReload"));
+    if (!reload) {
+        m_checkingDisk = true;
+        // Only warn about losing changes when there are unsaved ones.
+        QMessageBox box(QMessageBox::Warning, tr("File Changed"),
+                        (isModified() ? tr("%1\n\nThe file has been changed by another program. "
+                                           "Reload it and lose your unsaved changes?")
+                                      : tr("%1\n\nThe file has been changed by another program. Reload it?"))
+                            .arg(shown),
+                        QMessageBox::Yes | QMessageBox::No, this);
+        box.setObjectName(QStringLiteral("dialog.fileChanged"));
+        box.setDefaultButton(QMessageBox::Yes);
+        box.setEscapeButton(QMessageBox::No);
+        box.setCheckBox(new QCheckBox(tr("Do not check for updates to this file"), &box));
+        reload = box.exec() == QMessageBox::Yes;
+        m_ignoreDiskChanges = box.checkBox()->isChecked();
+        m_checkingDisk = false;
+    }
     if (reload) {
-        // Unlike PN's revert, one undo step (undo brings the old text back)
-        // and the caret and scroll position stay.
-        QList<std::pair<sptr_t, sptr_t>> where;
-        for (ScintillaEditBase *v : m_views)
-            where.append({v->send(SCI_GETCURRENTPOS), v->send(SCI_GETFIRSTVISIBLELINE)});
+        // Unlike PN's revert, one undo step (undo brings the old text back);
+        // only the changed lines are replaced, so the caret, scroll
+        // position, folds and bookmarks stay, and the changed lines fade.
         QString error;
-        if (!loadDiskVersion(&error)) {
+        if (!loadDiskVersion(&error))
             emit statusMessage(tr("Could not reload %1: %2").arg(shown, error));
-            return;
-        }
-        for (int i = 0; i < m_views.size() && i < where.size(); ++i) {
-            m_views[i]->send(SCI_GOTOPOS, std::min(where[i].first, m_views[i]->send(SCI_GETLENGTH)));
-            m_views[i]->send(SCI_SETFIRSTVISIBLELINE, where[i].second);
-        }
     } else {
         // PN: keep the text, it now differs from the file.
         m_active->send(SCI_SETUNDOSAVEPOINT, -1);
@@ -1888,8 +1885,14 @@ bool EditorChild::loadDiskVersion(QString *error)
     const TextFile::Decoded d = TextFile::decode(raw, m_eol);
     m_encoding = d.encoding;
     m_eol = d.eol;
-    restoreUnsavedText(d.utf8);   // one undo step
+    for (ScintillaEditBase *v : m_views)
+        v->send(SCI_SETEOLMODE, toSciEol(m_eol));
+    const QByteArray before = EditorCommands::text(m_active);
+    // One undo step that changes only the lines that differ.
+    const Fade::Changes changes = Fade::replaceText(m_views, d.utf8);
     m_active->send(SCI_SETSAVEPOINT);
+    if (changes.hunks)
+        emit reloaded(before, changes.hunks, changes.added, changes.removed);
     m_diskState = {raw.size(), QFileInfo(m_path).lastModified().toMSecsSinceEpoch(),
                    QCryptographicHash::hash(raw, QCryptographicHash::Sha1).toHex()};
     updateTitle();

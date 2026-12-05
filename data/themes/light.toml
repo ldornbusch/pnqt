@@ -24,6 +24,8 @@ fold_marker_active = "#3060c0"
 whitespace = "#b0b0b0"
 indent_guide = "#d8d8d8"
 edge = "#e0e0e0"
+change_new = "#ffd840"
+change_removed = "#d02020"
 
 [roles]
 default         = { fg = "#000000", bg = "#ffffff" }

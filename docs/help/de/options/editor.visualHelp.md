@@ -14,3 +14,7 @@
 <!-- id: editor.paddingTop, editor.paddingBottom, editor.longLines, editor.longLineColumn -->
 ### Zeilenabstand und lange Zeilen
 **Zeilenabstand** fügt über (**Oben**) und unter (**Unten**) jeder Zeile Platz in Pixeln hinzu. **Hilfen für lange Zeilen** markieren Zeilen, die über die **Rechteste Spalte** (standardmäßig 76) hinausgehen, entweder mit einer senkrechten Linie an dieser Spalte oder mit einem anderen Hintergrund für den Text dahinter.
+
+<!-- id: editor.fade, editor.fadeSeconds, editor.fadeIntensity, editor.fadeSmooth -->
+### Änderungen hervorheben
+Ist **Von außen geänderte Zeilen hervorheben** an, leuchten Zeilen, die sich ändern, ohne dass Sie sie tippen (das Neuladen einer auf der Festplatte geänderten Datei, neue Zeilen in einem verfolgten Log, eine Änderung durch den KI-Assistenten), auf und verblassen wieder, sodass Sie auf einen Blick sehen, was neu ist; eine dünne rote Linie markiert, wo Zeilen entfernt wurden. **Dauer des Verblassens** legt fest, wie lange das dauert (1 bis 30 Sekunden), und **Anfangsstärke**, wie kräftig die Hervorhebung beginnt. Schalten Sie **Sanft verblassen** für weniger Bewegung aus: Die Hervorhebung bleibt dann gleich und verschwindet am Ende.

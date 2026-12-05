@@ -14,3 +14,7 @@
 <!-- id: editor.paddingTop, editor.paddingBottom, editor.longLines, editor.longLineColumn -->
 ### Line padding and long lines
 **Line Padding** adds space above (**Top**) and below (**Bottom**) each line, in pixels. **Long Line Helpers** mark lines that run past the **Rightmost Column** (76 by default), either with a vertical line at that column or with a different background for the text beyond it.
+
+<!-- id: editor.fade, editor.fadeSeconds, editor.fadeIntensity, editor.fadeSmooth -->
+### Change highlights
+With **Highlight lines changed from outside** on, lines that change without you typing them (a reload of a file changed on disk, new lines in a followed log, an edit by the AI assistant) light up and fade back to normal, so you see at a glance what is new; a thin red line marks where lines were removed. **Fade duration** sets how long that takes (1 to 30 seconds) and **Starting intensity** how strong the highlight starts. Turn **Fade smoothly** off for less motion: the highlight then stays the same and disappears at the end.

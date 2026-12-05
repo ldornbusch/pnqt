@@ -4,6 +4,7 @@
 #include "schemes/Theme.h"
 #include "schemes/ThemeManager.h"
 #include "prefs/Registry.h"
+#include "editor/Fade.h"
 #include "editor/ScrollWidth.h"
 
 #include <ScintillaEditBase.h>
@@ -204,6 +205,7 @@ void apply(ScintillaEditBase *sci, const Scheme &scheme, const Theme &theme)
 
     applyChrome(sci, theme);
     sci->send(SCI_COLOURISE, 0, -1);
+    Fade::setupView(sci);
     ScrollWidth::schedule(sci);   // other fonts, other line widths
 }
 
@@ -220,6 +222,8 @@ const QList<ColourKey> &userColourKeys()
         {"template_field", QT_TRANSLATE_NOOP("StyleApplier", "Template field:")},
         {"current_line", QT_TRANSLATE_NOOP("StyleApplier", "Current line:")},
         {"edge", QT_TRANSLATE_NOOP("StyleApplier", "Long line indicator:")},
+        {"change_new", QT_TRANSLATE_NOOP("StyleApplier", "Changed lines (fading):")},
+        {"change_removed", QT_TRANSLATE_NOOP("StyleApplier", "Removed lines mark (fading):")},
     };
     return keys;
 }

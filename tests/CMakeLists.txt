@@ -35,6 +35,7 @@ pnqt_test(tst_commandline)
 pnqt_test(tst_mcp)
 pnqt_test(tst_guidance)
 pnqt_test(tst_help)
+pnqt_test(tst_fade)
 pnqt_test(tst_i18n)
 # Alt letters, once per language (texts are taken when options are created).
 add_executable(tst_mnemonics tst_mnemonics.cpp)
