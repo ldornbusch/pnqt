@@ -274,6 +274,8 @@ signals:
     // The text was replaced by the file on disk (only the lines that
     // differ): `before` is the old text, for "show what changed".
     void reloaded(const QByteArray &before, int changes, int added, int removed);
+    // File Changed > Compare: the file on disk against the text.
+    void compareWithDiskRequested();
 
 protected:
     void closeEvent(QCloseEvent *event) override;

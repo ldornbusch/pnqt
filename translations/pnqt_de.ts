@@ -17,7 +17,7 @@
 <context>
     <name>ByteView</name>
     <message>
-        <location filename="../src/editor/ByteView.cpp" line="+962"/>
+        <location filename="../src/editor/ByteView.cpp" line="+967"/>
         <source>&amp;Copy as Hex</source>
         <translation type="unfinished">Als Hex &amp;kopieren</translation>
     </message>
@@ -827,7 +827,7 @@ Möchten Sie unter einem anderen Namen speichern?</translation>
         <translation type="unfinished">Warnung: Die Datei %1 existiert nicht mehr.</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+24"/>
         <source>File Changed</source>
         <translation type="unfinished">Datei geändert</translation>
     </message>
@@ -855,7 +855,17 @@ Die Datei wurde von einem anderen Programm geändert. Neu laden?</translation>
         <translation type="unfinished">Diese Datei nicht auf Änderungen prüfen</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+1"/>
+        <source>&amp;Compare</source>
+        <translation type="unfinished">&amp;Vergleichen</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Show the file on disk and your text side by side first; the question comes back when you return to this window</source>
+        <translation type="unfinished">Zeigt zuerst die Datei auf der Festplatte und Ihren Text nebeneinander; die Frage kommt wieder, wenn Sie zu diesem Fenster zurückkehren</translation>
+    </message>
+    <message>
+        <location line="+19"/>
         <location line="+58"/>
         <source>Could not reload %1: %2</source>
         <translation type="unfinished">%1 konnte nicht neu geladen werden: %2</translation>
@@ -1999,7 +2009,7 @@ Es gibt keine Ergebnisse</translation>
     <name>MainWindow</name>
     <message>
         <location filename="../src/app/MainWindow.cpp" line="+151"/>
-        <location line="+2113"/>
+        <location line="+2122"/>
         <location line="+8"/>
         <location line="+1222"/>
         <location line="+1161"/>
@@ -2008,13 +2018,13 @@ Es gibt keine Ergebnisse</translation>
         <translation>Cute Programmer&apos;s Notepad</translation>
     </message>
     <message>
-        <location line="-4992"/>
-        <location line="+4512"/>
+        <location line="-5001"/>
+        <location line="+4521"/>
         <source>The character at the caret. Double-click: Byte View</source>
         <translation type="unfinished">Das Zeichen am Cursor. Doppelklick: Byte-Ansicht</translation>
     </message>
     <message>
-        <location line="-4502"/>
+        <location line="-4511"/>
         <source>[line:column] : lines. Double-click: Go To Line</source>
         <translation>[line:column] : Zeilen. Doppelklick: springe zur Zeile</translation>
     </message>
@@ -2050,12 +2060,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+4449"/>
+        <location line="+4458"/>
         <source>Modified</source>
         <translation type="unfinished">Geändert</translation>
     </message>
     <message>
-        <location line="-4444"/>
+        <location line="-4453"/>
         <source>● REC</source>
         <translation type="unfinished">● REC</translation>
     </message>
@@ -2312,12 +2322,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+4491"/>
+        <location line="+4500"/>
         <source>Cancelled</source>
         <translation type="unfinished">Abgebrochen</translation>
     </message>
     <message>
-        <location line="-4490"/>
+        <location line="-4499"/>
         <source>Close Session</source>
         <translation type="unfinished">Sitzung schließen</translation>
     </message>
@@ -2554,13 +2564,13 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+3"/>
-        <location line="+2194"/>
+        <location line="+2203"/>
         <location line="+5"/>
         <source>Use As Script</source>
         <translation type="unfinished">Als Skript verwenden</translation>
     </message>
     <message>
-        <location line="-2198"/>
+        <location line="-2207"/>
         <source>Script name (it reads the selection on stdin; its output replaces it):</source>
         <translation type="unfinished">Name des Skripts (es liest die Auswahl über stdin; seine Ausgabe ersetzt sie):</translation>
     </message>
@@ -2576,12 +2586,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+3"/>
-        <location line="+3264"/>
+        <location line="+3273"/>
         <source>There is no URL at the caret</source>
         <translation type="unfinished">Am Cursor steht keine URL</translation>
     </message>
     <message>
-        <location line="-3258"/>
+        <location line="-3267"/>
         <source>&amp;Find</source>
         <translation type="unfinished">&amp;Suchen</translation>
     </message>
@@ -3018,12 +3028,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+1911"/>
+        <location line="+1920"/>
         <source>Stop Recording</source>
         <translation type="unfinished">Aufzeichnung beenden</translation>
     </message>
     <message>
-        <location line="-1911"/>
+        <location line="-1920"/>
         <source>Save the macro as:</source>
         <translation type="unfinished">Makro speichern als:</translation>
     </message>
@@ -3211,12 +3221,13 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+5"/>
-        <location line="+3740"/>
+        <location line="+1079"/>
+        <location line="+2670"/>
         <source>Compare</source>
         <translation type="unfinished">Vergleichen</translation>
     </message>
     <message>
-        <location line="-3736"/>
+        <location line="-3745"/>
         <source>What did I change? Compare the document with its file on disk</source>
         <translation type="unfinished">Was habe ich geändert? Das Dokument mit seiner Datei auf der Festplatte vergleichen</translation>
     </message>
@@ -3764,23 +3775,23 @@ Geänderte Zeilen sind auf beiden Seiten gefärbt und gehen in Gelb/Orange über
     </message>
     <message>
         <location line="+123"/>
-        <location line="+2075"/>
+        <location line="+2084"/>
         <source>There is no other window</source>
         <translation type="unfinished">Es gibt kein anderes Fenster</translation>
     </message>
     <message>
-        <location line="-2050"/>
+        <location line="-2059"/>
         <source>Recent Files</source>
         <translation type="unfinished">Zuletzt geöffnete Dateien</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+3299"/>
+        <location line="+3308"/>
         <source>%1 no longer exists and was removed from the list.</source>
         <translation type="unfinished">%1 existiert nicht mehr und wurde aus der Liste entfernt.</translation>
     </message>
     <message>
-        <location line="-4286"/>
+        <location line="-4295"/>
         <location line="+1178"/>
         <source>Follow File</source>
         <translation type="unfinished">Datei verfolgen</translation>
@@ -3799,7 +3810,7 @@ Geänderte Zeilen sind auf beiden Seiten gefärbt und gehen in Gelb/Orange über
         </translation>
     </message>
     <message>
-        <location line="+40"/>
+        <location line="+49"/>
         <source>Add to Pro&amp;ject</source>
         <translation type="unfinished">Zu Pro&amp;jekt hinzufügen</translation>
     </message>
@@ -5013,13 +5024,13 @@ Möchten Sie diese Endungen jetzt mit PN-Qt verknüpfen?</translation>
         <translation type="unfinished">Noch keine Projekte geöffnet</translation>
     </message>
     <message>
-        <location line="-3908"/>
-        <location line="+3916"/>
+        <location line="-3917"/>
+        <location line="+3925"/>
         <source>Recent Projects</source>
         <translation type="unfinished">Zuletzt geöffnete Pr&amp;ojekte</translation>
     </message>
     <message>
-        <location line="-4483"/>
+        <location line="-4492"/>
         <source>Clip&amp;board Swap</source>
         <translation type="unfinished">Zwischenablage &amp;tauschen</translation>
     </message>
@@ -5109,7 +5120,7 @@ Möchten Sie diese Endungen jetzt mit PN-Qt verknüpfen?</translation>
         <translation type="unfinished">Sch&amp;ema ändern</translation>
     </message>
     <message>
-        <location line="+3384"/>
+        <location line="+3393"/>
         <source>Following (paused)</source>
         <translation type="unfinished">Wird verfolgt (angehalten)</translation>
     </message>
@@ -11429,7 +11440,7 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../src/app/MainWindow.cpp" line="-5388"/>
+        <location filename="../src/app/MainWindow.cpp" line="-5397"/>
         <source>Not available yet: comes with %1</source>
         <translation type="unfinished">Noch nicht verfügbar: kommt mit %1</translation>
     </message>
