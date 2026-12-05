@@ -36,6 +36,7 @@
 #include "app/DocumentTabBar.h"
 
 #include "editor/EditorChild.h"
+#include "editor/CharInfo.h"
 #include "editor/CommandBar.h"
 #include "help/HelpContext.h"
 #include "help/HelpWindow.h"
@@ -187,6 +188,10 @@ MainWindow::MainWindow(QWidget *parent)
     m_modLabel = new QLabel(this);
     m_insLabel = new QLabel(this);
     m_selLabel = new QLabel(this);
+    m_charLabel = new QLabel(this);
+    m_charLabel->setObjectName(QStringLiteral("status.character"));
+    m_charLabel->setToolTip(tr("The character at the caret. Double-click: Byte View"));
+    m_charLabel->installEventFilter(this);
     m_posLabel->setObjectName(QStringLiteral("status.position"));
     m_modLabel->setObjectName(QStringLiteral("status.modified"));
     m_schemeLabel->setObjectName(QStringLiteral("status.scheme"));
@@ -239,7 +244,7 @@ MainWindow::MainWindow(QWidget *parent)
                  DiffWindow::fromEditor(m_reloadEditor));
         m_reloadLabel->hide();
     });
-    for (QLabel *l : {m_posLabel, m_modLabel, m_schemeLabel, m_encodingLabel, m_eolLabel, m_insLabel}) {
+    for (QLabel *l : {m_charLabel, m_posLabel, m_modLabel, m_schemeLabel, m_encodingLabel, m_eolLabel, m_insLabel}) {
         l->setContentsMargins(8, 0, 8, 0);
         statusBar()->addPermanentWidget(l);
     }
@@ -4563,7 +4568,7 @@ void MainWindow::updateStatus()
         }
     }
     if (!e) {
-        for (QLabel *l : {m_posLabel, m_modLabel, m_schemeLabel, m_encodingLabel, m_eolLabel, m_insLabel, m_selLabel})
+        for (QLabel *l : {m_posLabel, m_modLabel, m_schemeLabel, m_encodingLabel, m_eolLabel, m_insLabel, m_selLabel, m_charLabel})
             l->clear();
         setWindowTitle(tr("Programmer's Notepad"));
         return;
@@ -4572,6 +4577,20 @@ void MainWindow::updateStatus()
     m_posLabel->setText(tr("[%1:%2] : %3").arg(e->caretLine()).arg(e->caretColumn()).arg(sci->send(SCI_GETLINECOUNT)));
     m_modLabel->setText(e->isModified() ? tr("Modified") : QString());
     m_insLabel->setText(sci->send(SCI_GETOVERTYPE) ? tr("OVR") : tr("INS"));
+    // The character at the caret; its name and bytes in the tooltip (the
+    // name table loads when it is first needed).
+    {
+        const CharInfo::Info ci = CharInfo::at(e, sci->send(SCI_GETCURRENTPOS));
+        QString text;
+        if (ci.codePoint == -1)
+            text = tr("Invalid byte");
+        else if (ci.codePoint >= 0)
+            text = CharInfo::codePointText(ci.codePoint);
+        if (!ci.warning.isEmpty())
+            text += QStringLiteral(" \u26A0");
+        m_charLabel->setText(text);
+        m_charLabel->setStyleSheet(ci.warning.isEmpty() ? QString() : QStringLiteral("color: #d07000"));
+    }
     // PN: the selection length in the message pane.
     QString sel;
     if (sci->send(SCI_GETSELECTIONMODE) != SC_SEL_STREAM && !sci->send(SCI_GETSELECTIONEMPTY))
@@ -4594,6 +4613,25 @@ void MainWindow::about()
 
 bool MainWindow::eventFilter(QObject *watched, QEvent *event)
 {
+    if (watched == m_charLabel && event->type() == QEvent::MouseButtonDblClick) {
+        if (activeEditor())
+            command(QStringLiteral("view.byteView"))->trigger();
+        return true;
+    }
+    if (watched == m_charLabel && event->type() == QEvent::ToolTip) {
+        QString tip = tr("The character at the caret. Double-click: Byte View");
+        if (EditorChild *e = activeEditor()) {
+            const CharInfo::Info ci = CharInfo::at(e, e->editor()->send(SCI_GETCURRENTPOS));
+            if (ci.codePoint != -2) {
+                tip = CharInfo::summary(ci);
+                if (!ci.warning.isEmpty())
+                    tip += QLatin1Char('\n') + ci.warning;
+                tip += QLatin1Char('\n') + tr("Double-click: Byte View");
+            }
+        }
+        QToolTip::showText(static_cast<QHelpEvent *>(event)->globalPos(), tip, m_charLabel);
+        return true;
+    }
     if (event->type() == QEvent::MouseButtonDblClick && (watched == m_posLabel || watched == m_insLabel)) {
         if (EditorChild *e = activeEditor()) {
             if (watched == m_posLabel) {

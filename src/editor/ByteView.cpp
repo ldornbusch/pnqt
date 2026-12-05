@@ -1,5 +1,6 @@
 #include "editor/ByteView.h"
 
+#include "editor/CharInfo.h"
 #include "editor/EditorChild.h"
 #include "prefs/Registry.h"
 #include "schemes/StyleApplier.h"
@@ -15,6 +16,7 @@
 #include <QFontDatabase>
 #include <QHelpEvent>
 #include <QKeyEvent>
+#include <QLabel>
 #include <QMenu>
 #include <QPainter>
 #include <QScrollBar>
@@ -356,6 +358,11 @@ ByteView::ByteView(EditorChild *child, QWidget *parent) : QAbstractScrollArea(pa
     setFrameShape(QFrame::NoFrame);
     m_rowBytes = std::clamp(Prefs::text(QStringLiteral("byteView.rowBytes")).toInt(), 8, 32);
     m_map.reset(child->editor(), child->encoding());
+    m_info = new QLabel(this);
+    m_info->setObjectName(QStringLiteral("byteView.info"));
+    m_info->setTextFormat(Qt::PlainText);
+    m_info->setContentsMargins(6, 1, 6, 1);
+    m_info->setToolTip(tr("The character at the caret of the byte view: code point, name, bytes"));
     for (ScintillaEditBase *sci : child->views())
         attach(sci);
     connect(&ThemeManager::instance(), &ThemeManager::themeChanged, this, &ByteView::restyle);
@@ -421,6 +428,8 @@ void ByteView::restyle()
     m_charW = std::max(1, fm.horizontalAdvance(QLatin1Char('0')));
     m_lineH = fm.height();
     m_ascent = fm.ascent();
+    const int infoHeight = m_info->sizeHint().height();
+    setViewportMargins(0, 0, 0, infoHeight);
     updateScrollBars();
     viewport()->update();
 }
@@ -497,6 +506,7 @@ QRect ByteView::byteRect(qint64 offset) const
 
 void ByteView::paintEvent(QPaintEvent *)
 {
+    updateInfo();
     QPainter p(viewport());
     p.setFont(m_font);
     ScintillaEditBase *sci = m_child ? m_child->editor() : nullptr;
@@ -597,9 +607,36 @@ void ByteView::paintEvent(QPaintEvent *)
     }
 }
 
+void ByteView::updateInfo()
+{
+    if (!m_child)
+        return;
+    const Bytes::Unit u = m_map.unitAt(m_caret);
+    QString text, warn;
+    if (u.length == 0) {
+        text = tr("End of the file (%n byte(s))", nullptr, int(std::min<qint64>(m_map.size(), INT_MAX)));
+    } else if (u.kind == Bytes::Kind::Bom) {
+        text = tr("Byte order mark (%1)").arg(TextFile::encodingName(m_map.encoding())) + QStringLiteral(" · ")
+               + QString::fromLatin1(m_map.bytes(u.offset, u.length).toHex(' ').toUpper());
+    } else {
+        const CharInfo::Info ci = CharInfo::at(m_child, u.pos);
+        text = CharInfo::summary(ci);
+        warn = ci.warning;
+    }
+    text = tr("Offset %1").arg(m_caret) + QStringLiteral("   ") + text;
+    if (!warn.isEmpty())
+        text += QStringLiteral("   \u26A0 ") + warn;
+    if (m_info->text() != text)
+        m_info->setText(text);
+    m_info->setStyleSheet(warn.isEmpty() ? QString() : QStringLiteral("color: #d07000"));
+}
+
 void ByteView::resizeEvent(QResizeEvent *event)
 {
     QAbstractScrollArea::resizeEvent(event);
+    const QRect vp = viewport()->geometry();
+    m_info->setGeometry(vp.left(), vp.bottom() + 1 + (horizontalScrollBar()->isVisible() ? horizontalScrollBar()->height() : 0),
+                        vp.width(), m_info->sizeHint().height());
     updateScrollBars();
 }
 
@@ -809,9 +846,11 @@ QString ByteView::describe(const Bytes::Unit &u) const
         break;
     }
     if (u.codePoint >= 0 && u.kind != Bytes::Kind::Bom) {
-        QString cp = QStringLiteral("U+%1").arg(u.codePoint, 4, 16, QLatin1Char('0')).toUpper();
+        QString cp = CharInfo::codePointText(u.codePoint);
         if (u.kind == Bytes::Kind::Plain || u.kind == Bytes::Kind::MultiByte)
             cp += QStringLiteral("  ") + glyph(u);
+        if (const QString n = CharInfo::name(u.codePoint); !n.isEmpty())
+            cp += QStringLiteral("  ") + n;
         lines << cp;
     }
     lines << tr("Bytes: %1").arg(QString::fromLatin1(bytes.toHex(' ').toUpper()));

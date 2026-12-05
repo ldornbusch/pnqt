@@ -3,6 +3,7 @@
 #include "testconfig.h"
 #include "app/MainWindow.h"
 #include "editor/ByteView.h"
+#include "editor/CharInfo.h"
 #include "editor/EditorChild.h"
 #include "editor/EditorCommands.h"
 #include "editor/TextFile.h"
@@ -17,6 +18,8 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QJsonObject>
+#include <QLabel>
+#include <QStatusBar>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -189,6 +192,103 @@ private slots:
         sci->send(SCI_SETSAVEPOINT);
     }
 
+    // Names from the compressed table, ranges, control characters.
+    void names()
+    {
+        QCOMPARE(CharInfo::name(0xE9), QString("LATIN SMALL LETTER E WITH ACUTE"));
+        QCOMPARE(CharInfo::name(0x0A), QString("LINE FEED (LF)"));
+        QCOMPARE(CharInfo::name(0x4E00), QString("CJK UNIFIED IDEOGRAPH-4E00"));
+        QCOMPARE(CharInfo::name(0xAC00), QString("HANGUL SYLLABLE GA"));
+        QCOMPARE(CharInfo::name(0x1F600), QString("GRINNING FACE"));
+        QCOMPARE(CharInfo::name(0x10FFFF), QString());
+        QCOMPARE(CharInfo::codePointText(0x41), QString("U+0041"));
+        QCOMPARE(CharInfo::codePointText(0x1F600), QString("U+1F600"));
+    }
+
+    void lookAlikes()
+    {
+        QCOMPARE(CharInfo::asciiFor(0x201C), QString("\""));
+        QCOMPARE(CharInfo::asciiFor(0x2013), QString("-"));
+        QCOMPARE(CharInfo::asciiFor(0xA0), QString(" "));
+        QVERIFY(CharInfo::asciiFor(0x200B).isEmpty() && !CharInfo::asciiFor(0x200B).isNull());
+        QCOMPARE(CharInfo::asciiFor(0xFF21), QString("A"));
+        QCOMPARE(CharInfo::asciiFor(0x0430), QString("a"));
+        QVERIFY(CharInfo::asciiFor(0x0430, false).isNull());
+        QVERIFY(CharInfo::asciiFor(0xE9).isNull());
+        QVERIFY(CharInfo::warning(0xA0).contains("Non-breaking"));
+        QVERIFY(CharInfo::warning(0x202E).contains("direction"));
+        QVERIFY(CharInfo::warning(-1).contains("Invalid"));
+        QVERIFY(CharInfo::warning(0xE9).isEmpty());
+        QVERIFY(CharInfo::warning(0x0430, false).isEmpty());   // Russian text is fine
+        using CharInfo::Marks::marked;
+        QVERIFY(marked("suspicious", 0x201C, 'x', 'y'));
+        QVERIFY(!marked("suspicious", 0xE9, 'x', 'y'));
+        QVERIFY(marked("suspicious", 0x0430, 'p', 'p'));        // "pаypal"
+        QVERIFY(!marked("suspicious", 0x0430, 0x0434, 0x0440)); // "дар"
+        QVERIFY(marked("suspicious", 0x1B, ' ', ' '));          // ESC
+        QVERIFY(marked("nonAscii", 0xE9, 'x', 'y'));
+    }
+
+    // The character at the caret: bytes in the file's encoding.
+    void charAt()
+    {
+        EditorChild e;
+        QString error;
+        QVERIFY(e.load(file("info16.txt", QByteArray("\xFF\xFE" "a\x00\xA0\x00", 6)), &error));
+        CharInfo::Info i = CharInfo::at(&e, 1);
+        QCOMPARE(i.codePoint, 0xA0);
+        QCOMPARE(i.bytes, QByteArray("\xA0\x00", 2));
+        QCOMPARE(i.name, QString("NO-BREAK SPACE"));
+        QVERIFY(!i.warning.isEmpty());
+        QCOMPARE(CharInfo::summary(i), QString("U+00A0 NO-BREAK SPACE · A0 00"));
+        QCOMPARE(CharInfo::at(&e, 3).codePoint, -2);
+        // Mixed script: the Cyrillic а in "pаypal" gets a warning.
+        e.editor()->send(SCI_SETTEXT, 0, reinterpret_cast<sptr_t>("p\xD0\xB0ypal"));
+        QVERIFY(CharInfo::at(&e, 1).warning.contains("Latin"));
+        e.editor()->send(SCI_SETSAVEPOINT);
+    }
+
+    // Options > Visual Help > Mark characters; the status bar.
+    void marksAndStatus()
+    {
+        Prefs::Registry::instance().setValue("editor.markCharacters", "off");
+        MainWindow w;
+        w.resize(800, 400);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        w.openFiles({file("marks.txt", QByteArray("a\xC2\xA0" "b \xE2\x80\x9Cq\xE2\x80\x9D caf\xC3\xA9\n"))});
+        EditorChild *e = w.activeEditor();
+        ScintillaEditBase *sci = e->editor();
+        auto mark = [sci](int pos) { return sci->send(SCI_INDICATORVALUEAT, CharInfo::Marks::kIndicator, pos) != 0; };
+        QVERIFY(!mark(1));
+        Prefs::Registry::instance().setValue("editor.markCharacters", "suspicious");
+        QTRY_VERIFY(mark(1));       // NBSP
+        QVERIFY(mark(5));           // “
+        QVERIFY(!mark(0));
+        QVERIFY(!mark(16));         // é is fine
+        Prefs::Registry::instance().setValue("editor.markCharacters", "nonAscii");
+        QTRY_VERIFY(mark(16));
+        Prefs::Registry::instance().setValue("editor.markCharacters", "off");
+        QTRY_VERIFY(!mark(1));
+
+        auto *label = w.statusBar()->findChild<QLabel *>("status.character");
+        QVERIFY(label);
+        sci->send(SCI_GOTOPOS, 1);
+        QTRY_VERIFY(label->text().startsWith("U+00A0"));
+        QVERIFY(label->text().contains(QChar(0x26A0)));
+        sci->send(SCI_GOTOPOS, 0);
+        QTRY_COMPARE(label->text(), QString("U+0061"));
+        // Double-click: Byte View, with the character's info below the bytes.
+        QTest::mouseDClick(label, Qt::LeftButton);
+        QVERIFY(e->byteView());
+        sci->send(SCI_GOTOPOS, 16);
+        auto *info = e->byteView()->findChild<QLabel *>("byteView.info");
+        QVERIFY(info);
+        QTRY_VERIFY(info->text().contains("LATIN SMALL LETTER E WITH ACUTE"));
+        QVERIFY(info->text().contains("C3 A9"));
+        sci->send(SCI_SETSAVEPOINT);
+    }
+
     void screenshot()
     {
         if (qEnvironmentVariableIsEmpty("PNQT_SHOT_DIR"))
@@ -202,6 +302,7 @@ private slots:
             w.openFiles({file("shot.txt", QByteArray("\xEF\xBB\xBF" "name = \"Caf\xC3\xA9\xC2\xA0" "Gr\xC3\xBC\xC3\x9F" "e\"\r\n"
                                                       "zero\xE2\x80\x8Bwidth \xE2\x80\x9Cquotes\xE2\x80\x9D \xF0\x9F\x98\x80\r\n"
                                                       "bad \xFF byte\r\n"))});
+            Prefs::Registry::instance().setValue("editor.markCharacters", "suspicious");
             w.activeEditor()->setByteViewVisible(true);
             w.activeEditor()->editor()->send(SCI_SETSEL, 13, 15);
             QTest::qWait(200);
@@ -209,6 +310,7 @@ private slots:
             w.activeEditor()->editor()->send(SCI_SETSAVEPOINT);
         }
         ThemeManager::instance().setMode(ThemeManager::Mode::Light);
+        Prefs::Registry::instance().setValue("editor.markCharacters", "off");
     }
 };
 

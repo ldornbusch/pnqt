@@ -11,9 +11,9 @@ The toolbar starts with **New**, **Open**, **Save**, **Save All**, **Close**, **
 ### Messages and document state
 The wide field on the left shows short messages from commands and how many characters are selected, with a red **REC** next to it while a macro is being recorded. **Modified** shows while the document has unsaved changes, and the scheme field names the language it is highlighted as.
 
-<!-- id: status.position, status.encoding, status.lineEndings, status.overtype -->
+<!-- id: status.character, status.position, status.encoding, status.lineEndings, status.overtype -->
 ### Position and file format
-The position field shows the caret's line and column and the number of lines, as `[line:column] : lines`; double-click it to go to another line. Next come the encoding, such as UTF-8 or ANSI (**File > Encoding**, see [Encodings](../guides/encodings.md)), and the line endings, CR+LF, LF or CR (**Tools > Line Endings**). **INS** or **OVR** shows whether typing inserts or overwrites the characters to the right; the Insert key or a double-click switches.
+The character field shows the code point of the character at the caret, such as `U+00E9`, with ⚠ for one that deserves a look; hover for its name and bytes, double-click it for the [Byte View](../guides/byte-view.md). The position field shows the caret's line and column and the number of lines, as `[line:column] : lines`; double-click it to go to another line. Next come the encoding, such as UTF-8 or ANSI (**File > Encoding**, see [Encodings](../guides/encodings.md)), and the line endings, CR+LF, LF or CR (**Tools > Line Endings**). **INS** or **OVR** shows whether typing inserts or overwrites the characters to the right; the Insert key or a double-click switches.
 
 ### MCP
 **MCP** is shown while the built-in MCP server is on, so that AI assistants can work with PN-Qt. It lights up briefly whenever an assistant does something, and hovering shows its address ([AI assistant](../guides/ai-assistant.md)).

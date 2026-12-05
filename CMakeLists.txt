@@ -48,6 +48,7 @@ add_library(pnqt_core STATIC
     src/editor/EditorView.cpp       src/editor/EditorView.h
     src/editor/Minimap.cpp          src/editor/Minimap.h
     src/editor/ByteView.cpp         src/editor/ByteView.h
+    src/editor/CharInfo.cpp         src/editor/CharInfo.h
     src/editor/Fade.cpp             src/editor/Fade.h
     src/editor/ScrollWidth.cpp      src/editor/ScrollWidth.h
     src/editor/MiniToolBar.cpp      src/editor/MiniToolBar.h
@@ -120,7 +121,7 @@ set_target_properties(pnqt_core PROPERTIES AUTOMOC ON)
 # :/schemes/*.toml, :/themes/*.toml and :/clips/<scheme>/*.clips, and the
 # application icon as :/icons/pnqt-<size>.png (data/icons/render.sh).
 file(GLOB PNQT_DATA CONFIGURE_DEPENDS
-    data/schemes/*.toml data/themes/*.toml data/clips/*/*.clips data/projects/*.pnpt data/icons/pnqt-*.png)
+    data/schemes/*.toml data/themes/*.toml data/clips/*/*.clips data/projects/*.pnpt data/icons/pnqt-*.png data/unicode/names.z)
 qt_add_resources(pnqt_core pnqt_data PREFIX / BASE ${CMAKE_CURRENT_SOURCE_DIR}/data
     FILES ${PNQT_DATA})
 # Help > About: the legend on the scroll (:/about/the-legend-of-mdi.md).

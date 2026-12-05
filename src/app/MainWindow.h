@@ -408,6 +408,7 @@ private:
     QLabel *m_eolLabel;
     QLabel *m_modLabel = nullptr;   // PN: "Modified"
     QLabel *m_insLabel = nullptr;   // INS / OVR
+    QLabel *m_charLabel = nullptr;   // the character at the caret: U+00E9
     QLabel *m_selLabel = nullptr;   // selection length (left, under messages)
     QString m_lastDir;
     RecentFiles m_recent;

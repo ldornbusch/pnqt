@@ -17,7 +17,7 @@
 <context>
     <name>ByteView</name>
     <message>
-        <location filename="../src/editor/ByteView.cpp" line="+760"/>
+        <location filename="../src/editor/ByteView.cpp" line="+797"/>
         <source>&amp;Copy as Hex</source>
         <translation type="unfinished">Als Hex &amp;kopieren</translation>
     </message>
@@ -42,12 +42,31 @@
         <translation type="unfinished">Ungültiges Byte: Teil keines UTF-8-Zeichens</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="-206"/>
+        <location line="+209"/>
         <source>Byte order mark (%1)</source>
         <translation type="unfinished">Byte-Order-Mark (%1)</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="-463"/>
+        <source>The character at the caret of the byte view: code point, name, bytes</source>
+        <translation type="unfinished">Das Zeichen am Cursor der Byte-Ansicht: Codepunkt, Name, Bytes</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+252"/>
+        <source>End of the file (%n byte(s))</source>
+        <translation type="unfinished">
+            <numerusform>Ende der Datei (%n Byte)</numerusform>
+            <numerusform>Ende der Datei (%n Bytes)</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Offset %1</source>
+        <translation type="unfinished">Offset %1</translation>
+    </message>
+    <message>
+        <location line="+205"/>
         <source>Non-breaking space: looks like a space but is not one</source>
         <translation type="unfinished">Geschütztes Leerzeichen: sieht aus wie ein Leerzeichen, ist aber keins</translation>
     </message>
@@ -77,9 +96,82 @@
         <translation type="unfinished">Tabulator</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+13"/>
         <source>Bytes: %1</source>
         <translation type="unfinished">Bytes: %1</translation>
+    </message>
+</context>
+<context>
+    <name>CharInfo</name>
+    <message>
+        <location filename="../src/editor/CharInfo.cpp" line="+143"/>
+        <source>Invalid byte: not part of a UTF-8 character</source>
+        <translation type="unfinished">Ungültiges Byte: Teil keines UTF-8-Zeichens</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Non-breaking space: looks like a space, but programs don&apos;t treat it as one</source>
+        <translation type="unfinished">Geschütztes Leerzeichen: sieht aus wie ein Leerzeichen, aber Programme behandeln es nicht so</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Zero-width space: invisible</source>
+        <translation type="unfinished">Leerzeichen ohne Breite: unsichtbar</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Zero-width joiner or non-joiner: invisible</source>
+        <translation type="unfinished">Verbinder oder Nicht-Verbinder ohne Breite: unsichtbar</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Byte order mark inside the text: invisible</source>
+        <translation type="unfinished">Byte-Order-Mark mitten im Text: unsichtbar</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Soft hyphen: invisible unless the line breaks there</source>
+        <translation type="unfinished">Bedingter Trennstrich: unsichtbar, außer die Zeile bricht dort um</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Replacement character: something here could not be decoded</source>
+        <translation type="unfinished">Ersatzzeichen: hier konnte etwas nicht dekodiert werden</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Text direction control: invisible, can make the text look different from what it is</source>
+        <translation type="unfinished">Steuerzeichen für die Schreibrichtung: unsichtbar, kann Text anders aussehen lassen, als er ist</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Control character</source>
+        <translation type="unfinished">Steuerzeichen</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Full-width form of %1</source>
+        <translation type="unfinished">Vollbreite Form von %1</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Looks like the Latin letter %1</source>
+        <translation type="unfinished">Sieht aus wie der lateinische Buchstabe %1</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Unusual space: looks like a normal space</source>
+        <translation type="unfinished">Ungewöhnliches Leerzeichen: sieht aus wie ein normales</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Looks like %1</source>
+        <translation type="unfinished">Sieht aus wie %1</translation>
+    </message>
+    <message>
+        <location line="+55"/>
+        <source>Invalid byte %1</source>
+        <translation type="unfinished">Ungültiges Byte %1</translation>
     </message>
 </context>
 <context>
@@ -1822,17 +1914,23 @@ Es gibt keine Ergebnisse</translation>
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/app/MainWindow.cpp" line="+149"/>
-        <location line="+2048"/>
+        <location filename="../src/app/MainWindow.cpp" line="+150"/>
+        <location line="+2052"/>
         <location line="+8"/>
         <location line="+1222"/>
         <location line="+1141"/>
-        <location line="+496"/>
+        <location line="+529"/>
         <source>Programmer&apos;s Notepad</source>
         <translation>Cute Programmer&apos;s Notepad</translation>
     </message>
     <message>
-        <location line="-4866"/>
+        <location line="-4909"/>
+        <location line="+4429"/>
+        <source>The character at the caret. Double-click: Byte View</source>
+        <translation type="unfinished">Das Zeichen am Cursor. Doppelklick: Byte-Ansicht</translation>
+    </message>
+    <message>
+        <location line="-4419"/>
         <source>[line:column] : lines. Double-click: Go To Line</source>
         <translation>[line:column] : Zeilen. Doppelklick: springe zur Zeile</translation>
     </message>
@@ -2130,12 +2228,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+4375"/>
+        <location line="+4408"/>
         <source>Cancelled</source>
         <translation type="unfinished">Abgebrochen</translation>
     </message>
     <message>
-        <location line="-4374"/>
+        <location line="-4407"/>
         <source>Close Session</source>
         <translation type="unfinished">Sitzung schließen</translation>
     </message>
@@ -2908,12 +3006,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+5"/>
-        <location line="+3678"/>
+        <location line="+3711"/>
         <source>Compare</source>
         <translation type="unfinished">Vergleichen</translation>
     </message>
     <message>
-        <location line="-3674"/>
+        <location line="-3707"/>
         <source>What did I change? Compare the document with its file on disk</source>
         <translation type="unfinished">Was habe ich geändert? Das Dokument mit seiner Datei auf der Festplatte vergleichen</translation>
     </message>
@@ -3462,12 +3560,12 @@ Geänderte Zeilen sind auf beiden Seiten gefärbt und gehen in Gelb/Orange über
     </message>
     <message>
         <location line="+1"/>
-        <location line="+3244"/>
+        <location line="+3277"/>
         <source>%1 no longer exists and was removed from the list.</source>
         <translation type="unfinished">%1 existiert nicht mehr und wurde aus der Liste entfernt.</translation>
     </message>
     <message>
-        <location line="-4170"/>
+        <location line="-4203"/>
         <location line="+1117"/>
         <source>Follow File</source>
         <translation type="unfinished">Datei verfolgen</translation>
@@ -3529,7 +3627,7 @@ Von der Festplatte neu öffnen?</translation>
     </message>
     <message>
         <location line="+30"/>
-        <location line="+2459"/>
+        <location line="+2492"/>
         <location line="+7"/>
         <source>Could not open %1:
 %2</source>
@@ -3537,7 +3635,7 @@ Von der Festplatte neu öffnen?</translation>
 %2</translation>
     </message>
     <message>
-        <location line="-2431"/>
+        <location line="-2464"/>
         <location line="+6"/>
         <source>Revert</source>
         <translation type="unfinished">Zurücksetzen</translation>
@@ -4505,7 +4603,12 @@ Möchten Sie diese Endungen jetzt mit PN-Qt verknüpfen?</translation>
         <translation type="unfinished">EINF</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+7"/>
+        <source>Invalid byte</source>
+        <translation type="unfinished">Ungültiges Byte</translation>
+    </message>
+    <message>
+        <location line="+11"/>
         <source>Rectangular Selection.</source>
         <translation type="unfinished">Rechteckige Auswahl.</translation>
     </message>
@@ -4523,7 +4626,12 @@ Möchten Sie diese Endungen jetzt mit PN-Qt verknüpfen?</translation>
         <translation type="unfinished">%1 - Programmer&apos;s Notepad</translation>
     </message>
     <message>
-        <location line="+116"/>
+        <location line="+25"/>
+        <source>Double-click: Byte View</source>
+        <translation type="unfinished">Doppelklick: Byte-Ansicht</translation>
+    </message>
+    <message>
+        <location line="+110"/>
         <location line="+84"/>
         <source>Open Project Group</source>
         <translation type="unfinished">Projektgruppe öffnen</translation>
@@ -4684,13 +4792,13 @@ Möchten Sie diese Endungen jetzt mit PN-Qt verknüpfen?</translation>
         <translation type="unfinished">Noch keine Projekte geöffnet</translation>
     </message>
     <message>
-        <location line="-3849"/>
-        <location line="+3857"/>
+        <location line="-3882"/>
+        <location line="+3890"/>
         <source>Recent Projects</source>
         <translation type="unfinished">Zuletzt geöffnete Pr&amp;ojekte</translation>
     </message>
     <message>
-        <location line="-4367"/>
+        <location line="-4400"/>
         <source>Clip&amp;board Swap</source>
         <translation type="unfinished">Zwischenablage &amp;tauschen</translation>
     </message>
@@ -4790,7 +4898,7 @@ Möchten Sie diese Endungen jetzt mit PN-Qt verknüpfen?</translation>
         <translation type="unfinished">Wird verfolgt</translation>
     </message>
     <message>
-        <location line="+480"/>
+        <location line="+513"/>
         <source>Exit and Discard Unsaved</source>
         <translation type="unfinished">Beenden und Ungespeichertes verwerfen</translation>
     </message>
@@ -6726,7 +6834,7 @@ Geändert</translation>
 <context>
     <name>Prefs</name>
     <message>
-        <location filename="../src/prefs/Options.cpp" line="+680"/>
+        <location filename="../src/prefs/Options.cpp" line="+691"/>
         <source>Extensions</source>
         <translation type="unfinished">Erweiterungen</translation>
     </message>
@@ -6865,19 +6973,19 @@ Geändert</translation>
         <translation type="unfinished">Dateizuordnungen Endung Standardeditor öffnen mit Explorer bearbeiten mit xdg-mime Registry</translation>
     </message>
     <message>
-        <location filename="../src/prefs/Options.cpp" line="-538"/>
+        <location filename="../src/prefs/Options.cpp" line="-549"/>
         <source>General</source>
         <translation type="unfinished">Allgemein</translation>
     </message>
     <message>
         <location line="+2"/>
         <location line="+195"/>
-        <location line="+69"/>
+        <location line="+80"/>
         <source>Settings</source>
         <translation type="unfinished">Einstellungen</translation>
     </message>
     <message>
-        <location line="-262"/>
+        <location line="-273"/>
         <source>&amp;Allow multiple instances of Programmer&apos;s Notepad to start</source>
         <translation type="unfinished">&amp;Mehrere Instanzen von Programmer&apos;s Notepad erlauben</translation>
     </message>
@@ -6913,12 +7021,12 @@ Geändert</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+420"/>
+        <location line="+431"/>
         <source>mdi</source>
         <translation type="unfinished">mdi</translation>
     </message>
     <message>
-        <location line="-418"/>
+        <location line="-429"/>
         <source>&amp;Show full file path in document windows</source>
         <translation type="unfinished">&amp;Vollständigen Dateipfad in Dokumentfenstern anzeigen</translation>
     </message>
@@ -7059,12 +7167,12 @@ Geändert</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+294"/>
+        <location line="+305"/>
         <source>mru</source>
         <translation type="unfinished">mru</translation>
     </message>
     <message>
-        <location line="-294"/>
+        <location line="-305"/>
         <source>history</source>
         <translation type="unfinished">Verlauf</translation>
     </message>
@@ -7189,12 +7297,12 @@ Geändert</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+166"/>
+        <location line="+177"/>
         <source> seconds</source>
         <translation type="unfinished"> Sekunden</translation>
     </message>
     <message>
-        <location line="-165"/>
+        <location line="-176"/>
         <source>Also crash recovery: after an unexpected exit at most this much is lost (0: only when quitting)</source>
         <translation type="unfinished">Auch zur Absturzwiederherstellung: Nach einem unerwarteten Ende geht höchstens so viel verloren (0: nur beim Beenden)</translation>
     </message>
@@ -7291,12 +7399,12 @@ Geändert</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+233"/>
+        <location line="+244"/>
         <source>not found</source>
         <translation type="unfinished">nicht gefunden</translation>
     </message>
     <message>
-        <location line="-233"/>
+        <location line="-244"/>
         <source>deleted</source>
         <translation type="unfinished">gelöscht</translation>
     </message>
@@ -7325,12 +7433,12 @@ Geändert</translation>
         <location line="+0"/>
         <location line="+65"/>
         <location line="+4"/>
-        <location line="+58"/>
+        <location line="+69"/>
         <source>margin</source>
         <translation type="unfinished">Randspalte</translation>
     </message>
     <message>
-        <location line="-126"/>
+        <location line="-137"/>
         <source>&amp;Word-Wrap</source>
         <translation type="unfinished">Zeilen&amp;umbruch</translation>
     </message>
@@ -7501,11 +7609,12 @@ Geändert</translation>
     </message>
     <message>
         <location line="-7"/>
+        <location line="+94"/>
         <source>unicode</source>
         <translation type="unfinished">Unicode</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-94"/>
         <location line="+7"/>
         <source>codepage</source>
         <translation type="unfinished">Codepage</translation>
@@ -7574,13 +7683,13 @@ Geändert</translation>
     <message>
         <location line="+1"/>
         <location line="+15"/>
-        <location line="+54"/>
+        <location line="+65"/>
         <location line="+2"/>
         <source> pixels</source>
         <translation type="unfinished"> Pixel</translation>
     </message>
     <message>
-        <location line="-61"/>
+        <location line="-72"/>
         <location line="+14"/>
         <source>Editing</source>
         <translation type="unfinished">Bearbeiten</translation>
@@ -7761,13 +7870,13 @@ Geändert</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+137"/>
+        <location line="+148"/>
         <location line="+210"/>
         <source>outline</source>
         <translation type="unfinished">Gliederung</translation>
     </message>
     <message>
-        <location line="-345"/>
+        <location line="-356"/>
         <source>Highlight all instances of selected word</source>
         <translation type="unfinished">Alle Vorkommen des ausgewählten Worts hervorheben</translation>
     </message>
@@ -7816,12 +7925,12 @@ Geändert</translation>
     <message>
         <location line="+1"/>
         <location line="+4"/>
-        <location line="+87"/>
+        <location line="+98"/>
         <source>alpha</source>
         <translation type="unfinished">Alpha</translation>
     </message>
     <message>
-        <location line="-91"/>
+        <location line="-102"/>
         <location line="+4"/>
         <source>transparent</source>
         <translation type="unfinished">transparent</translation>
@@ -7837,7 +7946,7 @@ Geändert</translation>
         <translation type="unfinished">0 = unsichtbar, 255 = deckend</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+14"/>
         <source>Line Padding</source>
         <translation type="unfinished">Zeilenabstand</translation>
     </message>
@@ -7953,14 +8062,14 @@ Geändert</translation>
         <translation type="unfinished">bereits geöffnet</translation>
     </message>
     <message>
-        <location line="-239"/>
-        <location line="+197"/>
+        <location line="-250"/>
+        <location line="+208"/>
         <location line="+39"/>
         <source>reload</source>
         <translation type="unfinished">neu laden</translation>
     </message>
     <message>
-        <location line="-238"/>
+        <location line="-249"/>
         <source>Reload files changed by other programs without asking</source>
         <translation type="unfinished">Von anderen Programmen geänderte Dateien ohne Nachfrage neu laden</translation>
     </message>
@@ -7980,7 +8089,7 @@ Geändert</translation>
         <translation type="unfinished">automatisch</translation>
     </message>
     <message>
-        <location line="+196"/>
+        <location line="+207"/>
         <source>Change Highlights</source>
         <translation type="unfinished">Änderungen hervorheben</translation>
     </message>
@@ -8139,13 +8248,14 @@ Geändert</translation>
         <translation type="unfinished">Vor dem Umwandeln eines Dokuments mit Zeichen, die ANSI nicht darstellen kann, nach ANSI wird gefragt</translation>
     </message>
     <message>
-        <location line="-123"/>
-        <location line="+124"/>
+        <location line="-134"/>
+        <location line="+70"/>
+        <location line="+65"/>
         <source>encoding</source>
         <translation type="unfinished">Kodierung</translation>
     </message>
     <message>
-        <location line="-129"/>
+        <location line="-140"/>
         <source>Byte View</source>
         <translation type="unfinished">Byte-Ansicht</translation>
     </message>
@@ -8170,7 +8280,62 @@ Geändert</translation>
         <translation type="unfinished">Bytes</translation>
     </message>
     <message>
-        <location line="+124"/>
+        <location line="+63"/>
+        <source>Mark &amp;characters:</source>
+        <translation type="unfinished">&amp;Zeichen markieren:</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>None</source>
+        <translation type="unfinished">Keine</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Suspicious ones (look-alikes, invisible, invalid bytes)</source>
+        <translation type="unfinished">Verdächtige (Doppelgänger, unsichtbare, ungültige Bytes)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>All non-ASCII characters</source>
+        <translation type="unfinished">Alle Nicht-ASCII-Zeichen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Marks characters that look like others or can&apos;t be seen, e.g. a non-breaking space, a curly quote or a zero-width space; invisible ones are shown as small labels</source>
+        <translation type="unfinished">Markiert Zeichen, die wie andere aussehen oder nicht zu sehen sind, z. B. ein geschütztes Leerzeichen, ein typografisches Anführungszeichen oder ein Leerzeichen ohne Breite; unsichtbare erscheinen als kleine Beschriftung</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>homoglyph</source>
+        <translation type="unfinished">Homoglyph</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>look-alike</source>
+        <translation type="unfinished">Doppelgänger</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>zero width</source>
+        <translation type="unfinished">ohne Breite</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>nbsp</source>
+        <translation type="unfinished">geschütztes Leerzeichen</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>invisible</source>
+        <translation type="unfinished">unsichtbar</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>non-ascii</source>
+        <translation type="unfinished">Nicht-ASCII</translation>
+    </message>
+    <message>
+        <location line="+65"/>
         <source>ansi</source>
         <translation type="unfinished">ansi</translation>
     </message>
@@ -9278,8 +9443,8 @@ Geändert</translation>
         <translation type="unfinished">Aus: nur wenn ein Dokument geöffnet, gespeichert oder aktiviert wird</translation>
     </message>
     <message>
-        <location line="-520"/>
-        <location line="+520"/>
+        <location line="-531"/>
+        <location line="+531"/>
         <source>refresh</source>
         <translation type="unfinished">aktualisieren</translation>
     </message>
@@ -10866,7 +11031,7 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../src/app/MainWindow.cpp" line="-5268"/>
+        <location filename="../src/app/MainWindow.cpp" line="-5305"/>
         <source>Not available yet: comes with %1</source>
         <translation type="unfinished">Noch nicht verfügbar: kommt mit %1</translation>
     </message>
@@ -11421,7 +11586,7 @@ Skripte sind Dateien in %1 (Unterordner sind Gruppen)</translation>
 <context>
     <name>StyleApplier</name>
     <message>
-        <location filename="../src/schemes/StyleApplier.cpp" line="+218"/>
+        <location filename="../src/schemes/StyleApplier.cpp" line="+220"/>
         <source>Cursor colour:</source>
         <translation type="unfinished">Cursorfarbe:</translation>
     </message>

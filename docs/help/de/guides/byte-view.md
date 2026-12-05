@@ -23,3 +23,9 @@ Zeichen aus mehreren Bytes haben einen Rahmen um ihre Bytes. Farbige Bytes verdi
 | Grün | Andere Zeichen aus mehreren Bytes (Buchstaben wie `é`, `€`, Emoji) |
 
 Die Farben kommen aus dem Design und passen auch zum Nachtmodus.
+
+## Was ein Zeichen ist
+
+Die Zeile unter den Bytes beschreibt das Zeichen am Cursor der Byte-Ansicht: seinen Offset, seinen Codepunkt und Unicode-Namen, seine Bytes und eine Warnung, wenn es einen genaueren Blick verdient, etwa `U+00A0 NO-BREAK SPACE · C2 A0 ⚠ Geschütztes Leerzeichen`. Die Statusleiste zeigt den Codepunkt des Zeichens am Cursor im Text; der Mauszeiger darüber zeigt dieselbe Beschreibung, ein Doppelklick öffnet die Byte-Ansicht.
+
+Um solche Zeichen ohne Byte-Ansicht zu finden, stellen Sie **Extras > Optionen > Allgemein > Visuelle Hilfen > [Zeichen markieren](../options/editor.visualHelp.md)** auf **Verdächtige**: Geschützte Leerzeichen, typografische Anführungszeichen im Code, ein kyrillisches `а` in einem lateinischen Wort und ungültige Bytes erhalten einen farbigen Kasten, und unsichtbare Zeichen erscheinen als kleine Beschriftung wie **ZWSP**.

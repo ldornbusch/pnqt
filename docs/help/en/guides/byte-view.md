@@ -23,3 +23,9 @@ Characters made of several bytes have a frame around their bytes. Coloured bytes
 | Green | Other characters of several bytes (letters such as `é`, `€`, emoji) |
 
 The colours come from the theme and fit night mode too.
+
+## What a character is
+
+The line below the bytes describes the character at the byte view's caret: its offset, its code point and Unicode name, its bytes, and a warning when it deserves a look, for example `U+00A0 NO-BREAK SPACE · C2 A0 ⚠ Non-breaking space`. The status bar shows the code point of the character at the text caret; hover over it for the same description, or double-click it to open the byte view.
+
+To spot such characters without the byte view, set **Tools > Options > General > Visual Help > [Mark characters](../options/editor.visualHelp.md)** to **Suspicious ones**: non-breaking spaces, curly quotes in code, a Cyrillic `а` in a Latin word and invalid bytes get a coloured box, and invisible characters show as small labels such as **ZWSP**.
