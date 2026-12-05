@@ -13,6 +13,7 @@
 #include "editor/EditorView.h"
 #include "editor/Fade.h"
 #include "editor/Minimap.h"
+#include "editor/ByteView.h"
 #include "editor/ScrollWidth.h"
 #include "tools/Output.h"
 #include "prefs/Registry.h"
@@ -357,6 +358,8 @@ ScintillaEditBase *EditorChild::createView(QSplitter *into)
     setupView(sci);
     if (m_minimap)
         new Minimap(sci);
+    if (m_byteView)
+        m_byteView->attach(sci);
 
     connect(sci, &ScintillaEditBase::savePointChanged, this, [this](bool) {
         updateTitle();
@@ -947,6 +950,41 @@ void EditorChild::setIndividualOutputVisible(bool on)
         o->setVisible(on);
         if (on && m_outer->sizes().value(1) < 40)
             m_outer->setSizes({m_outer->height() * 3 / 4, m_outer->height() / 4});
+    }
+    emit stateChanged();
+}
+
+bool EditorChild::byteViewVisible() const
+{
+    return m_byteView;
+}
+
+ByteView *EditorChild::byteView() const
+{
+    return m_byteView;
+}
+
+void EditorChild::setByteViewVisible(bool on)
+{
+    loadIfPending();
+    if (on == bool(m_byteView))
+        return;
+    if (on) {
+        m_byteView = new ByteView(this);
+        QList<int> sizes = m_outer->sizes();
+        m_outer->insertWidget(1, m_byteView);
+        if (!sizes.isEmpty() && sizes.first() > 0) {
+            const int text = sizes.first();
+            sizes[0] = text * 3 / 5;
+            sizes.insert(1, text - sizes[0]);
+            m_outer->setSizes(sizes);
+        }
+        connect(this, &EditorChild::stateChanged, m_byteView, &ByteView::syncFromEditor);
+    } else {
+        const bool hadFocus = m_byteView->hasFocus();
+        delete m_byteView;
+        if (hadFocus)
+            m_active->setFocus();
     }
     emit stateChanged();
 }
@@ -1560,6 +1598,8 @@ QJsonObject EditorChild::sessionState() const
                                                  {QStringLiteral("wordWrap"), m_viewOptions.wordWrap},
                                                  {QStringLiteral("highlighting"), m_viewOptions.highlighting}});
     j.insert(QStringLiteral("minimap"), m_minimap);
+    if (m_byteView)
+        j.insert(QStringLiteral("byteView"), true);
     j.insert(QStringLiteral("transparency"), m_transparency);
     if (m_follow)
         j.insert(QStringLiteral("follow"), true);
@@ -1629,6 +1669,8 @@ void EditorChild::applySessionState(const QJsonObject &j)
     }
     if (j.contains(QStringLiteral("minimap")))
         setMinimapVisible(j.value(QStringLiteral("minimap")).toBool());
+    if (j.value(QStringLiteral("byteView")).toBool())
+        setByteViewVisible(true);
     if (j.contains(QStringLiteral("transparency")))
         setTransparency(j.value(QStringLiteral("transparency")).toInt());
     if (j.value(QStringLiteral("individualOutput")).toBool())

@@ -27,6 +27,10 @@ The View menu decides what you see: which bars and panes are shown, how the acti
 ### Follow File
 **Follow File** (Ctrl+Shift+F12) shows the active file live as it grows, like `tail -f`: new lines appear at the bottom, light up and fade, and the window scrolls along while you are at the end. The document is read-only while you follow it; the command again loads the whole file for editing. More in [Following log files and changes](../guides/follow-mode.md).
 
+<!-- id: view.byteView -->
+### Byte View
+**Byte View** shows the bytes of the file below the text, as they are stored on disk in its encoding: offset, hex bytes and characters. It follows the caret and the selection of the text and the other way round, and colours what you can't see in the text, such as a byte order mark, non-breaking spaces, zero-width characters and invalid bytes. More in [Looking at the bytes](../guides/byte-view.md).
+
 <!-- id: view.bookmarks.toggle, view.bookmarks.next, view.bookmarks.previous, view.bookmarks.clear -->
 ### Bookmarks
 **Toggle Bookmark** (Ctrl+F2) sets or removes a bookmark on the line with the caret, **Next Bookmark** (F2) and **Previous Bookmark** (Shift+F2) jump between the bookmarks of the document, and **Clear Bookmarks** removes them all. For numbered bookmarks, press Ctrl+K and a digit to set one and Ctrl+Q and the digit to jump back to it.

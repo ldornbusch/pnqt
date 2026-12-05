@@ -241,6 +241,12 @@ void declareOptions(Registry &r)
         d.number(QStringLiteral("view.minimapWidth"), QStringLiteral("minimap/width"), 110, 40, 400, tr("Width:"),
                  tr(" pixels"), {}, {tr("overview")})
             .enabledBy = QStringLiteral("view.minimap");
+        d.group = tr("Byte View");
+        d.choice(QStringLiteral("byteView.rowBytes"), QStringLiteral("byte_view/row_bytes"), QStringLiteral("16"),
+                 tr("Bytes per row:"),
+                 {{QStringLiteral("8"), QStringLiteral("8")}, {QStringLiteral("16"), QStringLiteral("16")},
+                  {QStringLiteral("32"), QStringLiteral("32")}},
+                 tr("How many bytes a row of View > Byte View shows"), {tr("hex"), tr("bytes"), tr("encoding")});
     }
 
     page("editor.editing", "general", tr("Editing"));

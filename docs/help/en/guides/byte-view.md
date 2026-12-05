@@ -1,0 +1,25 @@
+<!-- order: 12 -->
+# Looking at the bytes
+
+Many problems with text files can't be seen in the text: a byte order mark at the start, Windows line endings in a Linux script, a non-breaking space that breaks a command, a zero-width space in an identifier, or bytes that are not valid UTF-8. **View > Byte View** shows what is underneath the text you are editing, so you can find such things and fix them.
+
+## The byte view
+
+The byte view opens below the text of the active window. Each row shows the offset in the file (in hex), the bytes in hex and the characters they stand for. You see the bytes as they are stored in the file, in its [encoding](encodings.md): a UTF-16 file shows two bytes for each letter, and a file with a byte order mark starts with it. Right-click it to change how many bytes a row shows (8, 16 or 32), to copy bytes as hex or to close it; **Tools > Options > General > Defaults** sets the row width.
+
+The byte view and the text are linked: put the caret before `é` in the text and the byte view's caret is on `C3`; select text and its bytes are selected. Click a byte or select bytes with the mouse or the keyboard, and the characters they belong to are selected in the text. Ctrl+C in the byte view copies the selected bytes as hex, for example `C3 A9`; Esc goes back to the text.
+
+## What the colours mean
+
+Characters made of several bytes have a frame around their bytes. Coloured bytes deserve a closer look; hover over one to see what it is:
+
+| Colour | What it is |
+|---|---|
+| Purple | The byte order mark at the start of the file |
+| Blue | Line ends (CR, LF) and tabs |
+| Yellow | Non-breaking spaces: they look like spaces, but programs don't treat them as spaces |
+| Orange | Zero-width and other invisible characters, control characters |
+| Red | Invalid bytes: not part of any UTF-8 character |
+| Green | Other characters of several bytes (letters such as `é`, `€`, emoji) |
+
+The colours come from the theme and fit night mode too.

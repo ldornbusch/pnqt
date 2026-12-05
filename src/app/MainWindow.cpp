@@ -835,6 +835,11 @@ void MainWindow::createCommands()
     checkable(docCmd(QStringLiteral("view.follow"), tr("Follow File"), K{keys(C | S | Qt::Key_F12)},
                      [this](EditorChild *e) { toggleFollow(e); }))
         ->setProperty("pnqtDescription", tr("Show new lines of the file as they are written, like tail -f"));
+    // PN-Qt addition: the file's bytes below the text (docs/hex-view.md).
+    // No Alt letter, like Follow File.
+    checkable(docCmd(QStringLiteral("view.byteView"), tr("Byte View"), {},
+                     [](EditorChild *e) { e->setByteViewVisible(!e->byteViewVisible()); }))
+        ->setProperty("pnqtDescription", tr("Show the bytes of the file below the text, linked to it: offset, hex and characters"));
     checkable(docCmd(QStringLiteral("view.individualOutput"), tr("&Individual Output"), K{keys(S | Qt::Key_F8)},
                      [](EditorChild *e) { e->setIndividualOutputVisible(!e->individualOutputVisible()); }))
         ->setProperty("pnqtDescription", tr("Show this window's own tool output below the text"));
@@ -1181,7 +1186,7 @@ void MainWindow::createMenus()
                    "view.windows.scripts", "view.windows.fileBrowser", "view.windows.openFiles", "",
                    "view.currentEditor"});
     addAll(view, {"view.statusBar", "view.focusMode", "", "view.eolMarkers", "view.lineNumbers", "view.whitespace",
-                  "view.syntaxHighlighting", "view.wordWrap", "view.minimap", "view.follow", "", "view.bookmarks.toggle", "view.bookmarks.next",
+                  "view.syntaxHighlighting", "view.wordWrap", "view.minimap", "view.follow", "view.byteView", "", "view.bookmarks.toggle", "view.bookmarks.next",
                   "view.bookmarks.previous", "view.bookmarks.clear", "", "view.zoomIn", "view.zoomOut"});
     QMenu *folding = menu(view, QT_TR_NOOP("Fol&ding"));
     m_docActions << folding->menuAction();
@@ -3826,6 +3831,7 @@ void MainWindow::updateCommandStates()
         command(QStringLiteral("view.wordWrap"))->setChecked(vo.wordWrap);
         command(QStringLiteral("view.minimap"))->setChecked(e->minimapVisible());
         command(QStringLiteral("view.follow"))->setChecked(e->isFollowing());
+        command(QStringLiteral("view.byteView"))->setChecked(e->byteViewVisible());
         setCommandEnabled(QStringLiteral("view.follow"), !e->isUntitled(),
                           tr("Only a document saved as a file can be followed"));
         command(QStringLiteral("file.writeProtect"))->setChecked(e->isReadOnly());
