@@ -14,6 +14,7 @@
 #include <QHBoxLayout>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QLocale>
 #include <QStyle>
 #include <QTimer>
 #include <QToolButton>
@@ -52,6 +53,35 @@ FollowSession::FollowSession(EditorChild *editor)
     m_label = new QLabel(bar);
     m_label->setObjectName(QStringLiteral("follow.state"));
     layout->addWidget(m_label, 1);
+    m_filterEdit = new QLineEdit(bar);
+    m_filterEdit->setObjectName(QStringLiteral("follow.filter"));
+    m_filterEdit->setPlaceholderText(tr("Filter lines"));
+    m_filterEdit->setToolTip(tr("Show only the lines that contain this text (case is ignored); the others are hidden, not removed"));
+    m_filterEdit->setClearButtonEnabled(true);
+    m_filterEdit->setMaximumWidth(220);
+    layout->addWidget(m_filterEdit);
+    m_regexButton = new QToolButton(bar);
+    m_regexButton->setObjectName(QStringLiteral("follow.filterRegex"));
+    m_regexButton->setText(QStringLiteral(".*"));
+    m_regexButton->setCheckable(true);
+    m_regexButton->setAutoRaise(true);
+    m_regexButton->setToolTip(tr("The filter is a regular expression"));
+    layout->addWidget(m_regexButton);
+    auto filterChanged = [this] { setFilter(m_filterEdit->text(), m_regexButton->isChecked()); };
+    connect(m_filterEdit, &QLineEdit::textChanged, this, filterChanged);
+    connect(m_regexButton, &QToolButton::toggled, this, filterChanged);
+    m_count = new QLabel(bar);
+    m_count->setObjectName(QStringLiteral("follow.count"));
+    m_count->setToolTip(tr("Lines shown by the filter / all lines"));
+    m_count->hide();
+    layout->addWidget(m_count);
+    auto *highlights = new QToolButton(bar);
+    highlights->setObjectName(QStringLiteral("follow.highlights"));
+    highlights->setAutoRaise(true);
+    highlights->setText(tr("Highlights..."));
+    highlights->setToolTip(tr("Colour the lines that match patterns, e.g. error|exception (saved for this file)"));
+    connect(highlights, &QToolButton::clicked, this, &FollowSession::editPatterns);
+    layout->addWidget(highlights);
     m_pause = new QToolButton(bar);
     m_pause->setObjectName(QStringLiteral("follow.pause"));
     m_pause->setAutoRaise(true);
@@ -86,6 +116,7 @@ FollowSession::FollowSession(EditorChild *editor)
     m_timer->setInterval(std::clamp(Prefs::number(QStringLiteral("follow.pollMs")), 100, 10000));
     connect(m_timer, &QTimer::timeout, this, &FollowSession::poll);
 
+    m_patterns = HighlightPatterns::load(m_path);
     start();
     setPaused(false);
 }
@@ -172,6 +203,8 @@ void FollowSession::start()
     sci->send(SCI_SETSAVEPOINT);
     sci->send(SCI_SETREADONLY, 1);
     capLines();
+    HighlightPatterns::apply(sci, m_patterns);
+    applyFilter(0);
     for (ScintillaEditBase *v : m_editor->views()) {
         v->send(SCI_SETREADONLY, 1);
         v->send(SCI_DOCUMENTEND);
@@ -216,6 +249,14 @@ void FollowSession::append(const QByteArray &utf8)
                   : viewAtEnd(v)                                                                   ? 1
                                                                                                    : 0);
     const int firstLine = int(sci->send(SCI_LINEFROMPOSITION, oldLength));
+    // An unfinished last line is counted again once it is complete.
+    if (!m_filter.isEmpty()) {
+        const sptr_t ls = sci->send(SCI_POSITIONFROMLINE, firstLine);
+        const QString partial = QString::fromUtf8(reinterpret_cast<const char *>(sci->send(SCI_GETRANGEPOINTER, ls, oldLength - ls)),
+                                                  oldLength - ls);
+        if (oldLength > ls && lineMatches(partial) && !partial.startsWith(QStringLiteral("\u2014 ")))
+            --m_shownLines;
+    }
     insertAtEnd(utf8);
     const sptr_t length = sci->send(SCI_GETLENGTH);
     int lastLine = int(sci->send(SCI_GETLINECOUNT)) - 1;
@@ -223,7 +264,13 @@ void FollowSession::append(const QByteArray &utf8)
         --lastLine;   // an empty last line only ends the text
     if (lastLine >= firstLine)
         Fade::lines(sci, firstLine, lastLine);
+    HighlightPatterns::apply(sci, m_patterns, firstLine);
+    // With a filter, only the matching new lines count.
+    const int matching = applyFilter(firstLine);
+    const sptr_t linesBefore = sci->send(SCI_GETLINECOUNT);
     capLines();
+    if (sci->send(SCI_GETLINECOUNT) != linesBefore && !m_filter.isEmpty())
+        applyFilter(0);   // lines dropped from the top: count again
     for (int i = 0; i < views.size(); ++i) {
         ScintillaEditBase *v = views.at(i);
         if (atEnd.at(i) == 2) {
@@ -234,7 +281,7 @@ void FollowSession::append(const QByteArray &utf8)
         }
     }
     if (!atEnd.at(std::max(0, int(views.indexOf(m_editor->editor())))))
-        m_newLines += countLines(utf8);
+        m_newLines += m_filter.isEmpty() ? countLines(utf8) : matching;
     updateMarker();
     emit stateChanged();
 }
@@ -334,6 +381,109 @@ void FollowSession::poll()
     }
     if (!m_watcher->files().contains(m_path))
         m_watcher->addPath(m_path);
+}
+
+bool FollowSession::lineMatches(const QString &line) const
+{
+    if (m_filter.isEmpty() || line.startsWith(QStringLiteral("\u2014 ")))
+        return true;   // separators and notes always show
+    return m_filterRegex ? m_filterRe.match(line).hasMatch() : line.contains(m_filter, Qt::CaseInsensitive);
+}
+
+int FollowSession::applyFilter(int firstLine)
+{
+    if (!m_editor)
+        return 0;
+    ScintillaEditBase *sci = m_editor->views().first();
+    const int lines = int(sci->send(SCI_GETLINECOUNT));
+    if (firstLine == 0)
+        m_shownLines = 0;
+    if (m_filter.isEmpty()) {
+        if (firstLine == 0)
+            sci->send(SCI_SHOWLINES, 0, lines - 1);
+        updateCount();
+        return 0;
+    }
+    int matching = 0;
+    int runStart = -1;   // a run of lines to hide
+    auto flush = [&](int end) {
+        if (runStart >= 0)
+            sci->send(SCI_HIDELINES, runStart, end - 1);
+        runStart = -1;
+    };
+    for (int line = firstLine; line < lines; ++line) {
+        const sptr_t ls = sci->send(SCI_POSITIONFROMLINE, line);
+        const sptr_t le = sci->send(SCI_GETLINEENDPOSITION, line);
+        if (line == lines - 1 && le == ls)
+            break;   // the empty line after the last line end
+        const QString text = QString::fromUtf8(reinterpret_cast<const char *>(sci->send(SCI_GETRANGEPOINTER, ls, le - ls)),
+                                               le - ls);
+        if (lineMatches(text)) {
+            flush(line);
+            sci->send(SCI_SHOWLINES, line, line);
+            if (!text.startsWith(QStringLiteral("\u2014 ")))
+                ++matching;
+        } else if (runStart < 0) {
+            runStart = line;
+        }
+    }
+    flush(lines);
+    m_shownLines += matching;
+    updateCount();
+    return matching;
+}
+
+void FollowSession::updateCount()
+{
+    if (!m_count || !m_editor)
+        return;
+    m_count->setVisible(!m_filter.isEmpty());
+    if (m_filter.isEmpty())
+        return;
+    ScintillaEditBase *sci = m_editor->views().first();
+    int total = int(sci->send(SCI_GETLINECOUNT));
+    if (sci->send(SCI_POSITIONFROMLINE, total - 1) == sci->send(SCI_GETLENGTH))
+        --total;
+    const QLocale locale;
+    m_count->setText(tr("%1 / %2 lines").arg(locale.toString(m_shownLines), locale.toString(total)));
+}
+
+void FollowSession::setFilter(const QString &text, bool regex)
+{
+    m_filter = text;
+    m_filterRegex = regex;
+    m_filterRe = QRegularExpression(text, QRegularExpression::CaseInsensitiveOption);
+    if (regex && !m_filterRe.isValid())
+        m_filter.clear();   // while typing an unfinished pattern: show everything
+    if (m_filterEdit) {
+        m_filterEdit->setStyleSheet(regex && !text.isEmpty() && !m_filterRe.isValid()
+                                        ? QStringLiteral("QLineEdit { color: #d03030; }")
+                                        : QString());
+        if (m_filterEdit->text() != text)
+            m_filterEdit->setText(text);
+        if (m_regexButton && m_regexButton->isChecked() != regex)
+            m_regexButton->setChecked(regex);
+    }
+    m_newLines = 0;
+    applyFilter(0);
+    for (ScintillaEditBase *v : m_editor->views())
+        v->send(SCI_SCROLLCARET);
+    updateMarker();
+    emit stateChanged();
+}
+
+void FollowSession::setPatterns(const QList<HighlightPatterns::Pattern> &patterns)
+{
+    m_patterns = patterns;
+    HighlightPatterns::save(m_path, patterns);
+    HighlightPatterns::apply(m_editor->views().first(), patterns);
+}
+
+void FollowSession::editPatterns()
+{
+    HighlightPatternsDialog d(QFileInfo(m_path).fileName(), m_patterns, m_editor);
+    if (d.exec() == QDialog::Accepted)
+        setPatterns(d.patterns());
 }
 
 void FollowSession::setPaused(bool on)

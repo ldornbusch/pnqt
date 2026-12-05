@@ -79,6 +79,7 @@ add_library(pnqt_core STATIC
     src/features/FindResultsPane.cpp src/features/FindResultsPane.h
     src/features/LineDiff.cpp       src/features/LineDiff.h
     src/features/Follow.cpp         src/features/Follow.h
+    src/features/HighlightPatterns.cpp src/features/HighlightPatterns.h
     src/features/OverlaySession.cpp src/features/OverlaySession.h
     src/features/QuickFindBar.cpp   src/features/QuickFindBar.h
     src/features/Search.cpp         src/features/Search.h
@@ -93,6 +94,7 @@ add_library(pnqt_core STATIC
     src/schemes/PnSchemeImport.cpp  src/schemes/PnSchemeImport.h
     src/schemes/lexers/Lexers.cpp   src/schemes/lexers/Lexers.h
     src/schemes/lexers/LexVelocity.cpp
+    src/schemes/lexers/LexLog.cpp
     src/schemes/SchemeRegistry.cpp  src/schemes/SchemeRegistry.h
     src/schemes/StyleApplier.cpp    src/schemes/StyleApplier.h
     src/schemes/FileAssoc.cpp       src/schemes/FileAssoc.h

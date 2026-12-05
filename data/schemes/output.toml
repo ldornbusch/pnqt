@@ -2,7 +2,6 @@
 name = "output"
 title = "Output / Build Log"
 lexer = "errorlist"   # also used for build logs
-extensions = ["log"]
 
 [properties]
 "lexer.errorlist.value.separate" = "1"

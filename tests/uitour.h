@@ -13,6 +13,7 @@
 #include "prefs/PreferencesDialog.h"
 #include "app/SaveModifiedDialog.h"
 #include "clips/ClipsPane.h"
+#include "features/HighlightPatterns.h"
 #include "projects/Project.h"
 #include "projects/ProjectsPane.h"
 #include "tools/ToolDialogs.h"
@@ -164,6 +165,11 @@ inline void forEachDialog(MainWindow *w, QObject *ctx, const QString &home,
         ToolEditorDialog d(tool, false, [](const QKeySequence &) { return QString(); }, w);
         d.exec();
     }, "dialog.tool", "tool");
+    run([w] {
+        HighlightPatternsDialog d("server.log", {{"error|exception", QColor(0xff, 0x60, 0x60)},
+                                                 {"user=alice", QColor(0xff, 0xd0, 0x40)}}, w);
+        d.exec();
+    }, "dialog.highlightPatterns", "highlight-patterns");
 }
 
 } // namespace UiTour

@@ -59,3 +59,14 @@ code            = { fg = "#a31515", bg = "#f6f6f6" }
 "diff.added"    = { fg = "#006000", bg = "#e6ffe6", eol_filled = true }
 "diff.removed"  = { fg = "#a00000", bg = "#ffe6e6", eol_filled = true }
 "diff.changed"  = { fg = "#806000", bg = "#fff6d8", eol_filled = true }
+"log.timestamp" = { fg = "#0b6e99" }
+"log.trace"     = { fg = "#a0a0a0" }
+"log.debug"     = { fg = "#808080" }
+"log.info"      = { fg = "#007a3d", bold = true }
+"log.warn"      = { fg = "#8a5a00", bg = "#fff1cc", bold = true }
+"log.error"     = { fg = "#c00000", bg = "#ffe4e4", bold = true }
+"log.fatal"     = { fg = "#ffffff", bg = "#c00000", bold = true }
+"log.ip"        = { fg = "#7f007f" }
+"log.path"      = { fg = "#795e26" }
+"log.source"    = { fg = "#2b91af" }
+"log.separator" = { fg = "#707070", bg = "#ececec", italic = true, eol_filled = true }

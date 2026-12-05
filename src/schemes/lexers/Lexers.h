@@ -16,5 +16,6 @@ Scintilla::ILexer5 *create(const char *name);
 const char *const *names();
 
 Scintilla::ILexer5 *createVelocity();
+Scintilla::ILexer5 *createLog();
 
 } // namespace PnLexers

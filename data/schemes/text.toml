@@ -2,4 +2,4 @@
 name = "text"
 title = "Plain Text"
 lexer = "null"
-extensions = ["txt", "text", "log"]
+extensions = ["txt", "text"]

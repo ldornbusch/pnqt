@@ -7,6 +7,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QRegularExpression>
 #include <QFileSystemWatcher>
 #include <QTimer>
 
@@ -105,7 +106,15 @@ const Scheme *SchemeRegistry::schemeForFile(const QString &path) const
             }
         }
     }
-    return best ? best : plainText();
+    if (best)
+        return best;
+    // Rotated logs (app.log.1) and anything else in a log folder (/var/log).
+    static const QRegularExpression rotated(QStringLiteral("\\.log\\.\\d+$"));
+    const QString dir = fi.absoluteDir().dirName().toLower();
+    if (rotated.match(fileName).hasMatch() || dir == QLatin1String("log") || dir == QLatin1String("logs"))
+        if (const Scheme *log = scheme(QStringLiteral("log")))
+            return log;
+    return plainText();
 }
 
 const Scheme *SchemeRegistry::scheme(const QString &name) const

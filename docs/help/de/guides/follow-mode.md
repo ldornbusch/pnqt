@@ -15,6 +15,10 @@ Neue Zeilen leuchten auf und verblassen wieder, sodass ein Schwall von Meldungen
 
 **Anhalten** in der Leiste (oder die Pause-Taste) friert die Ansicht ein, etwa um eine Meldung auszuwählen und zu kopieren. Die Datei wird weiter gelesen, und die Markierung zählt, was hereinkommt; **Fortsetzen** fügt diese Zeilen auf einmal an.
 
+## Sich in einem Log zurechtfinden
+
+Logdateien erhalten das Schema **Log File**, das Zeitstempel, Stufen (INFO, WARN, ERROR, FATAL ...), IP-Adressen, URLs, Pfade und Zeichenketten in Anführungszeichen in gängigen Formaten färbt: Syslog, Journal-Text, Zugriffslogs von Apache und nginx sowie JSON-Zeilen. Das Feld **Zeilen filtern** in der Leiste zeigt nur die Zeilen, die seinen Text enthalten (Groß-/Kleinschreibung zählt nicht; mit **.\*** ist es ein regulärer Ausdruck); die anderen Zeilen werden ausgeblendet, nicht entfernt, und die Leiste zeigt, wie viele angezeigt werden, etwa **312 / 18.040 Zeilen**. Solange ein Filter gesetzt ist, zählt die Markierung nur passende neue Zeilen. **Hervorhebungen...** färbt Zeilen, die zu eigenen Mustern passen ([Hervorhebungsmuster](../dialogs/highlight-patterns.md)).
+
 ## Rotation, Kürzen und gelöschte Dateien
 
 Logdateien werden rotiert: umbenannt und durch eine neue Datei ersetzt oder auf null gekürzt. PN-Qt bemerkt beides, setzt eine Trennzeile ins Fenster, etwa `— Datei gekürzt 15:42:07 —` oder `— Datei ersetzt 15:42:07 —`, und macht mit dem neuen Inhalt weiter. Wird die Datei gelöscht, sagt eine Trennzeile das, und PN-Qt wartet, bis sie wieder da ist.

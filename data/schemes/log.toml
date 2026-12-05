@@ -1,0 +1,27 @@
+[scheme]
+name = "log"
+title = "Log File"
+lexer = "log"   # our own lexer: src/schemes/lexers/LexLog.cpp
+extensions = ["log"]
+filenames = ["syslog", "messages", "dmesg", "kern.log", "auth.log", "daemon.log"]
+
+[keywords]
+0 = ""   # more words to show as errors
+1 = ""   # more words to show as warnings
+
+[styles]
+1 = "log.timestamp"
+2 = "log.trace"
+3 = "log.debug"
+4 = "log.info"
+5 = "log.warn"
+6 = "log.error"
+7 = "log.fatal"
+8 = "log.ip"
+9 = "link"            # URL
+10 = "log.path"
+11 = "string"
+12 = "variable"       # JSON key
+13 = "number"
+14 = "log.source"     # syslog host program[pid]:
+15 = "log.separator"  # — file truncated 15:42:07 — (Follow File)

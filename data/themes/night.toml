@@ -57,6 +57,17 @@ code            = { fg = "#ce9178", bg = "#262626" }
 "diff.added"    = { fg = "#b5e0a0", bg = "#1f3320", eol_filled = true }
 "diff.removed"  = { fg = "#f0a0a0", bg = "#3a1f1f", eol_filled = true }
 "diff.changed"  = { fg = "#e0d090", bg = "#33301c", eol_filled = true }
+"log.timestamp" = { fg = "#6cb6ff" }
+"log.trace"     = { fg = "#6a6a6a" }
+"log.debug"     = { fg = "#9a9a9a" }
+"log.info"      = { fg = "#57d18a", bold = true }
+"log.warn"      = { fg = "#f2c14e", bg = "#3a3010", bold = true }
+"log.error"     = { fg = "#ff7070", bg = "#401c1c", bold = true }
+"log.fatal"     = { fg = "#ffffff", bg = "#b02020", bold = true }
+"log.ip"        = { fg = "#d7a6ff" }
+"log.path"      = { fg = "#dcdcaa" }
+"log.source"    = { fg = "#4ec9b0" }
+"log.separator" = { fg = "#9a9a9a", bg = "#2a2a2a", italic = true, eol_filled = true }
 "brace.match"   = { fg = "#ffd700", bold = true }
 
 [palette]

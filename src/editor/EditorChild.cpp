@@ -1923,6 +1923,9 @@ void EditorChild::setFollowing(bool on)
     if (on) {
         m_readOnlyBeforeFollow = isReadOnly();
         hideInfoBar();
+        // A followed file is mostly a log: plain text gets the Log scheme.
+        if (m_schemeName == SchemeRegistry::instance().plainText()->name && SchemeRegistry::instance().scheme(QStringLiteral("log")))
+            setScheme(QStringLiteral("log"));
         m_follow = new FollowSession(this);
         connect(m_follow, &FollowSession::stateChanged, this, &EditorChild::stateChanged);
     } else {
