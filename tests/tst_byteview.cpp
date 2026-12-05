@@ -485,6 +485,42 @@ private slots:
         QCOMPARE(f.readAll(), expected);
     }
 
+    // A transparent window (set before the window is shown, as when a session
+    // is restored) shows its background through the byte view too, not a
+    // grey mix with black.
+    void transparentWindow()
+    {
+        QTemporaryDir dir;
+        QImage img(64, 64, QImage::Format_RGB32);
+        img.fill(QColor(255, 0, 0));
+        const QString picture = dir.filePath("bg.png");
+        QVERIFY(img.save(picture));
+        auto &r = Prefs::Registry::instance();
+        const QVariant oldMode = r.value("background.light.mode"), oldImage = r.value("background.light.image");
+        r.setValue("background.light.mode", "image");
+        r.setValue("background.light.image", picture);
+        {
+            MainWindow w;
+            w.resize(900, 600);
+            w.openFiles({file("transparent.txt", QByteArray("hello\n"))});
+            EditorChild *e = w.activeEditor();
+            e->showNormal();
+            e->setGeometry(60, 40, 700, 420);
+            e->setByteViewVisible(true);
+            e->setTransparency(50);
+            w.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&w));
+            QTest::qWait(200);
+            ByteView *bv = e->byteView();
+            const QPoint empty = bv->viewport()->mapTo(&w, QPoint(bv->viewport()->width() / 2, bv->viewport()->height() - 10));
+            const QColor c = w.grab().toImage().pixelColor(empty * w.devicePixelRatioF());
+            QVERIFY2(c.red() > c.green() + 60, qPrintable(c.name()));   // the red picture shines through
+            e->setTransparency(0);
+        }
+        r.setValue("background.light.mode", oldMode);
+        r.setValue("background.light.image", oldImage);
+    }
+
     void screenshot()
     {
         if (qEnvironmentVariableIsEmpty("PNQT_SHOT_DIR"))

@@ -356,6 +356,11 @@ ByteView::ByteView(EditorChild *child, QWidget *parent) : QAbstractScrollArea(pa
     setObjectName(QStringLiteral("byteView"));
     setFocusPolicy(Qt::StrongFocus);
     setFrameShape(QFrame::NoFrame);
+    // paintEvent fills the whole viewport itself. With Qt's own fill the
+    // viewport counts as opaque, and under a window's transparency (the
+    // opacity effect) Qt then skipped the window background below it: the
+    // bytes came out mixed with black instead of with what is underneath.
+    viewport()->setAutoFillBackground(false);
     m_rowBytes = std::clamp(Prefs::text(QStringLiteral("byteView.rowBytes")).toInt(), 8, 32);
     m_map.reset(child->editor(), child->encoding());
     m_info = new QLabel(this);
