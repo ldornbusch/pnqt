@@ -913,6 +913,53 @@ private slots:
     }
 
     // PN's CheckAge: files changed outside while the app runs.
+    // New windows that are not maximized: not Qt's tiny default size, but the
+    // active window's size cascaded from it, else 3/4 of the area.
+    void newWindowSize()
+    {
+        MainWindow &m = *w;
+        for (EditorChild *c : m.editors()) {
+            c->editor()->send(SCI_SETSAVEPOINT);
+            c->close();
+        }
+        for (QMdiSubWindow *s : m.findChild<QMdiArea *>()->subWindowList())
+            s->close();
+        QApplication::processEvents();
+        Prefs::Registry::instance().setValue("general.maximizeNew", false);
+        auto *mdi = m.findChild<QMdiArea *>();
+        m.openFiles({writeFile("size1.txt", "one\n")});
+        EditorChild *first = m.activeEditor();
+        const QSize area = mdi->viewport()->size();   // after the tab bar appeared
+        QVERIFY(!first->isMaximized());
+        QVERIFY(qAbs(first->width() - area.width() * 3 / 4) <= 2);
+        QVERIFY(qAbs(first->height() - area.height() * 3 / 4) <= 30);   // measured before the tab bar
+        const QSize half = area / 2;
+        first->setGeometry(10, 10, half.width(), half.height());
+        m.openFiles({writeFile("size2.txt", "two\n")});
+        EditorChild *second = m.activeEditor();
+        QVERIFY(second != first);
+        QCOMPARE(second->size(), half);
+        QVERIFY(second->x() > first->x() && second->y() > first->y());
+        // Near the bottom right: back inside the area.
+        second->setGeometry(area.width() - half.width() / 2, area.height() - half.height() / 2, half.width(), half.height());
+        m.openFiles({writeFile("size3.txt", "three\n")});
+        EditorChild *third = m.activeEditor();
+        QVERIFY(QRect(QPoint(0, 0), area).contains(third->geometry()));
+        // The diff window too.
+        m.command("tools.compareClipboard")->trigger();
+        auto *diff = qobject_cast<QMdiSubWindow *>(mdi->activeSubWindow());
+        QVERIFY(diff && !diff->isMaximized());
+        QCOMPARE(diff->width(), half.width());
+        QVERIFY(diff->height() >= half.height());   // not below its toolbar's minimum
+        diff->close();
+        for (EditorChild *c : m.editors()) {
+            c->editor()->send(SCI_SETSAVEPOINT);
+            c->close();
+        }
+        QApplication::processEvents();
+        Prefs::Registry::instance().setValue("general.maximizeNew", true);
+    }
+
     void fileChangedOnDisk()
     {
         const QString path = writeFile("disk.txt", "one\ntwo\nthree\n");

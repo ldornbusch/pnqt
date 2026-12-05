@@ -121,6 +121,10 @@ public:
     QStringList commandLineCompletions() const;
     // Document windows' normal size (also while minimized or maximized).
     void trackNormalGeometry(QMdiSubWindow *w);
+    // A new window that is not maximized: the size of the active window
+    // (when that is not maximized either), else 3/4 of the area, cascaded
+    // from it and inside the area (Qt's default is the tiny size hint).
+    void placeNewWindow(QMdiSubWindow *w, QMdiSubWindow *prev);
     QRect normalGeometryOf(QMdiSubWindow *w) const;
     static bool looksIconic(QMdiSubWindow *w, const QRect &r);
 
