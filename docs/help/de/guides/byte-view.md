@@ -1,4 +1,5 @@
 <!-- order: 12 -->
+<!-- ui: byteView, byteView.menu -->
 # Die Bytes ansehen
 
 Viele Probleme mit Textdateien sieht man im Text nicht: eine Byte-Order-Mark am Anfang, Windows-Zeilenenden in einem Linux-Skript, ein geschütztes Leerzeichen, das einen Befehl kaputt macht, ein Leerzeichen ohne Breite in einem Bezeichner oder Bytes, die kein gültiges UTF-8 sind. **Ansicht > Byte-Ansicht** zeigt, was unter dem Text liegt, den Sie bearbeiten, damit Sie so etwas finden und beheben können.

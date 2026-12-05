@@ -8,6 +8,7 @@
 #include "editor/EditorCommands.h"
 #include "editor/TextFile.h"
 #include "features/EncodingFixes.h"
+#include "help/HelpContext.h"
 #include "prefs/Registry.h"
 #include "schemes/SchemeRegistry.h"
 #include "schemes/ThemeManager.h"
@@ -187,6 +188,12 @@ private slots:
         // The encoding changes: the view shows the new bytes.
         e->setEncoding(TextFile::Encoding::Utf16LE);
         QTRY_COMPARE(bv->map().bytes(0, 2), QByteArray("\xFF\xFE"));
+        // F1 in the byte view: the guide about it.
+        {
+            QString page, id;
+            QVERIFY(Help::Context::lookup(bv->viewport(), &page, &id));
+            QCOMPARE(page, QString("guides/byte-view"));
+        }
         // Saved in the session.
         QVERIFY(e->sessionState().value("byteView").toBool());
         toggle->trigger();
