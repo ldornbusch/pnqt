@@ -1907,6 +1907,7 @@ void EditorChild::checkDisk()
     if (!now.isValid())
         return;
     const bool sameText = now.sha1 == m_diskState.sha1;
+    const DiskState before = m_diskState;
     m_diskState = now;   // asked once per change
     if (sameText)        // only touched
         return;
@@ -1925,9 +1926,20 @@ void EditorChild::checkDisk()
         box.setDefaultButton(QMessageBox::Yes);
         box.setEscapeButton(QMessageBox::No);
         box.setCheckBox(new QCheckBox(tr("Do not check for updates to this file"), &box));
-        reload = box.exec() == QMessageBox::Yes;
+        QPushButton *compare = box.addButton(tr("&Compare"), QMessageBox::ActionRole);
+        compare->setObjectName(QStringLiteral("fileChanged.compare"));
+        compare->setToolTip(tr("Show the file on disk and your text side by side first; "
+                               "the question comes back when you return to this window"));
+        const int answer = box.exec();
         m_ignoreDiskChanges = box.checkBox()->isChecked();
         m_checkingDisk = false;
+        if (box.clickedButton() == compare) {
+            // Not answered yet: ask again the next time the window is checked.
+            m_diskState = before;
+            emit compareWithDiskRequested();
+            return;
+        }
+        reload = answer == QMessageBox::Yes;
     }
     if (reload) {
         // Unlike PN's revert, one undo step (undo brings the old text back);

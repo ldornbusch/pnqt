@@ -969,6 +969,27 @@ private slots:
         QVERIFY(!question.isEmpty());
         QCOMPARE(EditorCommands::text(e->editor()), QByteArray("one\nTWO\nthree\n"));
         QVERIFY(e->isModified());
+        // Compare: the diff of disk and text opens, nothing is reloaded, and
+        // the question comes back at the next check.
+        QVERIFY(e->save());
+        change("one\nzwei\nthree\n", 35);
+        question.clear();
+        QTimer::singleShot(0, [] {
+            auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+            QVERIFY(box);
+            box->findChild<QPushButton *>("fileChanged.compare")->click();
+        });
+        const int diffsBefore = int(w->findChildren<DiffWindow *>().size());
+        w->checkDiskChanges(e);
+        QCOMPARE(int(w->findChildren<DiffWindow *>().size()), diffsBefore + 1);
+        QCOMPARE(EditorCommands::text(e->editor()), QByteArray("one\nTWO\nthree\n"));
+        QVERIFY(!e->isModified());
+        answer(QMessageBox::Yes);
+        w->checkDiskChanges(e);
+        QVERIFY(question.contains("changed by another program"));
+        QCOMPARE(EditorCommands::text(e->editor()), QByteArray("one\nzwei\nthree\n"));
+        for (DiffWindow *d : w->findChildren<DiffWindow *>())
+            d->close();
         // "Do not check for updates to this file".
         QVERIFY(e->save());
         change("x\n", 40);

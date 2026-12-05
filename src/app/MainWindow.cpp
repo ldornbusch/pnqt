@@ -2119,6 +2119,15 @@ EditorChild *MainWindow::addChild(EditorChild *child)
                 e->editor()->setFocus();
         }
     });
+    connect(child, &EditorChild::compareWithDiskRequested, this, [this, child] {
+        QString error;
+        const DiffWindow::Source disk = DiffWindow::fromSavedVersion(child, &error);
+        if (!error.isEmpty()) {
+            QMessageBox::warning(this, tr("Compare"), error);
+            return;
+        }
+        openDiff(disk, DiffWindow::fromEditor(child));
+    });
     connect(child, &EditorChild::commandRequested, this, [this, child](const QString &id) {
         if (m_mdi->activeSubWindow() != child)
             m_mdi->setActiveSubWindow(child);

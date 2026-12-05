@@ -217,7 +217,7 @@ placeholder), **partial** / **different** (exists but differs from PN).
       to Options → search → select → Remove/Add → OK. Later: toolbar items,
       styles.
 
-59. **"File Changed" question: a Compare button.** When another program
+59. ✅ **"File Changed" question: a Compare button.** Done: Compare opens the Diff Result window (disk vs. text) and the question comes back at the next check of the window. When another program
     changed an open file, the question (dialog.fileChanged, EditorChild::
     checkDiskChanges) offers only Yes/No. Add **Compare**: it opens the Diff
     Result window with the text in PN-Qt against the file on disk (like
