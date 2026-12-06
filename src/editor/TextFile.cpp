@@ -260,7 +260,11 @@ bool canEncode(const QByteArray &utf8, Encoding encoding)
 {
     if (encoding != Encoding::Ansi)
         return true;
-    return ansiCodec()->canEncode(QString::fromUtf8(utf8));
+    // By round trip: the codec's own canEncode() says yes to everything
+    // for the system code page on Windows.
+    QTextCodec *codec = ansiCodec();
+    const QString text = QString::fromUtf8(utf8);
+    return codec->toUnicode(codec->fromUnicode(text)) == text;
 }
 
 Eol detectEol(const QByteArray &text, Eol defaultEol)

@@ -466,7 +466,8 @@ QList<QRect> treemap(const QList<Item> &items, const QSize &area)
     QList<double> weight(n);
     for (int i = 0; i < n; ++i) {
         const QSize mn = minimumSize(items[i]);
-        weight[i] = qBound(2.0 * mn.width() * mn.height(), naturalArea(items[i]), total);
+        // At least twice the minimum, also where that is more than the whole area.
+        weight[i] = std::max(2.0 * mn.width() * mn.height(), std::min(naturalArea(items[i]), total));
     }
     QList<QRect> rects;
     for (int attempt = 0; attempt < 6; ++attempt) {

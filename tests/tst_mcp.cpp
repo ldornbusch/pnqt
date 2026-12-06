@@ -66,6 +66,8 @@ private slots:
     {
         SchemeRegistry::instance().load();
         ThemeManager::instance().init();
+        // The expected texts use "\n"; the default for new documents is the platform's.
+        Prefs::Registry::instance().setValue(QStringLiteral("editor.lineEndings"), QStringLiteral("lf"));
         w = new MainWindow;
         w->show();
         server = new Mcp::Server(w);

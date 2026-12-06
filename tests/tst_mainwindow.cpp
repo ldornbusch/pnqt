@@ -128,6 +128,8 @@ private slots:
     {
         SchemeRegistry::instance().load();
         ThemeManager::instance().init();
+        // The expected texts use "\n"; the default for new documents is the platform's.
+        Prefs::Registry::instance().setValue(QStringLiteral("editor.lineEndings"), QStringLiteral("lf"));
         w = new MainWindow;
         w->show();
         QVERIFY(QTest::qWaitForWindowExposed(w));
@@ -1291,6 +1293,7 @@ private slots:
                     dock = d;
         QVERIFY(dock && dock->isVisible());
         QWidget *content = dock->widget();
+        QTest::qWait(50);   // the new pane takes its place (it may need more than the width asked for)
         const QByteArray state = w->saveState();
         auto *focus = w->findChild<FocusMode *>();
         QVERIFY(focus);
@@ -1328,8 +1331,15 @@ private slots:
             if (!qobject_cast<MiniToolBar *>(t) && !qobject_cast<QDockWidget *>(t->window()) && !t->parentWidget()->inherits("QDockWidget")
                 && t->objectName() != QLatin1String("clips.toolbar"))   // documents' and panes' own bars stay inside them
                 QCOMPARE(t->parentWidget(), w);
-        QCOMPARE(w->saveState(), state);
+        if (w->saveState() != state) {
+            QTest::qWait(300);   // the window state may come back a moment later
+            if (w->saveState() != state)
+                qInfo("layout before: %s\nlayout after: %s", state.toHex().constData(), w->saveState().toHex().constData());
+        }
+        const QByteArray after = w->saveState();
         e->close();
+        QCOMPARE(after, state);
+        QVERIFY(w->command("view.windows.openFiles")->isChecked());
         dock->hide();
     }
 
@@ -1579,10 +1589,12 @@ private slots:
         QCOMPARE(EditorCommands::text(sci), QByteArray());
 
         // Use As Script
-        sci->sends(SCI_SETTEXT, 0, "#!/bin/sh\nrev\n");
+        sci->sends(SCI_SETTEXT, 0, "#!/bin/sh\ntr abc cba\n");
         const QString saved = w->useAsScript(e, "reverse");
         QVERIFY(saved.endsWith("reverse"));
+#ifndef Q_OS_WIN
         QVERIFY(QFileInfo(saved).isExecutable());
+#endif
         sci->sends(SCI_SETTEXT, 0, "abc");
         w->runScript(Scripts::read(saved));
         QTRY_VERIFY(!w->isScriptRunning());
@@ -1674,9 +1686,14 @@ private slots:
     {
         EditorChild *a = w->newDocument();
         EditorChild *b = w->newDocument();
+        if (w->command("view.windows.openFiles")->isChecked())   // left open by an earlier test
+            w->command("view.windows.openFiles")->trigger();
         w->command("view.windows.openFiles")->trigger();
         OpenFilesPane *pane = w->openFilesPane();
-        QVERIFY(pane->isVisible());
+        QVERIFY2(pane->isVisible(), qPrintable(QStringLiteral("checked %1, hidden %2, floating %3")
+                                                   .arg(w->command("view.windows.openFiles")->isChecked())
+                                                   .arg(pane->isHidden())
+                                                   .arg(pane->isFloating())));
         QVERIFY(w->command("view.windows.openFiles")->isChecked());
         QListWidget *list = pane->list();
         const int base = list->count();
@@ -1721,7 +1738,11 @@ private slots:
         QCOMPARE(pane->rootPath(), QDir(dir.path()).absolutePath());
         QFileSystemModel *model = pane->model();
         const QModelIndex root = pane->tree()->rootIndex();
+#ifdef Q_OS_WIN
+        QTRY_COMPARE(model->rowCount(root), 3);           // a leading dot does not hide a file there
+#else
         QTRY_COMPARE(model->rowCount(root), 2);           // sub, browse.txt (not .secret)
+#endif
         pane->setShowHidden(true);
         QTRY_COMPARE(model->rowCount(root), 3);
         pane->setShowHidden(false);
@@ -2269,14 +2290,16 @@ private slots:
 
         // With documents open the dialog preselects them (this crashed once).
         w->openFiles({dir.filePath("old.txt"), dir.filePath("new.txt")});
+        QStringList preselected;
         QTimer::singleShot(0, [&] {
             auto *dlg = qobject_cast<QDialog *>(QApplication::activeModalWidget());
             QVERIFY(dlg);
-            QCOMPARE(dlg->findChild<QComboBox *>("compare.left")->currentText(), QString("old.txt"));
-            QCOMPARE(dlg->findChild<QComboBox *>("compare.right")->currentText(), QString("new.txt"));
+            preselected = QStringList{dlg->findChild<QComboBox *>("compare.left")->currentText(),
+                                      dlg->findChild<QComboBox *>("compare.right")->currentText()};
             dlg->reject();
         });
         w->command("tools.compareFiles")->trigger();
+        QCOMPARE(preselected, (QStringList{"old.txt", "new.txt"}));
         for (EditorChild *e : w->editors())
             e->close();
         QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
@@ -2606,6 +2629,7 @@ private slots:
         build.name = "Build Project";
         build.command = "sh";
         build.params = "-c 'echo built $(ProjectName) in $(ProjectPath)'";
+        build.set(Tools::ReverseSlashes, true);   // sh would eat Windows' backslashes
         store.groups[Tools::kAllProjects] = {build};
         w->setToolStore(store);
         QCOMPARE(w->toolActions().first()->text(), QString("Build Project"));   // project tools: project open
