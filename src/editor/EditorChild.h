@@ -28,6 +28,7 @@ struct Scheme;
 // One document window in the MDI area: the file it came from (path,
 // encoding, line endings, scheme) and one or two Scintilla views of it
 // (Window > Split Horizontal / Split Vertical).
+class QTimer;
 class EditorChild : public QMdiSubWindow {
     Q_OBJECT
 public:
@@ -280,6 +281,8 @@ signals:
 protected:
     void closeEvent(QCloseEvent *event) override;
     void moveEvent(QMoveEvent *event) override;
+    void mousePressEvent(QMouseEvent *event) override;
+    void mouseReleaseEvent(QMouseEvent *event) override;
     void paintEvent(QPaintEvent *event) override;   // a pending window that becomes visible loads
     void resizeEvent(QResizeEvent *event) override;
     bool eventFilter(QObject *watched, QEvent *event) override;
@@ -317,6 +320,12 @@ private:
     ViewOptions m_viewOptions;
     int m_untitledNumber = 0;
     int m_transparency = 0;
+    bool m_mouseDown = false;              // the left button went down on our title bar or frame
+    bool m_dragSolid = false;              // solid while dragged with the mouse (see dragged())
+    void dragEnded();
+    QTimer *m_dragTimer = nullptr;
+    void applyOpacity(int percent);
+    void dragged();
     bool m_minimap = false;
     QPointer<ByteView> m_byteView;
     bool m_smartStart = true;   // still watching the first characters typed (PN SmartStart)

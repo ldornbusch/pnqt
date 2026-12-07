@@ -1537,6 +1537,33 @@ private slots:
             reg.reset("background." + night + "." + k);
     }
 
+    // A see-through window is solid while the mouse drags it (it would be
+    // painted anew for every step) and see-through again after the drop.
+    void transparentWindowSolidWhileDragged()
+    {
+        EditorChild *e = w->newDocument();
+        e->showNormal();
+        e->setGeometry(40, 40, 400, 300);
+        e->setTransparency(40);
+        QVERIFY(e->graphicsEffect());
+        e->move(60, 60);                      // moved by a command, no mouse: stays as it is
+        QVERIFY(e->graphicsEffect());
+        const QPoint title(e->width() / 2, 10);
+        QTest::mouseRelease(e, Qt::LeftButton, Qt::NoModifier, title);   // earlier tests may leave it down
+        QTest::mouseMove(e, title);           // over the title bar: a move, not a resize
+        QTest::mousePress(e, Qt::LeftButton, Qt::NoModifier, title);
+        QTest::mouseMove(e, title + QPoint(30, 20));
+        QTest::mouseMove(e, title + QPoint(60, 40));
+        QVERIFY(e->pos() != QPoint(60, 60));  // it is being dragged
+        QVERIFY(!e->graphicsEffect());
+        QCOMPARE(e->transparency(), 40);      // the setting itself is untouched
+        QTest::mouseRelease(e, Qt::LeftButton, Qt::NoModifier, title + QPoint(60, 40));
+        QTRY_VERIFY(e->graphicsEffect());
+        QCOMPARE(qobject_cast<QGraphicsOpacityEffect *>(e->graphicsEffect())->opacity(), 0.6);
+        e->editor()->send(SCI_SETSAVEPOINT);
+        e->close();
+    }
+
     // Filter scripts, Record Script / replay, Use As Script.
     void scriptsAndMacros()
     {
