@@ -45,7 +45,7 @@
 #include <QRegularExpression>
 #include <QSettings>
 #include <QSplitter>
-#include <QGraphicsOpacityEffect>
+#include "editor/SnapshotOpacityEffect.h"
 #include <QHBoxLayout>
 #include <QVBoxLayout>
 #include <QPushButton>
@@ -57,8 +57,6 @@
 #include <QMdiArea>
 #include <QMenu>
 #include <QScrollBar>
-#include <QApplication>
-#include <QMouseEvent>
 #include <QTimer>
 #include <QJsonArray>
 #include <QJsonObject>
@@ -802,24 +800,17 @@ void EditorChild::setupSystemMenu()
 void EditorChild::setTransparency(int percent)
 {
     m_transparency = std::clamp(percent, 0, 90);
-    m_dragSolid = false;
-    applyOpacity(m_transparency);
-    emit stateChanged();
-}
-
-void EditorChild::applyOpacity(int percent)
-{
     // On the whole subwindow: only then does Qt treat it as non-opaque and
     // paint the windows underneath.
-    if (percent == 0) {
+    if (m_transparency == 0) {
         setGraphicsEffect(nullptr);   // no offscreen rendering when opaque
     } else {
-        auto *effect = qobject_cast<QGraphicsOpacityEffect *>(graphicsEffect());
+        auto *effect = qobject_cast<SnapshotOpacityEffect *>(graphicsEffect());
         if (!effect) {
-            effect = new QGraphicsOpacityEffect(this);
+            effect = new SnapshotOpacityEffect(this);
             setGraphicsEffect(effect);
         }
-        effect->setOpacity(1.0 - percent / 100.0);
+        effect->setOpacity(1.0 - m_transparency / 100.0);
     }
     // Changing the effect only repaints the frame; the editor views (opaque,
     // static-contents children) and the windows underneath need an explicit
@@ -829,54 +820,7 @@ void EditorChild::applyOpacity(int percent)
     update();
     if (QWidget *p = parentWidget())
         p->update(geometry());
-}
-
-// A see-through window is painted again, all of it and what lies under it,
-// for every step of a move (about three times the cost of a solid one, which
-// Qt just shifts on the screen). So it is solid while the mouse drags or
-// resizes it and see-through again when the button is let go. Not during an
-// overlay: seeing the other window is the point there.
-void EditorChild::dragged()
-{
-    if (!m_mouseDown || m_transparency == 0 || m_session || m_dragSolid)
-        return;
-    m_dragSolid = true;
-    applyOpacity(0);
-    if (!m_dragTimer) {
-        // In case the release never reaches us (a popup, a lost grab).
-        m_dragTimer = new QTimer(this);
-        m_dragTimer->setInterval(100);
-        connect(m_dragTimer, &QTimer::timeout, this, [this] {
-            if (!(QApplication::mouseButtons() & Qt::LeftButton))
-                dragEnded();
-        });
-    }
-    m_dragTimer->start();
-}
-
-void EditorChild::dragEnded()
-{
-    m_mouseDown = false;
-    if (m_dragTimer)
-        m_dragTimer->stop();
-    if (m_dragSolid) {
-        m_dragSolid = false;
-        applyOpacity(m_transparency);
-    }
-}
-
-void EditorChild::mousePressEvent(QMouseEvent *event)
-{
-    if (event->button() == Qt::LeftButton)
-        m_mouseDown = true;
-    QMdiSubWindow::mousePressEvent(event);
-}
-
-void EditorChild::mouseReleaseEvent(QMouseEvent *event)
-{
-    QMdiSubWindow::mouseReleaseEvent(event);
-    if (event->button() == Qt::LeftButton)
-        dragEnded();
+    emit stateChanged();
 }
 
 void EditorChild::setOverlaySession(OverlaySession *session)
@@ -923,7 +867,6 @@ void EditorChild::fillOverlayMenu(QMenu *menu)
 void EditorChild::moveEvent(QMoveEvent *event)
 {
     QMdiSubWindow::moveEvent(event);
-    dragged();
     if (m_session)
         m_session->geometryChanged(this);
 }
@@ -931,7 +874,6 @@ void EditorChild::moveEvent(QMoveEvent *event)
 void EditorChild::resizeEvent(QResizeEvent *event)
 {
     QMdiSubWindow::resizeEvent(event);
-    dragged();
     if (m_session)
         m_session->geometryChanged(this);
 }

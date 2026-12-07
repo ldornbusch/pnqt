@@ -33,6 +33,7 @@
 #include <QSet>
 #include <QListWidget>
 #include <QGraphicsOpacityEffect>
+#include "editor/SnapshotOpacityEffect.h"
 #include <QTemporaryDir>
 #include <QSignalSpy>
 #include <QMimeData>
@@ -1537,31 +1538,48 @@ private slots:
             reg.reset("background." + night + "." + k);
     }
 
-    // A see-through window is solid while the mouse drags it (it would be
-    // painted anew for every step) and see-through again after the drop.
-    void transparentWindowSolidWhileDragged()
+    // A see-through window stays see-through while the mouse drags it, but
+    // it and the see-through windows it passes over are not rendered again
+    // for every step: they draw a picture of themselves until the drop.
+    void transparentWindowsFrozenWhileDragged()
     {
+        EditorChild *under = w->newDocument();
+        under->showNormal();
+        under->setGeometry(20, 20, 400, 300);
+        under->setTransparency(30);
         EditorChild *e = w->newDocument();
         e->showNormal();
         e->setGeometry(40, 40, 400, 300);
         e->setTransparency(40);
-        QVERIFY(e->graphicsEffect());
-        e->move(60, 60);                      // moved by a command, no mouse: stays as it is
-        QVERIFY(e->graphicsEffect());
+        auto *effect = qobject_cast<SnapshotOpacityEffect *>(e->graphicsEffect());
+        auto *below = qobject_cast<SnapshotOpacityEffect *>(under->graphicsEffect());
+        QVERIFY(effect && below);
+        QApplication::processEvents();
         const QPoint title(e->width() / 2, 10);
         QTest::mouseRelease(e, Qt::LeftButton, Qt::NoModifier, title);   // earlier tests may leave it down
         QTest::mouseMove(e, title);           // over the title bar: a move, not a resize
         QTest::mousePress(e, Qt::LeftButton, Qt::NoModifier, title);
-        QTest::mouseMove(e, title + QPoint(30, 20));
-        QTest::mouseMove(e, title + QPoint(60, 40));
-        QVERIFY(e->pos() != QPoint(60, 60));  // it is being dragged
-        QVERIFY(!e->graphicsEffect());
-        QCOMPARE(e->transparency(), 40);      // the setting itself is untouched
-        QTest::mouseRelease(e, Qt::LeftButton, Qt::NoModifier, title + QPoint(60, 40));
-        QTRY_VERIFY(e->graphicsEffect());
-        QCOMPARE(qobject_cast<QGraphicsOpacityEffect *>(e->graphicsEffect())->opacity(), 0.6);
-        e->editor()->send(SCI_SETSAVEPOINT);
-        e->close();
+        QTest::mouseMove(e, title + QPoint(10, 5));
+        QVERIFY(effect->isFrozen() && below->isFrozen());
+        QApplication::processEvents();        // the picture is taken
+        const int renders = effect->renders(), rendersBelow = below->renders();
+        const QPoint start = e->pos();
+        for (int i = 2; i < 12; ++i) {
+            QTest::mouseMove(e, title + QPoint(i * 10, i * 5));
+            QApplication::processEvents();
+        }
+        QVERIFY(e->pos() != start);           // it is being dragged
+        QCOMPARE(effect->renders(), renders);
+        QCOMPARE(below->renders(), rendersBelow);
+        QCOMPARE(effect->opacity(), 0.6);     // still see-through
+        QTest::mouseRelease(e, Qt::LeftButton, Qt::NoModifier, title + QPoint(110, 55));
+        QVERIFY(!effect->isFrozen() && !below->isFrozen());
+        QApplication::processEvents();
+        QVERIFY(effect->renders() > renders); // live again
+        for (EditorChild *c : {e, under}) {
+            c->editor()->send(SCI_SETSAVEPOINT);
+            c->close();
+        }
     }
 
     // While the mouse drags a window over the edge, the scroll bars wait:

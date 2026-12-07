@@ -1,5 +1,6 @@
 #include "app/MdiBackground.h"
 
+#include "editor/SnapshotOpacityEffect.h"
 #include "prefs/Registry.h"
 
 #include <QCoreApplication>
@@ -172,6 +173,8 @@ bool Area::eventFilter(QObject *object, QEvent *event)
     case QEvent::Move:
     case QEvent::Resize:
         if (window == m_dragged && !window->isMaximized() && !window->isMinimized()) {
+            if (!m_held)
+                freeze(true);
             m_held = true;
             return false;   // the window gets it, QMdiArea not yet
         }
@@ -187,12 +190,23 @@ bool Area::eventFilter(QObject *object, QEvent *event)
     return QMdiArea::eventFilter(object, event);
 }
 
+// See-through windows draw a picture of themselves while one is dragged:
+// the dragged one and those it passes over (SnapshotOpacityEffect).
+void Area::freeze(bool on)
+{
+    for (QMdiSubWindow *w : subWindowList())
+        for (SnapshotOpacityEffect *effect : w->findChildren<SnapshotOpacityEffect *>())
+            effect->setFrozen(on);
+}
+
 void Area::dropped()
 {
     QMdiSubWindow *window = m_dragged;
     const bool held = m_held;
     m_dragged = nullptr;
     m_held = false;
+    if (held)
+        freeze(false);
     if (window && held) {
         // What QMdiArea missed: one move with the final position.
         QMoveEvent move(window->pos(), window->pos());

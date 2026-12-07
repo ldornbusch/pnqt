@@ -19,7 +19,7 @@
 #include <QRegularExpression>
 #include <QFile>
 #include <QFileInfo>
-#include <QGraphicsOpacityEffect>
+#include "editor/SnapshotOpacityEffect.h"
 #include <QHBoxLayout>
 #include <QSettings>
 #include <QSlider>
@@ -388,9 +388,9 @@ void DiffWindow::applyTransparency()
     for (int i : {0, 1}) {
         EditorView *v = view(i);
         if (i == m_top && m_transparency > 0) {
-            auto *effect = qobject_cast<QGraphicsOpacityEffect *>(v->graphicsEffect());
+            auto *effect = qobject_cast<SnapshotOpacityEffect *>(v->graphicsEffect());
             if (!effect) {
-                effect = new QGraphicsOpacityEffect(v);
+                effect = new SnapshotOpacityEffect(v);
                 v->setGraphicsEffect(effect);
             }
             effect->setOpacity(1.0 - m_transparency / 100.0);

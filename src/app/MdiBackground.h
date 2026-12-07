@@ -81,6 +81,7 @@ public:
     // painted each time, with the frame and main window behind them, and
     // coming and going they resize the visible area. That made dragging a
     // window over the edge stutter. The scroll bars follow at the drop.
+    // See-through windows are frozen for the same time (freeze()).
     bool eventFilter(QObject *object, QEvent *event) override;
 
 protected:
@@ -89,6 +90,7 @@ protected:
 
 private:
     void dropped();
+    void freeze(bool on);
 
     QPointer<QMdiSubWindow> m_dragged;   // the left button is down on this window
     bool m_held = false;                 // moves were kept back

@@ -95,6 +95,7 @@ add_library(pnqt_core STATIC
     src/features/TagsPane.cpp       src/features/TagsPane.h
     src/features/JumpToDialog.cpp   src/features/JumpToDialog.h
     src/editor/EditorChild.cpp      src/editor/EditorChild.h
+    src/editor/SnapshotOpacityEffect.cpp src/editor/SnapshotOpacityEffect.h
     src/editor/TextFile.cpp         src/editor/TextFile.h
     src/schemes/Scheme.cpp          src/schemes/Scheme.h
     src/schemes/Theme.cpp           src/schemes/Theme.h
