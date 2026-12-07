@@ -4,7 +4,9 @@
 #include "editor/EditorCommands.h"
 #include "editor/EditorView.h"
 #include "editor/Minimap.h"
+#include "editor/SciUtil.h"
 #include "editor/ScrollWidth.h"
+#include "features/Search.h"
 #include "schemes/SchemeRegistry.h"
 #include "schemes/ThemeManager.h"
 #include "settings/Settings.h"
@@ -140,13 +142,41 @@ private slots:
         Minimap *m = view->minimap();
         QVERIFY(m);
         QCOMPARE(view->rightMargin(), Minimap::defaultWidth());
-        QCOMPARE(m->send(SCI_GETDOCPOINTER), view->send(SCI_GETDOCPOINTER));   // same document
         // At the right edge of the text area, as tall as it.
         QCOMPARE(m->geometry().left(), view->viewport()->geometry().right() + 1);
         QCOMPARE(m->height(), view->viewport()->height());
-        // Same colours as the editor (scheme + theme).
-        QCOMPARE(m->send(SCI_STYLEGETFORE, 5), view->send(SCI_STYLEGETFORE, 5));
-        QCOMPARE(m->send(SCI_STYLEGETBACK, STYLE_DEFAULT), view->send(SCI_STYLEGETBACK, STYLE_DEFAULT));
+        // A picture in the editor's colours (scheme + theme): its background,
+        // and blocks where the text is, "int" in the colour of its style
+        // (softened), nothing right of the lines.
+        auto colourOf = [view](int message, int style) { return SciUtil::fromBgr(view->send(message, style)); };
+        const QColor back = colourOf(SCI_STYLEGETBACK, STYLE_DEFAULT);
+        QImage picture = m->image();
+        QCOMPARE(picture.size(), m->size());
+        QCOMPARE(picture.pixelColor(picture.width() - 2, 1), back);
+        QVERIFY(picture.pixelColor(0, 0) != back);                 // "l" of "line 0 ..."
+        QCOMPARE(picture.pixelColor(4, 0), back);                  // the space after "line"
+        QCOMPARE(picture.pixelColor(0, 2), back);                  // room between the lines
+        const QColor keyword = colourOf(SCI_STYLEGETFORE, int(view->send(SCI_GETSTYLEAT, 7)));
+        const QColor block = picture.pixelColor(7, 0);             // "line 0 int": the "i"
+        QVERIFY2(std::abs(block.hue() - keyword.hue()) <= 3 && block != back, qPrintable(block.name() + " " + keyword.name()));
+        // Showing it again costs nothing: the picture is only made when
+        // the text, the styles or the position change.
+        const int renders = m->renders();
+        m->repaint();
+        e->repaint();
+        QCoreApplication::processEvents();
+        QCOMPARE(m->renders(), renders);
+        // Mark All hits show as a stretch in the indicator's colour.
+        view->send(SCI_SETINDICATORCURRENT, Search::kFindIndicator);
+        view->send(SCI_INDICATORFILLRANGE, 0, 4);
+        QTRY_VERIFY(m->renders() > renders);
+        QVERIFY(m->image().pixelColor(1, 2) != back);              // the whole height of the line
+        view->send(SCI_INDICATORCLEARRANGE, 0, 4);
+        // Typing reaches it.
+        view->send(SCI_INSERTTEXT, 0, reinterpret_cast<sptr_t>("    "));
+        QTRY_COMPARE(m->image().pixelColor(0, 0), back);
+        view->send(SCI_DELETERANGE, 0, 4);
+        QTRY_VERIFY(m->image().pixelColor(0, 0) != back);
 
         // Follows the editor; the shaded lines are the editor's.
         QCOMPARE(m->firstLine(), 0);
@@ -158,24 +188,24 @@ private slots:
         QVERIFY(m->firstLine() <= 1000);
 
         // No input reaches the shared document.
-        QTest::keyClicks(m->viewport(), "zz");
-        QTest::mouseDClick(m->viewport(), Qt::LeftButton, {}, QPoint(10, 10));
+        QTest::keyClicks(m, "zz");
+        QTest::mouseDClick(m, Qt::LeftButton, {}, QPoint(10, 10));
         QCOMPARE(EditorCommands::text(view), text);
 
         // Click near the top: the clicked line comes into view (centred).
         const int clicked = m->firstLine();
-        QTest::mouseClick(m->viewport(), Qt::LeftButton, {}, QPoint(20, 2));
+        QTest::mouseClick(m, Qt::LeftButton, {}, QPoint(20, 2));
         m->sync();
         QVERIFY(view->send(SCI_GETFIRSTVISIBLELINE) < 1000);
         const auto [top, bottom] = m->shadedLines();
         QVERIFY2(top <= clicked && clicked < bottom, qPrintable(QString("%1 in %2..%3").arg(clicked).arg(top).arg(bottom)));
 
         // Drag the shade to the bottom: the editor ends at the last lines.
-        QTest::mousePress(m->viewport(), Qt::LeftButton, {}, QPoint(20, 2));
-        QMouseEvent move(QEvent::MouseMove, QPointF(20, m->viewport()->height() + 50), QPointF(), Qt::NoButton,
+        QTest::mousePress(m, Qt::LeftButton, {}, QPoint(20, 2));
+        QMouseEvent move(QEvent::MouseMove, QPointF(20, m->height() + 50), QPointF(), Qt::NoButton,
                          Qt::LeftButton, Qt::NoModifier);
-        QCoreApplication::sendEvent(m->viewport(), &move);
-        QTest::mouseRelease(m->viewport(), Qt::LeftButton, {}, QPoint(20, m->viewport()->height()));
+        QCoreApplication::sendEvent(m, &move);
+        QTest::mouseRelease(m, Qt::LeftButton, {}, QPoint(20, m->height()));
         m->sync();
         QVERIFY(m->shadedLines().second >= 1999);
 
@@ -200,7 +230,8 @@ private slots:
 
         // Theme change restyles it.
         ThemeManager::instance().setMode(ThemeManager::Mode::Night);
-        QCOMPARE(view->minimap()->send(SCI_STYLEGETBACK, STYLE_DEFAULT), view->send(SCI_STYLEGETBACK, STYLE_DEFAULT));
+        QCOMPARE(view->minimap()->image().pixelColor(view->minimap()->width() - 2, 1), colourOf(SCI_STYLEGETBACK, STYLE_DEFAULT));
+        QVERIFY(colourOf(SCI_STYLEGETBACK, STYLE_DEFAULT) != back);
         ThemeManager::instance().setMode(ThemeManager::Mode::Light);
 
         // Destroyed with the window, minimaps still on.

@@ -90,12 +90,12 @@ Files only (no folder compare). Main purpose: letting the AI show the user what 
 
 ## Minimap (new)
 A narrow overview of the whole file on the right edge of each editor window (like VS Code's minimap or Notepad++'s Document Map). **View → Minimap** switches it for the active window, like Line Numbers; the option in Options → Defaults is the default for new windows, off by default (PN didn't have one).
-- **How**: a second, read-only Scintilla view sharing the editor's document (`SCI_SETDOCPOINTER`), at minimum zoom, so syntax highlighting, theme and night mode come for free; no extra memory for the text.
+- **How**: a picture. Every character is a small block in the colour of its style (from the editor's lexer and theme), drawn into an image that is made again only when the text, the styles or the scroll position change; showing it is one copy. Until 0.1.0 it was a second Scintilla view at minimum zoom: every repaint laid out and drew several hundred lines of real text, which made moving and switching windows slow.
 - **Viewport**: the visible part of the file is shaded; click to jump, drag the shaded area to scroll; mouse wheel scrolls the editor.
 - **Markers**: optional overlay of search hits, bookmarks and diff changes (shares the overview logic with the Diff Result window).
 - **Options**: width, show only when the file is longer than the window, character rendering vs. blocks for very large files.
 - **Speed**: created lazily when first shown; updates throttled while typing.
-- **Done in M3**: view, shaded viewport, click/drag/wheel, bold glyphs for legibility, follows splits and theme; width via setting `minimap/width`. Markers and the "only when longer" option are open.
+- **Done in M3**: view, shaded viewport, click/drag/wheel, follows splits and theme; width via setting `minimap/width`. Mark All hits, the selected word and highlight patterns show as coloured stretches. Bookmarks, diff changes and the "only when longer" option are open.
 
 ## Tools and Output (PN, done in M3)
 - **Tools → Add Tools…** edits PN's tool list (global, per scheme, all projects); stored as PN's `UserTools.xml` in the config dir, so PN files can be copied over (PN's numeric hotkeys are read too).

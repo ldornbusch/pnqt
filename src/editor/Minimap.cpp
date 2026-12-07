@@ -1,7 +1,9 @@
 #include "editor/Minimap.h"
 
+#include "editor/EditorCommands.h"
 #include "editor/SciUtil.h"
-#include "editor/EditorView.h"
+#include "features/HighlightPatterns.h"
+#include "features/Search.h"
 #include "settings/Settings.h"
 
 #include <QApplication>
@@ -9,11 +11,25 @@
 #include <QPaintEvent>
 #include <QPainter>
 #include <QSettings>
+#include <QTimer>
 #include <QWheelEvent>
+
+#include <vector>
 
 namespace {
 
 using SciUtil::fromBgr;
+
+// Text further than this from what the lexer has done is drawn in the
+// default colour instead of making the lexer catch up at once.
+constexpr sptr_t kMaxLexAhead = 4 * 1024 * 1024;
+
+QRgb mix(QRgb a, QRgb b, int percentOfB)
+{
+    const int p = percentOfB, q = 100 - p;
+    return qRgb((qRed(a) * q + qRed(b) * p) / 100, (qGreen(a) * q + qGreen(b) * p) / 100,
+                (qBlue(a) * q + qBlue(b) * p) / 100);
+}
 
 } // namespace
 
@@ -22,47 +38,29 @@ int Minimap::defaultWidth()
     return std::clamp(Settings::ini().value(QStringLiteral("minimap/width"), 110).toInt(), 40, 400);
 }
 
-Minimap::Minimap(EditorView *editor) : ScintillaEditBase(editor), m_editor(editor)
+Minimap::Minimap(EditorView *editor) : QWidget(editor), m_editor(editor), m_timer(new QTimer(this))
 {
     setObjectName(QStringLiteral("minimap"));
     setFocusPolicy(Qt::NoFocus);
-    send(SCI_SETDOCPOINTER, 0, editor->send(SCI_GETDOCPOINTER));
-    send(SCI_SETCODEPAGE, SC_CP_UTF8);
-    send(SCI_SETMARGINS, 0);
-    send(SCI_SETVSCROLLBAR, 0);
-    send(SCI_SETHSCROLLBAR, 0);
-    send(SCI_SETCARETSTYLE, CARETSTYLE_INVISIBLE);
-    send(SCI_SETCARETLINEVISIBLE, 0);
-    send(SCI_SETWRAPMODE, SC_WRAP_NONE);
-    send(SCI_SETZOOM, -10);   // Scintilla's minimum: about 2 pt
-    send(SCI_SETCURSOR, SC_CURSORARROW);
-    send(SCI_SETEXTRAASCENT, 0);
-    send(SCI_SETEXTRADESCENT, 0);
-    send(SCI_USEPOPUP, SC_POPUP_NEVER);
-    send(SCI_SETENDATLASTLINE, 0);
-    send(SCI_SETMOUSEDWELLTIME, SC_TIME_FOREVER);
-    // Selections do not show up here.
-    send(SCI_SETSELECTIONLAYER, SC_LAYER_UNDER_TEXT);
-    for (int element : {SC_ELEMENT_SELECTION_BACK, SC_ELEMENT_SELECTION_ADDITIONAL_BACK,
-                        SC_ELEMENT_SELECTION_SECONDARY_BACK, SC_ELEMENT_SELECTION_INACTIVE_BACK,
-                        SC_ELEMENT_SELECTION_INACTIVE_ADDITIONAL_BACK})
-        send(SCI_SETELEMENTCOLOUR, element, 0);
+    setCursor(Qt::ArrowCursor);
+    // Not WA_OpaquePaintEvent: Qt would then leave the area under it
+    // unpainted, a dark block when the window is see-through.
 
-    viewport()->installEventFilter(this);
-    viewport()->setCursor(Qt::ArrowCursor);
-    installEventFilter(this);
+    // Changes arrive in bursts (the lexer, typing): one picture for each.
+    m_timer->setSingleShot(true);
+    m_timer->setInterval(0);
+    connect(m_timer, &QTimer::timeout, this, &Minimap::sync);
+
     editor->installEventFilter(this);
     editor->viewport()->installEventFilter(this);   // margins change only the viewport
     editor->setMinimap(this);
     editor->setRightMargin(defaultWidth());
     connect(editor, &ScintillaEditBase::updateUi, this, [this](Scintilla::Update) { sync(); });
-    connect(editor, &ScintillaEditBase::zoom, this, [this](int) { sync(); });
     connect(editor, &ScintillaEditBase::modified, this,
-            [this](Scintilla::ModificationFlags type, Scintilla::Position, Scintilla::Position,
-                   Scintilla::Position linesAdded, const QByteArray &, Scintilla::Position, Scintilla::FoldLevel,
-                   Scintilla::FoldLevel) {
-                if (linesAdded != 0 || (int(type) & (SC_MOD_CHANGEFOLD | SC_MOD_CHANGEANNOTATION)))
-                    sync();
+            [this](Scintilla::ModificationFlags type, Scintilla::Position, Scintilla::Position, Scintilla::Position,
+                   const QByteArray &, Scintilla::Position, Scintilla::FoldLevel, Scintilla::FoldLevel) {
+                if (int(type) & (SC_MOD_INSERTTEXT | SC_MOD_DELETETEXT | SC_MOD_CHANGESTYLE | SC_MOD_CHANGEINDICATOR))
+                    changed();
             });
     restyle();
     place();
@@ -84,37 +82,14 @@ void Minimap::restyle()
 {
     if (!m_editor)
         return;
-    QByteArray font(128, '\0');
-    for (int s = 0; s <= STYLE_MAX; ++s) {
-        send(SCI_STYLESETFORE, s, m_editor->send(SCI_STYLEGETFORE, s));
-        send(SCI_STYLESETBACK, s, m_editor->send(SCI_STYLEGETBACK, s));
-        // Bold: at 2 pt normal glyphs are 1 px wisps; bold shows the colours.
-        send(SCI_STYLESETWEIGHT, s, std::max<sptr_t>(SC_WEIGHT_BOLD, m_editor->send(SCI_STYLEGETWEIGHT, s)));
-        send(SCI_STYLESETITALIC, s, m_editor->send(SCI_STYLEGETITALIC, s));
-        send(SCI_STYLESETEOLFILLED, s, m_editor->send(SCI_STYLEGETEOLFILLED, s));
-        send(SCI_STYLESETSIZEFRACTIONAL, s, m_editor->send(SCI_STYLEGETSIZEFRACTIONAL, s));
-        font.fill('\0');
-        m_editor->send(SCI_STYLEGETFONT, s, reinterpret_cast<sptr_t>(font.data()));
-        if (font.at(0))
-            send(SCI_STYLESETFONT, s, reinterpret_cast<sptr_t>(font.constData()));
+    const QColor back = fromBgr(m_editor->send(SCI_STYLEGETBACK, STYLE_DEFAULT));
+    m_back = back.rgb();
+    for (int s = 0; s < 256; ++s) {
+        m_paper[s] = fromBgr(m_editor->send(SCI_STYLEGETBACK, s)).rgb();
+        // A block is heavier than the glyph it stands for: soften it.
+        m_ink[s] = mix(m_paper[s], fromBgr(m_editor->send(SCI_STYLEGETFORE, s)).rgb(), 62);
     }
-    // Indicators (Mark All hits, ...) are document data: show them the same
-    // way. (Marker colours cannot be read back from Scintilla.)
-    for (int i = 0; i <= INDICATOR_MAX; ++i) {
-        send(SCI_INDICSETSTYLE, i, m_editor->send(SCI_INDICGETSTYLE, i));
-        send(SCI_INDICSETFORE, i, m_editor->send(SCI_INDICGETFORE, i));
-        send(SCI_INDICSETALPHA, i, m_editor->send(SCI_INDICGETALPHA, i));
-        send(SCI_INDICSETOUTLINEALPHA, i, m_editor->send(SCI_INDICGETOUTLINEALPHA, i));
-        send(SCI_INDICSETUNDER, i, m_editor->send(SCI_INDICGETUNDER, i));
-        send(SCI_INDICSETFLAGS, i, m_editor->send(SCI_INDICGETFLAGS, i));
-    }
-    send(SCI_SETTABWIDTH, m_editor->send(SCI_GETTABWIDTH));
-    // The strip around the text (and the overlay's band above line 1),
-    // painted in eventFilter: with autoFillBackground Qt would take the
-    // minimap for opaque and leave the area under it unpainted, which shows
-    // as a dark block when the window is see-through.
-    m_stripColour = fromBgr(m_editor->send(SCI_STYLEGETBACK, STYLE_DEFAULT));
-    update();
+    m_dirty = true;
     sync();
 }
 
@@ -125,11 +100,6 @@ void Minimap::place()
     const QRect vp = m_editor->viewport()->geometry();
     const int top = vp.top() - m_editor->topPadding();
     setGeometry(vp.right() + 1, top, m_editor->rightMargin(), vp.bottom() + 1 - top);
-}
-
-int Minimap::firstLine() const
-{
-    return int(send(SCI_DOCLINEFROMVISIBLE, send(SCI_GETFIRSTVISIBLELINE)));
 }
 
 QPair<int, int> Minimap::shadedLines() const
@@ -144,14 +114,19 @@ QPair<int, int> Minimap::shadedLines() const
     return {top, bottom};
 }
 
+void Minimap::changed()
+{
+    m_dirty = true;
+    if (!m_timer->isActive())
+        m_timer->start();
+}
+
 void Minimap::sync()
 {
-    if (!m_editor || m_syncing)
+    if (!m_editor)
         return;
-    m_syncing = true;
-    const int lineHeight = std::max(1, int(send(SCI_TEXTHEIGHT, 0)));
-    const int total = int(send(SCI_GETLINECOUNT));
-    const int visible = std::max(1, viewport()->height() / lineHeight);
+    const int total = int(m_editor->send(SCI_GETLINECOUNT));
+    const int visible = std::max(1, height() / kLineHeight);
     const auto [top, bottom] = shadedLines();
     // Scrolls with the editor, proportionally, once the file is longer
     // than the minimap.
@@ -161,26 +136,118 @@ void Minimap::sync()
         const double ratio = std::clamp(double(top) / maxTop, 0.0, 1.0);
         first = int(ratio * (total - visible) + 0.5);
     }
-    if (send(SCI_GETFIRSTVISIBLELINE) != first) {
-        send(SCI_SETFIRSTVISIBLELINE, first);
-        viewport()->update();   // Scintilla moved the pixels, the old shade with them
-    }
     QColor shade = fromBgr(m_editor->send(SCI_STYLEGETFORE, STYLE_DEFAULT));
     shade.setAlpha(36);
-    const QRect rect(0, (top - first) * lineHeight, viewport()->width(), (bottom - top) * lineHeight);
+    const QRect rect(0, (top - first) * kLineHeight, width(), (bottom - top) * kLineHeight);
+    if (first != m_first || m_dirty || m_image.size() != size() * m_image.devicePixelRatio()
+        || m_image.devicePixelRatio() != std::ceil(devicePixelRatioF())) {
+        m_first = first;
+        render();
+        update();
+    }
     if (rect != m_shadeRect || shade != m_shadeColour) {
-        viewport()->update(m_shadeRect);
+        update(m_shadeRect);
         m_shadeRect = rect;
         m_shadeColour = shade;
-        viewport()->update(m_shadeRect);
+        update(m_shadeRect);
     }
-    m_syncing = false;
+}
+
+// One block for a character, in the colour of its style; a tab goes to the
+// next tab stop. Only the lines and columns that fit are read.
+void Minimap::render()
+{
+    m_dirty = false;
+    ++m_renders;
+    const int scale = std::max(1, int(std::ceil(devicePixelRatioF())));
+    const QSize pixels = size().expandedTo(QSize(1, 1)) * scale;
+    if (m_image.size() != pixels)
+        m_image = QImage(pixels, QImage::Format_RGB32);
+    m_image.setDevicePixelRatio(scale);
+    m_image.fill(m_back);
+    if (!m_editor)
+        return;
+
+    const int columns = width();
+    const int rows = height() / kLineHeight + 1;
+    const int total = int(m_editor->send(SCI_GETLINECOUNT));
+    const int last = std::min(total, m_first + rows);
+    if (last <= m_first)
+        return;
+    const int tab = std::max(1, int(m_editor->send(SCI_GETTABWIDTH)));
+
+    // The colours need the lexer to have been here.
+    const sptr_t rangeEnd = m_editor->send(SCI_GETLINEENDPOSITION, last - 1);
+    const sptr_t styled = m_editor->send(SCI_GETENDSTYLED);
+    if (styled < rangeEnd && rangeEnd - styled <= kMaxLexAhead) {
+        m_editor->send(SCI_COLOURISE, styled, rangeEnd);
+        m_timer->stop();   // its own style changes: no new round
+        m_dirty = false;
+    }
+
+    const int ink = 2 * scale;                 // of the line's 3 * scale pixels
+    auto fill = [this, scale](int column, int row, int width, int height, QRgb colour) {
+        const int x0 = column * scale, x1 = std::min(m_image.width(), (column + width) * scale);
+        for (int y = row; y < std::min(m_image.height(), row + height); ++y) {
+            QRgb *line = reinterpret_cast<QRgb *>(m_image.scanLine(y));
+            std::fill(line + x0, line + std::max(x0, x1), colour);
+        }
+    };
+    std::vector<char> buffer;
+    std::vector<int> columnOf;   // column of each byte, for the indicators
+    for (int line = m_first; line < last; ++line) {
+        const sptr_t start = m_editor->send(SCI_POSITIONFROMLINE, line);
+        const sptr_t lineEnd = m_editor->send(SCI_GETLINEENDPOSITION, line);
+        // Enough bytes for the columns, were they all four-byte characters.
+        const sptr_t end = std::min(lineEnd, start + sptr_t(columns) * 4);
+        if (end <= start)
+            continue;
+        const int length = int(end - start);
+        buffer.resize(size_t(length) * 2 + 2);
+        Sci_TextRange range{{Sci_PositionCR(start), Sci_PositionCR(end)}, buffer.data()};
+        m_editor->send(SCI_GETSTYLEDTEXT, 0, reinterpret_cast<sptr_t>(&range));
+        columnOf.assign(size_t(length) + 1, columns);
+        const int y = (line - m_first) * kLineHeight * scale;
+        int column = 0;
+        for (int i = 0; i < length && column < columns; ++i) {
+            const unsigned char c = static_cast<unsigned char>(buffer[size_t(i) * 2]);
+            const unsigned char style = static_cast<unsigned char>(buffer[size_t(i) * 2 + 1]);
+            columnOf[size_t(i)] = column;
+            if ((c & 0xC0) == 0x80)
+                continue;   // inside a UTF-8 character
+            if (c == '\t') {
+                column += tab - column % tab;
+                continue;
+            }
+            if (m_paper[style] != m_back)
+                fill(column, y, 1, kLineHeight * scale, m_paper[style]);
+            if (c > ' ')
+                fill(column, y, 1, ink, m_ink[style]);
+            ++column;
+        }
+        columnOf[size_t(length)] = column;
+        // Mark All hits, the selected word, highlight patterns: a stretch in
+        // the indicator's colour, the text over it kept visible.
+        for (int indicator : {Search::kFindIndicator, EditorCommands::kWordIndicator, HighlightPatterns::kIndicator}) {
+            sptr_t pos = start;
+            while (pos < end) {
+                const sptr_t next = std::max(pos + 1, sptr_t(m_editor->send(SCI_INDICATOREND, indicator, pos)));
+                if (m_editor->send(SCI_INDICATORVALUEAT, indicator, pos)) {
+                    const int from = columnOf[size_t(pos - start)];
+                    const int to = columnOf[size_t(std::min(next, end) - start)];
+                    const QRgb colour = fromBgr(m_editor->send(SCI_INDICGETFORE, indicator)).rgb();
+                    if (to > from)
+                        fill(from, y, to - from, kLineHeight * scale, mix(m_back, colour, 70));
+                }
+                pos = next;
+            }
+        }
+    }
 }
 
 int Minimap::lineAt(int y) const
 {
-    const int lineHeight = std::max(1, int(send(SCI_TEXTHEIGHT, 0)));
-    return firstLine() + std::max(0, y) / lineHeight;
+    return m_first + std::max(0, y) / kLineHeight;
 }
 
 void Minimap::scrollEditorTo(int topLine)
@@ -190,18 +257,20 @@ void Minimap::scrollEditorTo(int topLine)
     const int lines = int(m_editor->send(SCI_GETLINECOUNT));
     topLine = std::clamp(topLine, 0, std::max(0, lines - 1));
     m_editor->send(SCI_SETFIRSTVISIBLELINE, m_editor->send(SCI_VISIBLEFROMDOCLINE, topLine));
+    sync();
 }
 
-// The shaded rectangle over the lines the editor shows, drawn over the text in
-// the same paint (a child widget on top went dark under a window's
-// transparency: the opacity effect does not see through such overlays).
+// The picture, and over it the shaded rectangle on the lines the editor shows.
 void Minimap::paintEvent(QPaintEvent *event)
 {
-    ScintillaEditBase::paintEvent(event);
+    QPainter p(this);
+    p.setClipRect(event->rect());
+    if (m_image.isNull())
+        p.fillRect(rect(), QColor(m_back));
+    else
+        p.drawImage(rect(), m_image);
     if (m_shadeRect.isEmpty() || !m_shadeRect.intersects(event->rect()))
         return;
-    QPainter p(viewport());
-    p.setClipRect(event->rect());
     p.fillRect(m_shadeRect, m_shadeColour);
     QColor edge = m_shadeColour;
     edge.setAlpha(std::min(255, m_shadeColour.alpha() * 3));
@@ -209,80 +278,63 @@ void Minimap::paintEvent(QPaintEvent *event)
     p.drawRect(m_shadeRect.adjusted(0, 0, -1, -1));
 }
 
+void Minimap::resizeEvent(QResizeEvent *event)
+{
+    QWidget::resizeEvent(event);
+    sync();
+}
+
 bool Minimap::eventFilter(QObject *watched, QEvent *event)
 {
-    if (m_editor && (watched == m_editor || watched == m_editor->viewport())) {
-        if (event->type() == QEvent::Resize || event->type() == QEvent::LayoutRequest) {
-            place();
-            sync();
-        }
-        return false;
-    }
-    if (watched == this && event->type() == QEvent::Paint) {
-        QPainter p(this);
-        p.fillRect(static_cast<QPaintEvent *>(event)->rect(), m_stripColour);
-        return false;
-    }
-    if (watched == this && event->type() == QEvent::Resize) {
+    if (m_editor && (watched == m_editor || watched == m_editor->viewport())
+        && (event->type() == QEvent::Resize || event->type() == QEvent::LayoutRequest)) {
+        place();
         sync();
-        return false;
     }
-    if (watched != viewport() && watched != this)
-        return false;
-    // No input reaches the minimap's Scintilla (it shares the document).
-    switch (event->type()) {
-    case QEvent::MouseButtonPress:
-    case QEvent::MouseButtonDblClick: {
-        auto *me = static_cast<QMouseEvent *>(event);
-        if (me->button() != Qt::LeftButton || !m_editor)
-            return true;
-        const int y = int(me->position().y());
-        const int line = lineAt(y);
-        const auto [top, bottom] = shadedLines();
-        if (line < top || line >= bottom) {
-            // Jump: the clicked line in the middle of the editor.
-            scrollEditorTo(line - (bottom - top) / 2);
-        }
-        m_dragOffset = y - m_shadeRect.top();
-        m_dragOffset = std::max(0, m_dragOffset);
-        return true;
+    return false;
+}
+
+void Minimap::mousePressEvent(QMouseEvent *event)
+{
+    if (event->button() != Qt::LeftButton || !m_editor)
+        return;
+    const int y = int(event->position().y());
+    const int line = lineAt(y);
+    const auto [top, bottom] = shadedLines();
+    if (line < top || line >= bottom) {
+        // Jump: the clicked line in the middle of the editor.
+        scrollEditorTo(line - (bottom - top) / 2);
     }
-    case QEvent::MouseMove: {
-        auto *me = static_cast<QMouseEvent *>(event);
-        if (m_dragOffset < 0 || !(me->buttons() & Qt::LeftButton) || !m_editor)
-            return true;
-        // Where the top of the shade should be, in pixels, as a share of
-        // the room it can move in.
-        const int lineHeight = std::max(1, int(send(SCI_TEXTHEIGHT, 0)));
-        const int total = int(send(SCI_GETLINECOUNT));
-        const int visible = std::max(1, viewport()->height() / lineHeight);
-        const auto [top, bottom] = shadedLines();
-        const int shown = bottom - top;
-        const int shadeTop = int(me->position().y()) - m_dragOffset;
-        if (total > visible) {
-            const int room = std::max(1, viewport()->height() - shown * lineHeight);
-            const int maxTop = std::max(0, total - shown);
-            scrollEditorTo(int(double(std::clamp(shadeTop, 0, room)) / room * maxTop + 0.5));
-        } else {
-            scrollEditorTo(shadeTop / lineHeight);
-        }
-        return true;
+    m_dragOffset = std::max(0, y - m_shadeRect.top());
+}
+
+void Minimap::mouseMoveEvent(QMouseEvent *event)
+{
+    if (m_dragOffset < 0 || !(event->buttons() & Qt::LeftButton) || !m_editor)
+        return;
+    // Where the top of the shade should be, in pixels, as a share of the
+    // room it can move in.
+    const int total = int(m_editor->send(SCI_GETLINECOUNT));
+    const int visible = std::max(1, height() / kLineHeight);
+    const auto [top, bottom] = shadedLines();
+    const int shown = bottom - top;
+    const int shadeTop = int(event->position().y()) - m_dragOffset;
+    if (total > visible) {
+        const int room = std::max(1, height() - shown * kLineHeight);
+        const int maxTop = std::max(0, total - shown);
+        scrollEditorTo(int(double(std::clamp(shadeTop, 0, room)) / room * maxTop + 0.5));
+    } else {
+        scrollEditorTo(shadeTop / kLineHeight);
     }
-    case QEvent::MouseButtonRelease:
-        m_dragOffset = -1;
-        return true;
-    case QEvent::Wheel:
-        if (m_editor)
-            QApplication::sendEvent(m_editor->viewport(), event);
-        return true;
-    case QEvent::ContextMenu:
-    case QEvent::KeyPress:
-    case QEvent::KeyRelease:
-    case QEvent::DragEnter:
-    case QEvent::DragMove:
-    case QEvent::Drop:
-        return true;
-    default:
-        return false;
-    }
+}
+
+void Minimap::mouseReleaseEvent(QMouseEvent *)
+{
+    m_dragOffset = -1;
+}
+
+void Minimap::wheelEvent(QWheelEvent *event)
+{
+    if (m_editor)
+        QApplication::sendEvent(m_editor->viewport(), event);
 }
