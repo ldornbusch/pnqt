@@ -9,6 +9,7 @@
 #include <QPushButton>
 #include "prefs/PairListPage.h"
 
+#include "editor/EditorChild.h"
 #include "prefs/PreferencesDialog.h"
 #include "prefs/Registry.h"
 #include "prefs/StylesPage.h"
@@ -19,6 +20,7 @@
 #include "schemes/SchemeRegistry.h"
 #include "settings/Settings.h"
 #include "schemes/StyleApplier.h"
+#include <Scintilla.h>
 #include <ScintillaEditBase.h>
 
 #include <QCheckBox>
@@ -405,6 +407,41 @@ private slots:
         }
         QVERIFY(!QFile::exists(file));
         QCOMPARE(SchemeRegistry::instance().theme("light")->fontSize, 10);
+    }
+
+    // A font or colour set on the Styles page shows in open editors at
+    // once, not only after the next change of mode.
+    void stylesReachEditors()
+    {
+        ThemeManager::instance().init();
+        ThemeManager::instance().setMode(ThemeManager::Mode::Light);
+        const QString file = StylesPage::userFile(QStringLiteral("light"));
+        QFile::remove(file);
+        SchemeRegistry::instance().load();
+        EditorChild e;
+        auto font = [&e] {
+            char name[64] = {};
+            e.editor()->send(SCI_STYLEGETFONT, STYLE_DEFAULT, reinterpret_cast<sptr_t>(name));
+            return QString::fromUtf8(name);
+        };
+        auto keywordColour = [&e] { return int(e.editor()->send(SCI_STYLEGETFORE, 5)); };   // SCE_C_WORD
+        e.setScheme(QStringLiteral("cpp"));
+        QVERIFY(font() != QLatin1String("Serif"));
+        QSignalSpy reloaded(&SchemeRegistry::instance(), &SchemeRegistry::reloaded);
+        {
+            StylesPage page;
+            page.setTheme(QStringLiteral("light"));
+            page.setFont(QStringLiteral("Serif"), 17);
+            QCOMPARE(reloaded.count(), 1);
+            QCOMPARE(font(), QStringLiteral("Serif"));
+            QCOMPARE(int(e.editor()->send(SCI_STYLEGETSIZE, STYLE_DEFAULT)), 17);
+            QVERIFY(page.selectRole(QStringLiteral("keyword")));
+            page.setRoleValue(QStringLiteral("fg"), QColor(0x12, 0x34, 0x56));
+            QCOMPARE(keywordColour(), 0x563412);   // Scintilla: 0xBBGGRR
+            page.resetTheme();
+            QVERIFY(font() != QLatin1String("Serif"));
+        }
+        QVERIFY(!QFile::exists(file));
     }
 
     // Light and night options side by side, arrows copy across.

@@ -781,7 +781,7 @@ QString StylesPage::saveThemeAs(const QString &title)
     QDir().mkpath(Settings::userThemesDir());
     if (!TextFile::writeAtomic(userFile(name), QByteArray::fromStdString(text)))
         return QString();
-    SchemeRegistry::instance().load();
+    SchemeRegistry::instance().reload();
     for (Mode m : {Light, Night})
         col(m).theme->addItem(title, name);
     setTheme(m_cur, name);
@@ -806,7 +806,7 @@ QString StylesPage::importTheme(const QString &path)
         if (!QFile::copy(path, target))
             return QString();
     }
-    SchemeRegistry::instance().load();
+    SchemeRegistry::instance().reload();
     const Theme *t = SchemeRegistry::instance().theme(name);
     if (!t)
         return QString();
@@ -847,7 +847,7 @@ void StylesPage::resetTheme()
     if (!d.hasBuiltin)
         return;
     QFile::remove(userFile(d.name));
-    SchemeRegistry::instance().load();
+    SchemeRegistry::instance().reload();
     load(Light, col(Light).doc.name);
     load(Night, col(Night).doc.name);
     fillRoles();
@@ -868,7 +868,7 @@ void StylesPage::save(Mode m)
         QMessageBox::warning(this, tr("Styles"), tr("Could not save the theme: %1").arg(error));
         return;
     }
-    SchemeRegistry::instance().load();   // editors restyle (themeChanged)
+    SchemeRegistry::instance().reload();   // editors restyle (themeChanged)
     const QString role = selectedRole();
     load(Light, col(Light).doc.name);   // both: they may be the same theme
     load(Night, col(Night).doc.name);
@@ -886,7 +886,7 @@ CustomPage StylesPage::customPage()
             QStringList files;
             for (const QString &n : SchemeRegistry::instance().themeNames())
                 files << userFile(n);
-            restoreFilesOnCancel(dlg, files, [] { SchemeRegistry::instance().load(); });
+            restoreFilesOnCancel(dlg, files, [] { SchemeRegistry::instance().reload(); });
         }
         return p;
     };

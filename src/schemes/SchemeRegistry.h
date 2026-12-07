@@ -23,6 +23,10 @@ public:
     // (Re)loads everything. Errors are kept in errors() and also logged.
     void load(const QString &builtinSchemes = QStringLiteral(":/schemes"),
               const QString &builtinThemes = QStringLiteral(":/themes"));
+    // Loads again from the same places and tells everyone (reloaded()).
+    // Call it after writing a scheme or theme file: the file watcher does
+    // not see changes made just before load() renews its watches.
+    void reload();
 
     // Scheme for a file name: exact file name first, then extension,
     // then plain text. Never returns null.

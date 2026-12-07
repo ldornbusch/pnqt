@@ -97,8 +97,7 @@ QStringList allRoles()
 
 void reloadSchemes()
 {
-    SchemeRegistry::instance().load();
-    emit SchemeRegistry::instance().reloaded();
+    SchemeRegistry::instance().reload();
 }
 
 } // namespace

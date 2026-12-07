@@ -44,6 +44,17 @@ void SchemeRegistry::load(const QString &builtinSchemes, const QString &builtinT
     updateWatches();
 }
 
+void SchemeRegistry::reload()
+{
+    if (m_builtinSchemes.isEmpty())
+        load();
+    else
+        load(m_builtinSchemes, m_builtinThemes);
+    if (m_reloadTimer)
+        m_reloadTimer->stop();   // a pending watcher reload would only repeat this
+    emit reloaded();
+}
+
 void SchemeRegistry::loadDir(const QString &dirPath, bool isTheme)
 {
     QDir dir(dirPath);
@@ -171,8 +182,7 @@ void SchemeRegistry::setWatchUserFiles(bool on)
         m_reloadTimer->setSingleShot(true);
         m_reloadTimer->setInterval(200);   // editors save in several steps
         connect(m_reloadTimer, &QTimer::timeout, this, [this] {
-            load(m_builtinSchemes, m_builtinThemes);
-            emit reloaded();
+            reload();
         });
         connect(m_watcher, &QFileSystemWatcher::directoryChanged, m_reloadTimer,
                 qOverload<>(&QTimer::start));
