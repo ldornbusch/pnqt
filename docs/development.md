@@ -61,7 +61,7 @@ Windows builds will use MSVC or MinGW. You can also cross-compile from Linux wit
 4. ✅ **Options.** Settings registry, Options dialog in PN's layout with quick search, keyboard mapping, theme style editor, PN `.scheme` importer, 53 schemes (PN's full set plus Go, BASIC, Inno Setup, Velocity), transparency slider for any window. Still open: PN's File Types, Alternate Files and SmartStart pages; editing keywords per scheme; style presets.
 5. ✅ **MCP server.** Documents, editing, search/replace, diff, commands, projects, settings; read only or full control.
 6. ✅ **Show me how.** The guidance overlay that points at real menus, buttons and options.
-7. Packaging: AppImage/.deb for Linux, installer/zip for Windows.
+7. 🟡 **Packaging.** AppImage and .deb for Linux and a zip for Windows are built by the GitHub workflow and published as releases; tested on Wayland (CachyOS) and on Windows 10. Still open: an installer for Windows.
 
 ### Platform decisions
 - **Wayland and X11** are both supported from the start (tested mainly on X11, Wayland checked before each release).
