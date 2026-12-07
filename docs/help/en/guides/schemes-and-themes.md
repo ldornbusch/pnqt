@@ -63,6 +63,12 @@ pnqt --import-scheme mylang.scheme
 
 The new `.toml` file goes into your `schemes` folder, keeping PN's colours as the language's own colours (adjusted for night mode). Add `--output-dir DIR` to write it somewhere else, and `--force` to overwrite an existing file.
 
+## Font ligatures
+
+Some programming fonts, such as Fira Code, JetBrains Mono or Cascadia Code, draw character pairs like `->`, `!=` or `>=` as one joined shape. PN-Qt shows these ligatures whenever the editor font has them; the text in the file stays the same.
+
+There is no option to turn ligatures on or off. If you do not want them, choose a font without ligatures at the top of the **Styles** page; many of these fonts come in such a variant, for example JetBrains Mono NL or Cascadia Mono.
+
 ## Good to know
 
 The editor font and size are part of the theme; change them at the top of the **Styles** page. **View > Zoom In** and **Zoom Out** change only the current window, and **View > Syntax Highlighting** turns colours off for the current document.
