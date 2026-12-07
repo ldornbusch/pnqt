@@ -6,6 +6,8 @@
 #include <QFileInfo>
 #include <QImageReader>
 #include <QLinearGradient>
+#include <QMouseEvent>
+#include <QMoveEvent>
 #include <QPaintEvent>
 #include <QPainter>
 #include <QRadialGradient>
@@ -146,6 +148,56 @@ void Area::paintEvent(QPaintEvent *event)
         p.drawPixmap(event->rect(), m_picture, event->rect());   // 1:1, scroll bars crop it
     else   // the window is being resized: scaled while a new one is on its way
         p.drawPixmap(QRect(QPoint(0, 0), maximumViewportSize()), m_picture);
+}
+
+bool Area::eventFilter(QObject *object, QEvent *event)
+{
+    auto *window = qobject_cast<QMdiSubWindow *>(object);
+    if (!window)
+        return QMdiArea::eventFilter(object, event);
+    switch (event->type()) {
+    case QEvent::MouseButtonPress:
+        if (static_cast<QMouseEvent *>(event)->button() == Qt::LeftButton) {
+            dropped();   // a release we never saw
+            m_dragged = window;
+        }
+        break;
+    case QEvent::MouseButtonRelease:
+        if (static_cast<QMouseEvent *>(event)->button() == Qt::LeftButton) {
+            const bool result = QMdiArea::eventFilter(object, event);
+            dropped();
+            return result;
+        }
+        break;
+    case QEvent::Move:
+    case QEvent::Resize:
+        if (window == m_dragged && !window->isMaximized() && !window->isMinimized()) {
+            m_held = true;
+            return false;   // the window gets it, QMdiArea not yet
+        }
+        break;
+    case QEvent::Hide:
+    case QEvent::WindowStateChange:
+        if (window == m_dragged)
+            dropped();
+        break;
+    default:
+        break;
+    }
+    return QMdiArea::eventFilter(object, event);
+}
+
+void Area::dropped()
+{
+    QMdiSubWindow *window = m_dragged;
+    const bool held = m_held;
+    m_dragged = nullptr;
+    m_held = false;
+    if (window && held) {
+        // What QMdiArea missed: one move with the final position.
+        QMoveEvent move(window->pos(), window->pos());
+        QMdiArea::eventFilter(window, &move);
+    }
 }
 
 void Area::scrollContentsBy(int dx, int dy)

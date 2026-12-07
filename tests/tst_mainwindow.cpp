@@ -1564,6 +1564,36 @@ private slots:
         e->close();
     }
 
+    // While the mouse drags a window over the edge, the scroll bars wait:
+    // they would be adjusted and painted, with the frame behind them, for
+    // every step. They come once, at the drop.
+    void scrollBarsAfterTheDrop()
+    {
+        auto *mdi = w->findChild<QMdiArea *>();
+        EditorChild *e = w->newDocument();
+        e->showNormal();
+        e->setGeometry(mdi->viewport()->width() - 420, 40, 400, 300);
+        QTest::qWait(150);
+        QVERIFY(!mdi->horizontalScrollBar()->isVisible());
+        const QSize visible = mdi->viewport()->size();
+        const QPoint title(e->width() / 2, 10);
+        QTest::mouseRelease(e, Qt::LeftButton, Qt::NoModifier, title);   // earlier tests may leave it down
+        QTest::mouseMove(e, title);
+        QTest::mousePress(e, Qt::LeftButton, Qt::NoModifier, title);
+        QTest::mouseMove(e, title + QPoint(100, 0));
+        QTest::mouseMove(e, title + QPoint(200, 0));
+        QApplication::processEvents();
+        QVERIFY(e->geometry().right() > mdi->viewport()->width());   // it sticks out
+        QVERIFY(!mdi->horizontalScrollBar()->isVisible());
+        QCOMPARE(mdi->viewport()->size(), visible);
+        QTest::mouseRelease(e, Qt::LeftButton, Qt::NoModifier, title + QPoint(200, 0));
+        QTRY_VERIFY(mdi->horizontalScrollBar()->isVisible());
+        e->move(40, 40);                                             // without the mouse: at once
+        QTRY_VERIFY(!mdi->horizontalScrollBar()->isVisible());
+        e->editor()->send(SCI_SETSAVEPOINT);
+        e->close();
+    }
+
     // Filter scripts, Record Script / replay, Use As Script.
     void scriptsAndMacros()
     {

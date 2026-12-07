@@ -4,7 +4,9 @@
 #include <QDateTime>
 #include <QImage>
 #include <QMdiArea>
+#include <QMdiSubWindow>
 #include <QPixmap>
+#include <QPointer>
 #include <QSize>
 #include <QString>
 
@@ -73,12 +75,23 @@ class Area : public QMdiArea {
 public:
     using QMdiArea::QMdiArea;
     void setPicture(const QPixmap &picture, bool tiled);
+    // Sees the events of the document windows (QMdiArea filters them).
+    // While the mouse drags or resizes one, its moves are kept from
+    // QMdiArea, which would adjust the scroll bars for every step: they are
+    // painted each time, with the frame and main window behind them, and
+    // coming and going they resize the visible area. That made dragging a
+    // window over the edge stutter. The scroll bars follow at the drop.
+    bool eventFilter(QObject *object, QEvent *event) override;
 
 protected:
     void paintEvent(QPaintEvent *event) override;
     void scrollContentsBy(int dx, int dy) override;
 
 private:
+    void dropped();
+
+    QPointer<QMdiSubWindow> m_dragged;   // the left button is down on this window
+    bool m_held = false;                 // moves were kept back
     QPixmap m_picture;
     bool m_tiled = false;
 };
