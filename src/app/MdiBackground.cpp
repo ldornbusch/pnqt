@@ -142,8 +142,10 @@ void Area::paintEvent(QPaintEvent *event)
     }
     if (m_tiled)
         p.fillRect(event->rect(), QBrush(m_picture));
-    else   // the size it was rendered for; scaled while a new one is on its way
-        p.drawPixmap(viewport()->rect(), m_picture);
+    else if (m_picture.size() == maximumViewportSize())
+        p.drawPixmap(event->rect(), m_picture, event->rect());   // 1:1, scroll bars crop it
+    else   // the window is being resized: scaled while a new one is on its way
+        p.drawPixmap(QRect(QPoint(0, 0), maximumViewportSize()), m_picture);
 }
 
 void Area::scrollContentsBy(int dx, int dy)

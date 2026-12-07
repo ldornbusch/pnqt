@@ -347,6 +347,7 @@ private:
     QString m_mcpError;
     MdiBackground::Cache m_background;     // Options > Fonts and Colours > Window Background
     QTimer *m_backgroundTimer = nullptr;   // re-render after a resize (debounced)
+    QSize m_backgroundSize;                // the area the picture was made for
     QString m_backgroundError;
     ScriptsPane *m_scriptsPane = nullptr;
     Scripts::Runner *m_scriptRunner = nullptr;

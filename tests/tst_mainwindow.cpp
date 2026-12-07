@@ -1512,16 +1512,25 @@ private slots:
         EditorChild *e = w->newDocument();
         e->showNormal();
         e->setGeometry(0, 0, 200, 150);
-        QApplication::processEvents();
+        QTest::qWait(150);   // the tab strip came with the window: the picture for the new size
         const QPoint probe(10, mdi->viewport()->height() / 2);
         const QColor before = mdi->viewport()->grab().toImage().pixelColor(probe);
+        const QSize visible = mdi->viewport()->size();
+        const qint64 picture = mdi->background().texture().cacheKey();
+        QCOMPARE(mdi->background().texture().size(), visible);
         e->setGeometry(mdi->viewport()->width() - 100, mdi->viewport()->height() - 60, 400, 400);
         QApplication::processEvents();
         QVERIFY(mdi->verticalScrollBar()->isVisible());
+        QVERIFY(mdi->viewport()->size() != visible);
+        // The scroll bars only crop the picture: it is not made again for
+        // the smaller area and not scaled, so dragging a window over the
+        // edge stays smooth.
+        QTest::qWait(150);   // past the debounce of a re-render
+        QCOMPARE(mdi->background().texture().cacheKey(), picture);
+        QCOMPARE(mdi->viewport()->grab().toImage().pixelColor(probe).name(), before.name());
         mdi->verticalScrollBar()->setValue(mdi->verticalScrollBar()->maximum());
         QApplication::processEvents();
-        const QPoint probe2(probe.x(), mdi->viewport()->height() / 2);
-        QCOMPARE(mdi->viewport()->grab().toImage().pixelColor(probe2).name(), before.name());
+        QCOMPARE(mdi->viewport()->grab().toImage().pixelColor(probe).name(), before.name());
         e->editor()->send(SCI_SETSAVEPOINT);
         e->close();
         for (const char *k : {"mode", "color1", "color2", "direction"})

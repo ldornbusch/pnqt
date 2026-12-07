@@ -1845,7 +1845,9 @@ void MainWindow::updateMdiBackground()
                                                                  pal.color(QPalette::Dark), pal.color(QPalette::Highlight));
     bool tiled = false;
     QString error;
-    const QPixmap px = m_background.get(s, m_mdi->viewport()->size(), &tiled, &error);
+    // For the area without scroll bars: they only crop the picture.
+    const QPixmap px = m_background.get(s, m_mdi->maximumViewportSize(), &tiled, &error);
+    m_backgroundSize = m_mdi->maximumViewportSize();
     m_mdi->setBackground(QBrush(px));   // for anything that reads it
     static_cast<MdiBackground::Area *>(m_mdi)->setPicture(px, tiled);
     if (!error.isEmpty() && error != m_backgroundError)
@@ -4774,7 +4776,9 @@ bool MainWindow::eventFilter(QObject *watched, QEvent *event)
         }
         return true;
     }
-    if (watched == m_mdi->viewport() && event->type() == QEvent::Resize && m_backgroundTimer)
+    // Not for scroll bars coming and going: the picture covers the whole area.
+    if (watched == m_mdi->viewport() && event->type() == QEvent::Resize && m_backgroundTimer
+        && m_mdi->maximumViewportSize() != m_backgroundSize)
         m_backgroundTimer->start();
     // PN: double-click on the empty MDI area opens a file.
     if (watched == m_mdi->viewport() && event->type() == QEvent::MouseButtonDblClick

@@ -62,8 +62,11 @@ private:
     QString m_imageError;
 };
 
-// The MDI area with this background. The picture stays fixed to the visible
-// area: QMdiArea would otherwise scroll the painted pixels along with the
+// The MDI area with this background. The picture is made for the whole area
+// (maximumViewportSize(), as if there were no scroll bars) and painted 1:1:
+// scroll bars that come and go while a window is dragged over the edge only
+// crop it at the right and bottom, nothing is rendered or scaled again. It
+// also stays fixed to the visible area: QMdiArea would otherwise scroll the painted pixels along with the
 // windows (when one sticks out and scroll bars appear) and fill only the newly
 // exposed strip, so the picture tore apart.
 class Area : public QMdiArea {
