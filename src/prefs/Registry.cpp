@@ -94,9 +94,13 @@ QVariant Registry::normalise(const Option &o, const QVariant &v) const
 QVariant Registry::value(const QString &id) const
 {
     const Option *o = option(id);
-    Q_ASSERT_X(o, "Prefs::value", qPrintable(id));
-    if (!o)
+    if (!o) {
+        // A mistyped id must not pass as "off" or 0 without a word, also
+        // not in a release build (tst_prefs checks every id in the code).
+        qCritical("Prefs: there is no option \"%s\"", qPrintable(id));
+        Q_ASSERT_X(o, "Prefs::value", qPrintable(id));
         return {};
+    }
     const QVariant v = Settings::ini().value(o->key);
     return v.isValid() ? normalise(*o, v) : o->def;
 }

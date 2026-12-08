@@ -8,6 +8,8 @@ function(pnqt_test name)
     set_target_properties(${name} PROPERTIES AUTOMOC ON)
     target_link_libraries(${name} PRIVATE pnqt_core Qt6::Test)
     pnqt_warnings(${name})
+    # Some tests read the sources (every option id used exists, ...).
+    target_compile_definitions(${name} PRIVATE PNQT_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
     # The log also goes into results/<name>.txt: CI prints the failures from
     # there (on Windows a test's standard output does not reach ctest).
     add_test(NAME ${name} COMMAND ${name} -o ${PNQT_TEST_RESULTS}/${name}.txt,txt -o -,txt)

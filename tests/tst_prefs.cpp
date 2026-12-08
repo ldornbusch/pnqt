@@ -56,6 +56,31 @@ private slots:
         QCOMPARE(Registry::instance().option(QStringLiteral("general.fullPath"))->key, QStringLiteral("app/full_path"));
     }
 
+    // Every option id the code asks for is a declared option: a typo would
+    // otherwise read as "off" or 0.
+    void everyOptionIdInTheCodeExists()
+    {
+        static const QRegularExpression use(
+            QStringLiteral("Prefs::(?:flag|number|text|value)\\(\\s*QStringLiteral\\(\"([^\"]+)\"\\)"));
+        int found = 0;
+        QDirIterator it(QString::fromUtf8(PNQT_SOURCE_DIR) + QStringLiteral("/src"), {QStringLiteral("*.cpp"), QStringLiteral("*.h")}, QDir::Files,
+                        QDirIterator::Subdirectories);
+        while (it.hasNext()) {
+            QFile f(it.next());
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            const QString code = QString::fromUtf8(f.readAll());
+            auto m = use.globalMatch(code);
+            while (m.hasNext()) {
+                const QString id = m.next().captured(1);
+                if (id.contains(QLatin1Char('%')))
+                    continue;   // completed at run time (one option per theme)
+                ++found;
+                QVERIFY2(Registry::instance().option(id), qPrintable(QStringLiteral("%1 uses the unknown option \"%2\"").arg(f.fileName(), id)));
+            }
+        }
+        QVERIFY2(found > 80, qPrintable(QString::number(found)));
+    }
+
     // A settings file from before: the General page's values are taken over.
     void oldGeneralValuesAreTakenOver()
     {
