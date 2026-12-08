@@ -30,6 +30,12 @@ inline QByteArray text(ScintillaEditBase *sci)
 
 inline QByteArray range(ScintillaEditBase *sci, sptr_t start, sptr_t end)
 {
+    // Never past the text: a position remembered a moment ago (the caret,
+    // while Scintilla reports a deletion before it has moved it) may lie
+    // behind the end by now, and Scintilla hands out the pointer unchecked.
+    const sptr_t length = sci->send(SCI_GETLENGTH);
+    start = qBound<sptr_t>(0, start, length);
+    end = qBound<sptr_t>(0, end, length);
     if (end <= start)
         return {};
     return QByteArray(reinterpret_cast<const char *>(sci->send(SCI_GETRANGEPOINTER, start, end - start)),
