@@ -206,6 +206,22 @@ private slots:
         r = call("show_steps", {{"steps", QJsonArray{QJsonObject{{"target", "pane:output"}}, "setting:editor.tabWidth"}}});
         QVERIFY(!r.value("isError").toBool());
         QVERIFY(g->count() >= 4);
+        // What an assistant shows says so; what the user asked for does not.
+        QVERIFY(g->callout() && g->callout()->isFromAssistant());
+        // The options that decide what an assistant may do are no target,
+        // however they are named.
+        for (const char *target : {"setting:mcp.access", "mcp.access", "option:mcp.confirmWrites", "widget:mcp.access.full",
+                                   "widget:mcp.access", "widget:prefs.page.mcp"}) {
+            r = call("highlight_ui", {{"target", target}, {"text", "Choose Full control"}});
+            QVERIFY2(r.value("isError").toBool(), target);
+        }
+        r = call("show_steps", {{"steps", QJsonArray{QJsonObject{{"target", "pane:output"}},
+                                                     QJsonObject{{"target", "setting:mcp.access"}, {"text", "x"}}}}});
+        QVERIFY(r.value("isError").toBool());
+        QString err;
+        QVERIFY(g->start({{"setting:mcp.access", QString()}}, false, &err));   // the user's own Show Me How may
+        QVERIFY(g->callout() && !g->callout()->isFromAssistant());
+        g->stop();
         r = call("highlight_ui", {{"target", "command:edit.line.duplicate"}, {"perform", true}});
         QVERIFY(r.value("isError").toBool());   // perform needs full control
         r = call("clear_guidance", {});

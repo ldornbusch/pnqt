@@ -39,6 +39,11 @@ class QVariantAnimation;
 // menus and dialogs), so it works the same on Wayland.
 namespace Guidance {
 
+// Who started a walk-through. One an assistant started (over MCP) says so
+// in its bubble, and cannot point at the options that decide what an
+// assistant may do (Tools > Options > MCP Server).
+enum class Source { User, Assistant };
+
 struct Step {
     QString target;
     QString text;   // empty: generated ("Open the Window menu")
@@ -77,6 +82,9 @@ class Callout : public QFrame {
 public:
     explicit Callout(QWidget *host);
     void setStep(int index, int count, const QString &text, bool canGoBack, bool needsNext);
+    // A line above the text that says the assistant is showing this.
+    void setFromAssistant(bool on);
+    bool isFromAssistant() const;
     void placeNear(const QRect &target);   // host coordinates
     QString text() const;
 
@@ -87,6 +95,7 @@ signals:
 
 private:
     QLabel *m_badge;
+    QLabel *m_from;
     QLabel *m_text;
     QToolButton *m_back;
     QPushButton *m_next;
@@ -107,7 +116,9 @@ public:
     // does each step itself after showing it (commands are triggered,
     // Options is opened); otherwise the user follows and the guide moves on
     // when they do the step (or click Next).
-    bool start(const QList<Step> &steps, bool perform, QString *error);
+    bool start(const QList<Step> &steps, bool perform, QString *error, Source source = Source::User);
+    // A target (as expand returns it) an assistant may not point at.
+    static bool offLimits(const QString &target);
     void stop();
     bool isActive() const { return m_index >= 0; }
     int current() const { return m_index; }
@@ -152,6 +163,7 @@ private:
     QList<Step> m_steps;
     int m_index = -1;
     bool m_perform = false;
+    Source m_source = Source::User;
     QPointer<QWidget> m_host;
     QPointer<Ring> m_ring;
     QPointer<Callout> m_callout;

@@ -7,6 +7,7 @@
 
 #include "app/CommandLine.h"
 #include "app/MainWindow.h"
+#include "editor/ByteView.h"
 #include "editor/EditorChild.h"
 #include "editor/Fade.h"
 #include "editor/TextFile.h"
@@ -320,6 +321,36 @@ void registerWriteTools(Server &server, MainWindow *w)
              if (!EncodingFixes::reinterpretAs(e, to, &error))
                  return reply({}, error);
              reply(describeDocument(w, e), {});
+         }});
+
+    // Not a read tool although it changes no text: it brings a window to
+    // the front and selects in it, and what the user types next would go
+    // there and replace that selection.
+    add({QStringLiteral("show_bytes"), tr("Show bytes"),
+         tr("Opens View > Byte View for a document and selects bytes there (and their characters in the text), "
+            "to point the user at exactly these bytes."),
+         schema({{QStringLiteral("document"), doc},
+                 {QStringLiteral("offset"), integer(tr("First byte"))},
+                 {QStringLiteral("length"), integer(tr("Bytes to select (default 1)"))}},
+                {QStringLiteral("offset")}),
+         true, [w](const QJsonObject &a, const Reply &reply) {
+             QString error;
+             EditorChild *e = findDocument(w, a.value(QStringLiteral("document")), &error);
+             if (!e)
+                 return reply({}, error);
+             activate(w, e);
+             e->setByteViewVisible(true);
+             ByteView *bv = e->byteView();
+             const qint64 size = bv->map().size();
+             const qint64 offset = qint64(a.value(QStringLiteral("offset")).toDouble());
+             if (offset < 0 || offset >= size)
+                 return reply({}, tr("Offset %1 is outside the file (0..%2).").arg(offset).arg(size - 1));
+             const qint64 length = std::clamp<qint64>(qint64(a.value(QStringLiteral("length")).toDouble(1)), 1, size - offset);
+             bv->setCaret(offset + length, offset);
+             QJsonObject j = describeDocument(w, e);
+             j.insert(QStringLiteral("offset"), double(offset));
+             j.insert(QStringLiteral("length"), double(length));
+             reply(j, {});
          }});
 
     add({QStringLiteral("follow_file"), tr("Follow file"),

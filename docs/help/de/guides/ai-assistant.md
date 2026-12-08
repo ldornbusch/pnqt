@@ -52,14 +52,14 @@ Ist Port 7591 auf Ihrem Rechner belegt, ändern Sie **Port** auf derselben Optio
 - *„Benenne in dieser Datei `cfg` in `config` um.“* Mit **Volle Kontrolle** erscheint die Änderung in Ihrem Fenster, und Strg+Z nimmt sie zurück.
 - *„Zeig mir, was du geändert hast.“* Er öffnet ein [Vergleichsfenster](compare-and-overlay.md) mit seinen Änderungen.
 - *„Führe das Build-Werkzeug aus und behebe den ersten Fehler.“* Er führt Ihre Benutzerwerkzeuge aus und liest den Bereich **Ausgabe**.
-- *„Warum scheitert dieses Skript mit `bad interpreter`?“* Er sieht sich die Bytes der Datei an, findet die Windows-Zeilenenden oder eine Byte-Order-Mark, zeigt sie Ihnen in der [Byte-Ansicht](byte-view.md) und kann sie beheben.
+- *„Warum scheitert dieses Skript mit `bad interpreter`?“* Er sieht sich die Bytes der Datei an, findet die Windows-Zeilenenden oder eine Byte-Order-Mark, und zeigt sie Ihnen mit **Volle Kontrolle** in der [Byte-Ansicht](byte-view.md) und behebt sie.
 - *„Beobachte das Server-Log, während ich das ausprobiere, und sag mir, was schiefgeht.“* Er [verfolgt die Datei](follow-mode.md) und liest nur die Zeilen, die seit seinem letzten Blick neu sind.
 
 Zeilen, die der Assistent ändert, leuchten kurz auf und verblassen wieder, wie Änderungen von außen (**Extras > Optionen > Allgemein > Visuelle Hilfen**), sodass Sie auf einen Blick sehen, wo er bearbeitet hat.
 
 ## Zeig mir, wie
 
-Sie können den Assistenten auch fragen, wie etwas in PN-Qt selbst geht, zum Beispiel *„Wie schalte ich den Zeilenumbruch für alle neuen Fenster ein?“*. Statt die Menüs zu beschreiben, kann er darauf zeigen: Die echten Menüeinträge und Optionen werden mit nummerierten Schritten hervorgehoben, und die Anleitung geht weiter, sobald Sie ihnen folgen. Mit **Volle Kontrolle** kann er die Schritte sogar für Sie ausführen, während Sie zusehen. Dieselbe Anleitung gibt es auch ohne Assistent unter **Hilfe > Zeig mir, wie...** (Umschalt+F1); siehe [Zeig mir, wie](../dialogs/show-me-how.md).
+Sie können den Assistenten auch fragen, wie etwas in PN-Qt selbst geht, zum Beispiel *„Wie schalte ich den Zeilenumbruch für alle neuen Fenster ein?“*. Statt die Menüs zu beschreiben, kann er darauf zeigen: Die echten Menüeinträge und Optionen werden mit nummerierten Schritten hervorgehoben, und die Anleitung geht weiter, sobald Sie ihnen folgen. Mit **Volle Kontrolle** kann er die Schritte sogar für Sie ausführen, während Sie zusehen. Eine Anleitung, die der Assistent gestartet hat, sagt das über ihrem Text (*Vom KI-Assistenten gezeigt*), und auf die Optionen unter **MCP-Server**, die festlegen, was er darf, kann er nicht zeigen. Dieselbe Anleitung gibt es auch ohne Assistent unter **Hilfe > Zeig mir, wie...** (Umschalt+F1); siehe [Zeig mir, wie](../dialogs/show-me-how.md).
 
 ## Gut zu wissen
 

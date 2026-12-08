@@ -523,7 +523,15 @@ private slots:
         QCOMPARE(r.value("total").toInt(), 3);   // NBSP, “ and ”
         QCOMPARE(r.value("byteOrderMark").toString(), QString("EF BB BF"));
         QCOMPARE(r.value("characters").toArray().at(1).toObject().value("ascii").toString(), QString("\""));
+        // Showing bytes brings a window to the front and selects in it:
+        // not for Read only.
+        call("show_bytes", {{"document", id}, {"offset", 4}, {"length", 2}}, &error);
+        QVERIFY(error.contains("Full control"));
+        QVERIFY(!w->activeEditor()->byteViewVisible());
+        error.clear();
+        server->setAccess(Mcp::Access::Full);
         r = call("show_bytes", {{"document", id}, {"offset", 4}, {"length", 2}});
+        server->setAccess(Mcp::Access::ReadOnly);
         EditorChild *e = w->activeEditor();
         QVERIFY(e->byteView());
         QCOMPARE(e->byteView()->selection(), std::make_pair(qint64(4), qint64(6)));

@@ -65,7 +65,6 @@ Tool calls may only carry the arguments a tool declares; a call with an unknown 
 | `read_bytes` | The bytes of a document as stored in its file (encoding, byte order mark, unsaved edits included) as hex, with the characters they make up and their kind (`bom`, `invalid`, `noBreakSpace`, `invisible`, `lineEnd`, ...) |
 | `char_info` | One character by line/column or file offset: code point, Unicode name, bytes, offset, kind, the ASCII it looks like, warning |
 | `find_suspicious_characters` | Invalid bytes, unusual and non-breaking spaces, zero-width and direction characters, control characters and look-alikes of a document, with positions; or every non-ASCII character |
-| `show_bytes` | Open *View → Byte View* and select bytes there (and their characters in the text), to point the user at them |
 | `highlight_changes` | Light up line ranges that fade back (the change highlight), optionally for `duration` seconds |
 
 ## Help
@@ -87,7 +86,7 @@ The built-in help (`docs/help`, in the language of *Options → Interface → La
 | `show_steps` | A walk-through of several targets with your own texts. The guide moves on when the user does each step (or clicks *Next*) |
 | `clear_guidance` | Remove the highlight |
 
-With `perform: true` (needs full control), the editor runs the steps itself while the user watches: it opens the menus, runs the command, or opens Options at the setting. These tools draw only inside PN-Qt's own windows. The same guide is available without an assistant: *Help → Show Me How…* (Shift+F1).
+With `perform: true` (needs full control), the editor runs the steps itself while the user watches: it opens the menus, runs the command, or opens Options at the setting. These tools draw only inside PN-Qt's own windows. The callout of a guide that a client started carries the line *Shown by the AI assistant*, so the user can tell your words from PN-Qt's own, and the options of *Tools → Options → MCP Server* cannot be a target (as `setting:`, `option:` or `widget:`): they decide what a client may do, and pointing the user at them is not for the client. The same guide is available without an assistant: *Help → Show Me How…* (Shift+F1).
 
 ## Tools (full control)
 
@@ -101,6 +100,7 @@ With `perform: true` (needs full control), the editor runs the steps itself whil
 | `replace_lines`, `insert_text`, `set_text` | Line-based and position-based edits |
 | `apply_patch` | Apply a unified diff to a document; hunks are found near their stated line numbers, so small offsets do not matter; all or nothing |
 | `select`, `undo` | Show a place to the user; undo the last change |
+| `show_bytes` | Open *View → Byte View* and select bytes there (and their characters in the text), to point the user at them. Full control because it brings a window to the front and selects in it: what the user types next would go there |
 | `fix_characters` | *Tools → Fix Characters* on a whole document: `spaces`, `invisible`, `lookAlikes`, `invalidReplace`, `invalidRemove`, `invalidAnsi`, `lineEndings`; one undo step |
 | `reinterpret_encoding` | *File → Encoding → Reinterpret As*: the same bytes read as `utf8`, `utf16le`, `utf16be` or `ansi` (fixes mojibake) |
 | `follow_file` | Follow a file like `tail -f` (*View → Follow File*), or stop with `on: false` |

@@ -153,6 +153,14 @@ Callout::Callout(QWidget *host) : QFrame(host)
     setPalette(pal);
     auto *v = new QVBoxLayout(this);
     v->setContentsMargins(10, 8, 8, 8);
+    // Whose words these are, when they are not ours.
+    m_from = new QLabel(tr("Shown by the AI assistant:"), this);
+    m_from->setObjectName(QStringLiteral("guidance.from"));
+    QFont small = m_from->font();
+    small.setItalic(true);
+    m_from->setFont(small);
+    m_from->hide();
+    v->addWidget(m_from);
     auto *top = new QHBoxLayout;
     m_badge = new QLabel(this);
     m_badge->setObjectName(QStringLiteral("guidance.badge"));
@@ -202,6 +210,17 @@ void Callout::setStep(int index, int count, const QString &text, bool canGoBack,
     m_next->setToolTip(needsNext ? (index + 1 >= count ? tr("Finish") : tr("Next step"))
                                  : tr("Skip: the guide also moves on when you do this step"));
     adjustSize();
+}
+
+void Callout::setFromAssistant(bool on)
+{
+    m_from->setVisible(on);
+    adjustSize();
+}
+
+bool Callout::isFromAssistant() const
+{
+    return !m_from->isHidden();
 }
 
 QString Callout::text() const
@@ -502,6 +521,7 @@ void Guide::setHost(QWidget *host)
     // Inside a menu there is no room for the bubble: it goes into the main window.
     QWidget *calloutHost = qobject_cast<QMenu *>(host) ? static_cast<QWidget *>(m_window) : host;
     m_callout = new Callout(calloutHost);
+    m_callout->setFromAssistant(m_source == Source::Assistant);
     connect(m_callout, &Callout::next, this, &Guide::next);
     connect(m_callout, &Callout::back, this, &Guide::back);
     connect(m_callout, &Callout::close, this, &Guide::stop);
@@ -514,7 +534,19 @@ void Guide::disconnectStep()
     m_stepConnections.clear();
 }
 
-bool Guide::start(const QList<Step> &steps, bool perform, QString *error)
+bool Guide::offLimits(const QString &target)
+{
+    const int colon = int(target.indexOf(QLatin1Char(':')));
+    const QString kind = target.left(colon), id = target.mid(colon + 1).trimmed();
+    // The options of the MCP Server page, by option id or by the object
+    // names of their controls ("mcp.access.full") and of the page.
+    if (kind == QLatin1String("setting") || kind == QLatin1String("option") || kind == QLatin1String("widget"))
+        return id == QLatin1String("mcp") || id.startsWith(QLatin1String("mcp."))
+               || id.startsWith(QLatin1String("prefs.page.mcp"));
+    return false;
+}
+
+bool Guide::start(const QList<Step> &steps, bool perform, QString *error, Source source)
 {
     QList<Step> all;
     for (const Step &s : steps) {
@@ -532,9 +564,18 @@ bool Guide::start(const QList<Step> &steps, bool perform, QString *error)
             *error = tr("No steps.");
         return false;
     }
+    if (source == Source::Assistant)
+        for (const Step &s : std::as_const(all))
+            if (offLimits(s.target)) {
+                if (error)
+                    *error = tr("The options under Tools > Options > MCP Server decide what an assistant may do: "
+                                "they are not pointed at on an assistant's request.");
+                return false;
+            }
     stop();
     m_steps = all;
     m_perform = perform;
+    m_source = source;
     m_index = 0;
     qApp->installEventFilter(this);
     m_timer->start();

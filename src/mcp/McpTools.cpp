@@ -520,35 +520,6 @@ void registerReadTools(Server &server, MainWindow *w)
              j.insert(QStringLiteral("characters"), found);
              reply(j, {});
          }});
-    server.addTool(
-        {QStringLiteral("show_bytes"), tr("Show bytes"),
-         tr("Opens View > Byte View for a document and selects bytes there (and their characters in the text), "
-            "to point the user at exactly these bytes."),
-         schema({{QStringLiteral("document"), docProp},
-                 {QStringLiteral("offset"), prop(QStringLiteral("integer"), tr("First byte"))},
-                 {QStringLiteral("length"), prop(QStringLiteral("integer"), tr("Bytes to select (default 1)"))}},
-                {QStringLiteral("offset")}),
-         false, [w](const QJsonObject &a, const Reply &reply) {
-             QString error;
-             EditorChild *e = findDocument(w, a.value(QStringLiteral("document")), &error);
-             if (!e)
-                 return reply({}, error);
-             if (auto *mdi = w->findChild<QMdiArea *>())
-                 mdi->setActiveSubWindow(e);
-             e->setByteViewVisible(true);
-             ByteView *bv = e->byteView();
-             const qint64 size = bv->map().size();
-             const qint64 offset = qint64(a.value(QStringLiteral("offset")).toDouble());
-             if (offset < 0 || offset >= size)
-                 return reply({}, tr("Offset %1 is outside the file (0..%2).").arg(offset).arg(size - 1));
-             const qint64 length = std::clamp<qint64>(qint64(a.value(QStringLiteral("length")).toDouble(1)), 1, size - offset);
-             bv->setCaret(offset + length, offset);
-             QJsonObject j = describeDocument(w, e);
-             j.insert(QStringLiteral("offset"), double(offset));
-             j.insert(QStringLiteral("length"), double(length));
-             reply(j, {});
-         }});
-
     // Follow mode (docs/follow-mode.md): watch a log with the user.
     server.addTool(
         {QStringLiteral("get_new_lines"), tr("Get new lines"),
@@ -1030,7 +1001,7 @@ void registerReadTools(Server &server, MainWindow *w)
                              o.value(QStringLiteral("text")).toString()});
             }
             QString error;
-            if (!w->guide()->start(list, perform, &error))
+            if (!w->guide()->start(list, perform, &error, Guidance::Source::Assistant))
                 return reply({}, error);
             QJsonArray shown;
             for (const Guidance::Step &s : w->guide()->steps())
@@ -1056,7 +1027,8 @@ void registerReadTools(Server &server, MainWindow *w)
         {QStringLiteral("highlight_ui"), tr("Highlight UI"),
          tr("Shows the user where something is: highlights the real menu item, toolbar button, option or pane "
             "with a numbered callout. A command inside menus becomes the steps to get there; a setting shows "
-            "Tools > Options and its control. Optional text replaces the generated explanation."),
+            "Tools > Options and its control. Optional text replaces the generated explanation. The callout says "
+            "that the assistant is showing this; the MCP Server options cannot be a target."),
          schema({{QStringLiteral("target"), targetProp},
                  {QStringLiteral("text"), prop(QStringLiteral("string"), tr("Explanation shown in the callout"))},
                  {QStringLiteral("perform"), prop(QStringLiteral("boolean"), tr("Do it while the user watches (needs Full control)"))}},

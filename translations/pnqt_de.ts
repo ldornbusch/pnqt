@@ -1009,7 +1009,7 @@ Die Datei wurde von einem anderen Programm geändert. Neu laden?</translation>
         <translation type="unfinished">Nur unter &quot;Öffnen mit&quot; anbieten</translation>
     </message>
     <message>
-        <location line="+178"/>
+        <location line="+200"/>
         <source>Could not write to the registry</source>
         <translation type="unfinished">Konnte nicht in die Registry schreiben</translation>
     </message>
@@ -1707,7 +1707,12 @@ Es gibt keine Ergebnisse</translation>
 <context>
     <name>Guidance::Callout</name>
     <message>
-        <location filename="../src/guidance/Guidance.cpp" line="+176"/>
+        <location filename="../src/guidance/Guidance.cpp" line="+157"/>
+        <source>Shown by the AI assistant:</source>
+        <translation type="unfinished">Vom KI-Assistenten gezeigt:</translation>
+    </message>
+    <message>
+        <location line="+27"/>
         <source>Stop showing (Esc)</source>
         <translation type="unfinished">Anzeige beenden (Esc)</translation>
     </message>
@@ -1752,7 +1757,7 @@ Es gibt keine Ergebnisse</translation>
 <context>
     <name>Guidance::Guide</name>
     <message>
-        <location line="+97"/>
+        <location line="+108"/>
         <source>Choose &quot;%1&quot;</source>
         <translation type="unfinished">&quot;%1&quot; wählen</translation>
     </message>
@@ -1813,12 +1818,17 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">Unbekanntes Ziel %1 (command:, setting:, pane:, menu: oder widget: verwenden).</translation>
     </message>
     <message>
-        <location line="+134"/>
+        <location line="+147"/>
         <source>No steps.</source>
         <translation type="unfinished">Keine Schritte.</translation>
     </message>
     <message>
-        <location line="+202"/>
+        <location line="+7"/>
+        <source>The options under Tools &gt; Options &gt; MCP Server decide what an assistant may do: they are not pointed at on an assistant&apos;s request.</source>
+        <translation type="unfinished">Die Optionen unter Extras &gt; Optionen &gt; MCP-Server legen fest, was ein Assistent darf: Auf Wunsch eines Assistenten wird nicht auf sie gezeigt.</translation>
+    </message>
+    <message>
+        <location line="+204"/>
         <source>Toolbar or keyboard</source>
         <translation type="unfinished">Symbolleiste oder Tastatur</translation>
     </message>
@@ -5427,12 +5437,12 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location filename="../src/mcp/McpTools.cpp" line="+153"/>
-        <location line="+431"/>
+        <location line="+402"/>
         <source>Cannot read %1: %2</source>
         <translation type="unfinished">%1 kann nicht gelesen werden: %2</translation>
     </message>
     <message>
-        <location line="-362"/>
+        <location line="-333"/>
         <source>No document is open.</source>
         <translation type="unfinished">Es ist kein Dokument geöffnet.</translation>
     </message>
@@ -5448,12 +5458,12 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location line="-31"/>
-        <location line="+433"/>
+        <location line="+404"/>
         <source>%1 is not a regular file.</source>
         <translation type="unfinished">%1 ist keine normale Datei.</translation>
     </message>
     <message>
-        <location line="-423"/>
+        <location line="-394"/>
         <source>%1 is larger than %2 MB.</source>
         <translation type="unfinished">%1 ist größer als %2 MB.</translation>
     </message>
@@ -5499,12 +5509,12 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location line="+3"/>
-        <location line="+278"/>
+        <location line="+249"/>
         <source>First line (1-based)</source>
         <translation type="unfinished">Erste Zeile (ab 1 gezählt)</translation>
     </message>
     <message>
-        <location line="-277"/>
+        <location line="-248"/>
         <source>Last line (inclusive)</source>
         <translation type="unfinished">Letzte Zeile (einschließlich)</translation>
     </message>
@@ -5515,12 +5525,12 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location line="+37"/>
-        <location line="+157"/>
+        <location filename="../src/mcp/McpWriteTools.cpp" line="+347"/>
         <source>Offset %1 is outside the file (0..%2).</source>
         <translation type="unfinished">Offset %1 liegt außerhalb der Datei (0..%2).</translation>
     </message>
     <message>
-        <location line="-149"/>
+        <location line="+8"/>
         <source>Pass line (1..%1) and column, or offset.</source>
         <translation type="unfinished">Zeile (1..%1) und Spalte angeben, oder offset.</translation>
     </message>
@@ -5590,7 +5600,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Standard 200</translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location filename="../src/mcp/McpWriteTools.cpp" line="-18"/>
         <source>Show bytes</source>
         <translation type="unfinished">Bytes zeigen</translation>
     </message>
@@ -5610,7 +5620,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Auszuwählende Bytes (Standard 1)</translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location filename="../src/mcp/McpTools.cpp" line="+34"/>
         <source>Get new lines</source>
         <translation type="unfinished">Neue Zeilen lesen</translation>
     </message>
@@ -5621,7 +5631,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location line="+3"/>
-        <location filename="../src/mcp/McpWriteTools.cpp" line="+329"/>
+        <location filename="../src/mcp/McpWriteTools.cpp" line="+26"/>
         <source>File path (or use document)</source>
         <translation type="unfinished">Dateipfad (oder document verwenden)</translation>
     </message>
@@ -5961,11 +5971,11 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location line="+1"/>
-        <source>Shows the user where something is: highlights the real menu item, toolbar button, option or pane with a numbered callout. A command inside menus becomes the steps to get there; a setting shows Tools &gt; Options and its control. Optional text replaces the generated explanation.</source>
-        <translation type="unfinished">Zeigt dem Benutzer, wo sich etwas befindet: hebt den echten Menüeintrag, die Symbolleisten-Schaltfläche, die Option oder den Bereich mit einer nummerierten Sprechblase hervor. Ein Befehl in Menüs wird zu den Schritten, die dorthin führen; eine Einstellung zeigt Extras &gt; Optionen und ihr Bedienelement. Ein optionaler text ersetzt die erzeugte Erklärung.</translation>
+        <source>Shows the user where something is: highlights the real menu item, toolbar button, option or pane with a numbered callout. A command inside menus becomes the steps to get there; a setting shows Tools &gt; Options and its control. Optional text replaces the generated explanation. The callout says that the assistant is showing this; the MCP Server options cannot be a target.</source>
+        <translation type="unfinished">Zeigt dem Benutzer, wo sich etwas befindet: hebt den echten Menüeintrag, die Symbolleisten-Schaltfläche, die Option oder den Bereich mit einer nummerierten Sprechblase hervor. Ein Befehl in Menüs wird zu den Schritten, die dorthin führen; eine Einstellung zeigt Extras &gt; Optionen und ihr Bedienelement. Ein optionaler text ersetzt die erzeugte Erklärung. Die Sprechblase sagt, dass der Assistent dies zeigt; die Optionen des MCP-Servers können kein Ziel sein.</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
         <source>Explanation shown in the callout</source>
         <translation type="unfinished">In der Sprechblase angezeigte Erklärung</translation>
     </message>
@@ -6095,7 +6105,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Noch keine Hilfe zu &quot;%1&quot; (help_search findet verwandte Seiten)</translation>
     </message>
     <message>
-        <location filename="../src/mcp/McpWriteTools.cpp" line="-820"/>
+        <location filename="../src/mcp/McpWriteTools.cpp" line="-850"/>
         <source>%1 is write-protected (File &gt; Write Protect).</source>
         <translation type="unfinished">%1 ist schreibgeschützt (Datei &gt; Schreibschutz).</translation>
     </message>
@@ -6154,12 +6164,12 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location line="+1"/>
-        <location line="+790"/>
+        <location line="+820"/>
         <source>File path</source>
         <translation type="unfinished">Dateipfad</translation>
     </message>
     <message>
-        <location line="-789"/>
+        <location line="-819"/>
         <source>1-based line to go to</source>
         <translation type="unfinished">Anzuspringende Zeile (ab 1 gezählt)</translation>
     </message>
@@ -6180,13 +6190,13 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location line="+5"/>
-        <location line="+85"/>
+        <location line="+115"/>
         <location line="+638"/>
         <source>No such file: %1</source>
         <translation type="unfinished">Datei nicht gefunden: %1</translation>
     </message>
     <message>
-        <location line="-712"/>
+        <location line="-742"/>
         <source>Could not open %1.</source>
         <translation type="unfinished">%1 konnte nicht geöffnet werden.</translation>
     </message>
@@ -6226,7 +6236,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Wie die Bytes gelesen werden</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+43"/>
         <source>Follow file</source>
         <translation type="unfinished">Datei verfolgen</translation>
     </message>
@@ -6446,7 +6456,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Einzufügender Text; \n wird zum Zeilenende des Dokuments</translation>
     </message>
     <message>
-        <location filename="../src/mcp/McpTools.cpp" line="-755"/>
+        <location filename="../src/mcp/McpTools.cpp" line="-727"/>
         <location filename="../src/mcp/McpWriteTools.cpp" line="+1"/>
         <location line="+165"/>
         <source>1-based line</source>
@@ -6484,13 +6494,13 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Neue Zeilen (ein abschließender Zeilenumbruch ist optional)</translation>
     </message>
     <message>
-        <location filename="../src/mcp/McpTools.cpp" line="+182"/>
+        <location filename="../src/mcp/McpTools.cpp" line="+153"/>
         <location filename="../src/mcp/McpWriteTools.cpp" line="+12"/>
         <source>Lines %1..%2 are outside the document (1..%3).</source>
         <translation type="unfinished">Die Zeilen %1..%2 liegen außerhalb des Dokuments (1..%3).</translation>
     </message>
     <message>
-        <location filename="../src/mcp/McpWriteTools.cpp" line="-421"/>
+        <location filename="../src/mcp/McpWriteTools.cpp" line="-451"/>
         <source>Allow &quot;%1&quot; Until Restart</source>
         <translation type="unfinished">„%1“ bis zum Neustart zulassen</translation>
     </message>
@@ -6500,7 +6510,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Der MCP-Zugriff wurde geändert, während „%1“ auf eine Antwort wartete.</translation>
     </message>
     <message>
-        <location line="+432"/>
+        <location line="+462"/>
         <source>Replace text</source>
         <translation type="unfinished">Text ersetzen</translation>
     </message>
@@ -12280,7 +12290,7 @@ Skripte sind Dateien in %1 (Unterordner sind Gruppen)</translation>
 <context>
     <name>Tags::Manager</name>
     <message>
-        <location line="+180"/>
+        <location line="+182"/>
         <source>cannot write %1</source>
         <translation type="unfinished">%1 kann nicht geschrieben werden</translation>
     </message>

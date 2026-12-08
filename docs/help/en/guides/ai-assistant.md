@@ -52,14 +52,14 @@ If port 7591 is taken on your computer, change **Port** on the same Options page
 - *"Rename `cfg` to `config` in this file."* With **Full control** the change appears in your window, and Ctrl+Z takes it back.
 - *"Show me what you changed."* It opens a [Diff Result](compare-and-overlay.md) window with its edits.
 - *"Run the Build tool and fix the first error."* It runs your user tools and reads the **Output** pane.
-- *"Why does this script fail with `bad interpreter`?"* It looks at the bytes of the file, finds the Windows line endings or a byte order mark, shows them to you in the [Byte View](byte-view.md) and can fix them.
+- *"Why does this script fail with `bad interpreter`?"* It looks at the bytes of the file, finds the Windows line endings or a byte order mark, and, with **Full control**, shows them to you in the [Byte View](byte-view.md) and fixes them.
 - *"Watch the server log while I try this and tell me what goes wrong."* It [follows the file](follow-mode.md) and reads only the lines that are new since it last looked.
 
 Lines the assistant changes light up briefly and fade back, like changes from outside (**Options > General > Visual Help**), so you see at a glance where it edited.
 
 ## Show Me How
 
-You can also ask the assistant how to do something in PN-Qt itself, for example *"How do I turn on word wrap for all new windows?"*. Instead of describing the menus, it can point at them: the real menu items and Options controls are highlighted with numbered steps, and the guide moves on as you follow them. With **Full control** it can even do the steps for you while you watch. The same guide is available without an assistant in **Help > Show Me How...** (Shift+F1); see [Show Me How](../dialogs/show-me-how.md).
+You can also ask the assistant how to do something in PN-Qt itself, for example *"How do I turn on word wrap for all new windows?"*. Instead of describing the menus, it can point at them: the real menu items and Options controls are highlighted with numbered steps, and the guide moves on as you follow them. With **Full control** it can even do the steps for you while you watch. A guide the assistant started says so above its text (*Shown by the AI assistant*), and it cannot point at the **MCP Server** options, which decide what it may do. The same guide is available without an assistant in **Help > Show Me How...** (Shift+F1); see [Show Me How](../dialogs/show-me-how.md).
 
 ## Good to know
 
