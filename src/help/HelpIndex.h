@@ -75,8 +75,6 @@ public:
     static QString displayMarkdown(const QString &markdown);
     // GitHub's heading anchor: "Find What:" -> "find-what".
     static QString anchor(const QString &heading);
-    // The language interface.language stands for ("auto": the system's, if there is help in it).
-    static QString resolvedLanguage(const QString &root = QStringLiteral(":/help"));
 
 private:
     QString m_language;

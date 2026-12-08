@@ -2,13 +2,12 @@
 
 #include <QSet>
 
-#include "prefs/Registry.h"
+#include "app/Translation.h"
 
 #include <QCoreApplication>
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
-#include <QLocale>
 #include <QRegularExpression>
 
 #include <algorithm>
@@ -32,22 +31,10 @@ Index &Index::instance()
     return index;
 }
 
-QString Index::resolvedLanguage(const QString &root)
-{
-    QString lang = Prefs::Registry::instance().option(QStringLiteral("interface.language"))
-                       ? Prefs::text(QStringLiteral("interface.language"))
-                       : QString();
-    if (lang.isEmpty() || lang == QLatin1String("auto")) {
-        lang = QLocale().name().section(QLatin1Char('_'), 0, 0);
-        if (!QDir(root + QLatin1Char('/') + lang).exists())
-            lang = QStringLiteral("en");
-    }
-    return lang;
-}
-
 void Index::load(const QString &language, const QString &root)
 {
-    m_language = language.isEmpty() ? resolvedLanguage(root) : language;
+    // The help is in the interface language (one rule for both).
+    m_language = language.isEmpty() ? Translation::language() : language;
     m_pages.clear();
     m_entryPage.clear();
     m_uiPage.clear();

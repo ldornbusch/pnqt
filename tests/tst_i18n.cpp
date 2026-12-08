@@ -1,6 +1,7 @@
 #include "testconfig.h"
 #include "uitour.h"
 #include "app/Translation.h"
+#include "help/HelpIndex.h"
 #include "settings/Settings.h"
 
 #include <QHeaderView>
@@ -223,6 +224,10 @@ private slots:
         QVERIFY(de.load(QStringLiteral(":/i18n/pnqt_de.qm")));
         Settings::ini().setValue(QStringLiteral("interface/language"), QStringLiteral("de"));
         QCOMPARE(Translation::language(), de.isEmpty() ? QStringLiteral("en") : QStringLiteral("de"));
+        // The help follows the same rule, at once.
+        Help::Index help;
+        help.load();
+        QCOMPARE(help.language(), Translation::language());
         Settings::ini().remove(QStringLiteral("interface/language"));
     }
 

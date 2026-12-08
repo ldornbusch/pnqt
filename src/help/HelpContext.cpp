@@ -1,5 +1,6 @@
 #include "help/HelpContext.h"
 
+#include "app/Translation.h"
 #include "help/HelpIndex.h"
 #include "help/HelpWindow.h"
 
@@ -24,7 +25,7 @@ namespace {
 Index &index()
 {
     Index &i = Index::instance();
-    if (i.pages().isEmpty() || i.language() != Index::resolvedLanguage())
+    if (i.pages().isEmpty() || i.language() != Translation::language())
         i.load();
     return i;
 }

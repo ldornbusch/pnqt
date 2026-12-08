@@ -3,6 +3,7 @@
 #include "settings/Settings.h"
 
 #include <QCoreApplication>
+#include <QHash>
 #include <QLibraryInfo>
 #include <QLocale>
 #include <QTranslator>
@@ -17,8 +18,14 @@ bool hasTranslation(const QString &lang)
 {
     if (lang == QLatin1String("en"))
         return true;
+    // Asked each time the help opens: load each file once.
+    static QHash<QString, bool> known;
+    if (auto it = known.constFind(lang); it != known.cend())
+        return *it;
     QTranslator t;
-    return t.load(QStringLiteral(":/i18n/pnqt_%1.qm").arg(lang)) && !t.isEmpty();
+    const bool has = t.load(QStringLiteral(":/i18n/pnqt_%1.qm").arg(lang)) && !t.isEmpty();
+    known.insert(lang, has);
+    return has;
 }
 
 } // namespace

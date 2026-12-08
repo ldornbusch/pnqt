@@ -1,5 +1,6 @@
 #include "help/HelpWindow.h"
 
+#include "app/Translation.h"
 #include "help/HelpIndex.h"
 
 #include <QApplication>
@@ -39,7 +40,7 @@ HelpWindow *HelpWindow::instance()
 HelpWindow *HelpWindow::open(const QString &page, const QString &id, const QString &anchor)
 {
     Help::Index &index = Help::Index::instance();
-    if (index.pages().isEmpty() || index.language() != Help::Index::resolvedLanguage())
+    if (index.pages().isEmpty() || index.language() != Translation::language())
         index.load();
     // Above a modal dialog the help must belong to it, else it is blocked.
     QWidget *owner = QApplication::activeModalWidget();

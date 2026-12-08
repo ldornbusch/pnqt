@@ -1,6 +1,7 @@
 #include "mcp/McpTools.h"
 
 #include "editor/SciUtil.h"
+#include "app/Translation.h"
 #include "help/HelpIndex.h"
 
 #include "app/MainWindow.h"
@@ -437,7 +438,7 @@ QJsonObject targetProp()
 Help::Index &helpIndex()
 {
     Help::Index &i = Help::Index::instance();
-    if (i.pages().isEmpty() || i.language() != Help::Index::resolvedLanguage())
+    if (i.pages().isEmpty() || i.language() != Translation::language())
         i.load();
     return i;
 }
