@@ -100,6 +100,9 @@ private slots:
         QVERIFY(request("ping").contains("result"));
         QCOMPARE(request("no/such").value("error").toObject().value("code").toInt(), -32601);
         QCOMPARE(request("tools/call", {{"name", "nope"}}).value("error").toObject().value("code").toInt(), -32602);
+        QCOMPARE(request("tools/call", {{"name", "list_documents"}, {"arguments", QJsonArray{1}}}).value("error").toObject().value("code").toInt(),
+                 int(Mcp::Error::InvalidParams));
+        QCOMPARE(int(Mcp::Error::Parse), -32700);
         // Notifications get no answer.
         bool answered = false;
         server->handle(QJsonObject{{"jsonrpc", "2.0"}, {"method", "notifications/initialized"}},

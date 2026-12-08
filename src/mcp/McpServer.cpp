@@ -232,12 +232,12 @@ const Tool *Server::tool(const QString &name) const
     return it == m_index.constEnd() ? nullptr : &m_tools[*it];
 }
 
-QJsonObject Server::errorResponse(const QJsonValue &id, int code, const QString &message)
+QJsonObject Server::errorResponse(const QJsonValue &id, Error code, const QString &message)
 {
     return QJsonObject{{QStringLiteral("jsonrpc"), QStringLiteral("2.0")},
                        {QStringLiteral("id"), id},
                        {QStringLiteral("error"),
-                        QJsonObject{{QStringLiteral("code"), code}, {QStringLiteral("message"), message}}}};
+                        QJsonObject{{QStringLiteral("code"), int(code)}, {QStringLiteral("message"), message}}}};
 }
 
 void Server::handle(const QJsonObject &message, const std::function<void(const QJsonObject &)> &respond, QObject *caller)
@@ -249,7 +249,7 @@ void Server::handle(const QJsonObject &message, const std::function<void(const Q
     if (!isRequest)
         return;   // notifications (initialized, cancelled) and responses need no answer
     if (method.isEmpty()) {
-        respond(errorResponse(id, -32600, QStringLiteral("Invalid request")));
+        respond(errorResponse(id, Error::InvalidRequest, QStringLiteral("Invalid request")));
         return;
     }
 
@@ -295,7 +295,7 @@ void Server::handle(const QJsonObject &message, const std::function<void(const Q
         const QString name = params.value(QStringLiteral("name")).toString();
         const Tool *t = tool(name);
         if (!t) {
-            respond(errorResponse(id, -32602, QStringLiteral("Unknown tool: %1").arg(name)));
+            respond(errorResponse(id, Error::InvalidParams, QStringLiteral("Unknown tool: %1").arg(name)));
             return;
         }
         if (t->writes && m_access != Access::Full) {
@@ -308,7 +308,12 @@ void Server::handle(const QJsonObject &message, const std::function<void(const Q
             emit toolCalled(name, false);
             return;
         }
-        const QJsonObject args = params.value(QStringLiteral("arguments")).toObject();
+        const QJsonValue given = params.value(QStringLiteral("arguments"));
+        if (!given.isObject() && !given.isUndefined() && !given.isNull()) {
+            respond(errorResponse(id, Error::InvalidParams, QStringLiteral("The arguments of %1 must be an object").arg(name)));
+            return;
+        }
+        const QJsonObject args = given.toObject();
         const QString wrong = checkArguments(*t, args);
         if (!wrong.isEmpty()) {
             respond(result(id, toolResult({}, wrong)));
@@ -332,7 +337,7 @@ void Server::handle(const QJsonObject &message, const std::function<void(const Q
             m_caller = nullptr;
         return;
     }
-    respond(errorResponse(id, -32601, QStringLiteral("Method not found: %1").arg(method)));
+    respond(errorResponse(id, Error::MethodNotFound, QStringLiteral("Method not found: %1").arg(method)));
 }
 
 void Server::handleBody(const QByteArray &body, const std::function<void(const QByteArray &)> &respond, QObject *caller)
@@ -340,7 +345,7 @@ void Server::handleBody(const QByteArray &body, const std::function<void(const Q
     QJsonParseError err;
     const QJsonDocument doc = QJsonDocument::fromJson(body, &err);
     if (err.error != QJsonParseError::NoError || (!doc.isObject() && !doc.isArray())) {
-        respond(QJsonDocument(errorResponse(QJsonValue::Null, -32700, QStringLiteral("Parse error: %1").arg(err.errorString())))
+        respond(QJsonDocument(errorResponse(QJsonValue::Null, Error::Parse, QStringLiteral("Parse error: %1").arg(err.errorString())))
                     .toJson(QJsonDocument::Compact));
         return;
     }
@@ -911,7 +916,7 @@ int runStdioBridge(quint16 port, const QString &program)
                                     : QStringLiteral("PN-Qt's MCP server is not reachable on 127.0.0.1:%1. Start PN-Qt and "
                                                      "turn it on in Tools > Options > MCP Server.")
                                           .arg(port);
-            out = QJsonDocument(Server::errorResponse(msg.value(QStringLiteral("id")), -32000, why))
+            out = QJsonDocument(Server::errorResponse(msg.value(QStringLiteral("id")), Error::Unreachable, why))
                       .toJson(QJsonDocument::Compact);
         }
         if (out.isEmpty())

@@ -27,6 +27,18 @@ enum class Access { Off, ReadOnly, Full };
 Access accessFromText(const QString &text);   // "off", "read", "full"
 QString accessText(Access a);                 // for messages
 
+// The JSON-RPC error codes this server answers with. They are for messages
+// that are not a valid call: a tool that ran and failed, or was refused
+// (access, the user's "Deny", wrong arguments), is a normal result with
+// isError = true, so the assistant reads the reason and can try again.
+enum class Error {
+    Parse = -32700,            // the body is not JSON
+    InvalidRequest = -32600,   // not a JSON-RPC request (no method)
+    MethodNotFound = -32601,   // a method this server does not have
+    InvalidParams = -32602,    // tools/call for a tool that does not exist, or with arguments that are no object
+    Unreachable = -32000,      // `pnqt --mcp`: the editor does not answer, or what answers is not it
+};
+
 // Completes a tool call: a JSON object result, or an error text (shown to
 // the AI as a tool error, isError = true).
 using Reply = std::function<void(const QJsonObject &result, const QString &error)>;
@@ -82,7 +94,8 @@ public:
     // outside its enum. Empty: nothing. null counts as "not given".
     static QString checkArguments(const Tool &tool, const QJsonObject &args);
 
-    static QJsonObject errorResponse(const QJsonValue &id, int code, const QString &message);
+    // The one place an error reply is made.
+    static QJsonObject errorResponse(const QJsonValue &id, Error code, const QString &message);
 
 signals:
     // A tool ran (for the status bar indicator and the log).
