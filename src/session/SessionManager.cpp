@@ -850,8 +850,10 @@ int SessionManager::restore(const QJsonObject &json)
             continue;
         }
         if (QMdiSubWindow *sub = restoreWindow(j, documents)) {
+            // The id becomes part of file names when the session is saved:
+            // one that is not a plain name is replaced by a new one.
             const QString id = j.value(QStringLiteral("id")).toString();
-            if (!id.isEmpty())
+            if (SessionStore::isFileName(id))
                 sub->setProperty("pnqtSessionId", id);
             if (auto *e = qobject_cast<EditorChild *>(sub))
                 documents.insert(id, e);
@@ -861,7 +863,8 @@ int SessionManager::restore(const QJsonObject &json)
     }
     for (const QJsonObject &j : diffs)
         if (QMdiSubWindow *sub = restoreWindow(j, documents)) {
-            sub->setProperty("pnqtSessionId", j.value(QStringLiteral("id")).toString());
+            if (SessionStore::isFileName(j.value(QStringLiteral("id")).toString()))
+                sub->setProperty("pnqtSessionId", j.value(QStringLiteral("id")).toString());
             restored << Restored{sub, j};
         }
 

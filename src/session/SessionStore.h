@@ -31,6 +31,10 @@ bool read(const QString &name, QJsonObject *out, bool *fromBackup, QString *erro
 // Writes session.json atomically; the previous one becomes session.json.bak.
 bool write(const QString &name, const QJsonObject &json, QString *error);
 
+// A buffer file or window id as session.json may name it: one plain file
+// name, nothing that leads out of the session's folder.
+bool isFileName(const QString &name);
+// Both refuse a name that is not one (isFileName).
 bool writeBuffer(const QString &name, const QString &file, const QByteArray &bytes, QString *error);
 QByteArray readBuffer(const QString &name, const QString &file, bool *ok);
 // Deletes buffer files no longer referenced.

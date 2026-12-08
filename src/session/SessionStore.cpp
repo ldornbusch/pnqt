@@ -149,15 +149,26 @@ bool write(const QString &name, const QJsonObject &json, QString *error)
     return writeAtomic(path, bytes, error);
 }
 
+bool isFileName(const QString &name)
+{
+    static const QRegularExpression re(QStringLiteral("^[A-Za-z0-9_.-]{1,100}$"));
+    return re.match(name).hasMatch() && !name.contains(QLatin1String("..")) && !name.startsWith(QLatin1Char('.'));
+}
+
 bool writeBuffer(const QString &name, const QString &file, const QByteArray &bytes, QString *error)
 {
+    if (!isFileName(file)) {
+        if (error)
+            *error = QCoreApplication::translate("SessionStore", "\"%1\" is not a file name for a session buffer.").arg(file);
+        return false;
+    }
     return writeAtomic(dir(name) + QStringLiteral("/buffers/") + file, bytes, error);
 }
 
 QByteArray readBuffer(const QString &name, const QString &file, bool *ok)
 {
     QFile f(dir(name) + QStringLiteral("/buffers/") + file);
-    *ok = f.open(QIODevice::ReadOnly);
+    *ok = isFileName(file) && f.open(QIODevice::ReadOnly);
     return *ok ? f.readAll() : QByteArray();
 }
 

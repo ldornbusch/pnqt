@@ -20,6 +20,8 @@
 #include <QDir>
 #include <QFile>
 #include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QMdiArea>
 #include <QMdiSubWindow>
 #include <QSettings>
@@ -200,6 +202,57 @@ private slots:
         auto *w2 = new MainWindow;
         QCOMPARE(w2->restoreSession(), 1);
         QVERIFY(w2->findEditor(a));
+        closeAll(w2);
+    }
+
+    // session.json names files in the session's folder: nothing it says
+    // leads out of there, neither for reading nor for writing.
+    void namesStayInTheSessionFolder()
+    {
+        QVERIFY(SessionStore::isFileName("3f2a-1.txt"));
+        for (const char *bad : {"", "../x.txt", "..", "a/b.txt", "a\\b.txt", "C:x.txt", ".hidden", "a..b"})
+            QVERIFY2(!SessionStore::isFileName(bad), bad);
+        const QString secret = SessionStore::root() + "/secret.txt";
+        QDir().mkpath(SessionStore::dir("default") + "/buffers");
+        {
+            QFile f(secret);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write("secret");
+        }
+        bool ok = true;
+        QVERIFY(SessionStore::readBuffer("default", "../../secret.txt", &ok).isEmpty());
+        QVERIFY(!ok);
+        QString error;
+        QVERIFY(!SessionStore::writeBuffer("default", "../../secret.txt", "changed", &error));
+        QVERIFY(!error.isEmpty());
+
+        // A window id from the file that is no file name: a new one is made,
+        // so the buffers of the next save stay where they belong.
+        auto *w = new MainWindow;
+        EditorChild *n = w->newDocument();
+        n->editor()->sends(SCI_REPLACESEL, 0, "text");
+        QVERIFY(session(w)->save());
+        closeAll(w);
+        const QString json = SessionStore::dir("default") + "/session.json";
+        QFile f(json);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        QByteArray bytes = f.readAll();
+        f.close();
+        const QByteArray id = QJsonDocument::fromJson(bytes).object().value("windows").toArray().at(0).toObject().value("id").toString().toUtf8();
+        QVERIFY(!id.isEmpty());
+        bytes.replace('"' + id + '"', "\"../../../out\"");
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write(bytes);
+        f.close();
+        auto *w2 = new MainWindow;
+        QCOMPARE(w2->restoreSession(), 1);
+        QVERIFY(SessionStore::isFileName(SessionManager::windowId(mdi(w2)->subWindowList().first())));
+        w2->editors().first()->editor()->sends(SCI_REPLACESEL, 0, "more");
+        QVERIFY(session(w2)->save());
+        QVERIFY(QDir(SessionStore::root()).entryList(QDir::Files) == QStringList{"secret.txt"});
+        QFile s2(secret);
+        QVERIFY(s2.open(QIODevice::ReadOnly));
+        QCOMPARE(s2.readAll(), QByteArray("secret"));
         closeAll(w2);
     }
 

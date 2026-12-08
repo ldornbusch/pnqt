@@ -12199,6 +12199,14 @@ Skripte sind Dateien in %1 (Unterordner sind Gruppen)</translation>
     </message>
 </context>
 <context>
+    <name>SessionStore</name>
+    <message>
+        <location filename="../src/session/SessionStore.cpp" line="+38"/>
+        <source>&quot;%1&quot; is not a file name for a session buffer.</source>
+        <translation type="unfinished">„%1“ ist kein Dateiname für einen Sitzungspuffer.</translation>
+    </message>
+</context>
+<context>
     <name>StyleApplier</name>
     <message>
         <location filename="../src/schemes/StyleApplier.cpp" line="+221"/>
