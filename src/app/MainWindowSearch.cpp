@@ -14,6 +14,7 @@
 #include "app/PageSetupDialog.h"
 #include "editor/Exporter.h"
 #include "editor/Printing.h"
+#include <QProgressDialog>
 #include <QMimeData>
 #include <QSpinBox>
 #include <QPrintDialog>
@@ -321,10 +322,22 @@ void MainWindow::replaceSelected(bool confirm)
         if (answer != QMessageBox::Yes)
             return;
     }
+    // Many files take a while: a progress window with Cancel after half a
+    // second. What is replaced when Cancel is pressed stays (and can be undone).
+    QProgressDialog progress(tr("Replacing in files..."), tr("Cancel"), 0, int(selections.size()), this);
+    progress.setObjectName(QStringLiteral("dialog.replaceProgress"));
+    progress.setWindowTitle(tr("Replace in Files"));
+    progress.setWindowModality(Qt::WindowModal);
+    progress.setMinimumDuration(500);
+    opt.progress = [&progress](int done, int) {
+        progress.setValue(done);   // also lets the window repaint and take the Cancel click
+        return !progress.wasCanceled();
+    };
     const FileReplace::Outcome o = FileReplace::apply(pane->previewRequest(), selections, opt);
+    progress.reset();
     if (!o.batch.isEmpty())
         m_lastReplace = o.batch;
-    QString text = (o.replaced == 1 ? tr("Replaced 1 match") : tr("Replaced %1 matches").arg(o.replaced))
+    QString text = (o.cancelled ? tr("Cancelled.") + QLatin1Char(' ') : QString()) + (o.replaced == 1 ? tr("Replaced 1 match") : tr("Replaced %1 matches").arg(o.replaced))
                    + QLatin1Char(' ') + (o.files == 1 ? tr("in 1 file.") : tr("in %1 files.").arg(o.files));
     if (o.openDocuments > 0)
         text += QLatin1Char(' ')

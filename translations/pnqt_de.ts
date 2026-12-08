@@ -600,7 +600,7 @@ Eine Datei namens &quot;portable&quot; neben dem Programm legt die Einstellungen
 <context>
     <name>DiffWindow</name>
     <message>
-        <location filename="../src/diff/DiffWindow.cpp" line="+165"/>
+        <location filename="../src/diff/DiffWindow.cpp" line="+166"/>
         <source>This file is not text: it is compared as it is and cannot be changed here</source>
         <translation type="unfinished">Diese Datei ist kein Text: Sie wird so verglichen, wie sie ist, und kann hier nicht geändert werden</translation>
     </message>
@@ -734,7 +734,7 @@ Alle Registerkarten sind sichtbar oder die letzte wird angezeigt</translation>
 <context>
     <name>EditorChild</name>
     <message>
-        <location filename="../src/editor/EditorChild.cpp" line="+252"/>
+        <location filename="../src/editor/EditorChild.cpp" line="+253"/>
         <source>SmartStart selected the scheme: %1</source>
         <translation type="unfinished">SmartStart hat das Schema gewählt: %1</translation>
     </message>
@@ -2086,22 +2086,22 @@ Es gibt keine Ergebnisse</translation>
     <name>MainWindow</name>
     <message>
         <location filename="../src/app/MainWindow.cpp" line="+166"/>
-        <location line="+681"/>
+        <location line="+687"/>
         <location line="+8"/>
         <location line="+958"/>
         <location line="+141"/>
-        <location filename="../src/app/MainWindowSearch.cpp" line="+494"/>
+        <location filename="../src/app/MainWindowSearch.cpp" line="+507"/>
         <source>Programmer&apos;s Notepad</source>
         <translation>Cute Programmer&apos;s Notepad</translation>
     </message>
     <message>
-        <location line="-1745"/>
-        <location line="+1655"/>
+        <location line="-1751"/>
+        <location line="+1661"/>
         <source>The character at the caret. Double-click: Byte View</source>
         <translation type="unfinished">Das Zeichen am Cursor. Doppelklick: Byte-Ansicht</translation>
     </message>
     <message>
-        <location line="-1645"/>
+        <location line="-1651"/>
         <source>[line:column] : lines. Double-click: Go to Line</source>
         <translation>[line:column] : Zeilen. Doppelklick: springe zur Zeile</translation>
     </message>
@@ -2137,12 +2137,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+1592"/>
+        <location line="+1598"/>
         <source>Modified</source>
         <translation type="unfinished">Geändert</translation>
     </message>
     <message>
-        <location line="-1587"/>
+        <location line="-1593"/>
         <source>● REC</source>
         <translation type="unfinished">● REC</translation>
     </message>
@@ -2172,7 +2172,7 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">Keine Tags: %1</translation>
     </message>
     <message>
-        <location line="+51"/>
+        <location line="+57"/>
         <source>Schemes reloaded</source>
         <translation type="unfinished">Schemata neu geladen</translation>
     </message>
@@ -4062,7 +4062,7 @@ Trotzdem in ANSI umwandeln?</translation>
     </message>
     <message>
         <location line="+15"/>
-        <location filename="../src/app/MainWindowTools.cpp" line="+217"/>
+        <location filename="../src/app/MainWindowTools.cpp" line="+219"/>
         <location line="+6"/>
         <source>&amp;Scheme:</source>
         <translation type="unfinished">&amp;Schema:</translation>
@@ -4282,7 +4282,7 @@ Trotzdem in ANSI umwandeln?</translation>
         <translation type="unfinished">Keine Tags in diesem Dokument</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowSearch.cpp" line="-303"/>
+        <location filename="../src/app/MainWindowSearch.cpp" line="-315"/>
         <source>There is no current file</source>
         <translation type="unfinished">Es gibt keine aktuelle Datei</translation>
     </message>
@@ -4304,11 +4304,12 @@ Trotzdem in ANSI umwandeln?</translation>
     <message>
         <location line="+41"/>
         <location line="+53"/>
+        <location line="+10"/>
         <source>Replace in Files</source>
         <translation type="unfinished">In Dateien ersetzen</translation>
     </message>
     <message>
-        <location line="-52"/>
+        <location line="-62"/>
         <source>Replace every match of &quot;%1&quot; with &quot;%2&quot; without a preview?
 
 Open documents are changed in the editor; other files are written to disk. Search &gt; Undo Replace in Files can restore them.</source>
@@ -4362,7 +4363,17 @@ Geöffnete Dokumente werden im Editor geändert, andere Dateien auf die Festplat
         <translation type="unfinished">Suchen &gt; Ersetzen in Dateien rückgängig kann sie wiederherstellen.</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+6"/>
+        <source>Replacing in files...</source>
+        <translation type="unfinished">Ersetze in Dateien …</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Cancel</source>
+        <translation type="unfinished">Abbrechen</translation>
+    </message>
+    <message>
+        <location line="+13"/>
         <source>Replaced 1 match</source>
         <translation type="unfinished">1 Treffer ersetzt</translation>
     </message>
@@ -4370,6 +4381,11 @@ Geöffnete Dokumente werden im Editor geändert, andere Dateien auf die Festplat
         <location line="+0"/>
         <source>Replaced %1 matches</source>
         <translation type="unfinished">%1 Treffer ersetzt</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Cancelled.</source>
+        <translation type="unfinished">Abgebrochen.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -4615,7 +4631,7 @@ Geöffnete Dokumente werden im Editor geändert, andere Dateien auf die Festplat
         <translation type="unfinished">Die obere Seite ist bereits undurchsichtig</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowTools.cpp" line="-75"/>
+        <location filename="../src/app/MainWindowTools.cpp" line="-77"/>
         <source>Tools</source>
         <translation type="unfinished">Werkzeuge</translation>
     </message>
@@ -4625,7 +4641,7 @@ Geöffnete Dokumente werden im Editor geändert, andere Dateien auf die Festplat
         <translation type="unfinished">Die Werkzeuge konnten nicht gespeichert werden: %1</translation>
     </message>
     <message>
-        <location line="+66"/>
+        <location line="+68"/>
         <source>File Types</source>
         <translation type="unfinished">Dateitypen</translation>
     </message>
@@ -5390,7 +5406,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
 <context>
     <name>Mcp</name>
     <message>
-        <location filename="../src/mcp/McpServer.cpp" line="+70"/>
+        <location filename="../src/mcp/McpServer.cpp" line="+74"/>
         <source>full control</source>
         <translation type="unfinished">Volle Kontrolle</translation>
     </message>
@@ -11614,7 +11630,7 @@ Endgültig löschen?</translation>
         <translation type="unfinished">seit der Vorschau geändert; erneut suchen</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+21"/>
         <source>write-protected</source>
         <translation type="unfinished">schreibgeschützt</translation>
     </message>
@@ -12164,7 +12180,7 @@ Skripte sind Dateien in %1 (Unterordner sind Gruppen)</translation>
 <context>
     <name>StyleApplier</name>
     <message>
-        <location filename="../src/schemes/StyleApplier.cpp" line="+228"/>
+        <location filename="../src/schemes/StyleApplier.cpp" line="+221"/>
         <source>Cursor colour:</source>
         <translation type="unfinished">Cursorfarbe:</translation>
     </message>

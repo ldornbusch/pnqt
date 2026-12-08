@@ -27,6 +27,9 @@ struct Options {
     bool backups = false;         // copy each file to <file>.bak before writing
     // The editor of an open document, or nullptr.
     std::function<ScintillaEditBase *(const QString &file)> openDocument;
+    // Called before each file with how many are done; false stops there
+    // (what was replaced until then stays, and can be undone as a batch).
+    std::function<bool(int done, int total)> progress;
 };
 
 // What was done, for Undo Replace in Files.
@@ -51,6 +54,7 @@ struct Outcome {
     int files = 0;                // files written or changed
     int openDocuments = 0;        // of those: changed in the editor
     QStringList skipped;          // "file: reason"
+    bool cancelled = false;       // stopped by Options::progress
     Batch batch;
 };
 

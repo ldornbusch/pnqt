@@ -110,6 +110,38 @@ private slots:
         QCOMPARE(readAll(f16 + ".bak2"), utf16le("one a;\r\nb two\r\nkeep a;\r\nb\r\n"));
     }
 
+    // Cancel after the second file: two are replaced and can be undone,
+    // the third is untouched.
+    void progressAndCancel()
+    {
+        QTemporaryDir dir;
+        Request r;
+        r.findText = "old";
+        r.replaceText = "new";
+        QVector<FileReplace::Selection> sels;
+        QStringList files;
+        for (int i = 0; i < 3; ++i) {
+            files << dir.filePath(QStringLiteral("f%1.txt").arg(i));
+            write(files.last(), "old\n");
+            sels << select(r, files.last());
+        }
+        FileReplace::Options opt;
+        QVector<int> seen;
+        opt.progress = [&seen](int done, int total) {
+            seen << done;
+            return total == 3 && done < 2;
+        };
+        const FileReplace::Outcome o = FileReplace::apply(r, sels, opt);
+        QCOMPARE(seen, (QVector<int>{0, 1, 2}));
+        QVERIFY(o.cancelled);
+        QCOMPARE(o.files, 2);
+        QCOMPARE(readAll(files.at(0)), QByteArray("new\n"));
+        QCOMPARE(readAll(files.at(1)), QByteArray("new\n"));
+        QCOMPARE(readAll(files.at(2)), QByteArray("old\n"));
+        QCOMPARE(FileReplace::undo(o.batch).restored, 2);
+        QCOMPARE(readAll(files.at(0)), QByteArray("old\n"));
+    }
+
     void skips()
     {
         QTemporaryDir dir;

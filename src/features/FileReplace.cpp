@@ -67,7 +67,12 @@ QString changedSincePreview()
 Outcome apply(const FileSearch::Request &request, const QVector<Selection> &selections, const Options &options)
 {
     Outcome out;
+    int done = 0;
     for (const Selection &sel : selections) {
+        if (options.progress && !options.progress(done++, int(selections.size()))) {
+            out.cancelled = true;
+            break;
+        }
         if (sel.changes.isEmpty())
             continue;
         auto skip = [&](const QString &reason) { out.skipped << QStringLiteral("%1: %2").arg(sel.file, reason); };
