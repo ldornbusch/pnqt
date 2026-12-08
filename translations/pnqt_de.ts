@@ -5731,13 +5731,13 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location line="+10"/>
-        <location line="+36"/>
+        <location line="+42"/>
         <location filename="../src/mcp/McpWriteTools.cpp" line="+23"/>
         <source>pattern is empty.</source>
         <translation type="unfinished">pattern ist leer.</translation>
     </message>
     <message>
-        <location line="-16"/>
+        <location line="-22"/>
         <source>Folder to search; default: the active project&apos;s folder, else the active document&apos;s folder</source>
         <translation type="unfinished">Zu durchsuchender Ordner; Standard: der Ordner des aktiven Projekts, sonst der Ordner des aktiven Dokuments</translation>
     </message>
@@ -5769,11 +5769,16 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location line="+1"/>
-        <source>Searches files on disk (open documents as edited) like Search &gt; Find in Files. Binary and very large files are skipped. Does not change the Find Results pane.</source>
-        <translation type="unfinished">Durchsucht Dateien auf der Festplatte (geöffnete Dokumente im Bearbeitungsstand) wie Suchen &gt; In Dateien suchen. Binärdateien und sehr große Dateien werden übersprungen. Der Bereich Suchergebnisse bleibt unverändert.</translation>
+        <source>Searches files on disk (open documents as edited) like Search &gt; Find in Files. Binary and very large files are skipped. Does not change the Find Results pane. One search at a time: a second one is refused while the first runs.</source>
+        <translation type="unfinished">Durchsucht Dateien auf der Festplatte (geöffnete Dokumente im Bearbeitungsstand) wie Suchen &gt; In Dateien suchen. Binärdateien und sehr große Dateien werden übersprungen. Der Bereich Suchergebnisse bleibt unverändert. Es läuft immer nur eine Suche: eine zweite wird abgelehnt, solange die erste läuft.</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+9"/>
+        <source>Another find_in_files search is still running. Wait for its result, then ask again.</source>
+        <translation type="unfinished">Es läuft noch eine andere Suche mit find_in_files. Warten Sie auf ihr Ergebnis und fragen Sie dann erneut.</translation>
+    </message>
+    <message>
+        <location line="+16"/>
         <source>No folder given, and there is no project or saved document to take it from.</source>
         <translation type="unfinished">Kein Ordner angegeben, und es gibt kein Projekt und kein gespeichertes Dokument, aus dem er sich ergibt.</translation>
     </message>
@@ -5784,7 +5789,12 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Kein Ordner: %1</translation>
     </message>
     <message>
-        <location line="+40"/>
+        <location line="+18"/>
+        <source>Cancelled: the client went away.</source>
+        <translation type="unfinished">Abgebrochen: Der Client hat die Verbindung beendet.</translation>
+    </message>
+    <message>
+        <location line="+32"/>
         <source>Diff</source>
         <translation type="unfinished">Vergleich</translation>
     </message>
@@ -6456,7 +6466,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Einzufügender Text; \n wird zum Zeilenende des Dokuments</translation>
     </message>
     <message>
-        <location filename="../src/mcp/McpTools.cpp" line="-727"/>
+        <location filename="../src/mcp/McpTools.cpp" line="-743"/>
         <location filename="../src/mcp/McpWriteTools.cpp" line="+1"/>
         <location line="+165"/>
         <source>1-based line</source>

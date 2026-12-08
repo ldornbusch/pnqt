@@ -62,10 +62,18 @@ public:
 
     // Handles one JSON-RPC message. `respond` receives the response (not
     // called for notifications); may be called later for async tools.
-    void handle(const QJsonObject &message, const std::function<void(const QJsonObject &)> &respond);
+    // `caller` stands for the client that sent it (the HTTP transport
+    // passes the connection): it is gone when the client is.
+    void handle(const QJsonObject &message, const std::function<void(const QJsonObject &)> &respond,
+                QObject *caller = nullptr);
     // A request body (one message or a batch): `respond` gets the response
     // body, empty for notifications only.
-    void handleBody(const QByteArray &body, const std::function<void(const QByteArray &)> &respond);
+    void handleBody(const QByteArray &body, const std::function<void(const QByteArray &)> &respond,
+                    QObject *caller = nullptr);
+    // While a tool's run function is being called: who asked (may be null).
+    // A tool that keeps working after it returns watches this object to
+    // stop when the client goes away.
+    QObject *caller() const { return m_caller; }
 
     static QJsonObject errorResponse(const QJsonValue &id, int code, const QString &message);
 
@@ -78,6 +86,7 @@ private:
     QHash<QString, size_t> m_index;
     Access m_access = Access::ReadOnly;
     QString m_instructions;
+    QPointer<QObject> m_caller;
 };
 
 // "Streamable HTTP" transport on localhost: POST /mcp with a JSON-RPC body,

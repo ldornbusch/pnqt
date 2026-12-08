@@ -52,7 +52,7 @@ Tool calls may only carry the arguments a tool declares; a call with an unknown 
 | `read_document` | Text as edited, optionally a line range, optionally with line numbers |
 | `get_selection` | Caret, selections (text, 1-based line/column), visible lines |
 | `search_document` | Text or PCRE regex in a document |
-| `find_in_files` | Like Search → Find in Files; open documents are searched as edited |
+| `find_in_files` | Like Search → Find in Files; open documents are searched as edited. One search runs at a time (a second one is refused until the first has answered), and a search whose client disconnects is stopped |
 | `diff` | Unified diff of two documents or files, optionally ignoring whitespace or case |
 | `list_commands` | Command ids, texts, shortcuts, enabled state and the reason when disabled |
 | `read_output` | Output pane text |

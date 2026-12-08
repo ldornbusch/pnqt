@@ -734,9 +734,15 @@ void registerReadTools(Server &server, MainWindow *w)
     server.addTool(
         {QStringLiteral("find_in_files"), tr("Find in files"),
          tr("Searches files on disk (open documents as edited) like Search > Find in Files. Binary and very large "
-            "files are skipped. Does not change the Find Results pane."),
+            "files are skipped. Does not change the Find Results pane. One search at a time: a second one is refused "
+            "while the first runs."),
          schema(filesProps, {QStringLiteral("pattern")}), false,
-         [w, request, matchJson](const QJsonObject &a, const Reply &reply) {
+         [w, &server, request, matchJson, searching = std::make_shared<QPointer<FileSearch::Searcher>>()](
+             const QJsonObject &a, const Reply &reply) {
+             // One search at a time: each is a thread reading the disk, and
+             // a client could start any number of them.
+             if (*searching)
+                 return reply({}, tr("Another find_in_files search is still running. Wait for its result, then ask again."));
              FileSearch::Request r = request(a);
              if (r.findText.isEmpty())
                  return reply({}, tr("pattern is empty."));
@@ -766,6 +772,15 @@ void registerReadTools(Server &server, MainWindow *w)
                      r.openDocuments.insert(e->filePath(), documentText(e->editor()));
              const int max = a.value(QStringLiteral("maxResults")).toInt(500);
              auto *searcher = new FileSearch::Searcher(w);
+             *searching = searcher;
+             // Nobody is left to hear the result: stop.
+             if (QObject *client = server.caller())
+                 QObject::connect(client, &QObject::destroyed, searcher, [searcher, searching, reply] {
+                     *searching = nullptr;
+                     searcher->cancel();
+                     searcher->deleteLater();
+                     reply({}, tr("Cancelled: the client went away."));
+                 });
              auto out = std::make_shared<QJsonArray>();
              auto total = std::make_shared<int>(0);
              QObject::connect(searcher, &FileSearch::Searcher::matchesFound, searcher,
@@ -777,7 +792,8 @@ void registerReadTools(Server &server, MainWindow *w)
                                   }
                               });
              QObject::connect(searcher, &FileSearch::Searcher::finished, searcher,
-                              [searcher, out, total, max, reply, folder](const FileSearch::Summary &s) {
+                              [searcher, searching, out, total, max, reply, folder](const FileSearch::Summary &s) {
+                                  *searching = nullptr;
                                   QJsonObject j{{QStringLiteral("matches"), *out},
                                                 {QStringLiteral("total"), *total},
                                                 {QStringLiteral("truncated"), *total > max},

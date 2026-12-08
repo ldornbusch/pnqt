@@ -125,7 +125,7 @@ QJsonObject Server::errorResponse(const QJsonValue &id, int code, const QString 
                         QJsonObject{{QStringLiteral("code"), code}, {QStringLiteral("message"), message}}}};
 }
 
-void Server::handle(const QJsonObject &message, const std::function<void(const QJsonObject &)> &respond)
+void Server::handle(const QJsonObject &message, const std::function<void(const QJsonObject &)> &respond, QObject *caller)
 {
     const QString method = message.value(QStringLiteral("method")).toString();
     const bool isRequest = message.contains(QStringLiteral("id"));
@@ -213,6 +213,7 @@ void Server::handle(const QJsonObject &message, const std::function<void(const Q
         }
         QPointer<Server> self(this);
         auto done = std::make_shared<bool>(false);
+        m_caller = caller;
         t->run(args, [self, id, respond, name, args, done](const QJsonObject &data, const QString &error) {
             if (*done)
                 return;
@@ -222,12 +223,14 @@ void Server::handle(const QJsonObject &message, const std::function<void(const Q
             if (self)
                 emit self->toolCalled(name, error.isEmpty());
         });
+        if (self)
+            m_caller = nullptr;
         return;
     }
     respond(errorResponse(id, -32601, QStringLiteral("Method not found: %1").arg(method)));
 }
 
-void Server::handleBody(const QByteArray &body, const std::function<void(const QByteArray &)> &respond)
+void Server::handleBody(const QByteArray &body, const std::function<void(const QByteArray &)> &respond, QObject *caller)
 {
     QJsonParseError err;
     const QJsonDocument doc = QJsonDocument::fromJson(body, &err);
@@ -243,7 +246,8 @@ void Server::handleBody(const QByteArray &body, const std::function<void(const Q
             respond(QByteArray());
             return;
         }
-        handle(doc.object(), [respond](const QJsonObject &r) { respond(QJsonDocument(r).toJson(QJsonDocument::Compact)); });
+        handle(doc.object(), [respond](const QJsonObject &r) { respond(QJsonDocument(r).toJson(QJsonDocument::Compact)); },
+               caller);
         return;
     }
     // Batch (older protocol versions): answer once every request is done.
@@ -269,7 +273,7 @@ void Server::handleBody(const QByteArray &body, const std::function<void(const Q
             state->replies.append(r);
             if (--state->pending == 0)
                 respond(QJsonDocument(state->replies).toJson(QJsonDocument::Compact));
-        });
+        }, caller);
     }
 }
 
@@ -648,7 +652,7 @@ void HttpTransport::processRequest(QTcpSocket *socket, Connection &c, const QByt
             s->disconnectFromHost();
         else
             next(s);
-    });
+    }, socket);
 }
 
 // The answer is out: on to a request that arrived meanwhile (pipelining).

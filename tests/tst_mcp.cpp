@@ -189,6 +189,32 @@ private slots:
         call("find_in_files", {{"pattern", "x"}, {"folder", dir.filePath("missing")}}, &error);
         QVERIFY(error.contains("missing"));
 
+        // One search at a time, and none for a client that is gone.
+        {
+            auto ask = [&](const std::function<void(const QJsonObject &)> &respond, QObject *client) {
+                server->handle(QJsonObject{{"jsonrpc", "2.0"}, {"id", nextId++}, {"method", "tools/call"},
+                                           {"params", QJsonObject{{"name", "find_in_files"},
+                                                                  {"arguments", QJsonObject{{"pattern", "two"}, {"folder", dir.path()}}}}}},
+                               respond, client);
+            };
+            QJsonObject first, second;
+            ask([&](const QJsonObject &r) { first = r.value("result").toObject(); }, nullptr);
+            ask([&](const QJsonObject &r) { second = r.value("result").toObject(); }, nullptr);
+            QVERIFY(second.value("isError").toBool());   // at once: the first is still running
+            QVERIFY(second.value("content").toArray().first().toObject().value("text").toString().contains("still running"));
+            QTRY_VERIFY(!first.isEmpty());
+            QVERIFY(!first.value("isError").toBool());
+            // The client leaves before its answer: the search is stopped
+            // and the next one can start right away.
+            auto *client = new QObject;
+            QJsonObject lost;
+            ask([&](const QJsonObject &r) { lost = r.value("result").toObject(); }, client);
+            delete client;
+            QVERIFY(lost.value("isError").toBool());
+            r = call("find_in_files", {{"pattern", "two"}, {"folder", dir.path()}, {"masks", "*.txt"}});
+            QVERIFY(r.value("total").toInt() >= 1);
+        }
+
         r = call("diff", {{"a", dir.filePath("a.txt")}, {"b", dir.filePath("b.txt")}});
         QVERIFY(!r.value("identical").toBool());
         const QString diff = r.value("diff").toString();
