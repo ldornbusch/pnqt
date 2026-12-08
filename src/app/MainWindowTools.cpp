@@ -190,10 +190,12 @@ void MainWindow::updateToolActions(bool force)
 
 void MainWindow::registerOptionPages()
 {
-    static bool done = false;
-    if (done)
+    // The pages belong to the whole program but are built by a main
+    // window: once per window, so they never refer to one that is gone.
+    static QPointer<MainWindow> owner;
+    if (owner == this)
         return;
-    done = true;
+    owner = this;
     // Pages that are not lists of options.
     const auto note = [](QWidget *parent, const QString &text) {
         auto *w = new QWidget(parent);

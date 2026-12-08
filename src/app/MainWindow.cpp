@@ -340,11 +340,17 @@ MainWindow::MainWindow(QWidget *parent)
             m_tagsPane->setMessage(tr("No tags: %1").arg(message));
         updateCommandStates();
     });
-    CommandBar::setCompletionProvider([this] { return commandLineCompletions(); });
+    // The two hooks are process-wide and outlive this window (the tests
+    // make several main windows): they hold it by a guarded pointer.
+    CommandBar::setCompletionProvider([self = QPointer<MainWindow>(this)] {
+        return self ? self->commandLineCompletions() : QStringList();
+    });
     Help::Context::install();   // F1, Help buttons in dialogs, "?" on panes
-    EditorChild::setAutocompleteWordsHook([this](const EditorChild *e) {
+    EditorChild::setAutocompleteWordsHook([self = QPointer<MainWindow>(this)](const EditorChild *e) {
         QStringList words;
-        for (const Tags::Tag &t : m_tagsManager->tags(const_cast<EditorChild *>(e)))
+        if (!self)
+            return words;
+        for (const Tags::Tag &t : self->m_tagsManager->tags(const_cast<EditorChild *>(e)))
             words << t.name;
         return words;
     });
