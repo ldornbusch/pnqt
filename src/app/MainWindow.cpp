@@ -354,9 +354,16 @@ MainWindow::MainWindow(QWidget *parent)
             words << t.name;
         return words;
     });
-    // Whether ctags exists is checked once the window is up (it runs a process).
+    // Whether ctags exists is checked once the window is up (it runs a
+    // process, in the background); the answer arrives later.
     QTimer::singleShot(1500, this, [this] {
         m_tagsUnavailable = Tags::unavailableReason();
+        updateCommandStates();
+    });
+    connect(Tags::checkNotifier(), &Tags::CheckNotifier::checked, this, [this] {
+        m_tagsUnavailable = Tags::unavailableReason();
+        if (m_tagsPane && !m_tagsUnavailable.isEmpty())
+            m_tagsPane->setMessage(tr("No tags: %1").arg(m_tagsUnavailable));
         updateCommandStates();
     });
     connect(qApp, &QGuiApplication::applicationStateChanged, this, [this](Qt::ApplicationState state) {

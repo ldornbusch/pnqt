@@ -31,10 +31,21 @@ struct Tag {
 // The ctags program: Options > Tools > Tags, else universal-ctags from PATH.
 QString program();
 // Empty if ctags can be used, else why not (for disabled commands' tooltips).
-// Checked once per program path (runs "ctags --list-features").
+// Checked once per program path by running "ctags --list-features" in the
+// background: until that answers, this is empty (ctags counts as usable)
+// and checkNotifier() says when the answer is there.
 QString unavailableReason();
 // Forget the cached check (the option changed).
 void resetCheck();
+// Waits for a running check (tests; the interface never waits).
+void waitForCheck(int msecs = 10000);
+
+class CheckNotifier : public QObject {
+    Q_OBJECT
+signals:
+    void checked();   // unavailableReason() has its answer
+};
+CheckNotifier *checkNotifier();
 
 // Parses ctags' --output-format=json output.
 QVector<Tag> parseJson(const QByteArray &out, const QString &file = {});

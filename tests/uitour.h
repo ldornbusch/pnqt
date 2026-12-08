@@ -123,6 +123,8 @@ inline void forEachDialog(MainWindow *w, QObject *ctx, const QString &home,
     run(command("tools.addTools"), "dialog.tools", "tools");
     run(command("help.showMeHow"), "showMeHow", "show-me-how");
     run(command("help.about"), "dialog.about", "about");
+    Tags::unavailableReason();
+    Tags::waitForCheck();
     if (Tags::unavailableReason().isEmpty())   // needs universal-ctags
         run(command("edit.jumpTo"), "dialog.jumpTo", "jump-to");
     run([w] {

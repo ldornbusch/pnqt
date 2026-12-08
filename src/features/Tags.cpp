@@ -8,6 +8,9 @@
 #include <QPainter>
 #include <QPixmap>
 #include <QDir>
+#include <QPointer>
+#include <QTimer>
+#include <QDeadlineTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
@@ -26,6 +29,7 @@ struct Check {
     QString program;
     QString reason;
     bool done = false;
+    QPointer<QProcess> running;   // the check, while it runs
 };
 
 Check &check()
@@ -62,8 +66,16 @@ QString program()
     return {};
 }
 
+CheckNotifier *checkNotifier()
+{
+    static CheckNotifier n;
+    return &n;
+}
+
 void resetCheck()
 {
+    if (check().running)
+        check().running->disconnect();   // its answer is for another program
     check() = Check{};
 }
 
@@ -71,24 +83,55 @@ QString unavailableReason()
 {
     Check &c = check();
     const QString prog = program();
-    if (c.done && c.program == prog)
-        return c.reason;
-    c = Check{prog, {}, true};
-    QProcess p;
-    if (!prog.isEmpty())
-        p.start(prog, {QStringLiteral("--options=NONE"), QStringLiteral("--list-features")});
-    if (prog.isEmpty() || !p.waitForStarted(3000)) {
-        c.reason = tr("needs universal-ctags (not found: install the \"universal-ctags\" package, "
-                      "or set the program in Options > Tools > Tags)");
+    if (c.program == prog && (c.done || c.running))
+        return c.reason;   // known, or empty while the check runs
+    if (c.running)
+        c.running->disconnect();
+    c = Check{prog, {}, false, {}};
+    const QString notFound = tr("needs universal-ctags (not found: install the \"universal-ctags\" package, "
+                                "or set the program in Options > Tools > Tags)");
+    if (prog.isEmpty()) {
+        c.reason = notFound;
+        c.done = true;
         return c.reason;
     }
-    p.waitForFinished(5000);
-    const QByteArray out = p.readAllStandardOutput();
-    if (!out.contains("json"))
-        c.reason = tr("%1 is not universal-ctags with JSON output (Exuberant ctags is too old); "
-                      "install \"universal-ctags\" or set the program in Options > Tools > Tags")
-                       .arg(QDir::toNativeSeparators(prog));
-    return c.reason;
+    // In the background: starting ctags can take seconds (a cold disk, a
+    // network drive, a virus scanner), and the interface must not wait.
+    auto *p = new QProcess(checkNotifier());
+    c.running = p;
+    auto answer = [p](const QString &reason) {
+        Check &now = check();
+        p->deleteLater();
+        if (now.running != p)
+            return;
+        now.running = nullptr;
+        now.reason = reason;
+        now.done = true;
+        emit checkNotifier()->checked();
+    };
+    QObject::connect(p, &QProcess::finished, p, [p, prog, answer] {
+        const QByteArray out = p->readAllStandardOutput();
+        answer(out.contains("json") ? QString()
+                                    : tr("%1 is not universal-ctags with JSON output (Exuberant ctags is too old); "
+                                         "install \"universal-ctags\" or set the program in Options > Tools > Tags")
+                                          .arg(QDir::toNativeSeparators(prog)));
+    });
+    QObject::connect(p, &QProcess::errorOccurred, p, [answer, notFound](QProcess::ProcessError e) {
+        if (e == QProcess::FailedToStart)
+            answer(notFound);
+    });
+    QTimer::singleShot(10000, p, [p] { p->kill(); });   // hangs: not usable
+    p->start(prog, {QStringLiteral("--options=NONE"), QStringLiteral("--list-features")});
+    return {};
+}
+
+void waitForCheck(int msecs)
+{
+    QDeadlineTimer deadline(msecs);
+    while (check().running && !deadline.hasExpired()) {
+        check().running->waitForFinished(50);
+        QCoreApplication::processEvents();
+    }
 }
 
 QStringList arguments(const QString &file)

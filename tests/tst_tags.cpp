@@ -13,6 +13,7 @@
 #include <QListWidget>
 #include <QSignalSpy>
 #include <QTest>
+#include <QElapsedTimer>
 #include <QTreeWidget>
 
 class TstTags : public QObject {
@@ -109,8 +110,43 @@ private slots:
         QVERIFY(found.isEmpty() || QFileInfo(found).isAbsolute());
     }
 
+    // The check runs in the background: the first answer is "usable" at
+    // once, the real one comes with checked(). A program that is not ctags
+    // at all is found out that way without the interface waiting for it.
+    void checkInBackground()
+    {
+        auto &reg = Prefs::Registry::instance();
+        QTemporaryDir dir;
+#ifdef Q_OS_WIN
+        const QString fake = dir.filePath("fake.cmd");
+        QFile f(fake);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write("@echo off\r\nping -n 2 127.0.0.1 >nul\r\necho no features\r\n");
+#else
+        const QString fake = dir.filePath("fake-ctags");
+        QFile f(fake);
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write("#!/bin/sh\nsleep 1\necho no features\n");
+        f.setPermissions(f.permissions() | QFileDevice::ExeOwner);
+#endif
+        f.close();
+        reg.setValue(QStringLiteral("tags.ctags"), fake);
+        Tags::resetCheck();
+        QSignalSpy spy(Tags::checkNotifier(), &Tags::CheckNotifier::checked);
+        QElapsedTimer t;
+        t.start();
+        QVERIFY(Tags::unavailableReason().isEmpty());   // not known yet: no waiting
+        QVERIFY(t.elapsed() < 500);
+        QVERIFY(spy.wait(10000));
+        QVERIFY(Tags::unavailableReason().contains("not universal-ctags"));
+        reg.reset(QStringLiteral("tags.ctags"));
+        Tags::resetCheck();
+    }
+
     void runCtags()
     {
+        Tags::unavailableReason();
+        Tags::waitForCheck();
         if (!Tags::unavailableReason().isEmpty())
             QSKIP("universal-ctags is not installed");
         Tags::Manager m;

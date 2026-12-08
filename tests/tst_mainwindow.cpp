@@ -1688,6 +1688,8 @@ private slots:
     // Tags pane, Go to Definition (other documents too), Jump To, autocomplete.
     void tagsAndDefinitions()
     {
+        Tags::unavailableReason();
+        Tags::waitForCheck();
         if (!Tags::unavailableReason().isEmpty())
             QSKIP("universal-ctags is not installed");
         EditorChild *lib = w->newDocument(QStringLiteral("cpp"));

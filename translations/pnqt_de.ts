@@ -2119,7 +2119,7 @@ Es gibt keine Ergebnisse</translation>
     <name>MainWindow</name>
     <message>
         <location filename="../src/app/MainWindow.cpp" line="+166"/>
-        <location line="+689"/>
+        <location line="+696"/>
         <location line="+8"/>
         <location line="+968"/>
         <location line="+141"/>
@@ -2128,13 +2128,13 @@ Es gibt keine Ergebnisse</translation>
         <translation>Cute Programmer&apos;s Notepad</translation>
     </message>
     <message>
-        <location line="-1763"/>
-        <location line="+1673"/>
+        <location line="-1770"/>
+        <location line="+1680"/>
         <source>The character at the caret. Double-click: Byte View</source>
         <translation type="unfinished">Das Zeichen am Cursor. Doppelklick: Byte-Ansicht</translation>
     </message>
     <message>
-        <location line="-1663"/>
+        <location line="-1670"/>
         <source>[line:column] : lines. Double-click: Go to Line</source>
         <translation>[line:column] : Zeilen. Doppelklick: springe zur Zeile</translation>
     </message>
@@ -2170,12 +2170,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+1610"/>
+        <location line="+1617"/>
         <source>Modified</source>
         <translation type="unfinished">Geändert</translation>
     </message>
     <message>
-        <location line="-1605"/>
+        <location line="-1612"/>
         <source>● REC</source>
         <translation type="unfinished">● REC</translation>
     </message>
@@ -2201,11 +2201,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+82"/>
+        <location line="+26"/>
         <source>No tags: %1</source>
         <translation type="unfinished">Keine Tags: %1</translation>
     </message>
     <message>
-        <location line="+57"/>
+        <location line="+38"/>
         <source>Schemes reloaded</source>
         <translation type="unfinished">Schemata neu geladen</translation>
     </message>
@@ -12320,12 +12321,12 @@ Skripte sind Dateien in %1 (Unterordner sind Gruppen)</translation>
 <context>
     <name>Tags</name>
     <message>
-        <location filename="../src/features/Tags.cpp" line="+81"/>
+        <location filename="../src/features/Tags.cpp" line="+91"/>
         <source>needs universal-ctags (not found: install the &quot;universal-ctags&quot; package, or set the program in Options &gt; Tools &gt; Tags)</source>
         <translation type="unfinished">benötigt universal-ctags (nicht gefunden: das Paket „universal-ctags“ installieren oder das Programm unter Optionen &gt; Extras &gt; Tags festlegen)</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+24"/>
         <source>%1 is not universal-ctags with JSON output (Exuberant ctags is too old); install &quot;universal-ctags&quot; or set the program in Options &gt; Tools &gt; Tags</source>
         <translation type="unfinished">%1 ist kein universal-ctags mit JSON-Ausgabe (Exuberant ctags ist zu alt); „universal-ctags“ installieren oder das Programm unter Optionen &gt; Extras &gt; Tags festlegen</translation>
     </message>
@@ -12333,7 +12334,7 @@ Skripte sind Dateien in %1 (Unterordner sind Gruppen)</translation>
 <context>
     <name>Tags::Manager</name>
     <message>
-        <location line="+182"/>
+        <location line="+198"/>
         <source>cannot write %1</source>
         <translation type="unfinished">%1 kann nicht geschrieben werden</translation>
     </message>
