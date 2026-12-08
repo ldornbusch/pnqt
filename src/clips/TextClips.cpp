@@ -263,7 +263,7 @@ Expansion expand(const QString &text, const Variables &vars, const QString &inde
     QMap<int, QString> masterText;   // number -> default of its first use
     auto isNameChar = [](QChar c) { return c.isLetterOrNumber() || c == QLatin1Char('_') || c == QLatin1Char('-'); };
     QString &r = out.text;
-    auto addField = [&](int number, const QString &defaultText, bool hasDefault) {
+    auto addField = [&](int number, const QString &defaultText) {
         if (number == 0) {
             out.caret = int(r.size());
             r += defaultText;
@@ -279,7 +279,6 @@ Expansion expand(const QString &text, const Variables &vars, const QString &inde
             masterText.insert(number, defaultText);
             r += defaultText;
         }
-        Q_UNUSED(hasDefault);
         f.length = int(r.size()) - f.start;
         out.fields.append(f);
     };
@@ -308,7 +307,7 @@ Expansion expand(const QString &text, const Variables &vars, const QString &inde
             int j = i + 1;
             while (j < text.size() && text.at(j).isDigit())
                 ++j;
-            addField(text.mid(i + 1, j - i - 1).toInt(), QString(), false);
+            addField(text.mid(i + 1, j - i - 1).toInt(), QString());
             i = j - 1;
             continue;
         }
@@ -353,7 +352,7 @@ Expansion expand(const QString &text, const Variables &vars, const QString &inde
         for (QChar h : head)
             number = number && h.isDigit();
         if (number) {
-            addField(head.toInt(), defText, colon >= 0);
+            addField(head.toInt(), defText);
             continue;
         }
         bool name = !head.isEmpty();

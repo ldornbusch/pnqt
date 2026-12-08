@@ -19,7 +19,7 @@
 #include <QTest>
 #include <QToolButton>
 
-// File > Print, Page Setup, Export As RTF / HTML (B in docs/missing-features.md).
+// File > Print, Page Setup, Export As RTF / HTML.
 class TstPrinting : public QObject {
     Q_OBJECT
 

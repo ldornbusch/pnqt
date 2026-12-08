@@ -5,7 +5,7 @@ The Diff Result window shows two texts side by side with their differences marke
 
 <!-- id: diff.leftTitle, diff.rightTitle, diff.left, diff.right -->
 ### The two sides
-Above each side, its title gives the name of the text and where it comes from; `*` means unsaved changes, and "(read only)" marks a side you cannot edit, such as the saved version of a file. Both sides are editors, and the differences are worked out again as you type. **Save Changed Side** writes a side back to its file or document, and closing the window with unsaved changes asks whether to save them.
+Above each side, its title gives the name of the text and where it comes from; `*` means unsaved changes, and "(read-only)" marks a side you cannot edit, such as the saved version of a file. Both sides are editors, and the differences are worked out again as you type. **Save Changed Side** writes a side back to its file or document, and closing the window with unsaved changes asks whether to save them.
 
 <!-- id: diff.toolbar, overviewBar, diff.status, diff.transparency -->
 ### Toolbar and overview

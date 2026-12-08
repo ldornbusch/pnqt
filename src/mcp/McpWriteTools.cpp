@@ -103,12 +103,12 @@ QJsonObject replaceRange(MainWindow *w, EditorChild *e, sptr_t start, sptr_t end
     return j;
 }
 
-// The document for an edit: found, and not write protected.
+// The document for an edit: found, and not write-protected.
 EditorChild *editable(MainWindow *w, const QJsonObject &a, QString *error)
 {
     EditorChild *e = findDocument(w, a.value(QStringLiteral("document")), error);
     if (e && e->isReadOnly()) {
-        *error = tr("%1 is write protected (File > Write Protect).").arg(e->displayName());
+        *error = tr("%1 is write-protected (File > Write Protect).").arg(e->displayName());
         return nullptr;
     }
     return e;
@@ -207,7 +207,7 @@ void registerWriteTools(Server &server, MainWindow *w)
                  {QStringLiteral("line"), integer(tr("1-based line to go to"))},
                  {QStringLiteral("column"), integer(tr("1-based column"))},
                  {QStringLiteral("language"), string(tr("Scheme name (list_languages); default: from the file name"))},
-                 {QStringLiteral("readOnly"), boolean(tr("Open write protected"))}},
+                 {QStringLiteral("readOnly"), boolean(tr("Open write-protected"))}},
                 {QStringLiteral("path")}),
          true, [w](const QJsonObject &a, const Reply &reply) {
              const QString path = QFileInfo(QDir::fromNativeSeparators(a.value(QStringLiteral("path")).toString())).absoluteFilePath();

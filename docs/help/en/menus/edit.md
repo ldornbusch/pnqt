@@ -2,7 +2,7 @@
 <!-- order: 2 -->
 # Edit menu
 
-The Edit menu changes the text of the active document: the clipboard and undo, whole lines, the selection, letter case and comments. Its last group helps you move around and type less, with Goto, Jump To, autocompletion and text clips. The shortcuts shown are the defaults; **Tools > Options > General > Keyboard** changes them.
+The Edit menu changes the text of the active document: the clipboard and undo, whole lines, the selection, letter case and comments. Its last group helps you move around and type less, with Go to Line, Jump To, autocompletion and text clips. The shortcuts shown are the defaults; **Tools > Options > General > Keyboard** changes them.
 
 ![The Edit menu](../images/menus/edit.png)
 
@@ -34,12 +34,12 @@ The comment marks come from the document's scheme, for C++ `//` and `/* */`; wit
 **Convert Tabs to Spaces** replaces every tab with spaces and keeps the columns, using the window's tab width. **Convert Spaces to Tabs** goes the other way: spaces in the indentation become tabs wherever they fill a whole tab width.
 
 <!-- id: edit.goto, edit.jumpTo -->
-### Goto and Jump To
-**Goto** (Ctrl+G) jumps to a line number. **Jump To** (Alt+G) lists the functions, classes and other definitions of the document; type part of a name and press Enter to go there. The list comes from ctags (**Tools > Options > Tools > Tags**).
+### Go to Line and Jump To
+**Go to Line** (Ctrl+G) jumps to a line number. **Jump To** (Alt+G) lists the functions, classes and other definitions of the document; type part of a name and press Enter to go there. The list comes from ctags (**Tools > Options > Tools > Tags**).
 
 <!-- id: nav.back, nav.forward, nav.lastEdit -->
 ### Navigate Backward, Navigate Forward and Go to Last Edit
-**Navigate Backward** (Alt+Left, or the mouse's back button) returns to where the caret was before the last jump, also when that was in another window; **Navigate Forward** (Alt+Right, or the mouse's forward button) goes the other way again. A jump is anything that moves the caret more than a few lines at once, such as Goto, a search hit, a click in Find Results, a bookmark or a window switch, and places you edited are kept too; walking through the text with the arrow keys is not. **Go to Last Edit** (Ctrl+Shift+Q) jumps to where text was last changed, and pressing it again goes to the change before that.
+**Navigate Backward** (Alt+Left, or the mouse's back button) returns to where the caret was before the last jump, also when that was in another window; **Navigate Forward** (Alt+Right, or the mouse's forward button) goes the other way again. A jump is anything that moves the caret more than a few lines at once, such as Go to Line, a search hit, a click in Find Results, a bookmark or a window switch, and places you edited are kept too; walking through the text with the arrow keys is not. **Go to Last Edit** (Ctrl+Shift+Q) jumps to where text was last changed, and pressing it again goes to the change before that.
 
 <!-- id: edit.autocomplete, edit.insertClip -->
 ### Autocomplete and text clips

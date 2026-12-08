@@ -14,6 +14,8 @@
 #include <QTimer>
 #include <QWheelEvent>
 
+#include <algorithm>
+#include <cmath>
 #include <vector>
 
 namespace {

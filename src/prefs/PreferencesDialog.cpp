@@ -619,7 +619,7 @@ QString PreferencesDialog::disabledReason(const Option *o, int depth) const
             reason = tr("Turn on \"%1\" first").arg(by ? by->plainLabel() : o->enabledBy);
         }
         // The option it depends on may itself be off (chains such as
-        // "Enable AutoComplete" > "AutoComplete After" > characters).
+        // "Enable Autocomplete" > "Autocomplete After" > characters).
         if (reason.isEmpty() && depth < 8) {
             const QString byId = o->enabledBy.section(QLatin1Char('='), 0, 0);
             if (const Option *by = Registry::instance().option(byId))

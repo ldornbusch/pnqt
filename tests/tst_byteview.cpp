@@ -349,14 +349,14 @@ private slots:
         QCOMPARE(bv->map().unitAt(8).kind, Bytes::Kind::Invalid);
         QCOMPARE(bv->map().size(), 10);   // the length never changes
 
-        // Not past the end, not the BOM, not write protected.
+        // Not past the end, not the BOM, not write-protected.
         QString error;
         QVERIFY(!bv->overwrite(10, "y", &error));
         QVERIFY(bv->overwrite(9, "yz", &error));   // cut to what fits
         QCOMPARE(doc().right(1), QByteArray("y"));
         e->setReadOnly(true);
         QVERIFY(!bv->overwrite(0, "Z", &error));
-        QVERIFY(error.contains("write protected"));
+        QVERIFY(error.contains("write-protected"));
         e->setReadOnly(false);
         sci->send(SCI_SETSAVEPOINT);
     }
@@ -442,7 +442,7 @@ private slots:
         sci->send(SCI_SETSAVEPOINT);
     }
 
-    // Files that are not text open as bytes, write protected; saving after
+    // Files that are not text open as bytes, write-protected; saving after
     // an overwrite changes exactly that byte.
     void binaryFiles()
     {

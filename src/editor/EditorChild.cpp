@@ -274,7 +274,7 @@ void EditorChild::charAdded(ScintillaEditBase *sci, int ch)
         }
         return;
     }
-    // AutoComplete after N characters.
+    // Autocomplete after N characters.
     if (Prefs::text(QStringLiteral("autocomplete.when")) != QLatin1String("auto") || sci->send(SCI_AUTOCACTIVE))
         return;
     const sptr_t pos = sci->send(SCI_GETCURRENTPOS);
@@ -1217,12 +1217,12 @@ bool EditorChild::load(const QString &path, QString *error, std::optional<TextFi
     // Files we may not write open write-protected (PN), unless allowed.
     if (!QFileInfo(m_path).isWritable() && !Prefs::flag(QStringLiteral("general.editReadOnly")))
         setReadOnly(true);
-    // Not text: the bytes as they are, in the Byte View, write protected
+    // Not text: the bytes as they are, in the Byte View, write-protected
     // (docs/hex-view.md).
     if (d.binary) {
         setReadOnly(true);
         setByteViewVisible(true);
-        showInfoBar(tr("%1 is not a text file: it is shown as bytes and write protected.").arg(QFileInfo(m_path).fileName()),
+        showInfoBar(tr("%1 is not a text file: it is shown as bytes and write-protected.").arg(QFileInfo(m_path).fileName()),
                     {{tr("Allow Overwriting"), tr("Turn off the write protection to overwrite bytes in the Byte View"),
                       [this] {
                           setReadOnly(false);
@@ -1371,7 +1371,7 @@ bool EditorChild::save()
             return true;
         }
         if (QMessageBox::question(this, tr("Save"),
-                                  tr("PN-Qt could not remove the write-protection from \"%1\".\n\n"
+                                  tr("PN-Qt could not remove the write protection from \"%1\".\n\n"
                                      "Would you like to save with a different name?")
                                       .arg(QDir::toNativeSeparators(m_path)))
             == QMessageBox::Yes)
@@ -1500,10 +1500,10 @@ void EditorChild::updateTitle()
     if (m_missing)
         title += tr(" [not found]");
     else if (readOnly)
-        title += tr(" [read only]");
+        title += tr(" [read-only]");
     // The tab shows a lock instead of the text (DocumentTabBar).
     setProperty("pnqtReadOnly", readOnly);
-    setProperty("pnqtReadOnlySuffix", tr(" [read only]"));
+    setProperty("pnqtReadOnlySuffix", tr(" [read-only]"));
     if (isModified())
         title += QStringLiteral(" *");
     setWindowTitle(title);

@@ -171,9 +171,8 @@ Outcome apply(const FileSearch::Request &request, const QVector<Selection> &sele
     return out;
 }
 
-UndoOutcome undo(const Batch &batch, const Options &options)
+UndoOutcome undo(const Batch &batch)
 {
-    Q_UNUSED(options);
     UndoOutcome out;
     const QString changed = QObject::tr("changed since the replace");
     for (const Batch::OpenDocument &d : batch.open) {

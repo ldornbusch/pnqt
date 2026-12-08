@@ -743,7 +743,7 @@ bool ByteView::overwrite(qint64 offset, const QByteArray &input, QString *error)
     if (!sci)
         return false;
     if (m_child->isReadOnly())
-        return fail(tr("The document is write protected (File > Write Protect)"));
+        return fail(tr("The document is write-protected (File > Write Protect)"));
     const qint64 size = m_map.size(), bom = m_map.bomLength();
     if (offset < bom)
         return fail(tr("The byte order mark belongs to the encoding: change it with File > Encoding"));

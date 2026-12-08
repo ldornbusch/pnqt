@@ -22,7 +22,7 @@ struct Decoded {
     Eol eol = Eol::Lf;
     // Not text (NUL bytes, many control bytes): the bytes are kept exactly
     // as they are (`utf8` is the raw file, `encoding` UTF-8), to be shown in
-    // the Byte View, write protected.
+    // the Byte View, write-protected.
     bool binary = false;
 };
 

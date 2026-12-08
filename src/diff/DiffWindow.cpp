@@ -541,7 +541,7 @@ void DiffWindow::updateLabels()
             text += QStringLiteral(" &nbsp;<span style='color:gray'>%1</span>")
                         .arg(QDir::toNativeSeparators(s.source.path).toHtmlEscaped());
         if (!s.source.readOnlyReason.isEmpty())
-            text += QStringLiteral(" &nbsp;<span style='color:gray'>%1</span>").arg(tr("(read only)"));
+            text += QStringLiteral(" &nbsp;<span style='color:gray'>%1</span>").arg(tr("(read-only)"));
         s.label->setText(text);
         s.label->setToolTip(s.source.readOnlyReason.isEmpty()
                                 ? (s.source.path.isEmpty() ? s.source.title : QDir::toNativeSeparators(s.source.path))

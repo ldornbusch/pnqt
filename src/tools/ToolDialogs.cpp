@@ -180,7 +180,7 @@ ToolEditorDialog::ToolEditorDialog(const Tool &tool, bool isNew,
     m_testResult = new QLabel;
     m_testResult->setObjectName(QStringLiteral("tool.testResult"));
     customLayout->addRow(tr("Pattern:"), m_pattern);
-    customLayout->addRow(tr("Shortcuts:"), new QLabel(tr("%f: Filename, %l: Line Number, %c: Column")));
+    customLayout->addRow(tr("Shortcuts:"), new QLabel(tr("%f: File Name, %l: Line Number, %c: Column")));
     customLayout->addRow(tr("Testing:"), m_test);
     customLayout->addRow(QString(), m_testResult);
     parsingLayout->addWidget(m_builtin);

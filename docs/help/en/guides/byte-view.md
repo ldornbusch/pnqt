@@ -18,7 +18,7 @@ Nothing is fixed behind your back. If an overwrite cuts a character of several b
 
 ## Files that are not text
 
-A file with NUL bytes or many control bytes, such as an image or a program, is not text. PN-Qt opens it anyway, with its bytes exactly as they are: the byte view is open, the document is write protected, and a bar above the text says so. **Allow Overwriting** in the bar turns the protection off so you can overwrite bytes; saving then changes only those bytes. A UTF-16 file without a byte order mark looks like this too: allow overwriting and choose **File > Encoding > Reinterpret As > Reinterpret as UTF-16 Little Endian**.
+A file with NUL bytes or many control bytes, such as an image or a program, is not text. PN-Qt opens it anyway, with its bytes exactly as they are: the byte view is open, the document is write-protected, and a bar above the text says so. **Allow Overwriting** in the bar turns the protection off so you can overwrite bytes; saving then changes only those bytes. A UTF-16 file without a byte order mark looks like this too: allow overwriting and choose **File > Encoding > Reinterpret As > Reinterpret as UTF-16 Little Endian**.
 
 ## Fixing what you found
 

@@ -11,11 +11,12 @@
 
 // The settings registry: every option is declared once (id, ini key, type,
 // default, page, label, help, search keywords). The Preferences dialog builds
-// its pages from it, the quick search indexes it, and the MCP server (M5)
+// its pages from it, the quick search indexes it, and the MCP server
 // reads and changes options by the same ids.
 //
 // Ids are dotted ("editor.tabWidth"); values live in pnqt.ini under `key`
-// (kept from the ad-hoc keys of M1-M3, so existing settings carry over).
+// (the key can differ from the id, so settings written by older versions
+// carry over).
 namespace Prefs {
 
 enum class Type { Bool, Int, String, Choice };

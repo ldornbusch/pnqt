@@ -94,7 +94,7 @@ private slots:
         QCOMPARE(readAll(f16 + ".bak"), utf16le("one a;\r\nb two\r\nkeep a;\r\nb\r\n"));
 
         // Undo restores the original bytes.
-        FileReplace::UndoOutcome u = FileReplace::undo(o.batch, opt);
+        FileReplace::UndoOutcome u = FileReplace::undo(o.batch);
         QCOMPARE(u.restored, 1);
         QCOMPARE(readAll(f16), utf16le("one a;\r\nb two\r\nkeep a;\r\nb\r\n"));
     }
@@ -129,7 +129,7 @@ private slots:
         o = FileReplace::apply(r, {select(r, ansi)}, {});
         QCOMPARE(readAll(ansi), QByteArray("new caf\xE9\n"));   // still ANSI
         write(ansi, "edited\n");
-        const FileReplace::UndoOutcome u = FileReplace::undo(o.batch, {});
+        const FileReplace::UndoOutcome u = FileReplace::undo(o.batch);
         QCOMPARE(u.restored, 0);
         QCOMPARE(u.skipped.size(), 1);
     }
@@ -157,7 +157,7 @@ private slots:
                  QString::fromUtf8("füü =\r\n  1;\r\nfüü =\r\n  2;\r\n"));   // editor's CRLF
 
         // Undo Replace in Files = one editor undo.
-        QCOMPARE(FileReplace::undo(o.batch, opt).restored, 1);
+        QCOMPARE(FileReplace::undo(o.batch).restored, 1);
         QCOMPARE(EditorCommands::text(&sci), utf8);
         QVERIFY(!sci.send(SCI_CANUNDO));
 

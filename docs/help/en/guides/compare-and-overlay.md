@@ -37,7 +37,7 @@ You can edit both sides (except a saved version, which is only there for compari
 2. Choose **Tools > Compare with Saved Version**. The file on disk is on the left, your text on the right.
 3. Press F7 to go through the changes one by one.
 4. One change was a mistake: put the cursor in it and press Alt+Right. The saved text from the left replaces your change on the right.
-5. **Save Changed Side** puts the result back into your document and saves it. The left side, the saved file, is read only here.
+5. **Save Changed Side** puts the result back into your document and saves it. The left side, the saved file, is read-only here.
 
 ## The window overlay
 

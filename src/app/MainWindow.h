@@ -37,7 +37,6 @@ class ClipsPane;
 class FileBrowserPane;
 class TagsPane;
 class ScriptsPane;
-class QLabel;
 class QTimer;
 class OpenFilesPane;
 class ProjectsPane;
@@ -129,6 +128,73 @@ public:
     QRect normalGeometryOf(QMdiSubWindow *w) const;
     static bool looksIconic(QMdiSubWindow *w, const QRect &r);
 
+    FindResultsPane *findResultsPane();   // created on first use
+    OutputPane *outputPane();             // created on first use
+    ClipsPane *clipsPane();               // created on first use
+    OpenFilesPane *openFilesPane();       // created on first use
+    FileBrowserPane *fileBrowserPane();   // created on first use
+    TagsPane *tagsPane();                 // created on first use
+    ScriptsPane *scriptsPane();           // created on first use
+    ProjectsPane *projectsPane();         // created on first use
+    // Scripts (tools/Scripts.h): filters run in the background; macros replay.
+    void runScript(const Scripts::Script &script);
+    void runMacro(const Scripts::Macro &macro);
+    bool isScriptRunning() const;
+    // Tools > Record Script / Stop Recording; finishRecording saves the
+    // macro as <scripts>/Recorded/<name>.pnmacro and returns the path.
+    void startRecording();
+    QString finishRecording(const QString &name);
+    bool isRecording() const { return m_recording; }
+    // Edit > Use As Script: saves the document as a script; returns the path.
+    QString useAsScript(EditorChild *e, const QString &name);
+    Tags::Manager *tagsManager() const { return m_tagsManager; }
+    // Runs ctags on `e` if its text or scheme changed (or `force`).
+    void refreshTags(EditorChild *e, bool force = false);
+    // Tags of `e`, running ctags and waiting for it if needed.
+    QVector<Tags::Tag> currentTags(EditorChild *e);
+    void jumpToTag(EditorChild *e, const Tags::Tag &tag);
+    void gotoDefinition(EditorChild *e);
+    void jumpToDialog(EditorChild *e);
+    // Navigate Backward / Forward and Go to Last Edit (features/NavHistory):
+    // the places the caret jumped between, across all document windows.
+    Nav::History *navHistory() const { return m_nav; }
+    void navigateBack();
+    void navigateForward();
+    void goToLastEdit();
+
+    // Projects (PN's project groups / workspaces).
+    Projects::Workspace *workspace() const { return m_workspace; }
+    // Opens a .pnproj (added to the group) or a .ppg (replaces the group).
+    bool openProjectFile(const QString &path);
+    // New project file in `folder`; with a magic folder of that folder.
+    Projects::Project *createProject(const QString &name, const QString &folder, bool magicFolder);
+    // Asks to save modified projects (and the group); false if cancelled.
+    bool closeProjects();
+    bool saveWorkspaceAs(const QString &file = QString());
+    // Diff of two files (open documents as edited).
+    void compareFiles(const QString &left, const QString &right);
+    const Tools::Store &toolStore() const { return m_tools; }
+    void setToolStore(const Tools::Store &store);   // saves and rebuilds the Tools menu
+    QList<QAction *> toolActions() const { return m_toolActions; }
+    // Runs a user tool for the active document. Returns the run (null if
+    // cancelled or not started).
+    ToolRun *runTool(const Tools::Tool &tool);
+    int runningTools() const;
+    // MCP server: started, stopped or changed after Options > MCP Server.
+    void updateMcp();
+    Mcp::Server *mcpServer() const { return m_mcp; }
+    QString mcpUrl() const;   // "" while not listening
+    // "Show me how": highlights real UI elements step by step (Help > Show Me How...).
+    Guidance::Guide *guide();
+    // A Replace in Files done elsewhere (MCP): Search > Undo Replace in Files restores it.
+    void recordReplaceInFiles(const FileReplace::Batch &batch);
+    // The editor of an open file (path) or unsaved document (title), for Replace in Files.
+    ScintillaEditBase *openDocumentEditor(const QString &file) const;
+    // PN's startup question: extensions of Options > Integration that do
+    // not open in PN-Qt (any more); offers to associate them again.
+    // `force` (--checkassoc): ask even if "Do not ask again" was chosen.
+    void checkAssociations(bool force);
+
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
     void closeEvent(QCloseEvent *event) override;
@@ -145,8 +211,6 @@ private:
     QAction *docCmd(const QString &id, const QString &text, const QList<QKeySequence> &keys, EditorFn fn);
     QAction *sciCmd(const QString &id, const QString &text, const QList<QKeySequence> &keys, SciFn fn);
     QAction *sciMsg(const QString &id, const QString &text, const QList<QKeySequence> &keys, unsigned msg);
-    QAction *later(const QString &id, const QString &text, const QString &when,
-                   const QList<QKeySequence> &keys = {});
     QAction *checkable(QAction *a);
 
     void createCommands();
@@ -189,9 +253,6 @@ private:
     // Search
     void showFind(FindDialog::Mode mode);
     FindDialog *findDialog();
-public:
-    FindResultsPane *findResultsPane();   // created on first use
-private:
     void dialogFindNext();
     void dialogMarkAll();
     void dialogReplace();
@@ -222,77 +283,8 @@ private:
     void exitDiscardingUnsaved();   // File > Exit and Discard Unsaved
     void about();
     // Tools (user tools, Output pane)
-public:
-    OutputPane *outputPane();             // created on first use
-    ClipsPane *clipsPane();               // created on first use
-    OpenFilesPane *openFilesPane();       // created on first use
-    FileBrowserPane *fileBrowserPane();   // created on first use
-    TagsPane *tagsPane();                 // created on first use
-    ScriptsPane *scriptsPane();           // created on first use
-    // Scripts (tools/Scripts.h): filters run in the background; macros replay.
-    void runScript(const Scripts::Script &script);
-    void runMacro(const Scripts::Macro &macro);
-    bool isScriptRunning() const;
-    // Tools > Record Script / Stop Recording; finishRecording saves the
-    // macro as <scripts>/Recorded/<name>.pnmacro and returns the path.
-    void startRecording();
-    QString finishRecording(const QString &name);
-    bool isRecording() const { return m_recording; }
-    // Edit > Use As Script: saves the document as a script; returns the path.
-    QString useAsScript(EditorChild *e, const QString &name);
-    Tags::Manager *tagsManager() const { return m_tagsManager; }
-    // Runs ctags on `e` if its text or scheme changed (or `force`).
-    void refreshTags(EditorChild *e, bool force = false);
-    // Tags of `e`, running ctags and waiting for it if needed.
-    QVector<Tags::Tag> currentTags(EditorChild *e);
-    void jumpToTag(EditorChild *e, const Tags::Tag &tag);
-    void gotoDefinition(EditorChild *e);
-    void jumpToDialog(EditorChild *e);
-    // Navigate Backward / Forward and Go to Last Edit (features/NavHistory):
-    // the places the caret jumped between, across all document windows.
-    Nav::History *navHistory() const { return m_nav; }
-    void navigateBack();
-    void navigateForward();
-    void goToLastEdit();
-    ProjectsPane *projectsPane();         // created on first use
-
-    // Projects (PN's project groups / workspaces).
-    Projects::Workspace *workspace() const { return m_workspace; }
-    // Opens a .pnproj (added to the group) or a .ppg (replaces the group).
-    bool openProjectFile(const QString &path);
-    // New project file in `folder`; with a magic folder of that folder.
-    Projects::Project *createProject(const QString &name, const QString &folder, bool magicFolder);
-    // Asks to save modified projects (and the group); false if cancelled.
-    bool closeProjects();
-    bool saveWorkspaceAs(const QString &file = QString());
-    // Diff of two files (open documents as edited).
-    void compareFiles(const QString &left, const QString &right);
-    const Tools::Store &toolStore() const { return m_tools; }
-    void setToolStore(const Tools::Store &store);   // saves and rebuilds the Tools menu
-    QList<QAction *> toolActions() const { return m_toolActions; }
-    // Runs a user tool for the active document. Returns the run (null if
-    // cancelled or not started).
-    ToolRun *runTool(const Tools::Tool &tool);
-    int runningTools() const;
-    // MCP server: started, stopped or changed after Options > MCP Server.
-    void updateMcp();
-    Mcp::Server *mcpServer() const { return m_mcp; }
-    QString mcpUrl() const;   // "" while not listening
-    // "Show me how": highlights real UI elements step by step (Help > Show Me How...).
-    Guidance::Guide *guide();
-    // A Replace in Files done elsewhere (MCP): Search > Undo Replace in Files restores it.
-    void recordReplaceInFiles(const FileReplace::Batch &batch);
-    // The editor of an open file (path) or unsaved document (title), for Replace in Files.
-    ScintillaEditBase *openDocumentEditor(const QString &file) const;
-private:
     void updateToolActions(bool force = false);
     void toolsDialog(const QString &group = QString());   // "" = the active scheme
-public:
-    // PN's startup question: extensions of Options > Integration that do
-    // not open in PN-Qt (any more); offers to associate them again.
-    // `force` (--checkassoc): ask even if "Do not ask again" was chosen.
-    void checkAssociations(bool force);
-private:
     void registerOptionPages();
     void stopTools();
     void openOutputError(const Output::ErrorRef &ref);
@@ -312,8 +304,8 @@ private:
     QStringList m_startPanes;   // panes to create after the first paint
     SessionManager *m_session = nullptr;
     bool m_discardOnExit = false;
-    bool m_restoring = false;
-    bool m_statusPending = false;   // a deferred updateStatus() is queued   // session restore in progress: no status updates (lazy loading)
+    bool m_restoring = false;       // session restore in progress: no status updates (lazy loading)
+    bool m_statusPending = false;   // a deferred updateStatus() is queued
     QuickFindBar *m_quickFind;
     DocumentTabStrip *m_tabStrip;   // m_tabs + PN's scroll/close buttons
     DocumentTabBar *m_tabs;

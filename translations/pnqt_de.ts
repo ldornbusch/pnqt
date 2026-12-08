@@ -4,7 +4,7 @@
 <context>
     <name>AboutDialog</name>
     <message>
-        <location filename="../src/app/AboutDialog.cpp" line="+593"/>
+        <location filename="../src/app/AboutDialog.cpp" line="+592"/>
         <source>Licences</source>
         <translation type="unfinished">Lizenzen</translation>
     </message>
@@ -102,7 +102,7 @@
     </message>
     <message>
         <location line="+108"/>
-        <source>The document is write protected (File &gt; Write Protect)</source>
+        <source>The document is write-protected (File &gt; Write Protect)</source>
         <translation type="unfinished">Das Dokument ist schreibgeschützt (Datei &gt; Schreibschutz)</translation>
     </message>
     <message>
@@ -642,7 +642,7 @@ Eine Datei namens &quot;portable&quot; neben dem Programm legt die Einstellungen
     </message>
     <message>
         <location line="+8"/>
-        <source>(read only)</source>
+        <source>(read-only)</source>
         <translation type="unfinished">(schreibgeschützt)</translation>
     </message>
     <message>
@@ -765,7 +765,7 @@ Alle Registerkarten sind sichtbar oder die letzte wird angezeigt</translation>
     </message>
     <message>
         <location line="+355"/>
-        <source>%1 is not a text file: it is shown as bytes and write protected.</source>
+        <source>%1 is not a text file: it is shown as bytes and write-protected.</source>
         <translation type="unfinished">%1 ist keine Textdatei: Sie wird als Bytes angezeigt und ist schreibgeschützt.</translation>
     </message>
     <message>
@@ -822,7 +822,7 @@ Sie können an einem anderen Ort speichern, oder PN-Qt kann versuchen, den Schre
     </message>
     <message>
         <location line="+15"/>
-        <source>PN-Qt could not remove the write-protection from &quot;%1&quot;.
+        <source>PN-Qt could not remove the write protection from &quot;%1&quot;.
 
 Would you like to save with a different name?</source>
         <translation type="unfinished">PN-Qt konnte den Schreibschutz von &quot;%1&quot; nicht entfernen.
@@ -860,7 +860,7 @@ Möchten Sie unter einem anderen Namen speichern?</translation>
     <message>
         <location line="+2"/>
         <location line="+3"/>
-        <source> [read only]</source>
+        <source> [read-only]</source>
         <translation type="unfinished"> [schreibgeschützt]</translation>
     </message>
     <message>
@@ -927,7 +927,7 @@ Die Datei wurde von einem anderen Programm geändert. Neu laden?</translation>
     <name>EncodingFixes</name>
     <message>
         <location filename="../src/features/EncodingFixes.cpp" line="+118"/>
-        <source>%1 is write protected (File &gt; Write Protect)</source>
+        <source>%1 is write-protected (File &gt; Write Protect)</source>
         <translation type="unfinished">%1 ist schreibgeschützt (Datei &gt; Schreibschutz)</translation>
     </message>
     <message>
@@ -2047,7 +2047,7 @@ Es gibt keine Ergebnisse</translation>
 <context>
     <name>LegendScroll</name>
     <message>
-        <location filename="../src/app/AboutDialog.cpp" line="-597"/>
+        <location filename="../src/app/AboutDialog.cpp" line="-596"/>
         <source>The Legend of the Multiple Document Interface: pauses while the mouse is here; use the wheel or drag to scroll</source>
         <translation type="unfinished">Die Legende vom Multiple Document Interface: hält an, solange die Maus hier ist; mit dem Mausrad oder durch Ziehen blättern</translation>
     </message>
@@ -2055,8 +2055,8 @@ Es gibt keine Ergebnisse</translation>
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/app/MainWindow.cpp" line="+215"/>
-        <location line="+2176"/>
+        <location filename="../src/app/MainWindow.cpp" line="+210"/>
+        <location line="+2161"/>
         <location line="+8"/>
         <location line="+1237"/>
         <location line="+1266"/>
@@ -2065,14 +2065,14 @@ Es gibt keine Ergebnisse</translation>
         <translation>Cute Programmer&apos;s Notepad</translation>
     </message>
     <message>
-        <location line="-5177"/>
-        <location line="+4695"/>
+        <location line="-5162"/>
+        <location line="+4680"/>
         <source>The character at the caret. Double-click: Byte View</source>
         <translation type="unfinished">Das Zeichen am Cursor. Doppelklick: Byte-Ansicht</translation>
     </message>
     <message>
-        <location line="-4685"/>
-        <source>[line:column] : lines. Double-click: Go To Line</source>
+        <location line="-4670"/>
+        <source>[line:column] : lines. Double-click: Go to Line</source>
         <translation>[line:column] : Zeilen. Doppelklick: springe zur Zeile</translation>
     </message>
     <message>
@@ -2107,12 +2107,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+4632"/>
+        <location line="+4617"/>
         <source>Modified</source>
         <translation type="unfinished">Geändert</translation>
     </message>
     <message>
-        <location line="-4627"/>
+        <location line="-4612"/>
         <source>● REC</source>
         <translation type="unfinished">● REC</translation>
     </message>
@@ -2152,12 +2152,7 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">Fehler im Schema: %1</translation>
     </message>
     <message>
-        <location line="+154"/>
-        <source>a later version</source>
-        <translation type="unfinished">einer späteren Version</translation>
-    </message>
-    <message>
-        <location line="+3"/>
+        <location line="+145"/>
         <source>&amp;Default</source>
         <translation type="unfinished">&amp;Standard</translation>
     </message>
@@ -2284,7 +2279,7 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>Write protect</source>
+        <source>Write Protect</source>
         <translation type="unfinished">Schreibschutz</translation>
     </message>
     <message>
@@ -2369,12 +2364,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+4666"/>
+        <location line="+4663"/>
         <source>Cancelled</source>
         <translation type="unfinished">Abgebrochen</translation>
     </message>
     <message>
-        <location line="-4665"/>
+        <location line="-4662"/>
         <source>Close Session</source>
         <translation type="unfinished">Sitzung schließen</translation>
     </message>
@@ -2515,12 +2510,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+563"/>
+        <location line="+560"/>
         <source>&amp;Line</source>
         <translation type="unfinished">&amp;Zeile</translation>
     </message>
     <message>
-        <location line="-561"/>
+        <location line="-558"/>
         <source>&amp;Stream</source>
         <translation type="unfinished">&amp;Stream</translation>
     </message>
@@ -2546,12 +2541,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>&amp;Goto</source>
+        <source>&amp;Go to Line</source>
         <translation type="unfinished">&amp;Gehe zu Zeile</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>Goto Matching Brace</source>
+        <source>Go to Matching Brace</source>
         <translation type="unfinished">Zur passenden Klammer springen</translation>
     </message>
     <message>
@@ -2641,13 +2636,13 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+3"/>
-        <location line="+2244"/>
+        <location line="+2241"/>
         <location line="+5"/>
         <source>Use As Script</source>
         <translation type="unfinished">Als Skript verwenden</translation>
     </message>
     <message>
-        <location line="-2248"/>
+        <location line="-2245"/>
         <source>Script name (it reads the selection on stdin; its output replaces it):</source>
         <translation type="unfinished">Name des Skripts (es liest die Auswahl über stdin; seine Ausgabe ersetzt sie):</translation>
     </message>
@@ -2663,12 +2658,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+3"/>
-        <location line="+3425"/>
+        <location line="+3422"/>
         <source>There is no URL at the caret</source>
         <translation type="unfinished">Am Cursor steht keine URL</translation>
     </message>
     <message>
-        <location line="-3419"/>
+        <location line="-3416"/>
         <source>&amp;Find</source>
         <translation type="unfinished">&amp;Suchen</translation>
     </message>
@@ -3105,12 +3100,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+1962"/>
+        <location line="+1959"/>
         <source>Stop Recording</source>
         <translation type="unfinished">Aufzeichnung beenden</translation>
     </message>
     <message>
-        <location line="-1962"/>
+        <location line="-1959"/>
         <source>Save the macro as:</source>
         <translation type="unfinished">Makro speichern als:</translation>
     </message>
@@ -3256,18 +3251,16 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+120"/>
         <source>Go to the next difference</source>
         <translation type="unfinished">Zum nächsten Unterschied gehen</translation>
     </message>
     <message>
-        <location line="-119"/>
-        <location line="+120"/>
+        <location line="+1"/>
         <source>Go to the previous difference</source>
         <translation type="unfinished">Zum vorherigen Unterschied gehen</translation>
     </message>
     <message>
-        <location line="-119"/>
+        <location line="+1"/>
         <source>Stop the overlay and move the windows apart</source>
         <translation type="unfinished">Die Überlagerung beenden und die Fenster auseinanderschieben</translation>
     </message>
@@ -3297,7 +3290,7 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">Zwei Dateien oder geöffnete Fenster nebeneinander vergleichen</translation>
     </message>
     <message>
-        <location line="+1700"/>
+        <location line="+1697"/>
         <source>another script is still running</source>
         <translation type="unfinished">ein anderes Skript läuft noch</translation>
     </message>
@@ -3307,7 +3300,7 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">Ein Skript gehört in den Skriptordner %1.</translation>
     </message>
     <message>
-        <location line="+988"/>
+        <location line="+986"/>
         <source>Not in a Diff window (the mouse&apos;s back and forward buttons work there)</source>
         <translation type="unfinished">Nicht in einem Diff-Fenster (die Zurück- und Vorwärts-Tasten der Maus funktionieren dort)</translation>
     </message>
@@ -3327,13 +3320,13 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">Bisher wurde kein Text geändert</translation>
     </message>
     <message>
-        <location line="+32"/>
+        <location line="+34"/>
         <location line="+950"/>
         <source>Compare</source>
         <translation type="unfinished">Vergleichen</translation>
     </message>
     <message>
-        <location line="-3906"/>
+        <location line="-3903"/>
         <source>What did I change? Compare the document with its file on disk</source>
         <translation type="unfinished">Was habe ich geändert? Das Dokument mit seiner Datei auf der Festplatte vergleichen</translation>
     </message>
@@ -3589,11 +3582,6 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>End the overlay and move the windows apart</source>
-        <translation type="unfinished">Die Überlagerung beenden und die Fenster auseinanderschieben</translation>
-    </message>
-    <message>
-        <location line="+1"/>
         <source>Let more of the window underneath shine through</source>
         <translation type="unfinished">Mehr vom darunterliegenden Fenster durchscheinen lassen</translation>
     </message>
@@ -3603,7 +3591,7 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">Weniger vom darunterliegenden Fenster durchscheinen lassen</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+1"/>
         <source>Compare this document with the text on the clipboard</source>
         <translation type="unfinished">Dieses Dokument mit dem Text in der Zwischenablage vergleichen</translation>
     </message>
@@ -3897,8 +3885,8 @@ Geänderte Zeilen sind auf beiden Seiten gefärbt und gehen in Gelb/Orange über
         <translation type="unfinished">%1 existiert nicht mehr und wurde aus der Liste entfernt.</translation>
     </message>
     <message>
-        <location line="-4450"/>
-        <location line="+1173"/>
+        <location line="-4447"/>
+        <location line="+1170"/>
         <source>Follow File</source>
         <translation type="unfinished">Datei verfolgen</translation>
     </message>
@@ -4088,12 +4076,13 @@ Trotzdem in ANSI umwandeln?</translation>
     <message>
         <location line="+3"/>
         <location line="+1562"/>
-        <source>The document is write protected (File &gt; Write Protect)</source>
+        <location line="+32"/>
+        <source>The document is write-protected (File &gt; Write Protect)</source>
         <translation type="unfinished">Das Dokument ist schreibgeschützt (Datei &gt; Schreibschutz)</translation>
     </message>
     <message>
-        <location line="-1527"/>
-        <source>Go To Line</source>
+        <location line="-1559"/>
+        <source>Go to Line</source>
         <translation type="unfinished">Gehe zu Zeile</translation>
     </message>
     <message>
@@ -4472,7 +4461,7 @@ Geöffnete Dokumente werden im Editor geändert, andere Dateien auf die Festplat
     </message>
     <message>
         <location line="+9"/>
-        <source>AutoComplete is turned off (Tools &gt; Options &gt; General &gt; Autocomplete)</source>
+        <source>Autocomplete is turned off (Tools &gt; Options &gt; General &gt; Autocomplete)</source>
         <translation type="unfinished">Die Autovervollständigung ist ausgeschaltet (Extras &gt; Optionen &gt; Allgemein &gt; Autovervollständigung)</translation>
     </message>
     <message>
@@ -4511,12 +4500,7 @@ Geöffnete Dokumente werden im Editor geändert, andere Dateien auf die Festplat
         <translation type="unfinished">Die Datei wird verfolgt (Ansicht &gt; Datei verfolgen)</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>The document is write-protected (File &gt; Write protect)</source>
-        <translation type="unfinished">Das Dokument ist schreibgeschützt (Datei &gt; Schreibschutz)</translation>
-    </message>
-    <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>The document has not been saved to a file yet</source>
         <translation type="unfinished">Das Dokument wurde noch nicht in eine Datei gespeichert</translation>
     </message>
@@ -5138,7 +5122,7 @@ Möchten Sie diese Endungen jetzt mit PN-Qt verknüpfen?</translation>
         <translation type="unfinished">Zuletzt geöffnete Pr&amp;ojekte</translation>
     </message>
     <message>
-        <location line="-4655"/>
+        <location line="-4652"/>
         <source>Clip&amp;board Swap</source>
         <translation type="unfinished">Zwischenablage &amp;tauschen</translation>
     </message>
@@ -5208,7 +5192,7 @@ Möchten Sie diese Endungen jetzt mit PN-Qt verknüpfen?</translation>
         <translation type="unfinished">Leerraum &amp;ignorieren</translation>
     </message>
     <message>
-        <location line="+127"/>
+        <location line="+124"/>
         <source>Encodin&amp;g</source>
         <translation type="unfinished">&amp;Kodierung</translation>
     </message>
@@ -5267,7 +5251,7 @@ Sie werden zu jedem nicht gespeicherten Dokument gefragt.</translation>
         <translation type="unfinished">PN-Qt (Programmer&apos;s Notepad) ist ein Texteditor mit Dokumentfenstern, Projekten und Werkzeugen. Dokumente werden über die id aus list_documents (oder einen Dateipfad) angesprochen; Zeilen und Spalten beginnen bei 1. Lese-Tools sehen nicht gespeicherte Änderungen. Befehle haben feste ids (list_commands); Einstellungen haben Options-ids (list_settings). Mit voller Kontrolle ist jede Bearbeitung ein Rückgängig-Schritt im Editor; verwenden Sie für kleine Änderungen bevorzugt replace_text oder apply_patch und lesen Sie das Dokument nach dem Bearbeiten erneut. Bearbeitungen werden erst mit save_document gespeichert.</translation>
     </message>
     <message>
-        <location line="+31"/>
+        <location line="+32"/>
         <source>MCP server: port %1 is not available (%2). Choose another port in Tools &gt; Options &gt; MCP Server.</source>
         <translation type="unfinished">MCP-Server: Port %1 ist nicht verfügbar (%2). Wählen Sie einen anderen Port unter Extras &gt; Optionen &gt; MCP-Server.</translation>
     </message>
@@ -5382,7 +5366,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
 <context>
     <name>Mcp</name>
     <message>
-        <location filename="../src/mcp/McpServer.cpp" line="+62"/>
+        <location filename="../src/mcp/McpServer.cpp" line="+70"/>
         <source>full control</source>
         <translation type="unfinished">Volle Kontrolle</translation>
     </message>
@@ -6072,7 +6056,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location filename="../src/mcp/McpWriteTools.cpp" line="-782"/>
-        <source>%1 is write protected (File &gt; Write Protect).</source>
+        <source>%1 is write-protected (File &gt; Write Protect).</source>
         <translation type="unfinished">%1 ist schreibgeschützt (Datei &gt; Schreibschutz).</translation>
     </message>
     <message>
@@ -6148,7 +6132,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location line="+1"/>
-        <source>Open write protected</source>
+        <source>Open write-protected</source>
         <translation type="unfinished">Schreibgeschützt öffnen</translation>
     </message>
     <message>
@@ -6791,7 +6775,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
 <context>
     <name>MdiBackground</name>
     <message>
-        <location filename="../src/app/MdiBackground.cpp" line="+93"/>
+        <location filename="../src/app/MdiBackground.cpp" line="+94"/>
         <location line="+145"/>
         <source>Background image %1: %2</source>
         <translation type="unfinished">Hintergrundbild %1: %2</translation>
@@ -6831,7 +6815,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location line="+1"/>
-        <source>Toggle write protect</source>
+        <source>Toggle Write Protect</source>
         <translation type="unfinished">Schreibschutz ein/aus</translation>
     </message>
 </context>
@@ -7619,7 +7603,7 @@ Geändert</translation>
     </message>
     <message>
         <location line="+2"/>
-        <source>Allow editing of read only files</source>
+        <source>Allow editing of read-only files</source>
         <translation type="unfinished">Bearbeiten schreibgeschützter Dateien erlauben</translation>
     </message>
     <message>
@@ -9203,12 +9187,12 @@ Geändert</translation>
     </message>
     <message>
         <location line="+2"/>
-        <source>AutoComplete Settings</source>
+        <source>Autocomplete Settings</source>
         <translation type="unfinished">Einstellungen der Autovervollständigung</translation>
     </message>
     <message>
         <location line="+2"/>
-        <source>Enable AutoComplete</source>
+        <source>Enable Autocomplete</source>
         <translation type="unfinished">Autovervollständigung aktivieren</translation>
     </message>
     <message>
@@ -9259,12 +9243,12 @@ Geändert</translation>
     </message>
     <message>
         <location line="-202"/>
-        <source>AutoComplete when asked</source>
+        <source>Autocomplete when asked</source>
         <translation type="unfinished">Autovervollständigung auf Anforderung</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>AutoComplete After:</source>
+        <source>Autocomplete After:</source>
         <translation type="unfinished">Autovervollständigung nach:</translation>
     </message>
     <message>
@@ -11578,11 +11562,6 @@ Endgültig löschen?</translation>
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../src/app/MainWindow.cpp" line="-5600"/>
-        <source>Not available yet: comes with %1</source>
-        <translation type="unfinished">Noch nicht verfügbar: kommt mit %1</translation>
-    </message>
-    <message>
         <location filename="../src/session/SessionStore.cpp" line="+123"/>
         <source>The session file is damaged and has no usable backup</source>
         <translation type="unfinished">Die Sitzungsdatei ist beschädigt und hat keine verwendbare Sicherung</translation>
@@ -11633,7 +11612,7 @@ Endgültig löschen?</translation>
         <translation type="unfinished">Sicherung konnte nicht geschrieben werden: %1</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+18"/>
         <source>changed since the replace</source>
         <translation type="unfinished">seit dem Ersetzen geändert</translation>
     </message>
@@ -12659,7 +12638,7 @@ Skripte sind Dateien in %1 (Unterordner sind Gruppen)</translation>
     </message>
     <message>
         <location line="+0"/>
-        <source>%f: Filename, %l: Line Number, %c: Column</source>
+        <source>%f: File Name, %l: Line Number, %c: Column</source>
         <translation type="unfinished">%f: Dateiname, %l: Zeilennummer, %c: Spalte</translation>
     </message>
     <message>

@@ -9,7 +9,7 @@
 
 class QProcess;
 
-// PN's scripts without an embedded interpreter (CLAUDE.md: "Scripting").
+// PN's scripts without an embedded interpreter.
 //
 // Scripts live in <config>/scripts; each subfolder is a group (the Scripts
 // pane shows groups -> scripts, like PN). Two kinds:

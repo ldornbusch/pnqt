@@ -21,7 +21,7 @@
 #include <QTest>
 #include <QToolButton>
 
-// View > Follow File (docs/follow-mode.md, stage 3).
+// View > Follow File (docs/follow-mode.md).
 class TstFollow : public QObject {
     Q_OBJECT
     QTemporaryDir m_dir;

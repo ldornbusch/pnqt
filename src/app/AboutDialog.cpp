@@ -263,8 +263,7 @@ void LegendScroll::mouseReleaseEvent(QMouseEvent *event)
     QWidget::mouseReleaseEvent(event);
 }
 
-void LegendScroll::paintSpiral(QPainter &p, const QPointF &c, qreal rx, qreal ry, qreal turns, bool clockwise,
-                               qreal tailTo) const
+void LegendScroll::paintSpiral(QPainter &p, const QPointF &c, qreal rx, qreal ry, qreal turns, bool clockwise) const
 {
     // The rolled paper seen end-on: a lit disc with the spiral of its layers.
     QRadialGradient face(c - QPointF(rx * 0.4, ry * 0.4), qMax(rx, ry) * 1.3);
@@ -305,7 +304,7 @@ void LegendScroll::paintTopRoll(QPainter &p, const QRectF &r) const
     // The disc's topmost point sits on the sheet's edge (1.5 px in over
     // the roll, paintSheet); its right half lies in front of the paper.
     const QPointF centre(r.left() + 1.5, r.center().y());
-    paintSpiral(p, centre, rad * 0.5, rad, 2.0, true, centre.y());
+    paintSpiral(p, centre, rad * 0.5, rad, 2.0, true);
     // Right: the edge itself (5.5 px in at the top, 1.5 at the axis)
     // bending down a little at the corner.
     QPainterPath tip;
@@ -375,7 +374,7 @@ void LegendScroll::paintBottomRoll(QPainter &p, const QRectF &r) const
     const qreal seamEnd = body.right() + rad * 0.5 * std::sqrt(qMax<qreal>(0, 1 - dy * dy)) - 1;
     p.drawLine(QPointF(r.left() + rad, seamY), QPointF(seamEnd, seamY));
     // The sheet goes in at the back, then forward and under (no flap).
-    paintSpiral(p, QPointF(r.left(), r.center().y()), rad * 0.52, rad, 3.5, true, r.center().y());
+    paintSpiral(p, QPointF(r.left(), r.center().y()), rad * 0.52, rad, 3.5, true);
 }
 
 void LegendScroll::paintSheet(QPainter &p, const QRectF &r, qreal smoothTop) const

@@ -21,7 +21,7 @@
 //   wordchars = "a-zA-Z0-9_-"    # optional: characters of a word (double-click,
 //                                # Ctrl+arrows, whole word, highlight); ranges allowed
 //
-//   [comments]                   # used by Edit > Comments (milestone 2)
+//   [comments]                   # used by Edit > Comments
 //   line = "//"
 //   block = ["/*", "*/"]
 //

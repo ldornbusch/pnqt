@@ -409,8 +409,8 @@ private slots:
         QVERIFY2(unknown.isEmpty(), qPrintable(QString("%1 ids in the help that the app does not have").arg(unknown.size())));
     }
 
-    // Every greyed-out command and control says why in its hover text (the
-    // tooltip rule in CLAUDE.md). Runs after idsExist, which opened the panes.
+    // Every greyed-out command and control says why in its hover text.
+    // Runs after idsExist, which opened the panes.
     void disabledHaveReasons()
     {
         QStringList missing;

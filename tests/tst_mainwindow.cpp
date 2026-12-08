@@ -207,15 +207,13 @@ private slots:
         w->command("edit.copyRtf")->trigger();
         QVERIFY(QGuiApplication::clipboard()->mimeData()->text().endsWith(QStringLiteral("second")));
         QVERIFY(w->statusBar()->currentMessage().contains(QStringLiteral("whole document")));
-        // Print, Page Setup and the exports are real commands now.
-        for (const char *id : {"file.print", "file.printSetup", "file.export.rtf", "file.export.html", "edit.copyRtf"})
-            QVERIFY2(!w->command(id)->toolTip().contains(QStringLiteral("Not available yet")), id);
         e->editor()->send(SCI_SETSAVEPOINT);
         e->close();
     }
 
-    // Missing features C: dialogs.
-    void dialogsC()
+    // File Properties, encoding and line-ending questions on open and save,
+    // the "not found" message.
+    void fileAndFindDialogs()
     {
         // A modal dialog (by object name) gets `fn` once it is open.
         auto onModal = [](const QString &name, std::function<void(QWidget *)> fn) {
@@ -225,7 +223,7 @@ private slots:
                 fn(d);
             });
         };
-        // 17. File Properties changes scheme, line endings and tab width.
+        // File Properties changes scheme, line endings and tab width.
         EditorChild *e = w->newDocument();
         setText(e->editor(), "a\r\nb\r\n");
         e->setEol(TextFile::Eol::CrLf, false);
@@ -243,7 +241,7 @@ private slots:
         QCOMPARE(EditorCommands::text(e->editor()), QByteArray("a\nb\n"));
         QCOMPARE(e->tabWidth(), 7);
 
-        // 20. Converting text ANSI cannot hold asks first (Cancel keeps it).
+        // Converting text ANSI cannot hold asks first (Cancel keeps it).
         setText(e->editor(), "\xe6\x97\xa5\xe6\x9c\xac");   // 日本
         e->setEncoding(TextFile::Encoding::Utf8);
         onModal(QStringLiteral("dialog.encodingConversion"), [](QWidget *d) {
@@ -269,7 +267,7 @@ private slots:
         e->editor()->send(SCI_SETSAVEPOINT);
         e->close();
 
-        // 21. Saving over a write-protected file: Overwrite removes the protection.
+        // Saving over a write-protected file: Overwrite removes the protection.
         const QString ro = writeFile(QStringLiteral("readonly.txt"), "old\n");
         w->openFiles({ro});
         EditorChild *r = w->activeEditor();
@@ -288,7 +286,7 @@ private slots:
         QCOMPARE(f.readAll(), QByteArray("new\n"));
         r->close();
 
-        // 18. Open with a chosen encoding: UTF-16 LE without a byte order mark.
+        // Open with a chosen encoding: UTF-16 LE without a byte order mark.
         const QString utf16 = writeFile(QStringLiteral("nobom16.txt"), QByteArray("h\0i\0", 4));
         onModal(QStringLiteral("dialog.open"), [utf16](QWidget *d) {
             auto *fd = qobject_cast<QFileDialog *>(d);
@@ -306,7 +304,7 @@ private slots:
         QCOMPARE(o->encoding(), TextFile::Encoding::Utf16LE);
         o->close();
 
-        // 19. Save As with "Ensure Unix Format (LF)".
+        // Save As with "Ensure Unix Format (LF)".
         EditorChild *n = w->newDocument();
         setText(n->editor(), "x\r\ny\r\n");
         n->setEol(TextFile::Eol::CrLf, false);
@@ -324,7 +322,7 @@ private slots:
         QCOMPARE(saved.readAll(), QByteArray("x\ny\n"));
         n->close();
 
-        // 26. Not found: status line; the classic option adds PN's message box.
+        // Not found: status line; the classic option adds PN's message box.
         EditorChild *s = w->newDocument();
         setText(s->editor(), "abc");
         Search::Options opt;
@@ -344,7 +342,7 @@ private slots:
         s->close();
     }
 
-    // Missing features D28/37: base style colours over the theme, blended current line.
+    // Base style colours over the theme, blended current line.
     void colourOverrides()
     {
         auto &reg = Prefs::Registry::instance();
@@ -367,7 +365,7 @@ private slots:
         e->close();
     }
 
-    // Missing features D31-33: File Types, SmartStart, Alternate Files.
+    // File Types, SmartStart, Alternate Files.
     void fileAssociations()
     {
         // File Types beat the schemes' own extensions.
@@ -415,7 +413,7 @@ private slots:
                 c->close();
     }
 
-    // Missing features D34: file associations (Linux: desktop entry + xdg-mime).
+    // File associations (Linux: desktop entry + xdg-mime).
     void fileAssociationsIntegration()
     {
 #ifndef Q_OS_WIN
@@ -489,7 +487,7 @@ private slots:
 #endif
     }
 
-    // Missing features D36: the tools are edited on the Tools page (PN).
+    // The tools are edited on the Tools page (PN).
     void toolsOnOptionsPage()
     {
         bool embedded = false;
@@ -506,11 +504,11 @@ private slots:
         QVERIFY(embedded);
     }
 
-    // Missing features E: editor context menu, Classic or Modern menu switches.
-    void menusE()
+    // Editor context menu, Classic or Modern menu switches.
+    void contextMenuAndClassicMenus()
     {
         auto &reg = Prefs::Registry::instance();
-        // 43/44: the context menu offers "Add to Project"; Open URL greyed without a URL.
+        // The context menu offers "Add to Project"; Open URL greyed without a URL.
         const QString projFile = writeFile(QStringLiteral("ctx.pnproj"),
                                            "<?xml version=\"1.0\"?>\n<Project name=\"Ctx\"></Project>\n");
         QVERIFY(w->openProjectFile(projFile));
@@ -547,7 +545,7 @@ private slots:
         QVERIFY(!urlVisible);
         reg.reset(QStringLiteral("classic.hideOpenUrl"));
 
-        // 48: schemes by letter, or flat (classic).
+        // Schemes by letter, or flat (classic).
         auto *schemes = w->findChild<QMenu *>(QStringLiteral("menu.schemes"));
         QCOMPARE(schemes->title(), QStringLiteral("Chan&ge Scheme"));
         emit schemes->aboutToShow();
@@ -558,10 +556,10 @@ private slots:
         QVERIFY(schemes->actions().size() > grouped);
         reg.reset(QStringLiteral("classic.flatSchemeMenus"));
 
-        // 50: PN's keypad zoom keys as well.
+        // PN's keypad zoom keys as well.
         QVERIFY(w->command("view.zoomIn")->shortcuts().size() >= 2);
 
-        // 45: the find button's drop-down.
+        // The find button's drop-down.
         QVERIFY(w->command("toolbar.findGo")->menu());
         QVERIFY(w->command("toolbar.findGo")->menu()->actions().contains(w->command("search.web")));
         e->close();
@@ -588,11 +586,9 @@ private slots:
         QTRY_VERIFY(other->isMaximized());
         w->findChild<QMdiArea *>()->setActiveSubWindow(e);   // tab strip, Window menu, Ctrl+Tab
         QTest::qWait(60);
-        qDebug() << "activated:" << e->windowState() << e->geometry();
         QVERIFY(!e->isMinimized());
         e->showNormal();   // the Restore button
         QTest::qWait(60);
-        qDebug() << "restored:" << e->windowState() << e->geometry();
         QVERIFY(!e->isMinimized());
         QVERIFY(e->height() > 100);
         // The normal size is known while minimized (the session saves it).
@@ -616,7 +612,7 @@ private slots:
         }
     }
 
-    // Missing features 41: the command bar (Alt+X).
+    // The command bar (Alt+X).
     void commandBar()
     {
         EditorChild *e = w->newDocument();
@@ -686,8 +682,8 @@ private slots:
         e->close();
     }
 
-    // Missing features F55/56: Quick Find note in the bar; clip buttons below (classic).
-    void panesF()
+    // Quick Find note in the bar; clip buttons below the list (classic).
+    void quickFindNoteAndClipsToolbar()
     {
         EditorChild *e = w->newDocument();
         setText(e->editor(), "abc");
@@ -780,7 +776,7 @@ private slots:
         QCOMPARE(int(e->editor()->send(SCI_GETMARGINWIDTHN, 0)), 0);
         w->command("file.writeProtect")->trigger();
         QVERIFY(e->isReadOnly());
-        QVERIFY(e->windowTitle().contains("read only"));
+        QVERIFY(e->windowTitle().contains("read-only"));
         w->command("file.writeProtect")->trigger();
         w->command("edit.comments.line")->trigger();
         QCOMPARE(EditorCommands::text(e->editor()), QByteArray("// int a;\n"));
@@ -886,13 +882,13 @@ private slots:
         close->click();
         QTRY_COMPARE(destroyed.count(), 1);
         docs.removeAll(active);
-        // Lock icon instead of "[read only]".
+        // Lock icon instead of "[read-only]".
         EditorChild *e = w->activeEditor();
         e->setReadOnly(true);
         const int i = tabs->indexOf(e);
         QVERIFY(!tabs->tabIcon(i).isNull());
-        QVERIFY(!tabs->tabText(i).contains("read only"));
-        QVERIFY(e->windowTitle().contains("read only"));
+        QVERIFY(!tabs->tabText(i).contains("read-only"));
+        QVERIFY(e->windowTitle().contains("read-only"));
         if (qEnvironmentVariableIsSet("PNQT_SHOTS")) {
             w->grab().save(qEnvironmentVariable("PNQT_SHOTS") + "/tab-strip.png");
             strip->grab().save(qEnvironmentVariable("PNQT_SHOTS") + "/tab-strip-only.png");
@@ -1106,11 +1102,11 @@ private slots:
         QTest::mouseDClick(label("status.overtype"), Qt::LeftButton);
         QCOMPARE(label("status.overtype")->text(), QString("INS"));
         QVERIFY(!e->editor()->send(SCI_GETOVERTYPE));
-        // Double-click on the position: Go To Line.
+        // Double-click on the position: Go to Line.
         bool asked = false;
         QTimer::singleShot(0, [&asked] {
             if (QWidget *d = QApplication::activeModalWidget()) {
-                asked = d->windowTitle().startsWith("Go To");
+                asked = d->windowTitle().startsWith("Go to");
                 d->close();
             }
         });
@@ -2138,8 +2134,8 @@ private slots:
 
     void everyToolbarItemHasATooltip()
     {
-        // UI rule (CLAUDE.md): every toolbar item names its function in a
-        // tooltip; disabled ones also say why (second line).
+        // Every toolbar item names its function in a tooltip; disabled ones
+        // also say why (second line).
         EditorChild *a = w->newDocument();
         EditorChild *b = w->newDocument();
         OverlaySession::start(a, b);   // shows the Overlay toolbar too
@@ -3024,8 +3020,8 @@ private slots:
         QVERIFY(!Settings::ini().contains("keys/edit.line.duplicate"));
     }
 
-    // Missing features F53: PN's default dock layout.
-    void dockLayoutF()
+    // PN's default dock layout.
+    void defaultDockLayout()
     {
         QHash<QDockWidget *, bool> before;
         for (QDockWidget *d : w->findChildren<QDockWidget *>())

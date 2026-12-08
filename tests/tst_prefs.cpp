@@ -207,14 +207,14 @@ private slots:
         tabs->setChecked(false);
         QVERIFY(!bottom->isEnabled());
         QVERIFY(bottom->toolTip().contains(QStringLiteral("Show Tabs")));
-        // Chains: the characters need "AutoComplete After", which needs "Enable AutoComplete".
+        // Chains: the characters need "Autocomplete After", which needs "Enable Autocomplete".
         auto *when = dlg.control(QStringLiteral("autocomplete.when"));
         auto *chars = dlg.control(QStringLiteral("autocomplete.chars"));
-        when->findChildren<QRadioButton *>().last()->click();   // AutoComplete After
+        when->findChildren<QRadioButton *>().last()->click();   // Autocomplete After
         QVERIFY(chars->isEnabled());
         qobject_cast<QCheckBox *>(dlg.control(QStringLiteral("autocomplete.enabled")))->setChecked(false);
         QVERIFY(!chars->isEnabled());
-        QVERIFY(chars->toolTip().contains(QStringLiteral("Enable AutoComplete")));
+        QVERIFY(chars->toolTip().contains(QStringLiteral("Enable Autocomplete")));
         dlg.reject();   // back on
         QVERIFY(flag(QStringLiteral("general.tabs")));
     }

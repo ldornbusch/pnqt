@@ -8,8 +8,8 @@
 #include <vector>
 
 // Line diff (Myers O(ND)) and the row alignment used to show two documents
-// side by side or on top of each other. Shared by the window overlay and,
-// in milestone 3, the Diff Result window.
+// side by side or on top of each other. Shared by the window overlay and
+// the Diff Result window.
 namespace LineDiff {
 
 // One display row. `a` is a line of the old/other document, `b` a line of

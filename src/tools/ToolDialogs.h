@@ -38,8 +38,8 @@ private:
     unsigned m_otherFlags;
 };
 
-// Tools > Add Tools...: PN's Tools options page as a dialog (it becomes an
-// Options page in milestone 4): tools per scheme, add/edit/remove/reorder.
+// Tools > Add Tools...: PN's Tools options page as a dialog: tools per
+// scheme, add/edit/remove/reorder.
 class ToolsDialog : public QDialog {
     Q_OBJECT
 public:

@@ -115,7 +115,7 @@ bool writable(EditorChild *e, QString *error)
 {
     if (e->isReadOnly()) {
         if (error)
-            *error = tr("%1 is write protected (File > Write Protect)").arg(e->displayName());
+            *error = tr("%1 is write-protected (File > Write Protect)").arg(e->displayName());
         return false;
     }
     return true;

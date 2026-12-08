@@ -6,10 +6,9 @@
 // All settings live in plain files in the config dir (never the Windows
 // registry):
 //   Linux:   ~/.config/pnqt/
-//   Windows: %APPDATA%/pnqt/
+//   Windows: %LOCALAPPDATA%/pnqt/
 //   portable: <program dir>/settings if a file "portable" is next to the program
 //   PNQT_CONFIG_DIR overrides all (tests)
-// Milestone 4 replaces the ad-hoc keys with the settings registry.
 namespace Settings {
 
 QString configDir();          // created if missing

@@ -120,7 +120,7 @@ void declareOptions(Registry &r)
                 tr("Create backup files when saving"), tr("Keeps the previous version as <file>.bak"),
                 {tr("bak"), tr("backup")});
         d.check(QStringLiteral("general.editReadOnly"), QStringLiteral("app/edit_read_only"), false,
-                tr("Allow editing of read only files"),
+                tr("Allow editing of read-only files"),
                 tr("Off: files you may not write open write-protected (File > Write Protect)"),
                 {tr("write protect"), tr("readonly")});
         d.check(QStringLiteral("general.autoReload"), QStringLiteral("app/auto_reload"), false,
@@ -454,9 +454,9 @@ void declareOptions(Registry &r)
 
     page("editor.autocomplete", "general", tr("Autocomplete"));
     {
-        Decl d{r, QStringLiteral("editor.autocomplete"), tr("AutoComplete Settings")};
+        Decl d{r, QStringLiteral("editor.autocomplete"), tr("Autocomplete Settings")};
         d.check(QStringLiteral("autocomplete.enabled"), QStringLiteral("autocomplete/enabled"), true,
-                tr("Enable AutoComplete"), tr("Edit > Autocomplete (Ctrl+Space)"), {tr("completion"), tr("intellisense")});
+                tr("Enable Autocomplete"), tr("Edit > Autocomplete (Ctrl+Space)"), {tr("completion"), tr("intellisense")});
         d.check(QStringLiteral("autocomplete.keywords"), QStringLiteral("autocomplete/keywords"), true,
                 tr("Include Scheme Keywords"), tr("Off: only words from the document"), {tr("completion")})
             .enabledBy = QStringLiteral("autocomplete.enabled");
@@ -465,8 +465,8 @@ void declareOptions(Registry &r)
             .enabledBy = QStringLiteral("autocomplete.enabled");
         Option &when = d.choice(QStringLiteral("autocomplete.when"), QStringLiteral("autocomplete/when"),
                                 QStringLiteral("manual"), {},
-                                {{tr("AutoComplete when asked"), QStringLiteral("manual")},
-                                 {tr("AutoComplete After:"), QStringLiteral("auto")}},
+                                {{tr("Autocomplete when asked"), QStringLiteral("manual")},
+                                 {tr("Autocomplete After:"), QStringLiteral("auto")}},
                                 {}, {tr("completion"), tr("automatic")});
         when.radio = true;
         when.enabledBy = QStringLiteral("autocomplete.enabled");

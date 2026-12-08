@@ -34,7 +34,7 @@ Result normalizeLineEndings(const QByteArray &utf8, TextFile::Eol eol);
 QByteArray reinterpret(const QByteArray &utf8, TextFile::Encoding from, TextFile::Encoding to);
 
 // On a document: the selection, or the whole text without one. Returns the
-// count; `error` says why nothing was done (write protected).
+// count; `error` says why nothing was done (write-protected).
 int applyTo(EditorChild *e, Fix fix, QString *error = nullptr);
 int normalizeLineEndings(EditorChild *e, QString *error = nullptr);
 // Reads the file's bytes again as another encoding (the whole document) and

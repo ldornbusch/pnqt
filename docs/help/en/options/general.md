@@ -13,7 +13,7 @@ With **Allow multiple instances of Programmer's Notepad to start** off, opening 
 
 <!-- id: general.backups, general.editReadOnly, general.autoReload -->
 ### Backups, read-only and changed files
-**Create backup files when saving** keeps the previous version of a file as *name.bak* next to it each time you save. With **Allow editing of read only files** off, files you have no permission to write open write-protected, so you don't change them by accident; with it on you can edit them, and saving then offers another location or removing the protection. **Reload files changed by other programs without asking** reloads a document without unsaved changes as soon as its file changes on disk (a generator, `git pull`, an AI agent), and the changed lines light up; documents with unsaved changes still ask.
+**Create backup files when saving** keeps the previous version of a file as *name.bak* next to it each time you save. With **Allow editing of read-only files** off, files you have no permission to write open write-protected, so you don't change them by accident; with it on you can edit them, and saving then offers another location or removing the protection. **Reload files changed by other programs without asking** reloads a document without unsaved changes as soon as its file changes on disk (a generator, `git pull`, an AI agent), and the changed lines light up; documents with unsaved changes still ask.
 
 <!-- id: general.tabs, general.tabsOnlyMaximized, general.tabsBottom -->
 ### Tabs

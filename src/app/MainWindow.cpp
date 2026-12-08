@@ -100,7 +100,6 @@
 #include <QWindow>
 #include <QMenuBar>
 #include <QMessageBox>
-#include <QMimeData>
 #include <QProcess>
 #include <QSlider>
 #include <QStandardPaths>
@@ -163,11 +162,6 @@ QIcon navIcon(bool forward)
         icon.addPixmap(pm);
     }
     return icon;
-}
-
-QString milestoneNote(const QString &when)
-{
-    return QObject::tr("Not available yet: comes with %1").arg(when);
 }
 
 } // namespace
@@ -266,7 +260,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_insLabel->setObjectName(QStringLiteral("status.overtype"));
     m_selLabel->setObjectName(QStringLiteral("status.selection"));
     // PN's panes and their double-clicks.
-    m_posLabel->setToolTip(tr("[line:column] : lines. Double-click: Go To Line"));
+    m_posLabel->setToolTip(tr("[line:column] : lines. Double-click: Go to Line"));
     m_insLabel->setToolTip(tr("Insert or overtype mode (Insert key). Double-click to switch"));
     m_modLabel->setToolTip(tr("Shows Modified while the document has unsaved changes"));
     m_schemeLabel->setToolTip(tr("The document's scheme (View > Change Scheme)"));
@@ -572,16 +566,6 @@ QAction *MainWindow::sciMsg(const QString &id, const QString &text, const QList<
     return sciCmd(id, text, shortcuts, [msg](ScintillaEditBase *sci) { sci->send(msg); });
 }
 
-QAction *MainWindow::later(const QString &id, const QString &text, const QString &when,
-                           const QList<QKeySequence> &shortcuts)
-{
-    QAction *a = cmd(id, text, shortcuts, {});
-    a->setEnabled(false);
-    a->setProperty("pnqtReason", milestoneNote(when));
-    a->setStatusTip(milestoneNote(when));
-    return a;
-}
-
 QAction *MainWindow::checkable(QAction *a)
 {
     a->setCheckable(true);
@@ -592,8 +576,6 @@ void MainWindow::createCommands()
 {
     using K = QList<QKeySequence>;
     const int C = Qt::CTRL, S = Qt::SHIFT, A = Qt::ALT;
-    // Milestones 3 and 4 are done; these are what is left of them.
-    const QString laterStr = tr("a later version");
 
     // ---- File
     cmd(QStringLiteral("file.new"), tr("&Default"), K{keys(C | Qt::Key_N)}, [this] { newDocument(); })
@@ -650,7 +632,7 @@ void MainWindow::createCommands()
         ->setProperty("pnqtDescription", tr("Save the document with its colours as Rich Text (RTF)"));
     docCmd(QStringLiteral("file.export.html"), tr("As HTML..."), {}, [this](EditorChild *e) { exportDocument(e, true); })
         ->setProperty("pnqtDescription", tr("Save the document with its colours as an HTML page"));
-    checkable(docCmd(QStringLiteral("file.writeProtect"), tr("Write protect"), {},
+    checkable(docCmd(QStringLiteral("file.writeProtect"), tr("Write Protect"), {},
                      [](EditorChild *e) { e->setReadOnly(!e->isReadOnly()); }));
     docCmd(QStringLiteral("file.properties"), tr("Proper&ties..."), K{keys(A | Qt::Key_Return)},
            [this](EditorChild *e) { showProperties(e); });
@@ -747,8 +729,8 @@ void MainWindow::createCommands()
            [this](EditorChild *e) { commentCommand(e, EditorCommands::uncomment); });
     sciCmd(QStringLiteral("edit.tabsToSpaces"), tr("Convert Tabs to Spaces"), {}, EditorCommands::tabsToSpaces);
     sciCmd(QStringLiteral("edit.spacesToTabs"), tr("Convert Spaces to Tabs"), {}, EditorCommands::spacesToTabs);
-    docCmd(QStringLiteral("edit.goto"), tr("&Goto"), K{keys(C | Qt::Key_G)}, [this](EditorChild *e) { gotoLineDialog(e); });
-    sciCmd(QStringLiteral("edit.gotoBrace"), tr("Goto Matching Brace"), K{keys(A | Qt::Key_BracketLeft)},
+    docCmd(QStringLiteral("edit.goto"), tr("&Go to Line"), K{keys(C | Qt::Key_G)}, [this](EditorChild *e) { gotoLineDialog(e); });
+    sciCmd(QStringLiteral("edit.gotoBrace"), tr("Go to Matching Brace"), K{keys(A | Qt::Key_BracketLeft)},
            EditorCommands::gotoMatchingBrace);
     docCmd(QStringLiteral("edit.jumpTo"), tr("&Jump To..."), K{keys(A | Qt::Key_G)}, [this](EditorChild *e) { jumpToDialog(e); })
         ->setProperty("pnqtDescription", tr("Jump to a function, class, ... of this document (from ctags)"));
@@ -1222,11 +1204,8 @@ void MainWindow::createCommands()
         {"window.splitVertical", tr("Show this document a second time, beside it")},
         {"window.closeView", tr("Close the active view of a split window")},
         {"window.closeAllOther", tr("Close every window except the active one")},
-        {"window.stopOverlay", tr("End the overlay and move the windows apart")},
         {"window.overlay.moreTransparent", tr("Let more of the window underneath shine through")},
         {"window.overlay.lessTransparent", tr("Let less of the window underneath shine through")},
-        {"diff.next", tr("Go to the next difference")},
-        {"diff.previous", tr("Go to the previous difference")},
         {"tools.compareClipboard", tr("Compare this document with the text on the clipboard")},
         {"diff.copyToLeft", tr("Copy the change at the caret to the left side")},
         {"diff.copyToRight", tr("Copy the change at the caret to the right side")},
@@ -1945,8 +1924,8 @@ void MainWindow::updateMdiBackground()
 
 void MainWindow::updateTabBar()
 {
-    // PN options (General page, milestone 4): show tabs, only when the
-    // windows are maximised, tabs at the bottom.
+    // PN options (General page): show tabs, only when the windows are
+    // maximised, tabs at the bottom.
     const bool show = Prefs::flag(QStringLiteral("general.tabs"));
     const bool onlyMaximized = Prefs::flag(QStringLiteral("general.tabsOnlyMaximized"));
     const bool bottom = Prefs::flag(QStringLiteral("general.tabsBottom"));
@@ -2514,7 +2493,7 @@ void MainWindow::showProperties(EditorChild *e)
 {
     // PN's File Properties: counts at the top, then the settings of this
     // document that can be changed (scheme, line endings, encoding, tab
-    // width; all but the scheme only when not write protected).
+    // width; all but the scheme only when not write-protected).
     ScintillaEditBase *sci = e->editor();
     const QByteArray text = EditorCommands::text(sci);
     const QString s = QString::fromUtf8(text);
@@ -2585,7 +2564,7 @@ void MainWindow::showProperties(EditorChild *e)
     form->addRow(tr("&Tab Width:"), tabs);
 
     if (e->isReadOnly()) {
-        const QString why = tr("The document is write protected (File > Write Protect)");
+        const QString why = tr("The document is write-protected (File > Write Protect)");
         for (QWidget *w : {static_cast<QWidget *>(eol), static_cast<QWidget *>(enc), static_cast<QWidget *>(tabs)}) {
             w->setEnabled(false);
             w->setToolTip(why);
@@ -2620,7 +2599,7 @@ void MainWindow::gotoLineDialog(EditorChild *e)
 {
     const int lines = int(e->editor()->send(SCI_GETLINECOUNT));
     bool ok = false;
-    const int line = QInputDialog::getInt(this, tr("Go To Line"), tr("Line number (1 - %1):").arg(lines), e->caretLine(),
+    const int line = QInputDialog::getInt(this, tr("Go to Line"), tr("Line number (1 - %1):").arg(lines), e->caretLine(),
                                           1, lines, 1, &ok);
     if (ok) {
         EditorCommands::gotoLine(e->editor(), line);
@@ -3483,7 +3462,7 @@ void MainWindow::replaceSelected(bool confirm)
 
 void MainWindow::undoReplaceInFiles()
 {
-    const FileReplace::UndoOutcome u = FileReplace::undo(m_lastReplace, {});
+    const FileReplace::UndoOutcome u = FileReplace::undo(m_lastReplace);
     m_lastReplace = {};
     QString text = u.restored == 1 ? tr("Undo Replace in Files: 1 file restored.")
                                    : tr("Undo Replace in Files: %1 files restored.").arg(u.restored);
@@ -3958,8 +3937,6 @@ void MainWindow::closeAllOther()
         }
 }
 
-// ------------------------------------------------------------ State
-
 // ------------------------------------------------------------ Navigate Backward / Forward
 
 Nav::Location MainWindow::navLocation(EditorChild *e) const
@@ -4055,6 +4032,8 @@ void MainWindow::updateNavCommands()
     setCommandEnabled(QStringLiteral("nav.lastEdit"), m_nav->hasEdits(), tr("No text was changed yet"));
 }
 
+// ------------------------------------------------------------ State
+
 EditorChild *MainWindow::activeEditor() const
 {
     // currentSubWindow, not activeSubWindow: the latter is null whenever the
@@ -4092,8 +4071,8 @@ void MainWindow::compareWithSaved(EditorChild *e)
 
 void MainWindow::updateToolTip(QAction *a)
 {
-    // UI rule (CLAUDE.md): every command's tooltip names its function and
-    // shortcut; a disabled command says why it is disabled.
+    // Every command's tooltip names its function and shortcut; a disabled
+    // command says why it is disabled.
     QString tip = a->property("pnqtDescription").toString();
     if (tip.isEmpty()) {
         tip = Prefs::Keymap::displayName(a);
@@ -4123,7 +4102,7 @@ void MainWindow::updateCommandStates()
     setCommandEnabled(QStringLiteral("window.closeAllOther"), windows > 1, tr("There is no other window"));
     if (e && !Prefs::flag(QStringLiteral("autocomplete.enabled")))
         setCommandEnabled(QStringLiteral("edit.autocomplete"), false,
-                          tr("AutoComplete is turned off (Tools > Options > General > Autocomplete)"));
+                          tr("Autocomplete is turned off (Tools > Options > General > Autocomplete)"));
     if (e) {
         setCommandEnabled(QStringLiteral("tools.recordScript"), !m_recording, tr("Already recording"));
     }
@@ -4147,7 +4126,7 @@ void MainWindow::updateCommandStates()
         command(QStringLiteral("view.follow"))->setChecked(e->isFollowing());
         command(QStringLiteral("view.byteView"))->setChecked(e->byteViewVisible());
         {
-            const QString writeProtected = tr("The document is write protected (File > Write Protect)");
+            const QString writeProtected = tr("The document is write-protected (File > Write Protect)");
             for (const char *id : {"tools.fix.spaces", "tools.fix.invisible", "tools.fix.lookAlikes", "tools.fix.invalidReplace",
                                    "tools.fix.invalidRemove", "tools.fix.invalidAnsi", "tools.fix.lineEndings"})
                 setCommandEnabled(QString::fromLatin1(id), !e->isReadOnly(), writeProtected);
@@ -4179,7 +4158,7 @@ void MainWindow::updateCommandStates()
         const bool ro = e->isReadOnly();
         const QString noSelection = tr("Select some text first");
         const QString readOnly = e->isFollowing() ? tr("The file is being followed (View > Follow File)")
-                                                  : tr("The document is write-protected (File > Write protect)");
+                                                  : tr("The document is write-protected (File > Write Protect)");
         const QString unsaved = tr("The document has not been saved to a file yet");
         setCommandEnabled(QStringLiteral("edit.undo"), sci->send(SCI_CANUNDO) != 0, tr("Nothing to undo"));
         setCommandEnabled(QStringLiteral("edit.redo"), sci->send(SCI_CANREDO) != 0, tr("Nothing to redo"));

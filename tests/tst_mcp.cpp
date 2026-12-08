@@ -524,7 +524,7 @@ private slots:
         r = call("open_file", {{"path", path}, {"readOnly", true}});
         QVERIFY(r.value("readOnly").toBool());
         call("set_text", {{"document", r.value("id").toInt()}, {"text", "y"}}, &error);
-        QVERIFY(error.contains("write protected"));
+        QVERIFY(error.contains("write-protected"));
         call("close_document", {{"document", r.value("id").toInt()}});
 
         // Commands: disabled ones say why; enabled ones run after the reply.

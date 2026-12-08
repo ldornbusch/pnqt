@@ -25,7 +25,7 @@ const Button kButtons[] = {
     {"view.whitespace", QT_TRANSLATE_NOOP("MiniToolBar", "Toggle visible whitespace characters")},
     {"view.eolMarkers", QT_TRANSLATE_NOOP("MiniToolBar", "Toggle visible line-end characters")},
     {"view.minimap", QT_TRANSLATE_NOOP("MiniToolBar", "Toggle the minimap")},   // PN-Qt addition
-    {"file.writeProtect", QT_TRANSLATE_NOOP("MiniToolBar", "Toggle write protect")},
+    {"file.writeProtect", QT_TRANSLATE_NOOP("MiniToolBar", "Toggle Write Protect")},
 };
 
 // PN's strip is 17 px high: no frame or margins, buttons just around the icon.

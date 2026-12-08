@@ -61,6 +61,6 @@ struct UndoOutcome {
     QStringList skipped;          // changed since the replace
 };
 // Restores what `batch` changed, where nothing has changed since.
-UndoOutcome undo(const Batch &batch, const Options &options);
+UndoOutcome undo(const Batch &batch);
 
 } // namespace FileReplace
