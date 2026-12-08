@@ -31,6 +31,10 @@ ToolRun::ToolRun(const Spec &spec, QObject *parent) : QObject(parent), m_spec(sp
 ToolRun::~ToolRun()
 {
     if (m_process.state() != QProcess::NotRunning) {
+        // Nobody hears of this end: whoever listens (the main window that
+        // owns the run) may be half gone already.
+        m_process.disconnect(this);
+        blockSignals(true);
         m_process.kill();
         m_process.waitForFinished(1000);
     }

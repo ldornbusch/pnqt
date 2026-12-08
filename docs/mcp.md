@@ -105,7 +105,7 @@ With `perform: true` (needs full control), the editor runs the steps itself whil
 | `reinterpret_encoding` | *File → Encoding → Reinterpret As*: the same bytes read as `utf8`, `utf16le`, `utf16be` or `ansi` (fixes mojibake) |
 | `follow_file` | Follow a file like `tail -f` (*View → Follow File*), or stop with `on: false` |
 | `run_command` | Any menu command by id (a disabled one says why) |
-| `run_tool` | Run a user tool and return its exit code and output |
+| `run_tool` | Run a user tool and return its exit code and output. If it has not ended after `timeout` seconds (default 60) the reply has `running: true` and the output so far; the tool keeps running, `read_output` shows the rest and `run_command` with `tools.stopTools` ends it |
 | `replace_in_files` | Preview, then apply with `apply: true`; *Search → Undo Replace in Files* restores everything |
 | `set_setting`, `open_options` | Change an option (`null` resets it), open *Tools → Options* at an option |
 | `show_diff` | Open the Diff Result window for two files |

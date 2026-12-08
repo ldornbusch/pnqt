@@ -10,6 +10,7 @@
 #include "projects/Project.h"
 #include "prefs/Registry.h"
 #include "schemes/SchemeRegistry.h"
+#include "tools/Tool.h"
 #include "schemes/ThemeManager.h"
 
 #include <ScintillaEditBase.h>
@@ -17,6 +18,8 @@
 
 #include <QAbstractButton>
 #include <QApplication>
+#include <QAction>
+#include <QElapsedTimer>
 #include <QJsonArray>
 #include <QMessageAuthenticationCode>
 #include <QMessageBox>
@@ -809,6 +812,43 @@ private slots:
         e->editor()->send(SCI_SETSAVEPOINT);
         e->close();
         server->setAccess(Mcp::Access::ReadOnly);
+    }
+
+    // run_tool answers when the tool ends, or after its time limit: a tool
+    // that never ends must not leave the client without an answer.
+    void runToolTimeLimit()
+    {
+#ifndef Q_OS_UNIX
+        QSKIP("uses echo and sleep");
+#else
+        Tools::Tool quick, slow;
+        quick.name = "Quick";
+        quick.command = "/bin/echo";
+        quick.params = "done-quickly";
+        slow.name = "Slow";
+        slow.command = "/bin/sleep";
+        slow.params = "30";
+        Tools::Store store;
+        store.groups[Tools::kGlobal] = {quick, slow};
+        w->setToolStore(store);
+        server->setAccess(Mcp::Access::Full);
+        QString error;
+        QJsonObject r = call("run_tool", {{"name", "Quick"}}, &error);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+        QCOMPARE(r.value("exitCode").toInt(), 0);
+        QVERIFY(r.value("output").toString().contains("done-quickly"));
+        QVERIFY(!r.contains("running"));
+        QElapsedTimer t;
+        t.start();
+        r = call("run_tool", {{"name", "Slow"}, {"timeout", 1}}, &error);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+        QVERIFY(t.elapsed() < 8000);
+        QVERIFY(r.value("running").toBool());
+        QVERIFY(!r.contains("exitCode"));
+        w->command("tools.stopTools")->trigger();
+        w->setToolStore({});
+        server->setAccess(Mcp::Access::ReadOnly);
+#endif
     }
 
     void mainWindowServer()

@@ -197,6 +197,10 @@ void confirmThen(MainWindow *w, const Tool &tool, const QJsonObject &args, const
     box->open();
 }
 
+// run_tool: how long the answer waits for the tool to end, in seconds.
+constexpr int kToolSeconds = 60;
+constexpr int kToolSecondsMax = 3600;
+
 Projects::Project *projectFor(MainWindow *w, const QJsonObject &a, QString *error)
 {
     Projects::Workspace *ws = w->workspace();
@@ -824,8 +828,13 @@ void registerWriteTools(Server &server, MainWindow *w)
 
     add({QStringLiteral("run_tool"), tr("Run tool"),
          tr("Runs a user tool (Tools menu; list with list_tools) for the active document and returns its exit code "
-            "and the output it wrote to the Output pane. Tools that ask for parameters ask the user."),
-         schema({{QStringLiteral("name"), string(tr("Tool name as in the Tools menu"))}}, {QStringLiteral("name")}), true,
+            "and the output it wrote to the Output pane. Tools that ask for parameters ask the user. A tool that "
+            "has not ended after timeout seconds keeps running: the reply then has running=true and the output so "
+            "far, read_output shows the rest, and run_command tools.stopTools ends it."),
+         schema({{QStringLiteral("name"), string(tr("Tool name as in the Tools menu"))},
+                 {QStringLiteral("timeout"), integer(tr("Seconds to wait for the tool to end (default 60, up to 3600)"))}},
+                {QStringLiteral("name")}),
+         true,
          [w](const QJsonObject &a, const Reply &reply) {
              const QString name = a.value(QStringLiteral("name")).toString();
              EditorChild *e = w->activeEditor();
@@ -843,13 +852,34 @@ void registerWriteTools(Server &server, MainWindow *w)
              if (!run)
                  return reply({}, tr("%1 was not started (cancelled, or saving first failed).").arg(name));
              QPointer<OutputView> outp(out);
-             QObject::connect(run, &ToolRun::finished, w, [reply, outp, before, name](int code, bool ok) {
-                 QString text = outp ? outp->text() : QString();
-                 text = text.size() >= before ? text.mid(before) : text;
+             const auto written = [outp, before] {
+                 const QString text = outp ? outp->text() : QString();
+                 return (text.size() >= before ? text.mid(before) : text).right(20000);
+             };
+             // One answer: when the tool ends, or when it has taken too long
+             // (a server, a tool waiting for input: it would never come).
+             auto answered = std::make_shared<bool>(false);
+             QObject::connect(run, &ToolRun::finished, w, [reply, written, name, answered](int code, bool ok) {
+                 if (*answered)
+                     return;
+                 *answered = true;
                  reply(QJsonObject{{QStringLiteral("tool"), name},
                                    {QStringLiteral("exitCode"), code},
                                    {QStringLiteral("ok"), ok},
-                                   {QStringLiteral("output"), text.right(20000)}},
+                                   {QStringLiteral("output"), written()}},
+                       {});
+             });
+             const int seconds = std::clamp(a.value(QStringLiteral("timeout")).toInt(kToolSeconds), 1, kToolSecondsMax);
+             QTimer::singleShot(seconds * 1000, run, [reply, written, name, answered, seconds] {
+                 if (*answered)
+                     return;
+                 *answered = true;
+                 reply(QJsonObject{{QStringLiteral("tool"), name},
+                                   {QStringLiteral("running"), true},
+                                   {QStringLiteral("seconds"), seconds},
+                                   {QStringLiteral("output"), written()},
+                                   {QStringLiteral("note"), tr("Still running: it was not stopped. read_output shows what it "
+                                                               "writes; run_command tools.stopTools ends it.")}},
                        {});
              });
          }});

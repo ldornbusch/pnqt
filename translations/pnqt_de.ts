@@ -5431,7 +5431,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Aus</translation>
     </message>
     <message>
-        <location line="+107"/>
+        <location line="+222"/>
         <source>%1 changes documents or settings, but MCP access is &quot;%2&quot;. The user can choose &quot;Full control&quot; in Tools &gt; Options &gt; MCP Server.</source>
         <translation type="unfinished">%1 ändert Dokumente oder Einstellungen, aber der MCP-Zugriff ist „%2“. Der Benutzer kann unter Extras &gt; Optionen &gt; MCP-Server „Volle Kontrolle“ wählen.</translation>
     </message>
@@ -5525,7 +5525,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location line="+37"/>
-        <location filename="../src/mcp/McpWriteTools.cpp" line="+347"/>
+        <location filename="../src/mcp/McpWriteTools.cpp" line="+356"/>
         <source>Offset %1 is outside the file (0..%2).</source>
         <translation type="unfinished">Offset %1 liegt außerhalb der Datei (0..%2).</translation>
     </message>
@@ -5692,7 +5692,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location line="+30"/>
-        <location filename="../src/mcp/McpWriteTools.cpp" line="+495"/>
+        <location filename="../src/mcp/McpWriteTools.cpp" line="+521"/>
         <source>Text or regular expression (PCRE) to find</source>
         <translation type="unfinished">Zu suchender Text oder regulärer Ausdruck (PCRE)</translation>
     </message>
@@ -6005,12 +6005,12 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Eine nummerierte Schritt-für-Schritt-Anleitung über die echte Oberfläche: Jeder Schritt hebt ein Ziel mit seinem Text hervor. Der Benutzer folgt (die Anleitung geht weiter, wenn er einen Schritt ausführt, oder mit Weiter), oder mit perform führt der Editor jeden Schritt aus, während der Benutzer zusieht.</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+9"/>
         <source>What to do in this step</source>
         <translation type="unfinished">Was in diesem Schritt zu tun ist</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+5"/>
         <source>The steps in order</source>
         <translation type="unfinished">Die Schritte der Reihe nach</translation>
     </message>
@@ -6115,7 +6115,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Noch keine Hilfe zu &quot;%1&quot; (help_search findet verwandte Seiten)</translation>
     </message>
     <message>
-        <location filename="../src/mcp/McpWriteTools.cpp" line="-850"/>
+        <location filename="../src/mcp/McpWriteTools.cpp" line="-885"/>
         <source>%1 is write-protected (File &gt; Write Protect).</source>
         <translation type="unfinished">%1 ist schreibgeschützt (Datei &gt; Schreibschutz).</translation>
     </message>
@@ -6153,7 +6153,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Der Benutzer hat „%1“ abgelehnt.</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+26"/>
         <source>No project is open (open one, or create it in the Projects pane).</source>
         <translation type="unfinished">Es ist kein Projekt geöffnet (eines öffnen oder im Projektbereich anlegen).</translation>
     </message>
@@ -6163,7 +6163,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Kein geöffnetes Projekt %1 (siehe list_projects).</translation>
     </message>
     <message>
-        <location line="+31"/>
+        <location line="+36"/>
         <source>Open file</source>
         <translation type="unfinished">Datei öffnen</translation>
     </message>
@@ -6174,12 +6174,12 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location line="+1"/>
-        <location line="+820"/>
+        <location line="+846"/>
         <source>File path</source>
         <translation type="unfinished">Dateipfad</translation>
     </message>
     <message>
-        <location line="-819"/>
+        <location line="-845"/>
         <source>1-based line to go to</source>
         <translation type="unfinished">Anzuspringende Zeile (ab 1 gezählt)</translation>
     </message>
@@ -6201,12 +6201,12 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     <message>
         <location line="+5"/>
         <location line="+115"/>
-        <location line="+638"/>
+        <location line="+664"/>
         <source>No such file: %1</source>
         <translation type="unfinished">Datei nicht gefunden: %1</translation>
     </message>
     <message>
-        <location line="-742"/>
+        <location line="-768"/>
         <source>Could not open %1.</source>
         <translation type="unfinished">%1 konnte nicht geöffnet werden.</translation>
     </message>
@@ -6466,8 +6466,13 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Einzufügender Text; \n wird zum Zeilenende des Dokuments</translation>
     </message>
     <message>
-        <location filename="../src/mcp/McpTools.cpp" line="-743"/>
-        <location filename="../src/mcp/McpWriteTools.cpp" line="+1"/>
+        <location line="+236"/>
+        <source>Runs a user tool (Tools menu; list with list_tools) for the active document and returns its exit code and the output it wrote to the Output pane. Tools that ask for parameters ask the user. A tool that has not ended after timeout seconds keeps running: the reply then has running=true and the output so far, read_output shows the rest, and run_command tools.stopTools ends it.</source>
+        <translation type="unfinished">Führt ein Benutzerwerkzeug (Menü Extras; Liste mit list_tools) für das aktive Dokument aus und liefert seinen Exit-Code und die Ausgabe, die es in den Ausgabebereich geschrieben hat. Werkzeuge, die nach Parametern fragen, fragen den Benutzer. Ein Werkzeug, das nach timeout Sekunden nicht beendet ist, läuft weiter: Die Antwort enthält dann running=true und die bisherige Ausgabe, read_output zeigt den Rest, und run_command tools.stopTools beendet es.</translation>
+    </message>
+    <message>
+        <location filename="../src/mcp/McpTools.cpp" line="-748"/>
+        <location filename="../src/mcp/McpWriteTools.cpp" line="-235"/>
         <location line="+165"/>
         <source>1-based line</source>
         <translation type="unfinished">Zeile (ab 1 gezählt)</translation>
@@ -6510,7 +6515,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Die Zeilen %1..%2 liegen außerhalb des Dokuments (1..%3).</translation>
     </message>
     <message>
-        <location filename="../src/mcp/McpWriteTools.cpp" line="-451"/>
+        <location filename="../src/mcp/McpWriteTools.cpp" line="-460"/>
         <source>Allow &quot;%1&quot; Until Restart</source>
         <translation type="unfinished">„%1“ bis zum Neustart zulassen</translation>
     </message>
@@ -6520,7 +6525,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Der MCP-Zugriff wurde geändert, während „%1“ auf eine Antwort wartete.</translation>
     </message>
     <message>
-        <location line="+462"/>
+        <location line="+471"/>
         <source>Replace text</source>
         <translation type="unfinished">Text ersetzen</translation>
     </message>
@@ -6650,17 +6655,17 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Werkzeug ausführen</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>Runs a user tool (Tools menu; list with list_tools) for the active document and returns its exit code and the output it wrote to the Output pane. Tools that ask for parameters ask the user.</source>
-        <translation type="unfinished">Führt ein Benutzerwerkzeug (Menü Extras; Liste mit list_tools) für das aktive Dokument aus und liefert seinen Exit-Code und die Ausgabe, die es in den Ausgabebereich geschrieben hat. Werkzeuge, die nach Parametern fragen, fragen den Benutzer.</translation>
-    </message>
-    <message>
-        <location line="+2"/>
+        <location line="+5"/>
         <source>Tool name as in the Tools menu</source>
         <translation type="unfinished">Werkzeugname wie im Menü Extras</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+1"/>
+        <source>Seconds to wait for the tool to end (default 60, up to 3600)</source>
+        <translation type="unfinished">Sekunden, die auf das Ende des Werkzeugs gewartet wird (Standard 60, höchstens 3600)</translation>
+    </message>
+    <message>
+        <location line="+13"/>
         <source>No tool %1 for the active document (see list_tools).</source>
         <translation type="unfinished">Kein Werkzeug %1 für das aktive Dokument (siehe list_tools).</translation>
     </message>
@@ -6670,7 +6675,12 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">%1 wurde nicht gestartet (abgebrochen, oder das vorherige Speichern ist fehlgeschlagen).</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+28"/>
+        <source>Still running: it was not stopped. read_output shows what it writes; run_command tools.stopTools ends it.</source>
+        <translation type="unfinished">Läuft noch: Es wurde nicht angehalten. read_output zeigt, was es schreibt; run_command tools.stopTools beendet es.</translation>
+    </message>
+    <message>
+        <location line="+10"/>
         <source>Replacement ($1 or \1 for groups with regex)</source>
         <translation type="unfinished">Ersetzung ($1 oder \1 für Gruppen bei Regex)</translation>
     </message>
@@ -12792,7 +12802,7 @@ Skripte sind Dateien in %1 (Unterordner sind Gruppen)</translation>
         <translation type="unfinished">Prozess konnte nicht erstellt werden: %1</translation>
     </message>
     <message>
-        <location line="+55"/>
+        <location line="+59"/>
         <source>Failed to create process: the tool has no command</source>
         <translation type="unfinished">Prozess konnte nicht erstellt werden: das Werkzeug hat keinen Befehl</translation>
     </message>
