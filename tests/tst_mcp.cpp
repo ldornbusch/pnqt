@@ -372,6 +372,30 @@ private slots:
         QVERIFY(Mcp::loadOrCreateToken() != token);
     }
 
+    // Every tool call leaves a line in mcp.log: what was asked, not the text.
+    void callsAreLogged()
+    {
+        QFile::remove(Mcp::logPath());
+        call("list_documents");
+        const QString secret = QString(300, QLatin1Char('s'));
+        QString error;
+        call("no_such_argument_tool_does_not_exist", {}, &error);   // unknown tool: a protocol error, not a call
+        call("find_in_files", {{"pattern", "needle"}, {"nothing", secret}}, &error);
+        QVERIFY(!error.isEmpty());
+        QFile f(Mcp::logPath());
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const QStringList lines = QString::fromUtf8(f.readAll()).split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+        QCOMPARE(lines.size(), 2);
+        QVERIFY2(lines.at(0).contains(QStringLiteral("list_documents")) && lines.at(0).endsWith(QStringLiteral("-> ok")), qPrintable(lines.at(0)));
+        QVERIFY2(lines.at(1).contains(QStringLiteral("pattern=\"needle\"")), qPrintable(lines.at(1)));
+        QVERIFY(lines.at(1).contains(QStringLiteral("nothing=<300 characters>")));
+        QVERIFY(lines.at(1).contains(QStringLiteral("refused:")));
+        QVERIFY(!lines.at(1).contains(secret));
+#ifdef Q_OS_UNIX
+        QCOMPARE(QFile::permissions(Mcp::logPath()) & (QFileDevice::ReadGroup | QFileDevice::ReadOther), QFileDevice::Permissions());
+#endif
+    }
+
     void patch()
     {
         const QString text = "a\nb\nc\nd\ne\nf\n";

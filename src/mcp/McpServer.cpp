@@ -2,6 +2,8 @@
 
 #include "settings/Settings.h"
 
+#include <QDateTime>
+#include <QFileInfo>
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QElapsedTimer>
@@ -24,6 +26,8 @@
 #include <string>
 
 namespace Mcp {
+
+void logCall(const QString &name, const QJsonObject &args, const QString &error);
 
 namespace {
 
@@ -185,6 +189,7 @@ void Server::handle(const QJsonObject &message, const std::function<void(const Q
                                                                           "is \"%2\". The user can choose \"Full control\" "
                                                                           "in Tools > Options > MCP Server.")
                                                       .arg(name, accessText(m_access)))));
+            logCall(name, params.value(QStringLiteral("arguments")).toObject(), QStringLiteral("access is not Full control"));
             emit toolCalled(name, false);
             return;
         }
@@ -202,16 +207,18 @@ void Server::handle(const QJsonObject &message, const std::function<void(const Q
                 wrong = QStringLiteral("%1 needs the argument \"%2\".").arg(name, r.toString());
         if (!wrong.isEmpty()) {
             respond(result(id, toolResult({}, wrong)));
+            logCall(name, args, wrong);
             emit toolCalled(name, false);
             return;
         }
         QPointer<Server> self(this);
         auto done = std::make_shared<bool>(false);
-        t->run(args, [self, id, respond, name, done](const QJsonObject &data, const QString &error) {
+        t->run(args, [self, id, respond, name, args, done](const QJsonObject &data, const QString &error) {
             if (*done)
                 return;
             *done = true;
             respond(result(id, toolResult(data, error)));
+            logCall(name, args, error);
             if (self)
                 emit self->toolCalled(name, error.isEmpty());
         });
@@ -293,6 +300,51 @@ bool same(const QByteArray &a, const QByteArray &b)
 }
 
 } // namespace
+
+QString logPath()
+{
+    return Settings::configDir() + QStringLiteral("/mcp.log");
+}
+
+// One line per tool call: time, tool, arguments, outcome. Short argument
+// values as they are (paths, patterns, names); long ones, which is where
+// document text travels, only as their length. Kept under 1 MB: the file
+// before that is mcp.log.1.
+void logCall(const QString &name, const QJsonObject &args, const QString &error)
+{
+    const QString path = logPath();
+    if (QFileInfo(path).size() > 1024 * 1024) {
+        QFile::remove(path + QStringLiteral(".1"));
+        QFile::rename(path, path + QStringLiteral(".1"));
+    }
+    QStringList parts;
+    for (auto it = args.begin(); it != args.end(); ++it) {
+        QString v;
+        if (it->isString()) {
+            const QString s = it->toString();
+            v = s.size() > 120 || s.contains(QLatin1Char('\n'))
+                    ? QStringLiteral("<%1 characters>").arg(s.size())
+                    : QLatin1Char('"') + s + QLatin1Char('"');
+        } else if (it->isArray() || it->isObject()) {
+            v = it->isArray() ? QStringLiteral("<%1 items>").arg(it->toArray().size()) : QStringLiteral("<object>");
+        } else {
+            v = it->toVariant().toString();
+        }
+        parts << it.key() + QLatin1Char('=') + v;
+    }
+    QString outcome = QStringLiteral("ok");
+    if (!error.isEmpty())
+        outcome = QStringLiteral("refused: ") + error.left(120).replace(QLatin1Char('\n'), QLatin1Char(' '));
+    QFile f(path);
+    const bool fresh = !f.exists();
+    if (!f.open(QIODevice::Append))
+        return;
+    if (fresh)
+        f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+    f.write(QStringLiteral("%1  %2  %3  -> %4\n")
+                .arg(QDateTime::currentDateTime().toString(Qt::ISODate), name, parts.join(QLatin1Char(' ')), outcome)
+                .toUtf8());
+}
 
 QString tokenPath()
 {

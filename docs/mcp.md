@@ -15,6 +15,7 @@ With full control, **Ask before each change** (on unless you turn it off) makes 
 ### What the access levels mean for your files
 
 - **Every program you run on this computer can use the server** while it is on, with the access you chose. Programs of other users cannot: a client must know the token in the file `mcp-token` in your settings folder, which only you can read.
+- **Every tool call is logged** in `mcp.log` in the settings folder (readable by you only): time, tool, arguments and outcome. Short argument values are written as they are (paths, patterns, names); long or multi-line ones, which is where document text travels, only as their length. The file is kept under 1 MB; the part before that is `mcp.log.1`.
 - **Read only** is not limited to open documents: `find_in_files`, `diff` and `get_new_lines` read any file that you can read.
 - **Full control is as much as a terminal.** The assistant can save a document under any path, change settings (among them which program runs as ctags) and run your tools and scripts. Use it with an assistant you would also let type into your shell, and keep **Ask before each change** on if you want to see each step first.
 

@@ -134,6 +134,9 @@ private:
 // Without it another user of the machine could use the server, or take
 // the port first and answer in its place.
 QString tokenPath();
+// <config>/mcp.log: one line per tool call (time, tool, arguments, outcome),
+// so the user can see afterwards what a client read and changed.
+QString logPath();
 QByteArray readToken();           // empty: none yet
 QByteArray loadOrCreateToken();   // empty: the file cannot be written
 

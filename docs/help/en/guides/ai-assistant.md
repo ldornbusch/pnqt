@@ -65,4 +65,6 @@ You can also ask the assistant how to do something in PN-Qt itself, for example 
 
 The assistant can read this help, so it can look up how a command or option works before it answers.
 
+Everything an assistant asks of PN-Qt is written down in the file `mcp.log` in the settings folder: the time, the tool, what it asked for (file names and search patterns, never the text of a document) and whether it was allowed. Look there to see afterwards what was read or changed.
+
 Start with **Read only**. Give **Full control** when you want the assistant to edit, and leave **Ask before each change** on if you want to approve each step. To stop all access at once, set **Access** to **Off**; the server closes immediately.

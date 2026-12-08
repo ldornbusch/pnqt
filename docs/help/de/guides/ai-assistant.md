@@ -65,4 +65,6 @@ Sie können den Assistenten auch fragen, wie etwas in PN-Qt selbst geht, zum Bei
 
 Der Assistent kann diese Hilfe lesen und so nachschlagen, wie ein Befehl oder eine Option funktioniert, bevor er antwortet.
 
+Alles, was ein Assistent von PN-Qt verlangt, wird in der Datei `mcp.log` im Einstellungsordner festgehalten: die Zeit, das Werkzeug, was verlangt wurde (Dateinamen und Suchmuster, nie der Text eines Dokuments) und ob es erlaubt wurde. Dort sehen Sie nachträglich, was gelesen oder geändert wurde.
+
 Beginnen Sie mit **Nur lesen**. Geben Sie **Volle Kontrolle**, wenn der Assistent bearbeiten soll, und lassen Sie **Vor jeder Änderung fragen** an, wenn Sie jeden Schritt genehmigen möchten. Um jeden Zugriff sofort zu beenden, stellen Sie **Zugriff** auf **Aus**; der Server schließt sich sofort.
