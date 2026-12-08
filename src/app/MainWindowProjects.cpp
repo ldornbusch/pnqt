@@ -468,7 +468,7 @@ void MainWindow::openSession(const QString &given)
     if (name == m_session->name())
         return;
     QString error;
-    if (!m_session->open(name, &error) && error != tr("Cancelled"))
+    if (!m_session->open(name, &error) && !m_session->wasCancelled())
         QMessageBox::warning(this, tr("Open Session"), error);
     updateStatus();
 }

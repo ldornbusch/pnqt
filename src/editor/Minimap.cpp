@@ -1,4 +1,5 @@
 #include "editor/Minimap.h"
+#include "prefs/Registry.h"
 
 #include "editor/EditorCommands.h"
 #include "editor/SciUtil.h"
@@ -37,7 +38,7 @@ QRgb mix(QRgb a, QRgb b, int percentOfB)
 
 int Minimap::defaultWidth()
 {
-    return std::clamp(Settings::ini().value(QStringLiteral("minimap/width"), 110).toInt(), 40, 400);
+    return Prefs::number(QStringLiteral("view.minimapWidth"));
 }
 
 Minimap::Minimap(EditorView *editor) : QWidget(editor), m_editor(editor), m_timer(new QTimer(this))

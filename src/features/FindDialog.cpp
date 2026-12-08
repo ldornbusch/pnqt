@@ -1,4 +1,5 @@
 #include "features/FindDialog.h"
+#include "prefs/Registry.h"
 
 #include "help/HelpContext.h"
 
@@ -200,7 +201,7 @@ FindDialog::FindDialog(QWidget *parent) : QDialog(parent)
             return;
         }
         emit findNextRequested();
-        if (Settings::ini().value(QStringLiteral("find/close_on_find_next"), false).toBool())
+        if (Prefs::flag(QStringLiteral("find.hideOnFindNext")))
             hide();
     });
     connect(m_markAll, &QPushButton::clicked, this, [this] { rememberHistory(); emit markAllRequested(); });
@@ -444,7 +445,7 @@ void FindDialog::changeEvent(QEvent *event)
 {
     // PN: the dialog turns semi-transparent while the editor has focus.
     if (event->type() == QEvent::ActivationChange) {
-        const bool transparent = Settings::ini().value(QStringLiteral("find/transparent"), true).toBool();
+        const bool transparent = Prefs::flag(QStringLiteral("find.transparent"));
         setWindowOpacity(isActiveWindow() || !transparent ? 1.0 : 0.75);
     }
     QDialog::changeEvent(event);

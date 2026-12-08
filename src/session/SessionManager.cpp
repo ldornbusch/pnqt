@@ -488,6 +488,7 @@ bool SessionManager::closeAllWindows(QString *error)
     // about their own unsaved changes (and can cancel).
     MainWindow *w = m_window;
     if (!w->closeProjects()) {
+        m_cancelled = true;
         if (error)
             *error = tr("Cancelled");
         return false;
@@ -508,6 +509,7 @@ bool SessionManager::closeAllWindows(QString *error)
 
 bool SessionManager::open(const QString &name, QString *error)
 {
+    m_cancelled = false;
     if (!SessionStore::exists(name)) {
         if (error)
             *error = tr("There is no session \"%1\"").arg(name);
@@ -540,6 +542,7 @@ bool SessionManager::open(const QString &name, QString *error)
 
 bool SessionManager::close(QString *error)
 {
+    m_cancelled = false;
     if (m_name.isEmpty()) {
         if (error)
             *error = tr("No session is open");

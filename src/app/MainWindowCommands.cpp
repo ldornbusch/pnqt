@@ -323,7 +323,7 @@ void MainWindow::createCommands()
         ->setProperty("pnqtDescription", tr("Save the current session, then open a saved one"));
     cmd(QStringLiteral("file.session.close"), tr("&Close Session"), {}, [this] {
         QString error;
-        if (!m_session->close(&error) && error != tr("Cancelled"))
+        if (!m_session->close(&error) && !m_session->wasCancelled())
             QMessageBox::warning(this, tr("Close Session"), error);
         updateStatus();
     })->setProperty("pnqtDescription", tr("Save the session and close all windows; continue without a session"));
