@@ -29,6 +29,15 @@ void registerHelpTools(Server &server);
 // Editing, files, commands, tools, settings, projects (McpWriteTools.cpp).
 void registerWriteTools(Server &server, MainWindow *window);
 
+// Every tool is one function `Tool xTool(const Context &)` that returns its
+// name, title, description, input schema and run function (McpTools.cpp,
+// McpWriteTools.cpp). The register functions above go through lists of them.
+struct Context {
+    MainWindow *w;    // null for the help tools
+    Server &server;
+};
+using MakeTool = Tool (*)(const Context &);
+
 // Helpers shared by the tools.
 QByteArray documentText(ScintillaEditBase *sci);
 QString rangeText(ScintillaEditBase *sci, Sci_Position start, Sci_Position end);
