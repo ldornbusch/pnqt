@@ -39,16 +39,34 @@ ToolRun::~ToolRun()
 bool ToolRun::prepare(const Tools::Tool &tool, const Tools::Context &ctx, Spec *spec, QStringList *unknown)
 {
     const bool slashes = tool.has(Tools::ReverseSlashes);
-    QString command, params, folder;
+    QString command, folder;
     if (!Tools::expand(tool.command, ctx, slashes, &command, unknown)
-        || !Tools::expand(tool.params, ctx, slashes, &params, unknown)
         || !Tools::expand(tool.folder, ctx, slashes, &folder, unknown))
         return false;
+    // The parameters are split into arguments first and the variables put
+    // in afterwards: a file name, the word at the caret or a project
+    // property with spaces or quotes in it stays one argument, whatever it
+    // contains. Only what the user types when asked (%?) is a piece of
+    // command line itself and is split again.
+    QStringList arguments;
+    for (const QString &piece : Tools::splitArguments(tool.params)) {
+        QString value;
+        if (!Tools::expand(piece, ctx, slashes, &value, unknown))
+            return false;
+        if (piece == QLatin1String("%?"))
+            arguments += Tools::splitArguments(value);
+        else if (!value.isEmpty() || piece.isEmpty())
+            arguments << value;   // a variable without a value is no argument
+    }
     spec->tool = tool;
     spec->program = command.trimmed();
-    spec->arguments = Tools::splitArguments(params);
+    spec->arguments = arguments;
     spec->folder = folder.trimmed();
-    spec->commandLine = QStringLiteral("\"%1\" %2").arg(spec->program, params).trimmed();
+    // For the Output pane: as one would type it.
+    QStringList shown{QStringLiteral("\"%1\"").arg(spec->program)};
+    for (const QString &a : arguments)
+        shown << (a.isEmpty() || a.contains(QLatin1Char(' ')) ? QStringLiteral("\"%1\"").arg(a) : a);
+    spec->commandLine = shown.join(QLatin1Char(' '));
     return true;
 }
 

@@ -540,7 +540,7 @@ QString urlAtCaret(ScintillaEditBase *sci)
     const QString s = QString::fromUtf8(range(sci, lineStart, sci->send(SCI_GETLINEENDPOSITION, line)));
     const int col = QString::fromUtf8(range(sci, lineStart, pos)).size();
     static const QRegularExpression re(
-        QStringLiteral(R"((?:https?|ftp|file)://[^\s"'<>()\[\]{}]+|mailto:[^\s"'<>]+)"));
+        QStringLiteral(R"((?:https?|ftp)://[^\s"'<>()\[\]{}]+|mailto:[^\s"'<>]+)"));
     auto it = re.globalMatch(s);
     while (it.hasNext()) {
         const QRegularExpressionMatch m = it.next();

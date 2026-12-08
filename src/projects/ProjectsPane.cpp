@@ -873,7 +873,10 @@ bool ProjectsPane::deleteNode(Node *node, QString *error)
             error->clear();   // cancelled: nothing to report
             return false;
         }
-        const bool ok = QFileInfo(path).isDir() ? QDir(path).removeRecursively() : QFile::remove(path);
+        // A link is removed itself, never what it points to.
+        const QFileInfo info(path);
+        const bool ok = info.isDir() && !info.isSymLink() && !info.isJunction() ? QDir(path).removeRecursively()
+                                                                               : QFile::remove(path);
         if (!ok) {
             *error = tr("%1 could not be deleted").arg(QDir::toNativeSeparators(path));
             return false;

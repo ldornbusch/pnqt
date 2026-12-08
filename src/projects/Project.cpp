@@ -214,6 +214,10 @@ void scan(Node *folder)
         n->generated = true;
         n->path = fi.absoluteFilePath();
         if (fi.isDir()) {
+            // Not through links to folders: a link back up the tree would
+            // have no end, and what is behind one is not part of this folder.
+            if (fi.isSymLink() || fi.isJunction())
+                continue;
             if (!magic->excludeFolders.isEmpty() && matches(magic->excludeFolders, fi.fileName()))
                 continue;
             n->kind = Node::FolderNode;

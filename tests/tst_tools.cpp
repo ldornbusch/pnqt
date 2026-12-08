@@ -175,6 +175,31 @@ private slots:
         QVERIFY(!v.errorAt(1));
     }
 
+    // Variables go in after the parameters are split: whatever a file name
+    // or the word at the caret contains, it stays one argument.
+    void variablesStayOneArgument()
+    {
+        Tool t;
+        t.command = "prog";
+        t.params = "--open %f -w %w \"%n one\" %? %l";
+        Context c;
+        c.filePath = "/tmp/my file \" --delete.txt";
+        c.word = "a b' -x";
+        c.line = 7;
+        c.askParameters = [](QString *answer) {
+            *answer = "-v \"two words\"";
+            return true;
+        };
+        ToolRun::Spec spec;
+        QVERIFY(ToolRun::prepare(t, c, &spec, nullptr));
+        QCOMPARE(spec.arguments, (QStringList{"--open", "my file \" --delete.txt", "-w", "a b' -x", "my file \" --delete one",
+                                              "-v", "two words", "7"}));
+        // A variable without a value is no argument.
+        c.word.clear();
+        QVERIFY(ToolRun::prepare(t, c, &spec, nullptr));
+        QCOMPARE(spec.arguments.mid(2, 2), (QStringList{"-w", "my file \" --delete one"}));
+    }
+
     void runProcess()
     {
         QTemporaryDir dir;

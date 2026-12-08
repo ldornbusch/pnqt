@@ -271,6 +271,16 @@ private slots:
         QCOMPARE(files, (QStringList{dir.filePath("src/a.cpp"), dir.filePath("src/a.h"), dir.filePath("src/sub/b.cpp")}));
         QVERIFY(findFile(&p, dir.filePath("src/sub/b.cpp")));
         QVERIFY(!findFile(&p, dir.filePath("src/notes.txt")));
+#ifdef Q_OS_UNIX
+        // A link to a folder is not followed: one that points back up would
+        // have no end.
+        QVERIFY(QFile::link(dir.filePath("src"), dir.filePath("src/sub/again")));
+        magic->scanned = false;
+        scan(magic);
+        const QStringList withLink = allFiles(magic);
+        QCOMPARE(withLink.size(), 3);
+        QFile::remove(dir.filePath("src/sub/again"));
+#endif
         // Generated children are not saved.
         QVERIFY(!p.toXml().contains("a.cpp"));
 
