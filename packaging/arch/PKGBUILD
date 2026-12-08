@@ -1,0 +1,28 @@
+# Arch Linux package of PN-Qt. The build workflow makes it from the checked-out
+# source; from a release it builds the tagged source archive.
+pkgname=pnqt
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Cute Programmer's Notepad: a text editor for programmers with real MDI windows"
+arch=('x86_64')
+url="https://github.com/ldornbusch/pnqt"
+license=('BSD-3-Clause')
+depends=('qt6-base' 'qt6-5compat' 'hicolor-icon-theme')
+makedepends=('cmake' 'ninja' 'qt6-tools')
+optdepends=('ctags: the Tags pane and Jump To'
+            'qt6-wayland: run as a Wayland program')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+options=('!debug')
+
+build() {
+    cmake -B build -S "$pkgname-$pkgver" -G Ninja -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/usr -DPNQT_BUILD_TESTS=OFF
+    cmake --build build
+}
+
+package() {
+    DESTDIR="$pkgdir" cmake --install build
+    install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname" \
+        "$pkgname-$pkgver/LICENSE" "$pkgname-$pkgver/THIRD-PARTY-NOTICES.txt"
+}

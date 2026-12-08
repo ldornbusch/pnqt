@@ -5,7 +5,7 @@
 
 <!-- id: general.multipleInstances, general.newFileOnStart, general.mruSize, general.checkUpdates, general.testingReleases -->
 ### PN-Qt starten
-Ist **Mehrere Instanzen von Programmer's Notepad erlauben** aus, wird eine Datei, die Sie bei laufendem PN-Qt öffnen, an das laufende Fenster geschickt; schalten Sie die Option ein, um jedes Mal ein eigenes Fenster zu bekommen, oder starten Sie einmalig mit `pnqt --allowmulti`. **Mit einem neuen, leeren Dokument starten** öffnet ein leeres Dokument, wenn keine Dateien zu öffnen und keine Sitzung wiederherzustellen sind, und **Anzeigen** legt fest, wie viele Dateien sich **Datei > Zuletzt geöffnete Dateien** merkt. **Nach Updates suchen** und **Auch nach Testversionen suchen** bleiben ausgegraut, weil Ihre Paketverwaltung oder Ihr Installationsprogramm PN-Qt aktuell hält.
+Ist **Mehrere Instanzen von Programmer's Notepad erlauben** aus, wird eine Datei, die Sie bei laufendem PN-Qt öffnen, an das laufende Fenster geschickt; schalten Sie die Option ein, um jedes Mal ein eigenes Fenster zu bekommen, oder starten Sie einmalig mit `pnqt --allowmulti`. **Mit einem neuen, leeren Dokument starten** öffnet ein leeres Dokument, wenn keine Dateien zu öffnen und keine Sitzung wiederherzustellen sind, und **Anzeigen** legt fest, wie viele Dateien sich **Datei > Zuletzt geöffnete Dateien** merkt. **Nach Updates suchen** und **Auch nach Testversionen suchen** bleiben ausgegraut: PN-Qt sucht nicht selbst nach Updates, neue Versionen stehen auf seiner Releases-Seite bei GitHub.
 
 <!-- id: general.maximizeNew, general.fullPath, general.tabOrderRecent -->
 ### Dokumentfenster

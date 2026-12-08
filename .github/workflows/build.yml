@@ -1,36 +1,54 @@
-# Builds PN-Qt for Windows (zip), Debian/Ubuntu (.deb) and Linux (AppImage)
-# on every push and pull request. A tag v* (e.g. v0.1.0) also publishes the
-# three as a GitHub Release.
+# Builds PN-Qt for Windows (zip), Debian/Ubuntu (.deb), Fedora (.rpm), Arch
+# Linux (.pkg.tar.zst) and any Linux (AppImage). A tag v<version> (v0.1.0, or v0.1.0-rc3 for a pre-release) also
+# puts them, with their checksums, into a draft GitHub Release: nothing is
+# public until that draft is published by hand.
+#
+# Actions are pinned to commits (the tag is in the comment), tools that are
+# downloaded and run are pinned to a release and checked against a checksum.
 name: Build
 
+permissions:
+  contents: read
+
+# Not on every push: the seven jobs take a while. Started by hand when a
+# piece of work is finished (Actions > Build > Run workflow, or
+# `gh workflow run build.yml`), for pull requests, and by a version tag.
 on:
   push:
-    branches: [main]
     tags: ['v*']
   pull_request:
   workflow_dispatch:
 
 env:
   QT_VERSION: '6.8.3'
+  # linuxdeploy and its Qt plugin make the AppImage: a fixed release each,
+  # with the checksum of the file.
+  LINUXDEPLOY: '1-alpha-20251107-1'
+  LINUXDEPLOY_SHA256: 'c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d'
+  LINUXDEPLOY_QT: '1-alpha-20250213-1'
+  LINUXDEPLOY_QT_SHA256: '15106be885c1c48a021198e7e1e9a48ce9d02a86dd0a1848f00bdbf3c1c92724'
 
 jobs:
   windows:
     name: Windows (zip)
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
       - name: Install Qt
-        uses: jurplel/install-qt-action@v4
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06   # v4
         with:
           version: ${{ env.QT_VERSION }}
           arch: win64_msvc2022_64
           modules: qt5compat
           cache: true
-      - uses: ilammy/msvc-dev-cmd@v1
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756   # v1
       - name: Build
         run: |
           cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DPNQT_BUILD_TESTS=OFF
           cmake --build build
+      - name: Version
+        shell: bash
+        run: echo "PNQT_VERSION=$(sed -n 's/^project(pnqt VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)" >> "$GITHUB_ENV"
       - name: Package
         shell: pwsh
         run: |
@@ -38,27 +56,34 @@ jobs:
           Copy-Item build/pnqt.exe dist/pnqt/
           Copy-Item LICENSE, README.md, THIRD-PARTY-NOTICES.txt dist/pnqt/
           Copy-Item licenses/LGPL-3.0.txt, licenses/GPL-3.0.txt dist/pnqt/
-          windeployqt --release --compiler-runtime dist/pnqt/pnqt.exe
-          Compress-Archive -Path dist/pnqt -DestinationPath pnqt-windows-x64.zip
-      - uses: actions/upload-artifact@v4
+          # Without the software OpenGL and shader compiler DLLs: a Widgets
+          # program does not use them.
+          windeployqt --release --no-compiler-runtime --no-opengl-sw --no-system-d3d-compiler dist/pnqt/pnqt.exe
+          # The Visual C++ runtime as DLLs beside the program, so it starts
+          # on a machine without the redistributable.
+          Copy-Item "$env:VCToolsRedistDir\x64\Microsoft.VC*.CRT\*.dll" dist/pnqt/
+          if (-not (Test-Path dist/pnqt/vcruntime140.dll)) { throw "Visual C++ runtime DLLs not found" }
+          Get-ChildItem dist/pnqt -Recurse -File | Sort-Object Length -Descending | Select-Object -First 15 Length, FullName
+          Compress-Archive -Path dist/pnqt -DestinationPath "pnqt-$env:PNQT_VERSION-windows-x64.zip"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
         with:
           name: pnqt-windows-x64
-          path: pnqt-windows-x64.zip
+          path: pnqt-*-windows-x64.zip
 
   # The tests on Windows, with the same Qt and compiler as the zip.
   tests-windows:
     name: Tests (Windows)
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
       - name: Install Qt
-        uses: jurplel/install-qt-action@v4
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06   # v4
         with:
           version: ${{ env.QT_VERSION }}
           arch: win64_msvc2022_64
           modules: qt5compat
           cache: true
-      - uses: ilammy/msvc-dev-cmd@v1
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756   # v1
       # For the Tags tests; first in the path, before any other ctags.
       - name: Install universal-ctags
         shell: bash
@@ -90,7 +115,7 @@ jobs:
     name: Ubuntu 24.04 (.deb, tests)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
       - name: Install build dependencies
         run: |
           sudo apt-get update
@@ -107,7 +132,15 @@ jobs:
         run: ctest --test-dir build --output-on-failure
       - name: Package
         run: cd build && cpack -G DEB
-      - uses: actions/upload-artifact@v4
+      # The package as a user gets it: installs, starts, has the notices.
+      - name: Try the package
+        run: |
+          sudo apt-get install -y ./build/pnqt_*.deb
+          PNQT_CONFIG_DIR=$(mktemp -d) QT_QPA_PLATFORM=offscreen pnqt --startup-time
+          test -f /usr/share/doc/pnqt/THIRD-PARTY-NOTICES.txt
+          test -f /usr/share/doc/pnqt/copyright
+          test -f /usr/share/applications/pn-qt.desktop
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
         with:
           name: pnqt-deb
           path: build/pnqt_*.deb
@@ -120,9 +153,9 @@ jobs:
     runs-on: ubuntu-24.04
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
       - name: Install Qt
-        uses: jurplel/install-qt-action@v4
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06   # v4
         with:
           version: ${{ env.QT_VERSION }}
           arch: linux_gcc_64
@@ -147,9 +180,9 @@ jobs:
     # Built on the oldest supported base so it runs on as many systems as possible.
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
       - name: Install Qt
-        uses: jurplel/install-qt-action@v4
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06   # v4
         with:
           version: ${{ env.QT_VERSION }}
           arch: linux_gcc_64
@@ -166,37 +199,125 @@ jobs:
           cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DPNQT_BUILD_TESTS=OFF -DCMAKE_INSTALL_PREFIX=/usr
           cmake --build build
           DESTDIR=$PWD/AppDir cmake --install build
+      - name: Version
+        shell: bash
+        run: echo "PNQT_VERSION=$(sed -n 's/^project(pnqt VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)" >> "$GITHUB_ENV"
       - name: Package
         env:
           APPIMAGE_EXTRACT_AND_RUN: '1'
           QMAKE: ${{ env.QT_ROOT_DIR }}/bin/qmake
           LD_LIBRARY_PATH: ${{ env.QT_ROOT_DIR }}/lib
-          OUTPUT: pnqt-x86_64.AppImage
+          OUTPUT: pnqt-${{ env.PNQT_VERSION }}-x86_64.AppImage
         run: |
-          wget -q https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
-          wget -q https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-x86_64.AppImage
+          wget -q https://github.com/linuxdeploy/linuxdeploy/releases/download/$LINUXDEPLOY/linuxdeploy-x86_64.AppImage
+          wget -q https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/$LINUXDEPLOY_QT/linuxdeploy-plugin-qt-x86_64.AppImage
+          echo "$LINUXDEPLOY_SHA256  linuxdeploy-x86_64.AppImage" | sha256sum -c -
+          echo "$LINUXDEPLOY_QT_SHA256  linuxdeploy-plugin-qt-x86_64.AppImage" | sha256sum -c -
           chmod +x linuxdeploy*.AppImage
           ./linuxdeploy-x86_64.AppImage --appdir AppDir --plugin qt --output appimage \
-            --desktop-file AppDir/usr/share/applications/pnqt.desktop \
+            --desktop-file AppDir/usr/share/applications/pn-qt.desktop \
             --icon-file AppDir/usr/share/icons/hicolor/scalable/apps/pnqt.svg
-      - uses: actions/upload-artifact@v4
+      - name: Try the package
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+        run: |
+          PNQT_CONFIG_DIR=$(mktemp -d) QT_QPA_PLATFORM=offscreen ./pnqt-*.AppImage --startup-time
+          ./pnqt-*.AppImage --appimage-extract 'usr/share/doc/pnqt/*' >/dev/null
+          test -f squashfs-root/usr/share/doc/pnqt/THIRD-PARTY-NOTICES.txt
+          ./pnqt-*.AppImage --appimage-extract 'usr/plugins/platforms/*' >/dev/null
+          ls squashfs-root/usr/plugins/platforms
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
         with:
           name: pnqt-appimage
-          path: pnqt-x86_64.AppImage
+          path: pnqt-*.AppImage
+
+  fedora:
+    name: Fedora (.rpm)
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    steps:
+      - name: Install build dependencies
+        run: |
+          dnf install -y --setopt=install_weak_deps=False git cmake ninja-build gcc-c++ rpm-build \
+            qt6-qtbase-devel qt6-qttools-devel qt6-qt5compat-devel mesa-libGL-devel dejavu-sans-mono-fonts
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+      - name: Build
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DPNQT_BUILD_TESTS=OFF -DCMAKE_INSTALL_PREFIX=/usr
+          cmake --build build
+      - name: Package
+        run: cd build && cpack -G RPM
+      - name: Try the package
+        run: |
+          # tsflags= : the container image leaves out documentation, and the
+          # licence notices are documentation.
+          dnf install -y --setopt=install_weak_deps=False --setopt=tsflags= ./build/pnqt-*.rpm
+          PNQT_CONFIG_DIR=$(mktemp -d) QT_QPA_PLATFORM=offscreen pnqt --startup-time
+          test -f /usr/share/doc/pnqt/THIRD-PARTY-NOTICES.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
+        with:
+          name: pnqt-rpm
+          path: build/pnqt-*.rpm
+
+  arch:
+    name: Arch Linux (.pkg.tar.zst)
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Install build dependencies
+        run: pacman -Syu --noconfirm --needed base-devel git cmake ninja qt6-base qt6-tools qt6-5compat ttf-dejavu
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+      # makepkg does not run as root, and it builds the source archive the
+      # PKGBUILD names: here one made from this checkout.
+      - name: Package
+        run: |
+          ver=$(sed -n 's/^project(pnqt VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          grep -qx "pkgver=$ver" packaging/arch/PKGBUILD || { echo "::error::pkgver in the PKGBUILD is not $ver"; exit 1; }
+          useradd -m builder
+          mkdir /tmp/pkg
+          cp packaging/arch/PKGBUILD /tmp/pkg/
+          tar czf "/tmp/pkg/pnqt-$ver.tar.gz" --exclude=./.git --transform "s,^\.,pnqt-$ver," .
+          chown -R builder /tmp/pkg
+          cd /tmp/pkg && su builder -c "makepkg -f"
+          cp /tmp/pkg/pnqt-*.pkg.tar.zst "$GITHUB_WORKSPACE/"
+      - name: Try the package
+        run: |
+          pacman -U --noconfirm pnqt-*.pkg.tar.zst
+          PNQT_CONFIG_DIR=$(mktemp -d) QT_QPA_PLATFORM=offscreen pnqt --startup-time
+          test -f /usr/share/licenses/pnqt/THIRD-PARTY-NOTICES.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
+        with:
+          name: pnqt-arch
+          path: pnqt-*.pkg.tar.zst
 
   release:
     name: GitHub Release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [windows, deb, appimage]
+    needs: [windows, tests-windows, deb, appimage, fedora, arch]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+      # v0.1.0 or v0.1.0-rc3 for version 0.1.0 in CMakeLists.txt, nothing else.
+      - name: The tag fits the version
+        run: |
+          ver=$(sed -n 's/^project(pnqt VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          case "$GITHUB_REF_NAME" in
+            "v$ver"|"v$ver"-rc[0-9]*) ;;
+            *) echo "::error::Tag $GITHUB_REF_NAME does not fit version $ver in CMakeLists.txt"; exit 1 ;;
+          esac
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4
         with:
           path: artifacts
           merge-multiple: true
-      - uses: softprops/action-gh-release@v2
+      - name: Checksums
+        run: cd artifacts && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      # A draft: it becomes public when it is published by hand. A tag with
+      # a suffix (-rc3) is marked as a pre-release.
+      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65   # v2
         with:
           files: artifacts/*
           generate_release_notes: true
+          draft: true
+          prerelease: ${{ contains(github.ref_name, '-') }}

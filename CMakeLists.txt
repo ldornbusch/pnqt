@@ -188,11 +188,14 @@ qt_add_translations(pnqt_core TS_FILES translations/pnqt_de.ts RESOURCE_PREFIX /
     LUPDATE_OPTIONS -no-obsolete -locations relative)
 
 # Install and packages (.github/workflows/build.yml): the program, and on
-# Linux the menu entry and icon; CPack makes the .deb.
+# Linux the menu entry and icon; CPack makes the .deb and the .rpm. The Arch
+# package is made by packaging/arch/PKGBUILD.
 include(GNUInstallDirs)
 install(TARGETS pnqt RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 if(PNQT_LINUX)
-    install(FILES data/linux/pnqt.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+    # The name the program announces (main.cpp, FileAssociations): windows
+    # find their menu entry and icon through it on Wayland.
+    install(FILES data/linux/pn-qt.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
     install(FILES data/icons/pnqt.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
     foreach(size 16 24 32 48 64 128 256)
         install(FILES data/icons/pnqt-${size}.png DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/${size}x${size}/apps
@@ -213,6 +216,22 @@ set(CPACK_DEBIAN_PACKAGE_SECTION editors)
 set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)   # Qt and other libraries from dpkg-shlibdeps
 set(CPACK_DEBIAN_PACKAGE_DEPENDS "qt6-qpa-plugins")   # the X11/xcb platform plugin
 set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "qt6-wayland, universal-ctags")
+# Fedora: the libraries are found by rpm itself.
+set(CPACK_RPM_PACKAGE_LICENSE "BSD-3-Clause")
+set(CPACK_RPM_PACKAGE_GROUP "Applications/Editors")
+set(CPACK_RPM_PACKAGE_DESCRIPTION "PN-Qt, the Cute Programmer's Notepad: a text editor for programmers with real
+MDI windows, a rewrite of Programmer's Notepad 2.4 with Qt 6 and Scintilla.")
+set(CPACK_RPM_PACKAGE_SUGGESTS "ctags")
+set(CPACK_RPM_FILE_NAME RPM-DEFAULT)    # pnqt-<version>-<release>.<dist>.<arch>.rpm
+set(CPACK_RPM_PACKAGE_RELEASE_DIST ON)
+# Folders that belong to the system, not to this package.
+set(CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION
+    /usr/share/applications /usr/share/doc /usr/share/icons /usr/share/icons/hicolor
+    /usr/share/icons/hicolor/scalable /usr/share/icons/hicolor/scalable/apps)
+foreach(size 16 24 32 48 64 128 256)
+    list(APPEND CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION
+        /usr/share/icons/hicolor/${size}x${size} /usr/share/icons/hicolor/${size}x${size}/apps)
+endforeach()
 set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)  # pnqt_<version>_<arch>.deb
 include(CPack)
 

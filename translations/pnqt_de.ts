@@ -7584,8 +7584,8 @@ Geändert</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>Not available: PN-Qt has no update service; your package manager or installer keeps it up to date</source>
-        <translation type="unfinished">Nicht verfügbar: PN-Qt hat keinen Update-Dienst; Ihr Paketmanager oder Installer hält es aktuell</translation>
+        <source>Not available: PN-Qt does not look for updates; new versions are on its releases page on GitHub</source>
+        <translation type="unfinished">Nicht verfügbar: PN-Qt sucht nicht nach Updates; neue Versionen stehen auf seiner Releases-Seite bei GitHub</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -9889,8 +9889,8 @@ Geändert</translation>
     </message>
     <message>
         <location line="+2"/>
-        <source>Not available on Windows: the installer adds the Start menu entry</source>
-        <translation type="unfinished">Unter Windows nicht verfügbar: Das Installationsprogramm legt den Startmenü-Eintrag an</translation>
+        <source>Not available on Windows: pin pnqt.exe to Start or to the task bar from its right-click menu</source>
+        <translation type="unfinished">Unter Windows nicht verfügbar: Heften Sie pnqt.exe über ihr Kontextmenü an „Start“ oder an die Taskleiste an</translation>
     </message>
     <message>
         <location line="+7"/>

@@ -111,7 +111,7 @@ void declareOptions(Registry &r)
                 {tr("ctrl+tab"), tr("ctrl+f6"), tr("next window"), tr("window order")});
         d.check(QStringLiteral("general.checkUpdates"), QStringLiteral("app/check_updates"), false,
                 tr("Check for &updates"))
-            .unavailable = tr("Not available: PN-Qt has no update service; your package manager or installer keeps it up to date");
+            .unavailable = tr("Not available: PN-Qt does not look for updates; new versions are on its releases page on GitHub");
         Option &testing = d.check(QStringLiteral("general.testingReleases"), QStringLiteral("app/testing_releases"),
                                   false, tr("Look for testing releases"));
         testing.unavailable = tr("Not available: PN-Qt has no update service");
@@ -649,7 +649,7 @@ void declareOptions(Registry &r)
                                     tr("Installs PN-Qt's icon and menu entry for your user, so the task bar shows its icon"),
                                     {tr("task bar"), tr("taskbar"), tr("icon"), tr("launcher"), tr("desktop file")});
 #ifdef Q_OS_WIN
-        menuEntry.unavailable = tr("Not available on Windows: the installer adds the Start menu entry");
+        menuEntry.unavailable = tr("Not available on Windows: pin pnqt.exe to Start or to the task bar from its right-click menu");
 #else
         Q_UNUSED(menuEntry);
 #endif
