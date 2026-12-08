@@ -13,6 +13,8 @@ namespace StyleApplier {
 // Sets the Lexilla lexer, keywords and properties of the scheme, then styles
 // every lexer style through the theme's roles, plus the editor chrome
 // (caret, selection, margins, fold markers, ...). Recolourises the document.
+// Views that show a document use EditorStyle::apply, which adds what the
+// editor features draw (change highlights, patterns, character marks).
 void apply(ScintillaEditBase *sci, const Scheme &scheme, const Theme &theme);
 
 // Only the part that does not depend on the language: caret, caret line,

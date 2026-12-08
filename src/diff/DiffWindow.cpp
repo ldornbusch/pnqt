@@ -1,4 +1,5 @@
 #include "diff/DiffWindow.h"
+#include "editor/EditorStyle.h"
 #include "editor/SciNumbers.h"
 
 #include "editor/SciUtil.h"
@@ -489,7 +490,7 @@ void DiffWindow::applyStyles()
     for (int i : {0, 1}) {
         EditorView *sci = view(i);
         const Scheme *scheme = reg.scheme(m_sides[i].source.schemeName);
-        StyleApplier::apply(sci, scheme ? *scheme : *reg.plainText(), theme);
+        EditorStyle::apply(sci, scheme ? *scheme : *reg.plainText(), theme);
         sci->send(SCI_SETCARETLINEVISIBLE, 0);
         const int back = int(sci->send(SCI_STYLEGETBACK, STYLE_DEFAULT));
         const QColor editorBack(back & 0xff, (back >> 8) & 0xff, (back >> 16) & 0xff);

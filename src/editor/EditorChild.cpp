@@ -1,4 +1,5 @@
 #include "editor/EditorChild.h"
+#include "editor/EditorStyle.h"
 
 #include "editor/SciUtil.h"
 #include "editor/CommandBar.h"
@@ -133,7 +134,7 @@ void EditorChild::preferenceChanged(const QString &id)
         // Nothing the lexer knows about: the editor's own colours and
         // settings only, the text is not lexed again.
         for (ScintillaEditBase *sci : m_views) {
-            StyleApplier::applyEditorColours(sci, *ThemeManager::instance().currentTheme());
+            EditorStyle::applyEditorColours(sci, *ThemeManager::instance().currentTheme());
             applyPreferences(sci);
         }
         updateAllMargins(true);
@@ -925,7 +926,7 @@ void EditorChild::applyStyles()
     const SchemeRegistry &reg = SchemeRegistry::instance();
     const Scheme &s = m_viewOptions.highlighting ? *scheme() : *reg.plainText();
     for (ScintillaEditBase *sci : m_views) {
-        StyleApplier::apply(sci, s, *ThemeManager::instance().currentTheme());
+        EditorStyle::apply(sci, s, *ThemeManager::instance().currentTheme());
         applyPreferences(sci);
     }
     updateAllMargins(true);   // font may have changed
@@ -1088,7 +1089,7 @@ void EditorChild::split(Qt::Orientation dividerOrientation)
     }
     ScintillaEditBase *second = createView(into);
     const Scheme &s = m_viewOptions.highlighting ? *scheme() : *SchemeRegistry::instance().plainText();
-    StyleApplier::apply(second, s, *ThemeManager::instance().currentTheme());
+    EditorStyle::apply(second, s, *ThemeManager::instance().currentTheme());
     applyPreferences(second);
     updateMargins(second, true);
     second->send(SCI_SETFIRSTVISIBLELINE, first->send(SCI_GETFIRSTVISIBLELINE));
@@ -1171,7 +1172,7 @@ void EditorChild::buildSplit(const QJsonObject &node, QSplitter *into, QHash<int
             } else {
                 sci = createView(into);
                 const Scheme &s = m_viewOptions.highlighting ? *scheme() : *SchemeRegistry::instance().plainText();
-                StyleApplier::apply(sci, s, *ThemeManager::instance().currentTheme());
+                EditorStyle::apply(sci, s, *ThemeManager::instance().currentTheme());
                 applyPreferences(sci);
                 updateMargins(sci, true);
             }

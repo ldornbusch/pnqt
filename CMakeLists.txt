@@ -60,6 +60,7 @@ add_library(pnqt_core STATIC
     src/editor/CharInfo.cpp         src/editor/CharInfo.h
     src/features/EncodingFixes.cpp  src/features/EncodingFixes.h
     src/editor/Fade.cpp             src/editor/Fade.h
+    src/editor/EditorStyle.cpp      src/editor/EditorStyle.h
     src/editor/ScrollWidth.cpp      src/editor/ScrollWidth.h
     src/editor/MiniToolBar.cpp      src/editor/MiniToolBar.h
     src/editor/CommandBar.cpp       src/editor/CommandBar.h

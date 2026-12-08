@@ -6,9 +6,6 @@
 #include "schemes/Theme.h"
 #include "schemes/ThemeManager.h"
 #include "prefs/Registry.h"
-#include "editor/Fade.h"
-#include "features/HighlightPatterns.h"
-#include "editor/CharInfo.h"
 #include "editor/ScrollWidth.h"
 
 #include <ScintillaEditBase.h>
@@ -162,7 +159,6 @@ QString roleForStyle(const Scheme &scheme, int style, const QString &lexerTags)
 void applyEditorColours(ScintillaEditBase *sci, const Theme &theme)
 {
     applyChrome(sci, theme);
-    CharInfo::Marks::setupView(sci);
 }
 
 void apply(ScintillaEditBase *sci, const Scheme &scheme, const Theme &theme)
@@ -215,9 +211,6 @@ void apply(ScintillaEditBase *sci, const Scheme &scheme, const Theme &theme)
 
     applyChrome(sci, theme);
     sci->send(SCI_COLOURISE, 0, -1);
-    Fade::setupView(sci);
-    HighlightPatterns::setupView(sci);
-    CharInfo::Marks::setupView(sci);
     ScrollWidth::schedule(sci);   // other fonts, other line widths
 }
 
