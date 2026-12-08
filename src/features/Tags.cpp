@@ -76,7 +76,7 @@ QString unavailableReason()
     c = Check{prog, {}, true};
     QProcess p;
     if (!prog.isEmpty())
-        p.start(prog, {QStringLiteral("--list-features")});
+        p.start(prog, {QStringLiteral("--options=NONE"), QStringLiteral("--list-features")});
     if (prog.isEmpty() || !p.waitForStarted(3000)) {
         c.reason = tr("needs universal-ctags (not found: install the \"universal-ctags\" package, "
                       "or set the program in Options > Tools > Tags)");
@@ -93,7 +93,9 @@ QString unavailableReason()
 
 QStringList arguments(const QString &file)
 {
-    return {QStringLiteral("--output-format=json"), QStringLiteral("--fields=+nKSsel"),
+    // No option files (it must come first): a .ctags.d in the folder the
+    // editor happens to run in, say a project somebody sent, is not ours.
+    return {QStringLiteral("--options=NONE"), QStringLiteral("--output-format=json"), QStringLiteral("--fields=+nKSsel"),
             QStringLiteral("--sort=no"), QStringLiteral("-f"), QStringLiteral("-"), file};
 }
 

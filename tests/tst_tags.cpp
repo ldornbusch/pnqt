@@ -5,7 +5,10 @@
 #include "features/TagsPane.h"
 #include "prefs/Registry.h"
 
+#include <QDir>
+#include <QFile>
 #include <QFileInfo>
+#include <QTemporaryDir>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QSignalSpy>
@@ -121,10 +124,25 @@ private slots:
         for (const Tags::Tag &t : tags)
             names << t.name;
         QVERIFY2(names.contains("add") && names.contains("P") && names.contains("x"), qPrintable(names.join(',')));
+        // Option files in the current folder are not read: this one would
+        // hide every function.
+        QTemporaryDir here;
+        QVERIFY(QDir(here.path()).mkdir(".ctags.d"));
+        QFile options(here.filePath(".ctags.d/hide.ctags"));
+        QVERIFY(options.open(QIODevice::WriteOnly));
+        options.write("--kinds-C++=-f\n--kinds-C=-f\n");
+        options.close();
+        const QString before = QDir::currentPath();
+        QVERIFY(QDir::setCurrent(here.path()));
+        m.update(&doc, "int add(int a, int b) { return a + b; }\n", {}, QStringLiteral("cpp"));
+        const bool ran = m.waitFor(&doc);
+        QDir::setCurrent(before);
+        QVERIFY(ran);
+        QCOMPARE(m.tags(&doc).value(0).name, QStringLiteral("add"));
         // A second request during a run is queued, the last text wins.
         m.update(&doc, "void one();\n", {}, QStringLiteral("cpp"));
         m.update(&doc, "void two() {}\n", {}, QStringLiteral("cpp"));
-        QTRY_VERIFY(!m.isRunning(&doc) && spy.size() >= 3);
+        QTRY_VERIFY(!m.isRunning(&doc) && spy.size() >= 4);
         QCOMPARE(m.tags(&doc).value(0).name, QStringLiteral("two"));
     }
 };
