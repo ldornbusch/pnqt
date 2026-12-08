@@ -154,7 +154,11 @@ Outcome apply(const FileSearch::Request &request, const QVector<Selection> &sele
         const QByteArray bytes = TextFile::encode(newUtf8, decoded.encoding);
         QString error;
         if (options.backups) {
-            const QString bak = sel.file + QStringLiteral(".bak");
+            // Never over an older backup: that one may be the true
+            // original. The first free of .bak, .bak2, .bak3, ...
+            QString bak = sel.file + QStringLiteral(".bak");
+            for (int n = 2; QFileInfo::exists(bak); ++n)
+                bak = sel.file + QStringLiteral(".bak") + QString::number(n);
             if (!TextFile::writeAtomic(bak, raw, &error)) {
                 skip(QObject::tr("could not write the backup: %1").arg(error));
                 continue;

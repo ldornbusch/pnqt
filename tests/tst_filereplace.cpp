@@ -97,6 +97,17 @@ private slots:
         FileReplace::UndoOutcome u = FileReplace::undo(o.batch);
         QCOMPARE(u.restored, 1);
         QCOMPARE(readAll(f16), utf16le("one a;\r\nb two\r\nkeep a;\r\nb\r\n"));
+
+        // A second replace does not write over the first backup: it may
+        // be the only copy of the true original.
+        QFile first(f16 + ".bak");
+        QVERIFY(first.open(QIODevice::WriteOnly));
+        first.write("the true original");
+        first.close();
+        o = FileReplace::apply(r, {select(r, f16, {0})}, opt);
+        QCOMPARE(o.files, 1);
+        QCOMPARE(readAll(f16 + ".bak"), QByteArray("the true original"));
+        QCOMPARE(readAll(f16 + ".bak2"), utf16le("one a;\r\nb two\r\nkeep a;\r\nb\r\n"));
     }
 
     void skips()

@@ -249,6 +249,9 @@ QByteArray encode(const QByteArray &utf8, Encoding encoding)
 bool writeAtomic(const QString &path, const QByteArray &bytes, QString *error)
 {
     QSaveFile f(path);
+    // Where no file can be created next to it (a writable file in a folder
+    // that is not), the file is written in place.
+    f.setDirectWriteFallback(true);
     if (f.open(QIODevice::WriteOnly) && f.write(bytes) == bytes.size() && f.commit())
         return true;
     if (error)

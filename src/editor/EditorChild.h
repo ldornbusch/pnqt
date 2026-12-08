@@ -320,6 +320,9 @@ private:
     QString m_schemeName;
     bool m_recording = false;
     TextFile::Encoding m_encoding = TextFile::Encoding::Utf8;
+    // The encoding the user chose when opening the file (File > Open,
+    // Reinterpret As): reading the file again keeps it, it is not guessed anew.
+    std::optional<TextFile::Encoding> m_chosenEncoding;
     TextFile::Eol m_eol = TextFile::platformEol();
     ViewOptions m_viewOptions;
     int m_untitledNumber = 0;

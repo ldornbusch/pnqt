@@ -1194,6 +1194,7 @@ bool EditorChild::load(const QString &path, QString *error, std::optional<TextFi
     m_diskState = {raw.size(), QFileInfo(m_path).lastModified().toMSecsSinceEpoch(),
                    QCryptographicHash::hash(raw, QCryptographicHash::Sha1).toHex()};
     m_encoding = d.encoding;
+    m_chosenEncoding = encoding;
     m_eol = d.eol;
     ScintillaEditBase *sci = m_views.first();
     const bool ro = sci->send(SCI_GETREADONLY) != 0;
@@ -1245,7 +1246,9 @@ bool EditorChild::revert(QString *error)
         return false;
     }
     const QByteArray raw = f.readAll();
-    const TextFile::Decoded d = TextFile::decode(raw, TextFile::eolFromName(Prefs::text(QStringLiteral("editor.lineEndings"))));
+    const TextFile::Eol defaultEol = TextFile::eolFromName(Prefs::text(QStringLiteral("editor.lineEndings")));
+    const TextFile::Decoded d = m_chosenEncoding ? TextFile::decodeAs(raw, *m_chosenEncoding, defaultEol)
+                                                 : TextFile::decode(raw, defaultEol);
     m_diskState = {raw.size(), QFileInfo(m_path).lastModified().toMSecsSinceEpoch(),
                    QCryptographicHash::hash(raw, QCryptographicHash::Sha1).toHex()};
     ScintillaEditBase *sci = m_active;
@@ -1281,7 +1284,12 @@ bool EditorChild::saveTo(const QString &path, QString *error)
     if (Prefs::flag(QStringLiteral("general.backups")) && QFileInfo::exists(path)) {
         const QString bak = path + QStringLiteral(".bak");
         QFile::remove(bak);
-        QFile::copy(path, bak);
+        // No backup, no save: the option promises the previous version.
+        if (!QFile::copy(path, bak)) {
+            *error = tr("The backup %1 could not be written (Options > General > Create backup files when saving)")
+                         .arg(QDir::toNativeSeparators(bak));
+            return false;
+        }
     }
 
     if (!TextFile::writeAtomic(path, bytes, error))
@@ -1448,6 +1456,8 @@ void EditorChild::setEncoding(TextFile::Encoding enc)
     if (enc == m_encoding)
         return;
     m_encoding = enc;
+    if (m_chosenEncoding)
+        m_chosenEncoding = enc;   // what the file will be in from the next save on
     // The file on disk no longer matches: modified, so Save and Save All
     // write it (and closing asks).
     m_active->send(SCI_SETUNDOSAVEPOINT, -1);
@@ -1975,7 +1985,8 @@ bool EditorChild::loadDiskVersion(QString *error)
         return false;
     }
     const QByteArray raw = f.readAll();
-    const TextFile::Decoded d = TextFile::decode(raw, m_eol);
+    const TextFile::Decoded d = m_chosenEncoding ? TextFile::decodeAs(raw, *m_chosenEncoding, m_eol)
+                                                 : TextFile::decode(raw, m_eol);
     m_encoding = d.encoding;
     m_eol = d.eol;
     for (ScintillaEditBase *v : m_views)

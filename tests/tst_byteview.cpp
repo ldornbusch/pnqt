@@ -557,6 +557,25 @@ private slots:
         QCOMPARE(EditorCommands::text(e.editor()), bytes);
         QVERIFY(!e.isModified());
     }
+
+    // A file opened with a chosen encoding keeps it when it is read again
+    // (Revert, a reload): it is not guessed anew.
+    void revertKeepsTheChosenEncoding()
+    {
+        const QByteArray bytes("gr\xc3\xbc\xc3\x9f\n");   // valid UTF-8, opened as ANSI on purpose
+        EditorChild e;
+        QString error;
+        QVERIFY(e.load(file("chosen.txt", bytes), &error, TextFile::Encoding::Ansi));
+        QCOMPARE(e.encoding(), TextFile::Encoding::Ansi);
+        const QByteArray asAnsi = EditorCommands::text(e.editor());
+        QVERIFY(asAnsi != bytes);
+        QVERIFY(e.revert(&error));
+        QCOMPARE(e.encoding(), TextFile::Encoding::Ansi);
+        QCOMPARE(EditorCommands::text(e.editor()), asAnsi);
+        QVERIFY(e.loadDiskVersion(&error));
+        QCOMPARE(e.encoding(), TextFile::Encoding::Ansi);
+        QCOMPARE(EditorCommands::text(e.editor()), asAnsi);
+    }
 };
 
 QTEST_MAIN(TstByteView)
