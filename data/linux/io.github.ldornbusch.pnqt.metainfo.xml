@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AppStream data: what software centres show about PN-Qt. -->
+<component type="desktop-application">
+  <id>io.github.ldornbusch.pnqt</id>
+  <name>PN-Qt</name>
+  <summary>The Cute Programmer's Notepad: a text editor with real MDI windows</summary>
+  <summary xml:lang="de">Das Cute Programmer's Notepad: ein Texteditor mit echten MDI-Fenstern</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>BSD-3-Clause</project_license>
+  <developer id="io.github.ldornbusch">
+    <name>Lutz Dornbusch</name>
+  </developer>
+  <description>
+    <p>
+      PN-Qt is a rewrite of Programmer's Notepad 2.4 for Linux and Windows. It keeps its menus,
+      toolbars, shortcuts, docking panes and options, with Qt 6 and current Scintilla and Lexilla
+      underneath.
+    </p>
+    <p>
+      Documents are real windows inside the main window: side by side, overlapping, tiled or
+      cascaded, each with its own size and split. Maximize one and it is a tabbed editor.
+    </p>
+    <ul>
+      <li>54 languages, light and night colours, projects, text clips, tools with an Output pane</li>
+      <li>Find and Replace in Files with a preview and undo of the whole batch</li>
+      <li>Compare two files side by side, or lay one window see-through over another</li>
+      <li>Follow a growing log file, look at the bytes of a file, restore the session on start</li>
+      <li>A built-in MCP server lets an AI assistant read and edit your documents (off by default)</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">pn-qt.desktop</launchable>
+  <provides>
+    <binary>pnqt</binary>
+  </provides>
+  <url type="homepage">https://github.com/ldornbusch/pnqt</url>
+  <url type="bugtracker">https://github.com/ldornbusch/pnqt/issues</url>
+  <url type="help">https://github.com/ldornbusch/pnqt/wiki</url>
+  <url type="vcs-browser">https://github.com/ldornbusch/pnqt</url>
+  <categories>
+    <category>Utility</category>
+    <category>TextEditor</category>
+    <category>Development</category>
+  </categories>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Several documents side by side in light colours</caption>
+      <image>https://raw.githubusercontent.com/ldornbusch/pnqt/main/docs/images/screenshot-light.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>The same windows in night mode</caption>
+      <image>https://raw.githubusercontent.com/ldornbusch/pnqt/main/docs/images/screenshot-night.png</image>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-12-08">
+      <description>
+        <p>The first public version.</p>
+      </description>
+    </release>
+  </releases>
+</component>

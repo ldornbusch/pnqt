@@ -65,10 +65,25 @@ jobs:
           if (-not (Test-Path dist/pnqt/vcruntime140.dll)) { throw "Visual C++ runtime DLLs not found" }
           Get-ChildItem dist/pnqt -Recurse -File | Sort-Object Length -Descending | Select-Object -First 15 Length, FullName
           Compress-Archive -Path dist/pnqt -DestinationPath "pnqt-$env:PNQT_VERSION-windows-x64.zip"
+      # The same folder as an installer (Inno Setup is on the runner).
+      - name: Installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc "/DAppVersion=$env:PNQT_VERSION" "/DSourceDir=$PWD\dist\pnqt" "/DOutputDir=$PWD" packaging\windows\pnqt.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
+          # Installed without questions into a test folder, started once, removed again.
+          $setup = Get-Item "pnqt-*-windows-x64-setup.exe"
+          Start-Process -Wait $setup.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$PWD\installed"
+          if (-not (Test-Path installed\pnqt.exe)) { throw "the installer did not install pnqt.exe" }
+          if (-not (Test-Path installed\THIRD-PARTY-NOTICES.txt)) { throw "the installer left out the licence notices" }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
         with:
           name: pnqt-windows-x64
-          path: pnqt-*-windows-x64.zip
+          path: |
+            pnqt-*-windows-x64.zip
+            pnqt-*-windows-x64-setup.exe
 
   # The tests on Windows, with the same Qt and compiler as the zip.
   tests-windows:
@@ -121,11 +136,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends build-essential cmake ninja-build file \
             qt6-base-dev qt6-tools-dev qt6-l10n-tools qt6-5compat-dev libgl1-mesa-dev libxcb1-dev qt6-qpa-plugins \
-            universal-ctags
+            universal-ctags appstream
+      # Warnings in our own code are errors here.
       - name: Build
         run: |
-          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DPNQT_WERROR=ON
           cmake --build build
+      - name: Check the AppStream data
+        run: appstreamcli validate --no-net data/linux/io.github.ldornbusch.pnqt.metainfo.xml
       - name: Test
         env:
           QT_QPA_PLATFORM: offscreen
@@ -174,6 +192,32 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: ctest --test-dir build --output-on-failure --timeout 300
+
+  # The tests once more with AddressSanitizer and UBSan (system Qt, debug).
+  # Informative like the job above: it does not hold up a release.
+  tests-sanitizers:
+    name: Tests (sanitizers)
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential cmake ninja-build \
+            qt6-base-dev qt6-tools-dev qt6-l10n-tools qt6-5compat-dev libgl1-mesa-dev libxcb1-dev qt6-qpa-plugins \
+            universal-ctags
+      - name: Build
+        run: |
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DPNQT_SANITIZE=ON
+          cmake --build build
+      - name: Test
+        env:
+          QT_QPA_PLATFORM: offscreen
+          # Leaks at exit are mostly Qt's own; the checks are for wrong memory use.
+          ASAN_OPTIONS: detect_leaks=0:abort_on_error=1
+          UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+        run: ctest --test-dir build --output-on-failure --timeout 900
 
   appimage:
     name: Linux (AppImage)

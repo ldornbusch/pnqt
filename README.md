@@ -22,7 +22,8 @@ Take the file for your system from the [releases page](https://github.com/ldornb
 
 | System | File | How |
 |---|---|---|
-| Windows 10 or 11 (64 bit) | `pnqt-<version>-windows-x64.zip` | Unpack it anywhere and start `pnqt.exe`. There is no installer yet. The program is not signed, so Windows may show a "Windows protected your PC" warning the first time: choose *More info → Run anyway*. |
+| Windows 10 or 11 (64 bit) | `pnqt-<version>-windows-x64-setup.exe` | The installer: for your user only (no administrator rights), with a Start menu entry and an uninstaller. Neither it nor the program is signed, so Windows may show a "Windows protected your PC" warning the first time: choose *More info → Run anyway*. |
+| Windows, without installing | `pnqt-<version>-windows-x64.zip` | Unpack it anywhere and start `pnqt.exe`. |
 | Ubuntu 24.04 or newer, Debian 13, Linux Mint 22 | `pnqt_<version>_amd64.deb` | `sudo apt install ./pnqt_<version>_amd64.deb` |
 | Fedora | `pnqt-<version>-1.fc<N>.x86_64.rpm` | `sudo dnf install ./pnqt-<version>-1.fc<N>.x86_64.rpm`. Built on the Fedora version in the file name; use the AppImage on another one. |
 | Arch Linux | `pnqt-<version>-1-x86_64.pkg.tar.zst` | `sudo pacman -U pnqt-<version>-1-x86_64.pkg.tar.zst`. Built against the Qt that Arch had on the release day; if it stops starting after a Qt update, build it again with [`packaging/arch/PKGBUILD`](packaging/arch/PKGBUILD) or use the AppImage. |
@@ -63,7 +64,7 @@ Almost everything PN 2.4 had is still there, in the same place: the menus, toolb
 ## Known limits
 
 - **Not in PN-Qt, although PN 2.4 had it:** Python scripting (PyPN) and extensions. Scripts are programs that get the selection on standard input and whose output replaces it; bigger things go through the MCP server. There is no update check either.
-- **Windows:** no installer and no signed program yet; file associations are set from *Options → Integration*.
+- **Windows:** the installer and the program are not signed yet; file associations are set from *Options → Integration*.
 - **Large files:** PN-Qt is made for source and log files. Very large files (hundreds of megabytes) are slow, some actions on them (compare, Replace in Files) make the window wait, and files of 2 GB or more cannot be opened.
 - **Wayland:** works, but is tested less than X11. Floating panes may not come back at the same place, because Wayland does not let a program position its windows.
 - **German:** the interface and the help are complete, but most of the texts have been proofread only in use. Corrections are welcome.

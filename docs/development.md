@@ -68,7 +68,7 @@ The packages (.deb, .rpm, Arch package, AppImage, Windows zip) are made by that 
 4. ✅ **Options.** Settings registry, Options dialog in PN's layout with quick search, keyboard mapping, theme style editor, PN `.scheme` importer, 54 schemes (PN's full set plus Go, BASIC, Inno Setup, Velocity and log files), transparency slider for any window. Still open: style presets.
 5. ✅ **MCP server.** Documents, editing, search/replace, diff, commands, projects, settings; read only or full control.
 6. ✅ **Show me how.** The guidance overlay that points at real menus, buttons and options.
-7. 🟡 **Packaging.** AppImage, .deb, .rpm and an Arch package for Linux and a zip for Windows are built by the GitHub workflow and published as releases; tested on Wayland and on Windows 10. Still open: an installer for Windows.
+7. 🟡 **Packaging.** AppImage, .deb, .rpm and an Arch package for Linux and a zip and an installer (Inno Setup, `packaging/windows/pnqt.iss`) for Windows are built by the GitHub workflow and published as releases; tested on Wayland and on Windows 10. Still open: signing the Windows program.
 
 ### Platform decisions
 - **Wayland and X11** are both supported from the start (tested mainly on X11, Wayland checked before each release).

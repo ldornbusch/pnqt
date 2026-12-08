@@ -167,12 +167,30 @@ if(WIN32)
     # M_PI from <cmath>; no min/max macros from <windows.h>.
     target_compile_definitions(pnqt_core PUBLIC _USE_MATH_DEFINES NOMINMAX)
 endif()
-if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-    target_compile_options(pnqt_core PRIVATE -Wall -Wextra -Wpedantic)
+# Warnings for our own code (not the vendored libraries): the library, the
+# program and the tests, with every compiler. PNQT_WERROR makes them errors
+# (the CI builds do).
+option(PNQT_WERROR "Treat compiler warnings in PN-Qt's own code as errors" OFF)
+function(pnqt_warnings target)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic $<$<BOOL:${PNQT_WERROR}>:-Werror>)
+    elseif(MSVC)
+        # 4127: conditional expression is constant (Qt's own macros).
+        target_compile_options(${target} PRIVATE /W4 /wd4127 $<$<BOOL:${PNQT_WERROR}>:/WX>)
+    endif()
+endfunction()
+# -DPNQT_SANITIZE=ON: address and undefined-behaviour checks in everything
+# (GCC and Clang), for the test run of the CI.
+option(PNQT_SANITIZE "Build with AddressSanitizer and UBSan" OFF)
+if(PNQT_SANITIZE AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer)
+    add_link_options(-fsanitize=address,undefined)
 endif()
+pnqt_warnings(pnqt_core)
 
 add_executable(pnqt WIN32 src/main.cpp)
 target_link_libraries(pnqt PRIVATE pnqt_core)
+pnqt_warnings(pnqt)
 if(WIN32)
     # The icon of pnqt.exe and its version details.
     set(PNQT_ICO "${CMAKE_CURRENT_SOURCE_DIR}/data/windows/pnqt.ico")
@@ -196,6 +214,7 @@ if(PNQT_LINUX)
     # The name the program announces (main.cpp, FileAssociations): windows
     # find their menu entry and icon through it on Wayland.
     install(FILES data/linux/pn-qt.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+    install(FILES data/linux/io.github.ldornbusch.pnqt.metainfo.xml DESTINATION ${CMAKE_INSTALL_DATADIR}/metainfo)
     install(FILES data/icons/pnqt.svg DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps)
     foreach(size 16 24 32 48 64 128 256)
         install(FILES data/icons/pnqt-${size}.png DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/${size}x${size}/apps
@@ -226,7 +245,7 @@ set(CPACK_RPM_FILE_NAME RPM-DEFAULT)    # pnqt-<version>-<release>.<dist>.<arch>
 set(CPACK_RPM_PACKAGE_RELEASE_DIST ON)
 # Folders that belong to the system, not to this package.
 set(CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION
-    /usr/share/applications /usr/share/doc /usr/share/icons /usr/share/icons/hicolor
+    /usr/share/applications /usr/share/metainfo /usr/share/doc /usr/share/icons /usr/share/icons/hicolor
     /usr/share/icons/hicolor/scalable /usr/share/icons/hicolor/scalable/apps)
 foreach(size 16 24 32 48 64 128 256)
     list(APPEND CPACK_RPM_EXCLUDE_FROM_AUTO_FILELIST_ADDITION
