@@ -255,6 +255,7 @@ void MainWindow::registerOptionPages()
                  {{}, QStringLiteral("tools.list"), tr("External tools"),
                   tr("edit tools add tools external tools compiler build run scheme tools")}};
          },
+         {},
          {}});
     Prefs::PreferencesDialog::setCustomPage(
         QStringLiteral("tools.projectTools"),
@@ -277,6 +278,7 @@ void MainWindow::registerOptionPages()
              return QList<Prefs::SearchEntry>{{{}, QStringLiteral("prefs.projectTools.edit"), tr("Edit Project Tools"),
                                                tr("project tools template build external tools")}};
          },
+         {},
          {}});
     Prefs::PreferencesDialog::setCustomPage(QStringLiteral("integration"), IntegrationPage::customPage());
     Prefs::PreferencesDialog::setCustomPage(
@@ -289,6 +291,7 @@ void MainWindow::registerOptionPages()
              l->addStretch();
              return w;
          },
+         {},
          {},
          {}});
 }

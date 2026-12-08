@@ -274,6 +274,34 @@ private slots:
         QVERIFY(stored.isEmpty());
     }
 
+    // Cancel in the Options dialog also puts a list page back as it was,
+    // like the option pages; OK keeps the change.
+    void pairListPageCancel()
+    {
+        const QList<FileAssoc::Pair> start{{QStringLiteral("a"), QStringLiteral("b")}};
+        QList<FileAssoc::Pair> stored = start;
+        PairListSpec spec{QStringLiteral("c"), QStringLiteral("C"), {}, QStringLiteral("A"), QStringLiteral("B"),
+                          QStringLiteral("a"), QStringLiteral("b"), false, [&stored] { return stored; },
+                          [&stored](const QList<FileAssoc::Pair> &l) { stored = l; },
+                          [] { return QList<FileAssoc::Pair>{{QStringLiteral("x"), QStringLiteral("y")}}; }, {}};
+        const Prefs::CustomPage before = Prefs::PreferencesDialog::customPage(QStringLiteral("files"));
+        Prefs::PreferencesDialog::setCustomPage(QStringLiteral("files"), Prefs::pairListPage(spec));
+        for (const bool ok : {false, true}) {
+            stored = start;
+            PreferencesDialog dlg;
+            QWidget *page = dlg.pageWidget(QStringLiteral("files"));
+            QVERIFY(page);
+            page->findChild<QPushButton *>(QStringLiteral("c.reset"))->click();
+            QCOMPARE(stored.first().first, QStringLiteral("x"));   // saved at once
+            if (ok)
+                dlg.accept();
+            else
+                dlg.reject();
+            QCOMPARE(stored.first().first, ok ? QStringLiteral("x") : QStringLiteral("a"));
+        }
+        Prefs::PreferencesDialog::setCustomPage(QStringLiteral("files"), before);
+    }
+
     void changeAndCancel()
     {
         Registry &r = Registry::instance();

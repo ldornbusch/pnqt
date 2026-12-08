@@ -105,6 +105,11 @@ void PreferencesDialog::setCustomPage(const QString &pageId, CustomPage page)
     customPages().insert(pageId, std::move(page));
 }
 
+CustomPage PreferencesDialog::customPage(const QString &pageId)
+{
+    return customPages().value(pageId);
+}
+
 PreferencesDialog::PreferencesDialog(QWidget *parent) : QDialog(parent)
 {
     setObjectName(QStringLiteral("dialog.preferences"));
@@ -284,6 +289,7 @@ QWidget *PreferencesDialog::buildPage(const QString &pageId)
     const bool custom = customPages().contains(pageId);
     if (custom && options.isEmpty()) {
         QWidget *w = customPages().value(pageId).create(m_stack);
+        m_customCreated << pageId;
         return w;
     }
     auto *content = new QWidget;
@@ -396,6 +402,7 @@ QWidget *PreferencesDialog::buildPage(const QString &pageId)
     // the File Types list): the custom part below the options.
     if (custom) {
         layout->addWidget(customPages().value(pageId).create(content), 1);
+        m_customCreated << pageId;
         return content;
     }
     layout->addStretch();
@@ -746,7 +753,12 @@ void PreferencesDialog::done(int result)
             else
                 Registry::instance().reset(it.key());
         }
+        // Pages that are not option lists and store at once undo themselves.
+        for (const QString &id : std::as_const(m_customCreated))
+            if (const CustomPage page = customPages().value(id); page.cancel)
+                page.cancel();
     }
+    m_customCreated.clear();
     m_original.clear();
     QDialog::done(result);
 }

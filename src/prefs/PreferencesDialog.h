@@ -36,6 +36,9 @@ struct CustomPage {
     std::function<QList<SearchEntry>()> entries;   // may be empty
     // Optional: select the entry `target` once the page exists.
     std::function<void(QWidget *page, const QString &target)> reveal;
+    // Optional: the dialog was cancelled after the page had been created;
+    // put back what the page changed (pages that store at once).
+    std::function<void()> cancel;
 };
 
 // Tools > Options: PN's tree of pages on the left, the page on the right, and
@@ -48,6 +51,7 @@ public:
     explicit PreferencesDialog(QWidget *parent = nullptr);
 
     static void setCustomPage(const QString &pageId, CustomPage page);
+    static CustomPage customPage(const QString &pageId);   // empty functions: none
 
     void showPage(const QString &pageId);
     // Opens the page of an option and focuses its control.
@@ -99,6 +103,7 @@ private:
     QHash<QString, QWidget *> m_pages;          // page id -> scroll area
     QHash<QString, QPointer<QWidget>> m_controls;   // option id -> control
     QHash<QString, QVariant> m_original;        // option id -> value when opened (invalid: unset)
+    QStringList m_customCreated;                // custom pages made in this dialog
     QList<SearchEntry> m_results;
     int m_current = -1;
     QPointer<QWidget> m_pendingFocus;   // showOption() before the dialog is shown

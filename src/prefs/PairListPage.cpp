@@ -2,6 +2,8 @@
 
 #include "schemes/SchemeRegistry.h"
 
+#include <optional>
+#include <memory>
 #include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
@@ -85,7 +87,15 @@ bool editPair(QWidget *parent, const PairListSpec &spec, FileAssoc::Pair *pair, 
 CustomPage pairListPage(const PairListSpec &spec)
 {
     CustomPage page;
-    page.create = [spec](QWidget *parent) -> QWidget * {
+    // The list as it was when the page was made, for Cancel.
+    auto before = std::make_shared<std::optional<QList<FileAssoc::Pair>>>();
+    page.cancel = [spec, before] {
+        if (*before && spec.load() != **before)
+            spec.save(**before);
+        before->reset();
+    };
+    page.create = [spec, before](QWidget *parent) -> QWidget * {
+        *before = spec.load();
         auto *box = new QGroupBox(spec.groupTitle, parent);
         box->setObjectName(spec.name);
         auto *v = new QVBoxLayout(box);

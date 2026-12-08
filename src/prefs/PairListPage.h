@@ -7,7 +7,8 @@
 
 // PN's two-column list pages with Add / Edit / Remove and a small editor
 // dialog: File Types (Match | Scheme), SmartStart (Starting Phrase | Scheme)
-// and Alternate Files (Files | Alternates). Changes are saved at once.
+// and Alternate Files (Files | Alternates). Changes are saved at once; Cancel
+// in the Options dialog puts the list back as it was.
 namespace Prefs {
 
 struct PairListSpec {
