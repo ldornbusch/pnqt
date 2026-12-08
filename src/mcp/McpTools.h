@@ -48,6 +48,14 @@ EditorChild *findDocument(MainWindow *window, const QJsonValue &value, QString *
 void confirmWrite(MainWindow *window, const Tool &tool, const QJsonObject &args, const std::function<void()> &run,
                   const Reply &reply);
 
+// The run function of a tool that works on one document: the document the
+// argument "document" names is found (without it: the active one) and
+// handed to `run`; when there is none the call is refused with the reason.
+// onEditable also refuses a write-protected document.
+using DocumentRun = std::function<void(EditorChild *document, const QJsonObject &args, const Reply &reply)>;
+std::function<void(const QJsonObject &, const Reply &)> onDocument(MainWindow *window, DocumentRun run);
+std::function<void(const QJsonObject &, const Reply &)> onEditable(MainWindow *window, DocumentRun run);
+
 // The schema of the `document` argument most tools take.
 QJsonObject docProp();
 

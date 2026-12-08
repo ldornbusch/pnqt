@@ -244,6 +244,26 @@ EditorChild *findDocument(MainWindow *window, const QJsonValue &value, QString *
     return nullptr;
 }
 
+std::function<void(const QJsonObject &, const Reply &)> onDocument(MainWindow *window, DocumentRun run)
+{
+    return [window, run = std::move(run)](const QJsonObject &args, const Reply &reply) {
+        QString error;
+        EditorChild *e = findDocument(window, args.value(QStringLiteral("document")), &error);
+        if (!e)
+            return reply({}, error);
+        run(e, args, reply);
+    };
+}
+
+std::function<void(const QJsonObject &, const Reply &)> onEditable(MainWindow *window, DocumentRun run)
+{
+    return onDocument(window, [run = std::move(run)](EditorChild *e, const QJsonObject &args, const Reply &reply) {
+        if (e->isReadOnly())
+            return reply({}, tr("%1 is write-protected (File > Write Protect).").arg(e->displayName()));
+        run(e, args, reply);
+    });
+}
+
 QJsonObject describeDocument(MainWindow *window, EditorChild *e)
 {
     ScintillaEditBase *sci = e->editor();
@@ -347,11 +367,7 @@ void registerReadTools(Server &server, MainWindow *w)
                  {QStringLiteral("startLine"), prop(QStringLiteral("integer"), tr("First line (1-based)"))},
                  {QStringLiteral("endLine"), prop(QStringLiteral("integer"), tr("Last line (inclusive)"))},
                  {QStringLiteral("lineNumbers"), prop(QStringLiteral("boolean"), tr("Prefix lines with their numbers"))}}),
-         false, [w](const QJsonObject &a, const Reply &reply) {
-             QString error;
-             EditorChild *e = findDocument(w, a.value(QStringLiteral("document")), &error);
-             if (!e)
-                 return reply({}, error);
+         false, onDocument(w, [w](EditorChild *e, const QJsonObject &a, const Reply &reply) {
              ScintillaEditBase *sci = e->editor();
              const int total = int(sci->send(SCI_GETLINECOUNT));
              const int first = std::clamp(a.value(QStringLiteral("startLine")).toInt(1), 1, total);
@@ -370,7 +386,7 @@ void registerReadTools(Server &server, MainWindow *w)
              j.insert(QStringLiteral("endLine"), last);
              j.insert(QStringLiteral("text"), text);
              reply(j, {});
-         }});
+         })});
 
     // The Encoding View (docs/hex-view.md): bytes, characters, suspects.
     const QStringList kindNames{QStringLiteral("plain"),   QStringLiteral("multiByte"), QStringLiteral("bom"),
@@ -430,11 +446,7 @@ void registerReadTools(Server &server, MainWindow *w)
          schema({{QStringLiteral("document"), docProp},
                  {QStringLiteral("offset"), prop(QStringLiteral("integer"), tr("First byte (default 0)"))},
                  {QStringLiteral("length"), prop(QStringLiteral("integer"), tr("Bytes to read (default 256, up to 65536)"))}}),
-         false, [w, kindNames](const QJsonObject &a, const Reply &reply) {
-             QString error;
-             EditorChild *e = findDocument(w, a.value(QStringLiteral("document")), &error);
-             if (!e)
-                 return reply({}, error);
+         false, onDocument(w, [w, kindNames](EditorChild *e, const QJsonObject &a, const Reply &reply) {
              Bytes::Map map;
              map.reset(e->editor(), e->encoding());
              const qint64 size = map.size();
@@ -456,7 +468,7 @@ void registerReadTools(Server &server, MainWindow *w)
              j.insert(QStringLiteral("hex"), QString::fromLatin1(bytes.toHex(' ').toUpper()));
              j.insert(QStringLiteral("characters"), chars);
              reply(j, {});
-         }});
+         })});
     server.addTool(
         {QStringLiteral("char_info"), tr("Character info"),
          tr("What a character is: code point, Unicode name, bytes in the file's encoding and file offset, its "
@@ -466,11 +478,8 @@ void registerReadTools(Server &server, MainWindow *w)
                  {QStringLiteral("line"), prop(QStringLiteral("integer"), tr("1-based line"))},
                  {QStringLiteral("column"), prop(QStringLiteral("integer"), tr("1-based column in characters (default 1)"))},
                  {QStringLiteral("offset"), prop(QStringLiteral("integer"), tr("Byte offset in the file, instead of line and column"))}}),
-         false, [w, positionFrom, describeChar](const QJsonObject &a, const Reply &reply) {
+         false, onDocument(w, [w, positionFrom, describeChar](EditorChild *e, const QJsonObject &a, const Reply &reply) {
              QString error;
-             EditorChild *e = findDocument(w, a.value(QStringLiteral("document")), &error);
-             if (!e)
-                 return reply({}, error);
              Bytes::Map map;
              map.reset(e->editor(), e->encoding());
              const Sci_Position pos = positionFrom(e, a, map, &error);
@@ -479,7 +488,7 @@ void registerReadTools(Server &server, MainWindow *w)
              if (pos >= e->editor()->send(SCI_GETLENGTH))
                  return reply({}, tr("That is the end of the document."));
              reply(describeChar(e, map, pos), {});
-         }});
+         })});
     server.addTool(
         {QStringLiteral("find_suspicious_characters"), tr("Find suspicious characters"),
          tr("Lists the characters of a document that may cause trouble and can't be seen in the text: invalid "
@@ -489,11 +498,7 @@ void registerReadTools(Server &server, MainWindow *w)
          schema({{QStringLiteral("document"), docProp},
                  {QStringLiteral("nonAscii"), prop(QStringLiteral("boolean"), tr("List every non-ASCII character instead"))},
                  {QStringLiteral("maxResults"), prop(QStringLiteral("integer"), tr("Default 200"))}}),
-         false, [w, describeChar](const QJsonObject &a, const Reply &reply) {
-             QString error;
-             EditorChild *e = findDocument(w, a.value(QStringLiteral("document")), &error);
-             if (!e)
-                 return reply({}, error);
+         false, onDocument(w, [w, describeChar](EditorChild *e, const QJsonObject &a, const Reply &reply) {
              ScintillaEditBase *sci = e->editor();
              Bytes::Map map;
              map.reset(sci, e->encoding());
@@ -519,7 +524,7 @@ void registerReadTools(Server &server, MainWindow *w)
              j.insert(QStringLiteral("total"), total);
              j.insert(QStringLiteral("characters"), found);
              reply(j, {});
-         }});
+         })});
     // Follow mode (docs/follow-mode.md): watch a log with the user.
     server.addTool(
         {QStringLiteral("get_new_lines"), tr("Get new lines"),
@@ -599,11 +604,7 @@ void registerReadTools(Server &server, MainWindow *w)
                               {QStringLiteral("description"), tr("Line ranges to light up")}}},
                  {QStringLiteral("duration"), prop(QStringLiteral("integer"), tr("Seconds until gone (default: the option, 4)"))}},
                 {QStringLiteral("ranges")}),
-         false, [w](const QJsonObject &a, const Reply &reply) {
-             QString error;
-             EditorChild *e = findDocument(w, a.value(QStringLiteral("document")), &error);
-             if (!e)
-                 return reply({}, error);
+         false, onDocument(w, [w](EditorChild *e, const QJsonObject &a, const Reply &reply) {
              if (!Prefs::flag(QStringLiteral("editor.fade")))
                  return reply({}, tr("Change highlights are turned off (Options > General > Visual Help > Highlight lines "
                                      "changed from outside)."));
@@ -630,17 +631,13 @@ void registerReadTools(Server &server, MainWindow *w)
              QJsonObject j = describeDocument(w, e);
              j.insert(QStringLiteral("highlighted"), shown);
              reply(j, {});
-         }});
+         })});
 
     server.addTool(
         {QStringLiteral("get_selection"), tr("Get selection"),
          tr("Caret and selections of a document: selected text, start and end (1-based line, 1-based column in "
             "characters), and the visible lines."),
-         schema({{QStringLiteral("document"), docProp}}), false, [w](const QJsonObject &a, const Reply &reply) {
-             QString error;
-             EditorChild *e = findDocument(w, a.value(QStringLiteral("document")), &error);
-             if (!e)
-                 return reply({}, error);
+         schema({{QStringLiteral("document"), docProp}}), false, onDocument(w, [w](EditorChild *e, const QJsonObject &, const Reply &reply) {
              ScintillaEditBase *sci = e->editor();
              QJsonArray sels;
              const int n = int(sci->send(SCI_GETSELECTIONS));
@@ -661,7 +658,7 @@ void registerReadTools(Server &server, MainWindow *w)
                                {QStringLiteral("visibleLines"),
                                 QJsonObject{{QStringLiteral("first"), firstVisible + 1}, {QStringLiteral("last"), lastVisible + 1}}}},
                    {});
-         }});
+         })});
 
     const QJsonObject searchProps{
         {QStringLiteral("pattern"), prop(QStringLiteral("string"), tr("Text or regular expression (PCRE) to find"))},
@@ -696,11 +693,7 @@ void registerReadTools(Server &server, MainWindow *w)
          tr("Finds text or a regular expression in an open document. Returns matching lines with 1-based line, "
             "column and [column, length] ranges."),
          schema(docSearchProps, {QStringLiteral("pattern")}), false,
-         [w, request, matchJson](const QJsonObject &a, const Reply &reply) {
-             QString error;
-             EditorChild *e = findDocument(w, a.value(QStringLiteral("document")), &error);
-             if (!e)
-                 return reply({}, error);
+         onDocument(w, [w, request, matchJson](EditorChild *e, const QJsonObject &a, const Reply &reply) {
              const FileSearch::Request r = request(a);
              if (r.findText.isEmpty())
                  return reply({}, tr("pattern is empty."));
@@ -719,7 +712,7 @@ void registerReadTools(Server &server, MainWindow *w)
                                {QStringLiteral("total"), int(found.size())},
                                {QStringLiteral("truncated"), found.size() > max}},
                    {});
-         }});
+         })});
 
     QJsonObject filesProps = searchProps;
     filesProps.insert(QStringLiteral("folder"), prop(QStringLiteral("string"),
@@ -1090,11 +1083,7 @@ void registerReadTools(Server &server, MainWindow *w)
         {QStringLiteral("list_symbols"), tr("List symbols"),
          tr("Functions, classes, variables, ... of a document (universal-ctags): name, kind, 1-based line, scope, "
             "signature."),
-         schema({{QStringLiteral("document"), docProp}}), false, [w](const QJsonObject &a, const Reply &reply) {
-             QString error;
-             EditorChild *e = findDocument(w, a.value(QStringLiteral("document")), &error);
-             if (!e)
-                 return reply({}, error);
+         schema({{QStringLiteral("document"), docProp}}), false, onDocument(w, [w](EditorChild *e, const QJsonObject &, const Reply &reply) {
              if (const QString why = Tags::unavailableReason(); !why.isEmpty())
                  return reply({}, why);
              QJsonArray out;
@@ -1112,7 +1101,7 @@ void registerReadTools(Server &server, MainWindow *w)
                  out.append(j);
              }
              reply(QJsonObject{{QStringLiteral("id"), documentId(e)}, {QStringLiteral("symbols"), out}}, {});
-         }});
+         })});
 }
 
 

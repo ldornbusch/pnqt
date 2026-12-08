@@ -105,17 +105,6 @@ QJsonObject replaceRange(MainWindow *w, EditorChild *e, sptr_t start, sptr_t end
     return j;
 }
 
-// The document for an edit: found, and not write-protected.
-EditorChild *editable(MainWindow *w, const QJsonObject &a, QString *error)
-{
-    EditorChild *e = findDocument(w, a.value(QStringLiteral("document")), error);
-    if (e && e->isReadOnly()) {
-        *error = tr("%1 is write-protected (File > Write Protect).").arg(e->displayName());
-        return nullptr;
-    }
-    return e;
-}
-
 void activate(MainWindow *w, EditorChild *e)
 {
     if (e->isMinimized())
@@ -288,11 +277,8 @@ void registerWriteTools(Server &server, MainWindow *w)
                                                    QStringLiteral("invalidAnsi"), QStringLiteral("lineEndings")},
                                                   tr("What to fix"))}},
                 {QStringLiteral("fix")}),
-         true, [w](const QJsonObject &a, const Reply &reply) {
+         true, onEditable(w, [w](EditorChild *e, const QJsonObject &a, const Reply &reply) {
              QString error;
-             EditorChild *e = editable(w, a, &error);
-             if (!e)
-                 return reply({}, error);
              const QString id = a.value(QStringLiteral("fix")).toString();
              e->editor()->send(SCI_SETEMPTYSELECTION, e->editor()->send(SCI_GETCURRENTPOS));
              int n = 0;
@@ -309,7 +295,7 @@ void registerWriteTools(Server &server, MainWindow *w)
              QJsonObject j = describeDocument(w, e);
              j.insert(QStringLiteral("changed"), n);
              reply(j, {});
-         }});
+         })});
 
     add({QStringLiteral("reinterpret_encoding"), tr("Reinterpret encoding"),
          tr("File > Encoding > Reinterpret As: reads the document's bytes (as they are in its current encoding) "
@@ -321,16 +307,13 @@ void registerWriteTools(Server &server, MainWindow *w)
                                                         QStringLiteral("utf16be"), QStringLiteral("ansi")},
                                                        tr("How to read the bytes"))}},
                 {QStringLiteral("encoding")}),
-         true, [w](const QJsonObject &a, const Reply &reply) {
+         true, onEditable(w, [w](EditorChild *e, const QJsonObject &a, const Reply &reply) {
              QString error;
-             EditorChild *e = editable(w, a, &error);
-             if (!e)
-                 return reply({}, error);
              const TextFile::Encoding to = TextFile::encodingFromName(a.value(QStringLiteral("encoding")).toString());
              if (!EncodingFixes::reinterpretAs(e, to, &error))
                  return reply({}, error);
              reply(describeDocument(w, e), {});
-         }});
+         })});
 
     // Not a read tool although it changes no text: it brings a window to
     // the front and selects in it, and what the user types next would go
@@ -342,11 +325,7 @@ void registerWriteTools(Server &server, MainWindow *w)
                  {QStringLiteral("offset"), integer(tr("First byte"))},
                  {QStringLiteral("length"), integer(tr("Bytes to select (default 1)"))}},
                 {QStringLiteral("offset")}),
-         true, [w](const QJsonObject &a, const Reply &reply) {
-             QString error;
-             EditorChild *e = findDocument(w, a.value(QStringLiteral("document")), &error);
-             if (!e)
-                 return reply({}, error);
+         true, onDocument(w, [w](EditorChild *e, const QJsonObject &a, const Reply &reply) {
              activate(w, e);
              e->setByteViewVisible(true);
              ByteView *bv = e->byteView();
@@ -360,7 +339,7 @@ void registerWriteTools(Server &server, MainWindow *w)
              j.insert(QStringLiteral("offset"), double(offset));
              j.insert(QStringLiteral("length"), double(length));
              reply(j, {});
-         }});
+         })});
 
     add({QStringLiteral("follow_file"), tr("Follow file"),
          tr("Follows a file like tail -f (View > Follow File): opens it if needed, shows new lines as they are "
@@ -412,14 +391,10 @@ void registerWriteTools(Server &server, MainWindow *w)
 
     add({QStringLiteral("activate_document"), tr("Activate document"), tr("Brings a document window to the front."),
          schema({{QStringLiteral("document"), doc}}, {QStringLiteral("document")}), true,
-         [w](const QJsonObject &a, const Reply &reply) {
-             QString error;
-             EditorChild *e = findDocument(w, a.value(QStringLiteral("document")), &error);
-             if (!e)
-                 return reply({}, error);
+         onDocument(w, [w](EditorChild *e, const QJsonObject &, const Reply &reply) {
              activate(w, e);
              reply(describeDocument(w, e), {});
-         }});
+         })});
 
     // ---------------------------------------------------------------- sessions
 
@@ -463,11 +438,7 @@ void registerWriteTools(Server &server, MainWindow *w)
                  {QStringLiteral("state"),
                   enumProp({QStringLiteral("normal"), QStringLiteral("maximized"), QStringLiteral("minimized")},
                            tr("Window state (default: normal when a size or position is given)"))}}),
-         true, [w](const QJsonObject &a, const Reply &reply) {
-             QString error;
-             EditorChild *e = findDocument(w, a.value(QStringLiteral("document")), &error);
-             if (!e)
-                 return reply({}, error);
+         true, onDocument(w, [w](EditorChild *e, const QJsonObject &a, const Reply &reply) {
              auto *mdi = w->findChild<QMdiArea *>();
              if (!mdi)
                  return reply({}, tr("No window area."));
@@ -528,17 +499,14 @@ void registerWriteTools(Server &server, MainWindow *w)
              j.insert(QStringLiteral("area"), QJsonObject{{QStringLiteral("width"), area.width()},
                                                           {QStringLiteral("height"), area.height()}});
              reply(j, {});
-         }});
+         })});
 
     add({QStringLiteral("save_document"), tr("Save document"),
          tr("Saves a document (keeping its encoding and line endings), or saves it under a new path. Unsaved new "
             "documents need a path."),
          schema({{QStringLiteral("document"), doc}, {QStringLiteral("path"), string(tr("Save as this file"))}}), true,
-         [w](const QJsonObject &a, const Reply &reply) {
+         onDocument(w, [w](EditorChild *e, const QJsonObject &a, const Reply &reply) {
              QString error;
-             EditorChild *e = findDocument(w, a.value(QStringLiteral("document")), &error);
-             if (!e)
-                 return reply({}, error);
              QString path = a.value(QStringLiteral("path")).toString();
              if (path.isEmpty() && e->isUntitled())
                  return reply({}, tr("%1 has never been saved: give a path.").arg(e->displayName()));
@@ -548,17 +516,13 @@ void registerWriteTools(Server &server, MainWindow *w)
              if (!e->saveTo(path, &error))
                  return reply({}, error.isEmpty() ? tr("Could not save %1.").arg(path) : error);
              reply(describeDocument(w, e), {});
-         }});
+         })});
 
     add({QStringLiteral("close_document"), tr("Close document"),
          tr("Closes a document window. A modified document is only closed with discardChanges (its changes are "
             "lost)."),
          schema({{QStringLiteral("document"), doc}, {QStringLiteral("discardChanges"), boolean(tr("Close without saving"))}}),
-         true, [w](const QJsonObject &a, const Reply &reply) {
-             QString error;
-             EditorChild *e = findDocument(w, a.value(QStringLiteral("document")), &error);
-             if (!e)
-                 return reply({}, error);
+         true, onDocument(w, [w](EditorChild *e, const QJsonObject &a, const Reply &reply) {
              if (e->isModified() && !a.value(QStringLiteral("discardChanges")).toBool())
                  return reply({}, tr("%1 has unsaved changes: save_document first, or pass discardChanges.").arg(e->displayName()));
              const int id = documentId(e);
@@ -566,18 +530,14 @@ void registerWriteTools(Server &server, MainWindow *w)
                  v->send(SCI_SETSAVEPOINT);
              e->close();
              reply(QJsonObject{{QStringLiteral("closed"), id}}, {});
-         }});
+         })});
 
     // ---------------------------------------------------------------- editing
 
     add({QStringLiteral("set_text"), tr("Set text"), tr("Replaces the whole text of a document (one undo step)."),
          schema({{QStringLiteral("document"), doc}, {QStringLiteral("text"), string(tr("The new text"))}},
                 {QStringLiteral("text")}),
-         true, [w](const QJsonObject &a, const Reply &reply) {
-             QString error;
-             EditorChild *e = editable(w, a, &error);
-             if (!e)
-                 return reply({}, error);
+         true, onEditable(w, [w](EditorChild *e, const QJsonObject &a, const Reply &reply) {
              // Only the lines that differ change (caret, folds and bookmarks
              // stay) and light up.
              const Fade::Changes c = Fade::replaceText(e->views(), toDocument(e, a.value(QStringLiteral("text")).toString()));
@@ -586,7 +546,7 @@ void registerWriteTools(Server &server, MainWindow *w)
              j.insert(QStringLiteral("linesAdded"), c.added);
              j.insert(QStringLiteral("linesRemoved"), c.removed);
              reply(j, {});
-         }});
+         })});
 
     add({QStringLiteral("insert_text"), tr("Insert text"),
          tr("Inserts text at a 1-based line and column (default: at the caret, replacing the selection)."),
@@ -595,11 +555,7 @@ void registerWriteTools(Server &server, MainWindow *w)
                  {QStringLiteral("line"), integer(tr("1-based line"))},
                  {QStringLiteral("column"), integer(tr("1-based column (default 1)"))}},
                 {QStringLiteral("text")}),
-         true, [w](const QJsonObject &a, const Reply &reply) {
-             QString error;
-             EditorChild *e = editable(w, a, &error);
-             if (!e)
-                 return reply({}, error);
+         true, onEditable(w, [w](EditorChild *e, const QJsonObject &a, const Reply &reply) {
              ScintillaEditBase *sci = e->editor();
              sptr_t start = sci->send(SCI_GETSELECTIONSTART), end = sci->send(SCI_GETSELECTIONEND);
              if (a.contains(QStringLiteral("line"))) {
@@ -612,7 +568,7 @@ void registerWriteTools(Server &server, MainWindow *w)
                  }
              }
              reply(replaceRange(w, e, start, end, toDocument(e, a.value(QStringLiteral("text")).toString())), {});
-         }});
+         })});
 
     add({QStringLiteral("replace_lines"), tr("Replace lines"),
          tr("Replaces lines startLine..endLine (1-based, inclusive) with text (one undo step). Empty text deletes "
@@ -622,11 +578,7 @@ void registerWriteTools(Server &server, MainWindow *w)
                  {QStringLiteral("endLine"), integer(tr("Last line to replace (inclusive)"))},
                  {QStringLiteral("text"), string(tr("New lines (a final line break is optional)"))}},
                 {QStringLiteral("startLine"), QStringLiteral("endLine"), QStringLiteral("text")}),
-         true, [w](const QJsonObject &a, const Reply &reply) {
-             QString error;
-             EditorChild *e = editable(w, a, &error);
-             if (!e)
-                 return reply({}, error);
+         true, onEditable(w, [w](EditorChild *e, const QJsonObject &a, const Reply &reply) {
              ScintillaEditBase *sci = e->editor();
              const int lines = int(sci->send(SCI_GETLINECOUNT));
              const int first = a.value(QStringLiteral("startLine")).toInt();
@@ -656,7 +608,7 @@ void registerWriteTools(Server &server, MainWindow *w)
                      start = sci->send(SCI_GETLINEENDPOSITION, uptr_t(first - 2));
              }
              reply(replaceRange(w, e, start, end, toDocument(e, text)), {});
-         }});
+         })});
 
     add({QStringLiteral("replace_text"), tr("Replace text"),
          tr("Finds text (or a PCRE regex, with $1 / \\1 groups in the replacement) in a document and replaces it, "
@@ -668,11 +620,7 @@ void registerWriteTools(Server &server, MainWindow *w)
                  {QStringLiteral("matchCase"), boolean(tr("Case-sensitive (default true)"))},
                  {QStringLiteral("all"), boolean(tr("Replace every match (default: exactly one must exist)"))}},
                 {QStringLiteral("find"), QStringLiteral("replace")}),
-         true, [w](const QJsonObject &a, const Reply &reply) {
-             QString error;
-             EditorChild *e = editable(w, a, &error);
-             if (!e)
-                 return reply({}, error);
+         true, onEditable(w, [w](EditorChild *e, const QJsonObject &a, const Reply &reply) {
              FileSearch::Request r;
              r.findText = a.value(QStringLiteral("find")).toString();
              r.replaceText = a.value(QStringLiteral("replace")).toString();
@@ -717,18 +665,15 @@ void registerWriteTools(Server &server, MainWindow *w)
              j.insert(QStringLiteral("replaced"), int(hits.size()));
              j.insert(QStringLiteral("firstChange"), location(sci, firstStart));
              reply(j, {});
-         }});
+         })});
 
     add({QStringLiteral("apply_patch"), tr("Apply patch"),
          tr("Applies a unified diff (diff -u) to a document as one undo step. Hunks are found near their stated "
             "line numbers (or anywhere after the previous hunk), so small offsets do not matter. All or nothing."),
          schema({{QStringLiteral("document"), doc}, {QStringLiteral("diff"), string(tr("Unified diff for this document"))}},
                 {QStringLiteral("diff")}),
-         true, [w](const QJsonObject &a, const Reply &reply) {
+         true, onEditable(w, [w](EditorChild *e, const QJsonObject &a, const Reply &reply) {
              QString error;
-             EditorChild *e = editable(w, a, &error);
-             if (!e)
-                 return reply({}, error);
              ScintillaEditBase *sci = e->editor();
              const QString before = QString::fromUtf8(documentText(sci));
              const Patch::Result p = Patch::apply(before, a.value(QStringLiteral("diff")).toString());
@@ -751,7 +696,7 @@ void registerWriteTools(Server &server, MainWindow *w)
              QJsonObject j = replaceRange(w, e, head, oldBytes.size() - tail, newBytes.mid(head, newBytes.size() - tail - head));
              j.insert(QStringLiteral("hunks"), p.hunks);
              reply(j, {});
-         }});
+         })});
 
     add({QStringLiteral("select"), tr("Select"),
          tr("Activates a document and selects a range (or puts the caret at a line/column), scrolled into view. "
@@ -762,11 +707,7 @@ void registerWriteTools(Server &server, MainWindow *w)
                  {QStringLiteral("endLine"), integer(tr("End line (default: startLine)"))},
                  {QStringLiteral("endColumn"), integer(tr("End column (default: startColumn; 0 = line end)"))}},
                 {QStringLiteral("startLine")}),
-         true, [w](const QJsonObject &a, const Reply &reply) {
-             QString error;
-             EditorChild *e = findDocument(w, a.value(QStringLiteral("document")), &error);
-             if (!e)
-                 return reply({}, error);
+         true, onDocument(w, [w](EditorChild *e, const QJsonObject &a, const Reply &reply) {
              ScintillaEditBase *sci = e->editor();
              const int sl = a.value(QStringLiteral("startLine")).toInt();
              const int sc = a.value(QStringLiteral("startColumn")).toInt(1);
@@ -784,15 +725,11 @@ void registerWriteTools(Server &server, MainWindow *w)
                                {QStringLiteral("end"), location(sci, end)},
                                {QStringLiteral("text"), rangeText(sci, std::min(start, end), std::max(start, end)).left(2000)}},
                    {});
-         }});
+         })});
 
     add({QStringLiteral("undo"), tr("Undo"), tr("Undoes the last change in a document (Edit > Undo), steps times."),
          schema({{QStringLiteral("document"), doc}, {QStringLiteral("steps"), integer(tr("How many (default 1)"))}}), true,
-         [w](const QJsonObject &a, const Reply &reply) {
-             QString error;
-             EditorChild *e = editable(w, a, &error);
-             if (!e)
-                 return reply({}, error);
+         onEditable(w, [w](EditorChild *e, const QJsonObject &a, const Reply &reply) {
              ScintillaEditBase *sci = e->editor();
              int done = 0;
              for (int i = 0; i < a.value(QStringLiteral("steps")).toInt(1) && sci->send(SCI_CANUNDO); ++i, ++done)
@@ -800,7 +737,7 @@ void registerWriteTools(Server &server, MainWindow *w)
              QJsonObject j = describeDocument(w, e);
              j.insert(QStringLiteral("undone"), done);
              reply(j, {});
-         }});
+         })});
 
     // ---------------------------------------------------------------- commands and tools
 
