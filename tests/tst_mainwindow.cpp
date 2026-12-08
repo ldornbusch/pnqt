@@ -72,6 +72,7 @@
 #include "app/FileBrowserPane.h"
 #include "app/OpenFilesPane.h"
 #include "editor/EditorView.h"
+#include <QInputDialog>
 #include <QMessageBox>
 #include <QTimer>
 #include <QToolButton>
@@ -3086,6 +3087,43 @@ private slots:
 
     // A large file opens without syntax highlighting (and says so); a file
     // above the limit is refused with a message instead of opening empty.
+    // A window closed while a question about it is open (an MCP client can
+    // do that): answering must not touch it.
+    void windowClosedDuringDialog()
+    {
+        EditorChild *e = w->newDocument();
+        QTemporaryDir dir;
+        const QString path = dir.filePath(QStringLiteral("closed.txt"));
+        QVERIFY(TextFile::writeAtomic(path, "text\n"));
+        QString error;
+        QVERIFY(e->load(path, &error));
+        e->editor()->send(SCI_APPENDTEXT, 1, reinterpret_cast<sptr_t>("x"));
+        QVERIFY(e->isModified());
+        bool answered = false;
+        QTimer::singleShot(0, [&] {
+            auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+            QVERIFY(box);
+            e->setSkipSavePrompt(true);
+            delete e;
+            box->button(QMessageBox::Yes)->click();
+            answered = true;
+        });
+        w->command("file.revert")->trigger();   // the new window is the active one
+        QVERIFY(answered);
+
+        e = w->newDocument();
+        answered = false;
+        QTimer::singleShot(0, [&] {
+            auto *dlg = qobject_cast<QInputDialog *>(QApplication::activeModalWidget());
+            QVERIFY(dlg);
+            delete e;
+            dlg->accept();
+            answered = true;
+        });
+        w->command("edit.goto")->trigger();
+        QVERIFY(answered);
+    }
+
     void largeFiles()
     {
         QTemporaryDir dir;

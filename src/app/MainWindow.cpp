@@ -557,11 +557,12 @@ void MainWindow::syncDiskWatch()
 void MainWindow::toggleFollow(EditorChild *e)
 {
     if (!e->isFollowing() && e->isModified()) {
+        const QPointer<EditorChild> alive(e);   // closed while asking (MCP)?
         const auto answer = QMessageBox::question(
             this, tr("Follow File"),
             tr("Follow File shows %1 as it is on disk. Discard your unsaved changes?").arg(e->displayName()),
             QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Cancel);
-        if (answer != QMessageBox::Discard)
+        if (answer != QMessageBox::Discard || !alive)
             return;
     }
     e->setFollowing(!e->isFollowing());
@@ -848,6 +849,7 @@ bool MainWindow::reopenExisting(EditorChild *existing, bool dropped)
     // Options > Confirmations: re-open, ask or just switch to it.
     QString action = Prefs::text(dropped ? QStringLiteral("confirm.dropped") : QStringLiteral("confirm.reopen"));
     m_mdi->setActiveSubWindow(existing);
+    const QPointer<EditorChild> alive(existing);   // closed while asking (MCP)?
     if (action == QLatin1String("ask")) {
         const auto answer = QMessageBox::question(
             this, tr("Programmer's Notepad"),
@@ -855,7 +857,7 @@ bool MainWindow::reopenExisting(EditorChild *existing, bool dropped)
             QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
         action = answer == QMessageBox::Yes ? QStringLiteral("reopen") : QStringLiteral("switch");
     }
-    if (action != QLatin1String("reopen"))
+    if (action != QLatin1String("reopen") || !alive)
         return false;
     if (existing->isModified()
         && QMessageBox::question(this, tr("Programmer's Notepad"),
@@ -865,6 +867,8 @@ bool MainWindow::reopenExisting(EditorChild *existing, bool dropped)
                != QMessageBox::Yes)
         return false;
     QString error;
+    if (!alive)
+        return false;
     if (!existing->revert(&error)) {
         QMessageBox::critical(this, tr("Open"), tr("Could not re-open %1:\n%2").arg(existing->displayName(), error));
         return false;
@@ -930,9 +934,10 @@ void MainWindow::revert(EditorChild *e)
     if (e->isUntitled())
         return;
     if (e->isModified()) {
+        const QPointer<EditorChild> alive(e);   // closed while asking (MCP)?
         const auto answer = QMessageBox::question(
             this, tr("Revert"), tr("Discard your changes to %1 and reload it from disk?").arg(e->displayName()));
-        if (answer != QMessageBox::Yes)
+        if (answer != QMessageBox::Yes || !alive)
             return;
     }
     QString error;
@@ -959,7 +964,10 @@ bool MainWindow::changeEncoding(EditorChild *e, TextFile::Encoding encoding)
         box.setDefaultButton(QMessageBox::Cancel);
         auto *noAsk = new QCheckBox(tr("Do not ask me again."), &box);
         box.setCheckBox(noAsk);
+        const QPointer<EditorChild> alive(e);   // closed while asking (MCP)?
         box.exec();
+        if (!alive)
+            return false;
         if (box.clickedButton() != convert) {
             updateCommandStates();   // the menu tick goes back
             return false;
@@ -1081,9 +1089,10 @@ void MainWindow::gotoLineDialog(EditorChild *e)
 {
     const int lines = int(e->editor()->send(SCI_GETLINECOUNT));
     bool ok = false;
+    const QPointer<EditorChild> alive(e);   // closed while asking (MCP)?
     const int line = QInputDialog::getInt(this, tr("Go to Line"), tr("Line number (1 - %1):").arg(lines), e->caretLine(),
                                           1, lines, 1, &ok);
-    if (ok) {
+    if (ok && alive) {
         EditorCommands::gotoLine(e->editor(), line);
         e->editor()->setFocus();
     }
@@ -1695,7 +1704,8 @@ void MainWindow::printDocument(EditorChild *e)
     dlg.setOption(QAbstractPrintDialog::PrintCurrentPage, false);
     if (selEnd > selStart)
         dlg.setPrintRange(QAbstractPrintDialog::Selection);
-    if (dlg.exec() != QDialog::Accepted)
+    const QPointer<EditorChild> alive(e);   // closed while the dialog was open (MCP)?
+    if (dlg.exec() != QDialog::Accepted || !alive)
         return;
     // The dialog may change the page layout (paper, orientation); keep the
     // margins from Page Setup.
@@ -1720,10 +1730,11 @@ void MainWindow::exportDocument(EditorChild *e, bool html)
                                          : QFileInfo(e->filePath()).completeBaseName();
     const QString dir = e->isUntitled() ? m_lastDir : QFileInfo(e->filePath()).absolutePath();
     const QString ext = html ? QStringLiteral(".html") : QStringLiteral(".rtf");
+    const QPointer<EditorChild> alive(e);   // closed while the dialog was open (MCP)?
     const QString path = QFileDialog::getSaveFileName(
         this, html ? tr("Export As HTML") : tr("Export As RTF"), QDir(dir).filePath(name + ext),
         html ? tr("HTML files (*.html *.htm);;All files (*)") : tr("Rich Text Format (*.rtf);;All files (*)"));
-    if (path.isEmpty())
+    if (path.isEmpty() || !alive)
         return;
     const auto copy = Printing::styledCopy(e, false);
     const qint64 end = copy->send(SCI_GETLENGTH);
@@ -1766,9 +1777,10 @@ void MainWindow::copyAsRtf(EditorChild *e)
 void MainWindow::exportPatch(DiffWindow *d)
 {
     const QString base = d->source(DiffWindow::Right).path.isEmpty() ? m_lastDir : d->source(DiffWindow::Right).path;
+    const QPointer<DiffWindow> alive(d);   // closed while the dialog was open (MCP)?
     const QString path = QFileDialog::getSaveFileName(this, tr("Export Unified Diff"), base + QStringLiteral(".patch"),
                                                       tr("Patch files (*.patch *.diff);;All files (*)"));
-    if (path.isEmpty())
+    if (path.isEmpty() || !alive)
         return;
     QString error;
     if (!TextFile::writeAtomic(path, d->unifiedDiff(), &error))

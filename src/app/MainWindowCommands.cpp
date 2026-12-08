@@ -419,10 +419,11 @@ void MainWindow::createCommands()
     docCmd(QStringLiteral("edit.useAsScript"), tr("Use As &Script"), {}, [this](EditorChild *e) {
         bool ok = false;
         const QString suggested = e->isUntitled() ? QString() : QFileInfo(e->filePath()).completeBaseName();
+        const QPointer<EditorChild> alive(e);   // closed while asking (MCP)?
         const QString name = QInputDialog::getText(this, tr("Use As Script"),
                                                    tr("Script name (it reads the selection on stdin; its output replaces it):"),
                                                    QLineEdit::Normal, suggested, &ok);
-        if (ok && !name.trimmed().isEmpty())
+        if (ok && alive && !name.trimmed().isEmpty())
             useAsScript(e, name.trimmed());
     })->setProperty("pnqtDescription", tr("Save this document as a script in the Scripts pane"));
     sciCmd(QStringLiteral("edit.openUrl"), tr("Open URL in Default Browser"), {}, [this](ScintillaEditBase *sci) {
