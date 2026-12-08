@@ -3,18 +3,21 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QString>
+#include <QTemporaryDir>
 #include <QtGlobal>
 
-// Tests must never touch the user's real settings: when a test binary is
-// started directly (not through ctest, which sets PNQT_CONFIG_DIR), it gets
-// a throwaway config dir. Runs before main(), so before Settings is used.
+// Tests must never touch the user's real settings, and must not see what an
+// earlier run left behind: every test process gets a new, empty config
+// folder (also under ctest), removed again when the process ends. Runs
+// before main(), so before Settings is used.
 namespace {
 struct TestConfigGuard {
     TestConfigGuard()
     {
-        if (qEnvironmentVariableIsEmpty("PNQT_CONFIG_DIR"))
-            qputenv("PNQT_CONFIG_DIR", (QDir::tempPath() + QStringLiteral("/pnqt-test-config")).toUtf8());
+        m_dir.setAutoRemove(true);
+        qputenv("PNQT_CONFIG_DIR", m_dir.path().toUtf8());
     }
+    QTemporaryDir m_dir{QDir::tempPath() + QStringLiteral("/pnqt-test-XXXXXX")};
 };
 const TestConfigGuard testConfigGuard;
 

@@ -1378,12 +1378,6 @@ private slots:
         // Again within a minute: the next variant, named in the status bar;
         // after the last one the first comes back.
         QVERIFY(w->statusBar()->currentMessage().contains("Columns"));
-        auto layout = [&subs] {
-            QList<QRect> r;
-            for (QMdiSubWindow *s : subs)
-                r << s->geometry();
-            return r;
-        };
         // A wide window too: now there are compromises to choose from.
         EditorChild *wide = w->newDocument();
         wide->editor()->sends(SCI_SETTEXT, 0, text(40, 160).constData());
@@ -2144,7 +2138,7 @@ private slots:
             for (QAction *act : tb->actions()) {
                 if (act->isSeparator())
                     continue;
-                if (auto *wa = qobject_cast<QWidgetAction *>(act)) {
+                if (qobject_cast<QWidgetAction *>(act)) {
                     QWidget *widget = tb->widgetForAction(act);
                     QVERIFY2(widget && !widget->toolTip().isEmpty(),
                              qPrintable(tb->objectName() + ": widget " + (widget ? widget->metaObject()->className() : "?")));

@@ -34,7 +34,6 @@ class TstDiffWindow : public QObject {
 private slots:
     void initTestCase()
     {
-        qputenv("PNQT_CONFIG_DIR", QByteArray(QDir::tempPath().toUtf8() + "/pnqt-tst-diffwindow"));
         SchemeRegistry::instance().load();
         ThemeManager::instance().init();
         Settings::ini().remove("diff");   // view mode / transparency from an earlier run

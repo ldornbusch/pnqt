@@ -7,12 +7,12 @@ function(pnqt_test name)
     add_executable(${name} ${name}.cpp)
     set_target_properties(${name} PROPERTIES AUTOMOC ON)
     target_link_libraries(${name} PRIVATE pnqt_core Qt6::Test)
+    pnqt_warnings(${name})
     # The log also goes into results/<name>.txt: CI prints the failures from
     # there (on Windows a test's standard output does not reach ctest).
     add_test(NAME ${name} COMMAND ${name} -o ${PNQT_TEST_RESULTS}/${name}.txt,txt -o -,txt)
-    # No display needed; keep user config out of the way.
-    set_tests_properties(${name} PROPERTIES ENVIRONMENT
-        "QT_QPA_PLATFORM=offscreen;PNQT_CONFIG_DIR=${CMAKE_CURRENT_BINARY_DIR}/config-${name}")
+    # No display needed. (The config folder is a new one per run: testconfig.h.)
+    set_tests_properties(${name} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 endfunction()
 
 pnqt_test(tst_textfile)
@@ -49,8 +49,9 @@ pnqt_test(tst_i18n)
 add_executable(tst_mnemonics tst_mnemonics.cpp)
 set_target_properties(tst_mnemonics PROPERTIES AUTOMOC ON)
 target_link_libraries(tst_mnemonics PRIVATE pnqt_core Qt6::Test)
+pnqt_warnings(tst_mnemonics)
 foreach(lang en de)
     add_test(NAME tst_mnemonics_${lang} COMMAND tst_mnemonics -o ${PNQT_TEST_RESULTS}/tst_mnemonics_${lang}.txt,txt -o -,txt)
     set_tests_properties(tst_mnemonics_${lang} PROPERTIES ENVIRONMENT
-        "QT_QPA_PLATFORM=offscreen;PNQT_TEST_LANGUAGE=${lang};PNQT_CONFIG_DIR=${CMAKE_CURRENT_BINARY_DIR}/config-tst_mnemonics_${lang}")
+        "QT_QPA_PLATFORM=offscreen;PNQT_TEST_LANGUAGE=${lang}")
 endforeach()

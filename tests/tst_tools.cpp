@@ -34,7 +34,6 @@ private slots:
     }
     void initTestCase()
     {
-        qputenv("PNQT_CONFIG_DIR", QByteArray(QDir::tempPath().toUtf8() + "/pnqt-tst-tools"));
         SchemeRegistry::instance().load();
         ThemeManager::instance().init();
     }

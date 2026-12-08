@@ -22,7 +22,6 @@ class TstMinimap : public QObject {
 private slots:
     void initTestCase()
     {
-        qputenv("PNQT_CONFIG_DIR", QByteArray(QDir::tempPath().toUtf8() + "/pnqt-tst-minimap"));
         SchemeRegistry::instance().load();
         ThemeManager::instance().init();
         Settings::ini().setValue("view/minimap", false);
