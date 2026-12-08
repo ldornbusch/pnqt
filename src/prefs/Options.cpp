@@ -92,38 +92,38 @@ void declareOptions(Registry &r)
     page("general", "", tr("General"));
     {
         Decl d{r, QStringLiteral("general"), tr("Settings")};
-        d.check(QStringLiteral("general.multipleInstances"), QStringLiteral("general/multiple_instances"), false,
+        d.check(QStringLiteral("general.multipleInstances"), QStringLiteral("app/multiple_instances"), false,
                 tr("&Allow multiple instances of Programmer's Notepad to start"),
                 tr("Off: opening a file while PN-Qt runs opens it in the running window (pnqt --allowmulti overrides)"),
                 {tr("single instance"), tr("one window"), tr("allowmulti")});
-        d.check(QStringLiteral("general.maximizeNew"), QStringLiteral("general/maximize_new"), true,
+        d.check(QStringLiteral("general.maximizeNew"), QStringLiteral("app/maximize_new"), true,
                 tr("&Maximize new document windows"),
                 tr("New windows open maximized when there is no other window to follow"), {tr("mdi")});
-        d.check(QStringLiteral("general.fullPath"), QStringLiteral("general/full_path"), false,
+        d.check(QStringLiteral("general.fullPath"), QStringLiteral("app/full_path"), false,
                 tr("&Show full file path in document windows"), tr("Window titles show the whole path"),
                 {tr("title")});
-        d.check(QStringLiteral("general.newFileOnStart"), QStringLiteral("general/new_file_on_start"), true,
+        d.check(QStringLiteral("general.newFileOnStart"), QStringLiteral("app/new_file_on_start"), true,
                 tr("Start with a new, &blank document"), tr("When no files are given on the command line"),
                 {tr("startup")});
-        d.check(QStringLiteral("general.tabOrderRecent"), QStringLiteral("general/tab_order_recent"), true,
+        d.check(QStringLiteral("general.tabOrderRecent"), QStringLiteral("app/tab_order_recent"), true,
                 tr("Tab &order controlled by recent use"),
                 tr("Ctrl+Tab / Ctrl+F6 go to the most recently used window first; off: the order the windows were opened"),
                 {tr("ctrl+tab"), tr("ctrl+f6"), tr("next window"), tr("window order")});
-        d.check(QStringLiteral("general.checkUpdates"), QStringLiteral("general/check_updates"), false,
+        d.check(QStringLiteral("general.checkUpdates"), QStringLiteral("app/check_updates"), false,
                 tr("Check for &updates"))
             .unavailable = tr("Not available: PN-Qt has no update service; your package manager or installer keeps it up to date");
-        Option &testing = d.check(QStringLiteral("general.testingReleases"), QStringLiteral("general/testing_releases"),
+        Option &testing = d.check(QStringLiteral("general.testingReleases"), QStringLiteral("app/testing_releases"),
                                   false, tr("Look for testing releases"));
         testing.unavailable = tr("Not available: PN-Qt has no update service");
         testing.enabledBy = QStringLiteral("general.checkUpdates");
-        d.check(QStringLiteral("general.backups"), QStringLiteral("general/backups"), false,
+        d.check(QStringLiteral("general.backups"), QStringLiteral("app/backups"), false,
                 tr("Create backup files when saving"), tr("Keeps the previous version as <file>.bak"),
                 {tr("bak"), tr("backup")});
-        d.check(QStringLiteral("general.editReadOnly"), QStringLiteral("general/edit_read_only"), false,
+        d.check(QStringLiteral("general.editReadOnly"), QStringLiteral("app/edit_read_only"), false,
                 tr("Allow editing of read only files"),
                 tr("Off: files you may not write open write-protected (File > Write Protect)"),
                 {tr("write protect"), tr("readonly")});
-        d.check(QStringLiteral("general.autoReload"), QStringLiteral("general/auto_reload"), false,
+        d.check(QStringLiteral("general.autoReload"), QStringLiteral("app/auto_reload"), false,
                 tr("Reload files changed by other programs without asking"),
                 tr("Only documents without unsaved changes; the changed lines light up (Visual Help > Change Highlights)"),
                 {tr("reload"), tr("changed on disk"), tr("refresh"), tr("auto")});
@@ -147,7 +147,7 @@ void declareOptions(Registry &r)
     {
         Decl d{r, QStringLiteral("session"), tr("Session")};
         const QStringList sessionWords{tr("session"), tr("restore"), tr("hot exit"), tr("remember"), tr("workspace")};
-        d.check(QStringLiteral("general.rememberSession"), QStringLiteral("general/remember_session"), true,
+        d.check(QStringLiteral("general.rememberSession"), QStringLiteral("app/remember_session"), true,
                 tr("&Restore previous session on start"),
                 tr("Windows, layout, open files and projects come back as they were when PN-Qt was closed"),
                 sessionWords);
@@ -378,7 +378,7 @@ void declareOptions(Registry &r)
         d.choice(QStringLiteral("confirm.dropped"), QStringLiteral("confirm/dropped"), QStringLiteral("switch"),
                  tr("When an open file is dropped:"), actions, {}, {tr("drag and drop"), tr("already open")})
             .radio = true;
-        d.check(QStringLiteral("confirm.encodingConversion"), QStringLiteral("general/ask_before_encoding_conversion"), true,
+        d.check(QStringLiteral("confirm.encodingConversion"), QStringLiteral("app/ask_before_encoding_conversion"), true,
                 tr("Ask before converting to an encoding that loses characters"),
                 tr("Changing a document with characters ANSI cannot represent to ANSI asks first"),
                 {tr("encoding"), tr("ansi"), tr("convert")});

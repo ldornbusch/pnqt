@@ -44,6 +44,47 @@ private slots:
         Settings::ini().clear();
     }
 
+    // No option is stored in a group called "general": Qt's INI format
+    // writes that as [%General] and reads it back as "General/...", so on
+    // Linux such a value was gone after a restart.
+    void noOptionInTheGeneralGroup()
+    {
+        for (const Option &o : Registry::instance().options()) {
+            QVERIFY2(!o.key.startsWith(QLatin1String("general/"), Qt::CaseInsensitive), qPrintable(o.key));
+            QVERIFY2(o.key.contains(QLatin1Char('/')), qPrintable(o.key));
+        }
+        QCOMPARE(Registry::instance().option(QStringLiteral("general.fullPath"))->key, QStringLiteral("app/full_path"));
+    }
+
+    // A settings file from before: the General page's values are taken over.
+    void oldGeneralValuesAreTakenOver()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath(QStringLiteral("pnqt.ini"));
+        {
+            QFile f(path);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write("[%General]\nfull_path=true\nmaximize_new=false\nbackups=true\n\n"
+                    "[app]\nbackups=false\n\n[view]\nminimap=true\n");
+        }
+        {
+            QSettings s(path, QSettings::IniFormat);
+            Settings::migrate(s);
+            QCOMPARE(s.value(QStringLiteral("app/full_path")).toString(), QStringLiteral("true"));
+            QCOMPARE(s.value(QStringLiteral("app/maximize_new")).toString(), QStringLiteral("false"));
+            // A value already stored under the new name wins.
+            QCOMPARE(s.value(QStringLiteral("app/backups")).toString(), QStringLiteral("false"));
+            QCOMPARE(s.value(QStringLiteral("view/minimap")).toString(), QStringLiteral("true"));
+            for (const QString &key : s.allKeys())
+                QVERIFY2(!key.startsWith(QLatin1String("general/"), Qt::CaseInsensitive), qPrintable(key));
+        }
+        QFile f(path);
+        QVERIFY(f.open(QIODevice::ReadOnly));
+        const QByteArray text = f.readAll();
+        QVERIFY2(!text.contains("General"), text.constData());
+        QVERIFY2(text.contains("[app]"), text.constData());
+    }
+
     // Every declaration is consistent: ids/keys unique, pages exist,
     // defaults are valid values, enabledBy points at a Bool option.
     void declarations()

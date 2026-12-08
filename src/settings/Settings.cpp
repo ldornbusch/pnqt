@@ -29,9 +29,29 @@ QString configDir()
 QString userSchemesDir() { return configDir() + QStringLiteral("/schemes"); }
 QString userThemesDir() { return configDir() + QStringLiteral("/themes"); }
 
+// The options of the General page were stored as "general/...". Qt's INI
+// format keeps the section name "General" for keys without a group and
+// writes ours as [%General], which it reads back as "General/..." (capital
+// G): where keys are case-sensitive (Linux) the values were lost with every
+// restart. They are "app/..." now; what an old file holds is taken over.
+void migrate(QSettings &settings)
+{
+    const QStringList keys = settings.allKeys();
+    for (const QString &key : keys) {
+        if (!key.startsWith(QLatin1String("general/"), Qt::CaseInsensitive))
+            continue;
+        const QString now = QStringLiteral("app/") + key.mid(8);
+        if (!settings.contains(now))
+            settings.setValue(now, settings.value(key));
+        settings.remove(key);
+    }
+}
+
 QSettings &ini()
 {
     static QSettings settings(configDir() + QStringLiteral("/pnqt.ini"), QSettings::IniFormat);
+    static const bool migrated = (migrate(settings), true);
+    Q_UNUSED(migrated);
     return settings;
 }
 

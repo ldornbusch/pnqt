@@ -18,5 +18,8 @@ QString userThemesDir();      // <config>/themes, overrides/adds *.toml themes
 
 // pnqt.ini in the config dir.
 QSettings &ini();
+// Takes over values stored under names that are no longer used (done for
+// ini() when it is first opened).
+void migrate(QSettings &settings);
 
 } // namespace Settings
