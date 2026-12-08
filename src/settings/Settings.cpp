@@ -17,10 +17,22 @@ QString configDir()
             if (QFileInfo::exists(app + QStringLiteral("/portable")))
                 d = app + QStringLiteral("/settings");
         }
-        if (d.isEmpty())
+        bool ours = false;
+        if (d.isEmpty()) {
             d = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation)
                 + QStringLiteral("/pnqt");
+            ours = true;
+        }
         QDir().mkpath(d);
+#ifdef Q_OS_UNIX
+        // For the user only: unsaved text of the session, the MCP token and
+        // recent file names are in here. (A folder the user named, or the
+        // portable one, is left as it is.)
+        if (ours)
+            QFile::setPermissions(d, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+#else
+        Q_UNUSED(ours);
+#endif
         return d;
     }();
     return dir;

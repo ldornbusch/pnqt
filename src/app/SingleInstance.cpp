@@ -4,6 +4,8 @@
 
 #include <QCryptographicHash>
 #include <QDataStream>
+#include <QFileInfo>
+#include <QStandardPaths>
 #include <QLocalServer>
 #include <QLocalSocket>
 
@@ -26,6 +28,15 @@ SingleInstance::SingleInstance(const QString &key, QObject *parent) : QObject(pa
     const QByteArray hash =
         QCryptographicHash::hash((key.isEmpty() ? defaultKey() : key).toUtf8(), QCryptographicHash::Sha1).toHex().left(16);
     m_name = QStringLiteral("pnqt-") + QString::fromLatin1(hash);
+#ifdef Q_OS_UNIX
+    // In the user's own runtime folder (/run/user/<id>, private to the
+    // user), not in the shared temp folder, where another user could
+    // listen under our name first. Without such a folder: the config folder.
+    QString dir = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
+    if (dir.isEmpty() || !QFileInfo(dir).isWritable())
+        dir = Settings::configDir();
+    m_name = dir + QLatin1Char('/') + m_name;
+#endif
 }
 
 SingleInstance::~SingleInstance()
@@ -61,9 +72,16 @@ bool SingleInstance::listen()
     m_server = new QLocalServer(this);
     m_server->setSocketOptions(QLocalServer::UserAccessOption);
     if (!m_server->listen(m_name)) {
-        // A stale socket file after a crash (Unix): nobody answered above.
-        QLocalServer::removeServer(m_name);
-        if (!m_server->listen(m_name)) {
+        // A stale socket file after a crash (Unix) is removed, but only
+        // when really nobody answers there: a running instance keeps its
+        // name.
+        QLocalSocket probe;
+        probe.connectToServer(m_name);
+        const bool alive = probe.waitForConnected(500);
+        probe.abort();
+        if (!alive)
+            QLocalServer::removeServer(m_name);
+        if (alive || !m_server->listen(m_name)) {
             delete m_server;
             m_server = nullptr;
             return false;
