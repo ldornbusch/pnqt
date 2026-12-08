@@ -25,6 +25,8 @@ A magic folder mirrors a folder on disk, so its commands work on the real files.
 
 **Remove** takes the magic folder out of the project and leaves its files alone; the folders inside it cannot be removed, only deleted or left out with the filter in **Properties**, which sets which files show and which files and folders are skipped. **Delete** moves a folder and everything in it to the trash after asking. **Rename** renames a folder inside the magic folder on disk, but for the magic folder itself it only changes the name shown in the project.
 
+A project file can name files and magic folders on another computer in the network (`\\server\share\...`). PN-Qt does not look at those when the project opens, because on Windows merely looking logs you in at that computer: such a file has a plain icon and such a magic folder stays closed until you open the file or expand the folder yourself. From then on that computer is treated like your own disk.
+
 ## Files
 
 **Open** opens the selected files, **Open and Follow** shows them live as they grow ([Follow File](../guides/follow-mode.md)), and **Open in Default Program** hands a file to the program your system uses for its type. **Compare** shows two selected files (Ctrl+click the second) side by side in a [Diff Result window](../windows/diff-result.md).

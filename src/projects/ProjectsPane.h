@@ -127,6 +127,8 @@ private:
     void fillItem(QTreeWidgetItem *item, Projects::Node *node);
     QTreeWidgetItem *makeItem(Projects::Node *node);
     void addChildren(QTreeWidgetItem *item, Projects::Node *node);
+    void reached(Projects::Node *node);
+    void openAll(Projects::Node *node);
     void changed(Projects::Node *node);   // marks the project modified, refreshes
     void startRename(QTreeWidgetItem *item);
     void showProperties(Projects::Node *node);

@@ -40,6 +40,13 @@ struct Node {
     std::vector<std::unique_ptr<Node>> children;
     bool scanned = false;    // magic folders (and their sub folders): read from disk
     bool generated = false;  // part of a magic folder (not saved)
+    // The network computer a path from a project file is on (see
+    // networkHost); empty for everything else.
+    QString netHost;
+
+    // On a network computer the user has not reached for yet (this node or
+    // a folder above it): its path is not looked at.
+    bool waitsForUser() const;
 
     bool isFolder() const { return kind != FileNode; }
     bool inMagicFolder() const;   // generated, or a magic folder itself
@@ -70,13 +77,28 @@ public:
     bool fromXml(const QByteArray &xml, const QString &file, QString *error = nullptr);
 };
 
+// A project file can name paths on other computers (\\host\share\..., also
+// written //host/share/...). Looking at such a path, even to ask whether it
+// exists, makes Windows log in at that computer, which gives it the user's
+// password hash. So what a project file names there is left alone (no icon,
+// no "does it exist", no reading of folders, not in searches) until the
+// user reaches for it: opens the file, expands the folder. From then on
+// that computer is known, also after a restart.
+QString networkHost(const QString &path);   // lower case; empty: this computer
+bool networkHostAllowed(const QString &host);
+void allowNetworkHost(const QString &host);
+// The user reached for this node: its computer is known from now on.
+// Returns whether that changed anything.
+bool userReached(Node *node);
+
 // Fills (or refills) a magic folder from disk: sub folders become generated
 // folders that fill themselves when first expanded (scan(child)).
 void scan(Node *magicFolder);
 // Wildcard list matching ("*.cpp;*.h"; empty matches everything).
 bool matches(const QString &patterns, const QString &name);
 
-// Every file of a node (magic folders: scanned completely).
+// Every file of a node (magic folders: scanned completely); without what
+// waits for the user.
 QStringList allFiles(Node *node);
 // The node of a file anywhere below `node`, or null.
 Node *findFile(Node *node, const QString &absolutePath);

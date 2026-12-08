@@ -4787,7 +4787,7 @@ Geöffnete Dokumente werden im Editor geändert, andere Dateien auf die Festplat
         <translation type="unfinished">Werkzeuge bearbeiten Werkzeuge hinzufügen externe Werkzeuge Compiler Build kompilieren ausführen Schema-Werkzeuge tools</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+7"/>
         <source>Project tools appear in the Tools menu while a project is open: the tools for all projects, and those for projects of the active project&apos;s template (Project Properties &gt; Template).</source>
         <translation type="unfinished">Projektwerkzeuge erscheinen im Extras-Menü, solange ein Projekt geöffnet ist: die Werkzeuge für alle Projekte und die für Projekte mit der Vorlage des aktiven Projekts (Projekteigenschaften &gt; Vorlage).</translation>
     </message>
@@ -4812,12 +4812,12 @@ Geöffnete Dokumente werden im Editor geändert, andere Dateien auf die Festplat
         <translation type="unfinished">Projektwerkzeuge Vorlage Build externe Werkzeuge</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+8"/>
         <source>&lt;p&gt;PN-Qt has no extensions (PN&apos;s plugins and PyPN are not carried over).&lt;/p&gt;&lt;p&gt;Instead: tools with text filters (Tools &gt; Add Tools), script hooks, and the built-in MCP server for AI assistants (Options &gt; MCP Server).&lt;/p&gt;</source>
         <translation type="unfinished">&lt;p&gt;PN-Qt hat keine Erweiterungen (die Plugins von PN und PyPN wurden nicht übernommen).&lt;/p&gt;&lt;p&gt;Stattdessen: Werkzeuge mit Textfiltern (Extras &gt; Werkzeuge hinzufügen), Skript-Hooks und der eingebaute MCP-Server für KI-Assistenten (Optionen &gt; MCP-Server).&lt;/p&gt;</translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location line="+35"/>
         <location line="+15"/>
         <source>PN-Qt File Associations</source>
         <translation type="unfinished">PN-Qt-Dateizuordnungen</translation>
@@ -6875,7 +6875,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
 <context>
     <name>NewProjectDialog</name>
     <message>
-        <location filename="../src/projects/ProjectsPane.cpp" line="+57"/>
+        <location filename="../src/projects/ProjectsPane.cpp" line="+58"/>
         <source>New Project...</source>
         <translation type="unfinished">Neues Projekt...</translation>
     </message>
@@ -7008,12 +7008,18 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Pfad:</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+3"/>
+        <location line="+3"/>
         <source>Size:</source>
         <translation type="unfinished">Größe:</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-3"/>
+        <source>(on a network computer: not looked at until you open it)</source>
+        <translation type="unfinished">(auf einem Netzwerkrechner: wird erst angesehen, wenn Sie sie öffnen)</translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>(file not found)</source>
         <translation type="unfinished">(Datei nicht gefunden)</translation>
     </message>
@@ -10350,7 +10356,7 @@ Geändert</translation>
 <context>
     <name>Prefs::PreferencesDialog</name>
     <message>
-        <location filename="../src/prefs/PreferencesDialog.cpp" line="+111"/>
+        <location filename="../src/prefs/PreferencesDialog.cpp" line="+116"/>
         <location line="+59"/>
         <source>Options</source>
         <translation type="unfinished">Optionen</translation>
@@ -10419,7 +10425,7 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
         <translation type="unfinished">Diese Seite hat keine Optionen zum Zurücksetzen</translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+34"/>
         <source>There are no options on this page.</source>
         <translation type="unfinished">Auf dieser Seite gibt es keine Optionen.</translation>
     </message>
@@ -10434,7 +10440,7 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
         <translation type="unfinished">Nacht</translation>
     </message>
     <message>
-        <location line="+173"/>
+        <location line="+174"/>
         <source>from the theme</source>
         <translation type="unfinished">aus dem Design</translation>
     </message>
@@ -10484,7 +10490,7 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
         <translation type="unfinished">Zuerst &quot;%1&quot; einschalten</translation>
     </message>
     <message>
-        <location line="+218"/>
+        <location line="+223"/>
         <source>No matches</source>
         <translation type="unfinished">Keine Treffer</translation>
     </message>
@@ -11192,22 +11198,27 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
         <translation type="unfinished">die Vorlage benötigt eine id und einen Namespace (ns)</translation>
     </message>
     <message>
-        <location filename="../src/projects/Project.cpp" line="+286"/>
-        <location line="+37"/>
+        <location filename="../src/projects/Project.cpp" line="+349"/>
+        <location line="+39"/>
         <source>Not a project file</source>
         <translation type="unfinished">Keine Projektdatei</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+221"/>
+        <location line="+232"/>
         <source>Line %1: %2</source>
         <translation type="unfinished">Zeile %1: %2</translation>
     </message>
     <message>
-        <location line="-11"/>
-        <location line="+11"/>
+        <location line="-12"/>
+        <location line="+12"/>
         <source>Not a project group file</source>
         <translation type="unfinished">Keine Projektgruppendatei</translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>It is on the network computer &quot;%1&quot; and was not read. Open it with File &gt; Open Project(s) to load it.</source>
+        <translation type="unfinished">Es liegt auf dem Netzwerkrechner „%1“ und wurde nicht gelesen. Öffnen Sie es mit Datei &gt; Projekt(e) öffnen, um es zu laden.</translation>
     </message>
 </context>
 <context>
@@ -11218,12 +11229,12 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
         <translation type="unfinished">Projekte</translation>
     </message>
     <message>
-        <location line="+56"/>
+        <location line="+62"/>
         <source>Rename</source>
         <translation type="unfinished">Umbenennen</translation>
     </message>
     <message>
-        <location line="+117"/>
+        <location line="+118"/>
         <source>Could not be loaded: %1</source>
         <translation type="unfinished">Konnte nicht geladen werden: %1</translation>
     </message>
@@ -11243,7 +11254,17 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
         <translation type="unfinished">Dateien: %1</translation>
     </message>
     <message>
+        <location line="+2"/>
+        <source>On the network computer &quot;%1&quot;: not read until you expand it</source>
+        <translation type="unfinished">Auf dem Netzwerkrechner „%1“: wird erst gelesen, wenn Sie ihn aufklappen</translation>
+    </message>
+    <message>
         <location line="+5"/>
+        <source>On a network computer: not looked at until you open it</source>
+        <translation type="unfinished">Auf einem Netzwerkrechner: wird erst angesehen, wenn Sie sie öffnen</translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>The file does not exist</source>
         <translation type="unfinished">Die Datei existiert nicht</translation>
     </message>
@@ -11258,7 +11279,7 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
         <translation type="unfinished">Projektgruppe (nicht gespeichert: Datei &gt; Arbeitsbereich speichern unter)</translation>
     </message>
     <message>
-        <location line="+87"/>
+        <location line="+110"/>
         <source>A file name cannot contain a slash</source>
         <translation type="unfinished">Ein Dateiname darf keinen Schrägstrich enthalten</translation>
     </message>
@@ -11356,14 +11377,14 @@ Endgültig löschen?</translation>
     <message>
         <location line="+3"/>
         <location line="+62"/>
-        <location line="+33"/>
+        <location line="+34"/>
         <location line="+36"/>
         <location line="+17"/>
         <source>Re&amp;name</source>
         <translation type="unfinished">&amp;Umbenennen</translation>
     </message>
     <message>
-        <location line="-137"/>
+        <location line="-138"/>
         <source>&amp;Compare</source>
         <translation type="unfinished">&amp;Vergleichen</translation>
     </message>
@@ -11389,20 +11410,20 @@ Endgültig löschen?</translation>
     </message>
     <message>
         <location line="+3"/>
-        <location line="+71"/>
+        <location line="+72"/>
         <location line="+34"/>
         <source>&amp;Add Files...</source>
         <translation type="unfinished">Dateien &amp;hinzufügen...</translation>
     </message>
     <message>
-        <location line="-104"/>
-        <location line="+46"/>
+        <location line="-105"/>
+        <location line="+47"/>
         <location line="+64"/>
         <source>&amp;Remove</source>
         <translation type="unfinished">&amp;Entfernen</translation>
     </message>
     <message>
-        <location line="-95"/>
+        <location line="-96"/>
         <source>Files in a Magic Folder come from the disk: add them there</source>
         <translation type="unfinished">Dateien in einem Magischen Ordner kommen vom Datenträger: dort hinzufügen</translation>
     </message>
@@ -11413,63 +11434,63 @@ Endgültig löschen?</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+31"/>
+        <location line="+32"/>
         <source>&amp;Delete</source>
         <translation type="unfinished">&amp;Löschen</translation>
     </message>
     <message>
-        <location line="-244"/>
+        <location line="-245"/>
         <location line="+214"/>
         <location line="+5"/>
-        <location line="+26"/>
+        <location line="+27"/>
         <location line="+7"/>
         <source>Delete</source>
         <translation type="unfinished">Löschen</translation>
     </message>
     <message>
-        <location line="-38"/>
+        <location line="-39"/>
         <source>Move %1 to the trash?</source>
         <translation type="unfinished">%1 in den Papierkorb verschieben?</translation>
     </message>
     <message>
         <location line="+9"/>
-        <location line="+35"/>
+        <location line="+36"/>
         <location line="+33"/>
         <location line="+17"/>
         <source>&amp;Properties</source>
         <translation type="unfinished">E&amp;igenschaften</translation>
     </message>
     <message>
-        <location line="-79"/>
-        <location line="+71"/>
+        <location line="-80"/>
+        <location line="+72"/>
         <source>&amp;Add New Folder</source>
         <translation type="unfinished">Neuen &amp;Ordner hinzufügen</translation>
     </message>
     <message>
-        <location line="-70"/>
+        <location line="-71"/>
         <source>&amp;Add New File...</source>
         <translation type="unfinished">Neue &amp;Datei hinzufügen...</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+37"/>
+        <location line="+38"/>
         <location line="+33"/>
         <source>&amp;Open All Files</source>
         <translation type="unfinished">&amp;Alle Dateien öffnen</translation>
     </message>
     <message>
-        <location line="-69"/>
-        <location line="+70"/>
+        <location line="-70"/>
+        <location line="+71"/>
         <source>&amp;Sort Folders</source>
         <translation type="unfinished">Ordner &amp;sortieren</translation>
     </message>
     <message>
-        <location line="-68"/>
+        <location line="-69"/>
         <source>Re&amp;fresh</source>
         <translation type="unfinished">A&amp;ktualisieren</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+9"/>
         <source>This folder comes from the disk: remove the Magic Folder itself, or delete it</source>
         <translation type="unfinished">Dieser Ordner kommt vom Datenträger: den Magischen Ordner selbst entfernen oder ihn löschen</translation>
     </message>
@@ -11685,7 +11706,7 @@ Endgültig löschen?</translation>
         <translation type="unfinished">Ungültiger regulärer Ausdruck: %1</translation>
     </message>
     <message>
-        <location filename="../src/prefs/PairListPage.cpp" line="+35"/>
+        <location filename="../src/prefs/PairListPage.cpp" line="+37"/>
         <source>Add</source>
         <translation type="unfinished">Hinzufügen</translation>
     </message>
@@ -11700,7 +11721,7 @@ Endgültig löschen?</translation>
         <translation type="unfinished">Zuerst beide Felder ausfüllen</translation>
     </message>
     <message>
-        <location line="+49"/>
+        <location line="+57"/>
         <source>&amp;Add...</source>
         <translation type="unfinished">&amp;Hinzufügen...</translation>
     </message>

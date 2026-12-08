@@ -290,6 +290,97 @@ private slots:
         QVERIFY(!matches("*.c", "x.cc"));
     }
 
+    // A project file that names paths on another computer: nothing there is
+    // looked at before the user reaches for it (on Windows, looking would
+    // send that computer the user's password hash).
+    void networkPaths()
+    {
+        QCOMPARE(networkHost("\\\\Server\\share\\a.c"), QString("server"));
+        QCOMPARE(networkHost("//server/share/a.c"), QString("server"));
+        QCOMPARE(networkHost("\\\\?\\UNC\\server\\share"), QString("server"));
+        QCOMPARE(networkHost("\\\\?\\C:\\a.c"), QString());
+        QCOMPARE(networkHost("src/a.c"), QString());
+        QCOMPARE(networkHost("C:\\src\\a.c"), QString());
+        QCOMPARE(networkHost("/usr/src/a.c"), QString());
+
+        QTemporaryDir dir;
+        Project p;
+        QVERIFY(p.fromXml("<Project name=\"P\">"
+                          "<File path=\"\\\\nohost.invalid\\share\\far.c\"/>"
+                          "<File path=\"near.c\"/>"
+                          "<MagicFolder name=\"m\" path=\"//nohost.invalid/share/src\" filter=\"\"/>"
+                          "</Project>",
+                          dir.filePath("p.pnproj")));
+        Node *far = p.children[1].get(), *near = p.children[2].get(), *magic = p.children[0].get();
+        QCOMPARE(far->netHost, QString("nohost.invalid"));
+        QVERIFY(far->waitsForUser());
+        QVERIFY(magic->waitsForUser());
+        QVERIFY(!near->waitsForUser());
+        // Not read, not searched, and found only by its name.
+        scan(magic);
+        QVERIFY(!magic->scanned);
+        QCOMPARE(allFiles(&p), QStringList{dir.filePath("near.c")});
+        QCOMPARE(findFile(&p, far->path), far);
+
+        // The pane: no "does not exist" for it (that is not known), the
+        // reason instead; the missing file next to it is marked as before.
+        Workspace ws;
+        ProjectsPane pane(&ws);
+        auto own = std::make_unique<Project>();
+        QVERIFY(own->fromXml(p.toXml(), dir.filePath("p.pnproj")));
+        Project *shown = ws.addProject(std::move(own));
+        far = shown->children[1].get();
+        near = shown->children[2].get();
+        magic = shown->children[0].get();
+        // The paths are written back as they were read.
+        QVERIFY(p.toXml().contains("path=\"//nohost.invalid/share/far.c\""));
+        QVERIFY(far->waitsForUser() && magic->waitsForUser());
+        QVERIFY(pane.itemOf(far)->toolTip(0).contains("network computer"));
+        QVERIFY(!pane.itemOf(far)->toolTip(0).contains("does not exist"));
+        QVERIFY(pane.itemOf(near)->toolTip(0).contains("does not exist"));
+        QVERIFY(pane.itemOf(magic)->toolTip(0).contains("nohost.invalid"));
+
+        // A project group that lists a project there: listed, not read.
+        write(dir.filePath("g.ppg"), "<Workspace name=\"G\"><Project path=\"\\\\nohost.invalid\\share\\q.pnproj\"/></Workspace>");
+        Workspace group;
+        QVERIFY(group.load(dir.filePath("g.ppg")));
+        QCOMPARE(int(group.projects().size()), 1);
+        QVERIFY(group.projects()[0]->missing);
+        QVERIFY(group.projects()[0]->loadError.contains("nohost.invalid"));
+        QCOMPARE(group.projects()[0]->name, QString("q"));
+
+#ifdef Q_OS_UNIX
+        // The proof that nothing is looked at: here "//<folder>" is simply
+        // that folder, so the files are there to be found, and are not.
+        write(dir.filePath("src/a.cpp"));
+        write(dir.filePath("there.c"));
+        Project q;
+        QVERIFY(q.fromXml(QByteArray("<Project name=\"Q\"><File path=\"/") + dir.filePath("gone.c").toUtf8()
+                              + "\"/><MagicFolder name=\"m\" path=\"/" + dir.filePath("src").toUtf8() + "\" filter=\"\"/></Project>",
+                          dir.filePath("q.pnproj")));
+        auto shownQ = std::make_unique<Project>();
+        QVERIFY(shownQ->fromXml(q.toXml(), dir.filePath("q.pnproj")));
+        Project *pq = ws.addProject(std::move(shownQ));
+        Node *m = pq->children[0].get(), *gone = pq->children[1].get();
+        QCOMPARE(m->path, QLatin1Char('/') + dir.filePath("src"));
+        QVERIFY(m->waitsForUser());
+        const QString host = m->netHost;
+        // Everything that reads magic folders by itself leaves it alone.
+        QVERIFY(allFiles(pq).isEmpty());
+        QVERIFY(!findFile(pq, dir.filePath("src/a.cpp")));
+        pane.rebuild();
+        QVERIFY(m->children.empty() && !m->scanned);
+        QVERIFY(!pane.itemOf(gone)->toolTip(0).contains("does not exist"));
+        // The user expands it: read, and that computer is known from now on.
+        pane.itemOf(m)->setExpanded(true);
+        QVERIFY(m->scanned);
+        QCOMPARE(int(m->children.size()), 1);
+        QVERIFY(networkHostAllowed(host));
+        QTRY_VERIFY(pane.itemOf(gone) && pane.itemOf(gone)->toolTip(0).contains("does not exist"));
+        QCOMPARE(allFiles(pq), (QStringList{dir.filePath("src/a.cpp"), QLatin1Char('/') + dir.filePath("gone.c")}));
+#endif
+    }
+
     void workspace()
     {
         QTemporaryDir dir;

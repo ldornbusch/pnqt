@@ -14,6 +14,7 @@
 #include <QFileDialog>
 #include <QFileIconProvider>
 #include <QFileInfo>
+#include <QTimer>
 #include <QFormLayout>
 #include <QHeaderView>
 #include <QInputDialog>
@@ -174,7 +175,9 @@ NodePropertiesDialog::NodePropertiesDialog(Node *node, QWidget *parent) : QDialo
     } else if (node->kind != Node::FolderNode || node->generated) {
         form->addRow(tr("Path:"), readOnly(QDir::toNativeSeparators(node->path)));
     }
-    if (node->kind == Node::FileNode) {
+    if (node->kind == Node::FileNode && node->waitsForUser()) {
+        form->addRow(tr("Size:"), readOnly(tr("(on a network computer: not looked at until you open it)")));
+    } else if (node->kind == Node::FileNode) {
         const QFileInfo fi(node->path);
         form->addRow(tr("Size:"), readOnly(fi.exists() ? QLocale().formattedDataSize(fi.size()) : tr("(file not found)")));
         if (fi.exists())
@@ -475,13 +478,19 @@ ProjectsPane::ProjectsPane(Workspace *workspace, QWidget *parent)
 
     connect(m_tree, &QTreeWidget::itemActivated, this, [this](QTreeWidgetItem *item) {
         Node *n = nodeOf(item);
-        if (n && n->kind == Node::FileNode)
-            emit openFiles({n->path});
+        if (n && n->kind == Node::FileNode) {
+            const QString path = n->path;
+            reached(n);
+            emit openFiles({path});
+        }
     });
     connect(m_tree, &QTreeWidget::itemExpanded, this, [this](QTreeWidgetItem *item) {
         // Magic folders read their sub folders on first expand.
         Node *n = nodeOf(item);
         if (n && n->inMagicFolder() && n->isFolder() && !n->scanned) {
+            // Expanded by hand: also a folder on a network computer is read now.
+            if (!m_building)
+                reached(n);
             scan(n);
             addChildren(item, n);
         }
@@ -612,7 +621,8 @@ QIcon ProjectsPane::iconFor(const Node *n) const
     case Node::FolderNode:
         return s->standardIcon(QStyle::SP_DirIcon);
     case Node::FileNode:
-        return m_icons.icon(QFileInfo(n->path));
+        // Asking for the file's own icon looks at the file.
+        return n->waitsForUser() ? m_icons.icon(QFileIconProvider::File) : m_icons.icon(QFileInfo(n->path));
     }
     return {};
 }
@@ -639,10 +649,14 @@ void ProjectsPane::fillItem(QTreeWidgetItem *item, Node *n)
         tip = tr("Magic Folder: always shows the files in %1").arg(QDir::toNativeSeparators(n->path));
         if (!n->filter.isEmpty())
             tip += QLatin1Char('\n') + tr("Files: %1").arg(n->filter);
+        if (n->waitsForUser())
+            tip += QLatin1Char('\n') + tr("On the network computer \"%1\": not read until you expand it").arg(n->netHost);
         break;
     case Node::FileNode:
         tip = QDir::toNativeSeparators(n->path);
-        if (!QFileInfo::exists(n->path)) {
+        if (n->waitsForUser()) {
+            tip += QLatin1Char('\n') + tr("On a network computer: not looked at until you open it");
+        } else if (!QFileInfo::exists(n->path)) {
             tip += QLatin1Char('\n') + tr("The file does not exist");
             item->setForeground(0, m_tree->palette().brush(QPalette::Disabled, QPalette::Text));
         }
@@ -729,7 +743,9 @@ void ProjectsPane::rebuild()
             continue;
         const QString k = n->key();
         // Projects that were not shown before start expanded.
-        if (expanded.contains(k) || (n->kind == Node::ProjectNode && !known.contains(k)))
+        // What waits for the user stays closed: only their own click opens it.
+        if ((expanded.contains(k) && !(n->inMagicFolder() && n->waitsForUser()))
+            || (n->kind == Node::ProjectNode && !known.contains(k)))
             (*it)->setExpanded(true);
         if (selected.contains(k))
             (*it)->setSelected(true);
@@ -737,6 +753,21 @@ void ProjectsPane::rebuild()
             m_tree->setCurrentItem(*it, 0, QItemSelectionModel::NoUpdate);
     }
     m_building = false;
+}
+
+// The user reached for a node: if it was waiting on a network computer,
+// everything on that computer is shown as usual from now on. The tree is
+// built again a moment later: this is called from its own signals.
+void ProjectsPane::reached(Node *node)
+{
+    if (!userReached(node))
+        return;
+    QTimer::singleShot(0, this, [this] {
+        if (m_ws)
+            m_ws->notifyChanged();
+        else
+            rebuild();
+    });
 }
 
 void ProjectsPane::changed(Node *node)
@@ -750,6 +781,12 @@ void ProjectsPane::changed(Node *node)
 }
 
 // ------------------------------------------------------------ commands
+
+void ProjectsPane::openAll(Node *node)
+{
+    reached(node);
+    emit openFiles(allFiles(node));
+}
 
 void ProjectsPane::addFiles(Node *folder, const QStringList &files)
 {
@@ -1096,10 +1133,11 @@ QMenu *ProjectsPane::contextMenu(QTreeWidgetItem *item, QWidget *parent)
         add(tr("&Add New Folder"), [this, node] { newFolder(node); });
         add(tr("&Add New File..."), [this, node] { newFileInMagicFolder(node); });
         menu->addSeparator();
-        add(tr("&Open All Files"), [this, node] { emit openFiles(allFiles(node)); });
+        add(tr("&Open All Files"), [this, node] { openAll(node); });
         add(tr("&Sort Folders"), [this, node] { sortFolders(node); });
         menu->addSeparator();
         add(tr("Re&fresh"), [this, node] {
+            userReached(node);
             scan(node);
             if (m_ws)
                 m_ws->notifyChanged(node);
@@ -1133,7 +1171,7 @@ QMenu *ProjectsPane::contextMenu(QTreeWidgetItem *item, QWidget *parent)
         needLoaded << add(tr("Add New &Folder"), [this, node] { newFolder(node); });
         needLoaded << add(tr("Add &Magic Folder..."), [this, node] { addMagicFolderDialog(node); });
         menu->addSeparator();
-        needLoaded << add(tr("&Open All Files"), [this, node] { emit openFiles(allFiles(node)); });
+        needLoaded << add(tr("&Open All Files"), [this, node] { openAll(node); });
         menu->addSeparator();
         QAction *active = add(tr("&Set Active Project"), [this, p] {
             if (m_ws)
@@ -1166,7 +1204,7 @@ QMenu *ProjectsPane::contextMenu(QTreeWidgetItem *item, QWidget *parent)
     add(tr("&Add Files..."), [this, node] { addFilesDialog(node); });
     add(tr("&Add New Folder"), [this, node] { newFolder(node); });
     menu->addSeparator();
-    add(tr("&Open All Files"), [this, node] { emit openFiles(allFiles(node)); });
+    add(tr("&Open All Files"), [this, node] { openAll(node); });
     add(tr("&Sort Folders"), [this, node] { sortFolders(node); });
     menu->addSeparator();
     add(tr("&Remove"), [this, node] { removeNode(node); });

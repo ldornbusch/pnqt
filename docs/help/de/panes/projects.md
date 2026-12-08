@@ -25,6 +25,8 @@ Ein magischer Ordner spiegelt einen Ordner auf der Festplatte, daher wirken sein
 
 **Entfernen** nimmt den magischen Ordner aus dem Projekt und lässt seine Dateien in Ruhe; die Ordner darin lassen sich nicht entfernen, nur löschen oder mit dem Filter unter **Eigenschaften** ausblenden, der festlegt, welche Dateien angezeigt und welche Dateien und Ordner übersprungen werden. **Löschen** verschiebt einen Ordner mit seinem ganzen Inhalt nach Rückfrage in den Papierkorb. **Umbenennen** benennt einen Ordner innerhalb des magischen Ordners auf der Festplatte um, beim magischen Ordner selbst ändert es aber nur den im Projekt angezeigten Namen.
 
+Eine Projektdatei kann Dateien und magische Ordner auf einem anderen Rechner im Netzwerk nennen (`\\server\freigabe\...`). PN-Qt sieht sie sich beim Öffnen des Projekts nicht an, denn unter Windows meldet schon das Nachsehen Sie an jenem Rechner an: eine solche Datei hat ein neutrales Symbol und ein solcher magischer Ordner bleibt zu, bis Sie die Datei selbst öffnen oder den Ordner selbst aufklappen. Von da an wird dieser Rechner wie Ihre eigene Festplatte behandelt.
+
 ## Dateien
 
 **Öffnen** öffnet die ausgewählten Dateien, **Öffnen und verfolgen** zeigt sie live, während sie wachsen ([Datei verfolgen](../guides/follow-mode.md)), und **Mit Standardprogramm öffnen** übergibt eine Datei an das Programm, das Ihr System für ihren Typ verwendet. **Vergleichen** zeigt zwei ausgewählte Dateien (die zweite mit Strg+Klick) nebeneinander in einem [Vergleichsfenster](../windows/diff-result.md).

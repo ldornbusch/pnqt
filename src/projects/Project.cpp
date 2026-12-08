@@ -1,6 +1,7 @@
 #include "projects/Project.h"
 
 #include "editor/TextFile.h"
+#include "settings/Settings.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -23,11 +24,18 @@ QString absolute(const QString &base, const QString &path)
 {
     QString p = path;
     p.replace(QLatin1Char('\\'), QLatin1Char('/'));   // PN files come from Windows
-    return QDir::cleanPath(QDir(base).absoluteFilePath(p));
+    const QString clean = QDir::cleanPath(QDir(base).absoluteFilePath(p));
+    // A path on another computer (//host/share) stays one, also where the
+    // system does not know such paths: it is written back as it was read.
+    if (p.startsWith(QLatin1String("//")) && !clean.startsWith(QLatin1String("//")))
+        return QLatin1Char('/') + clean;
+    return clean;
 }
 
 QString relative(const QString &base, const QString &path)
 {
+    if (path.startsWith(QLatin1String("//")))
+        return path;
     return QDir(base).relativeFilePath(path);
 }
 
@@ -103,7 +111,60 @@ void writeExtra(QXmlStreamWriter &w, const QStringList &extra)
 
 } // namespace
 
+// ------------------------------------------------------------ network paths
+
+namespace {
+const QString kHostsKey = QStringLiteral("projects/networkHosts");
+}
+
+QString networkHost(const QString &path)
+{
+    QString p = path;
+    p.replace(QLatin1Char('\\'), QLatin1Char('/'));
+    if (!p.startsWith(QLatin1String("//")))
+        return {};
+    const QStringList parts = p.mid(2).split(QLatin1Char('/'), Qt::SkipEmptyParts);
+    QString host = parts.value(0);
+    // \\?\UNC\host\share is the long form; \\?\C:\ is this computer.
+    if (host == QLatin1String("?") || host == QLatin1String("."))
+        host = parts.value(1).compare(QLatin1String("UNC"), Qt::CaseInsensitive) == 0 ? parts.value(2) : QString();
+    return host.toLower();
+}
+
+bool networkHostAllowed(const QString &host)
+{
+    return host.isEmpty() || Settings::ini().value(kHostsKey).toStringList().contains(host);
+}
+
+void allowNetworkHost(const QString &host)
+{
+    if (networkHostAllowed(host))
+        return;
+    QStringList hosts = Settings::ini().value(kHostsKey).toStringList();
+    hosts << host;
+    Settings::ini().setValue(kHostsKey, hosts);
+}
+
+bool userReached(Node *node)
+{
+    bool changed = false;
+    for (Node *n = node; n; n = n->parent)
+        if (!networkHostAllowed(n->netHost)) {
+            allowNetworkHost(n->netHost);
+            changed = true;
+        }
+    return changed;
+}
+
 // ------------------------------------------------------------ Node
+
+bool Node::waitsForUser() const
+{
+    for (const Node *n = this; n; n = n->parent)
+        if (!networkHostAllowed(n->netHost))
+            return true;
+    return false;
+}
 
 bool Node::inMagicFolder() const
 {
@@ -202,7 +263,7 @@ void scan(Node *folder)
     const Node *magic = folder;
     while (magic && magic->kind != Node::MagicFolderNode)
         magic = magic->parent;
-    if (!magic)
+    if (!magic || folder->waitsForUser())
         return;
     folder->children.clear();
     folder->scanned = true;
@@ -236,6 +297,8 @@ void scan(Node *folder)
 QStringList allFiles(Node *node)
 {
     QStringList out;
+    if (node->waitsForUser())
+        return out;
     if (node->kind == Node::FileNode) {
         out << node->path;
         return out;
@@ -301,12 +364,14 @@ bool Project::fromXml(const QByteArray &xml, const QString &file, QString *error
                 n->kind = MagicFolderNode;
                 n->name = a.value(QLatin1String("name")).toString();
                 n->path = absolute(parent->baseDir(), a.value(QLatin1String("path")).toString());
+                n->netHost = networkHost(a.value(QLatin1String("path")).toString());
                 n->filter = a.value(QLatin1String("filter")).toString();
                 n->excludeFiles = a.value(QLatin1String("excludeFiles")).toString();
                 n->excludeFolders = a.value(QLatin1String("excludeFolders")).toString();
             } else if (tag == QLatin1String("File")) {
                 n->kind = FileNode;
                 n->path = absolute(base, a.value(QLatin1String("path")).toString());
+                n->netHost = networkHost(a.value(QLatin1String("path")).toString());
             } else {
                 parent->extraXml << captureElement(r);
                 continue;
@@ -438,10 +503,19 @@ Project *Workspace::addProject(std::unique_ptr<Project> p)
 
 Project *Workspace::openProject(const QString &file, QString *error)
 {
+    // Asked for by name: wherever it is, the user reached for it.
+    allowNetworkHost(networkHost(file));
     const QString abs = QFileInfo(file).absoluteFilePath();
     for (const auto &p : m_projects)
-        if (p->fileName == abs)
+        if (p->fileName == abs) {
+            // One a project group named on a network computer: now the
+            // user asks for it.
+            if (userReached(p.get())) {
+                p->load(abs, error);
+                emit changed(nullptr);
+            }
             return p.get();
+        }
     auto p = std::make_unique<Project>();
     p->load(abs, error);   // a missing project is still listed (greyed out), as PN
     return addProject(std::move(p));
@@ -512,6 +586,7 @@ bool Workspace::save(const QString &file, QString *error)
 
 bool Workspace::load(const QString &file, QString *error)
 {
+    allowNetworkHost(networkHost(file));
     QFile f(file);
     if (!f.open(QIODevice::ReadOnly)) {
         if (error)
@@ -519,7 +594,7 @@ bool Workspace::load(const QString &file, QString *error)
         return false;
     }
     QXmlStreamReader r(&f);
-    QStringList paths;
+    QStringList paths, hosts;
     QString wsName;
     bool seen = false;
     const QString base = QFileInfo(file).absolutePath();
@@ -537,6 +612,7 @@ bool Workspace::load(const QString &file, QString *error)
             wsName = r.attributes().value(QLatin1String("name")).toString();
         } else if (r.name() == QLatin1String("Project")) {
             paths << absolute(base, r.attributes().value(QLatin1String("path")).toString());
+            hosts << networkHost(r.attributes().value(QLatin1String("path")).toString());
         }
     }
     if (r.hasError() || !seen) {
@@ -547,8 +623,22 @@ bool Workspace::load(const QString &file, QString *error)
     clear();
     QSignalBlocker block(this);
     name = wsName.isEmpty() ? QFileInfo(file).completeBaseName() : wsName;
-    for (const QString &p : paths)
-        openProject(p);
+    for (int i = 0; i < paths.size(); ++i) {
+        if (networkHostAllowed(hosts[i])) {
+            openProject(paths[i]);
+            continue;
+        }
+        // On a network computer the user has not reached for: listed, not read.
+        auto p = std::make_unique<Project>();
+        p->fileName = paths[i];
+        p->name = QFileInfo(paths[i]).completeBaseName();
+        p->netHost = hosts[i];
+        p->missing = true;
+        p->loadError = QCoreApplication::translate("Projects", "It is on the network computer \"%1\" and was not read. "
+                                                               "Open it with File > Open Project(s) to load it.")
+                           .arg(hosts[i]);
+        addProject(std::move(p));
+    }
     fileName = QFileInfo(file).absoluteFilePath();
     modified = false;
     block.unblock();
