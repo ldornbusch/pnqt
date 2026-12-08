@@ -3077,6 +3077,58 @@ private slots:
         sci->send(SCI_SETSAVEPOINT);
         e->close();
     }
+
+    // A large file opens without syntax highlighting (and says so); a file
+    // above the limit is refused with a message instead of opening empty.
+    void largeFiles()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath(QStringLiteral("big.cpp"));
+        {
+            QFile f(path);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            for (int i = 0; i < 200; ++i)
+                f.write("int value = 1; // a line of text\n");
+        }
+        const qint64 size = QFileInfo(path).size();
+        struct Limits {
+            ~Limits() { EditorChild::setFileSizeLimits(32ll * 1024 * 1024, 1024ll * 1024 * 1024); }
+        } restore;
+
+        EditorChild::setFileSizeLimits(size - 1, size * 2);
+        EditorChild *e = w->newDocument();
+        QString error;
+        QVERIFY2(e->load(path, &error), qPrintable(error));
+        QCOMPARE(e->editor()->send(SCI_GETLENGTH), sptr_t(size));
+        QVERIFY(!e->viewOptions().highlighting);
+        QVERIFY(e->infoBarText().contains(QStringLiteral("large")));
+        QCOMPARE(e->editor()->send(SCI_GETSTYLEAT, 0), sptr_t(0));
+        // The button of the note switches the highlighting on.
+        auto *button = e->infoBar()->findChild<QAbstractButton *>();
+        QVERIFY(button);
+        button->click();
+        QVERIFY(e->viewOptions().highlighting);
+        e->editor()->send(SCI_COLOURISE, 0, -1);
+        QVERIFY(e->editor()->send(SCI_GETSTYLEAT, 0) != 0);
+        e->close();
+
+        // Under the limit: as always.
+        EditorChild::setFileSizeLimits(size, size * 2);
+        e = w->newDocument();
+        QVERIFY(e->load(path, &error));
+        QVERIFY(e->viewOptions().highlighting);
+        e->close();
+
+        // Too large: refused, the window keeps what it had.
+        EditorChild::setFileSizeLimits(100, size - 1);
+        e = w->newDocument();
+        e->editor()->sends(SCI_SETTEXT, 0, "mine");
+        QVERIFY(!e->load(path, &error));
+        QVERIFY2(error.contains(QStringLiteral("too large")), qPrintable(error));
+        QCOMPARE(EditorCommands::text(e->editor()), QByteArray("mine"));
+        e->editor()->send(SCI_SETSAVEPOINT);
+        e->close();
+    }
 };
 
 QTEST_MAIN(TstMainWindow)

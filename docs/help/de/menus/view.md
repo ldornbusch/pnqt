@@ -21,7 +21,7 @@ Das Menü Ansicht bestimmt, was Sie sehen: welche Leisten und Bereiche angezeigt
 
 <!-- id: view.eolMarkers, view.lineNumbers, view.whitespace, view.syntaxHighlighting, view.wordWrap, view.minimap, view.zoomIn, view.zoomOut -->
 ### Wie das Dokument angezeigt wird
-**Zeilennummern** zeigt links die Nummern, **Leerraum markieren** macht Leerzeichen und Tabulatoren als Punkte und Pfeile sichtbar, und **Zeilenende-Markierungen** zeigt die Zeilenenden als kleine Kennzeichen CR, LF oder CRLF. **Syntaxhervorhebung** schaltet die Farben des Dokumentschemas ein oder aus, und **Zeilenumbruch** bricht lange Zeilen am Fensterrand um, statt seitlich zu scrollen. **Minimap** fügt am rechten Rand eine kleine Übersicht der ganzen Datei hinzu, mit dem sichtbaren Teil schattiert; klicken oder ziehen Sie darin, um zu scrollen. **Vergrößern** (Strg++) und **Verkleinern** (Strg+-) machen den Text größer oder kleiner.
+**Zeilennummern** zeigt links die Nummern, **Leerraum markieren** macht Leerzeichen und Tabulatoren als Punkte und Pfeile sichtbar, und **Zeilenende-Markierungen** zeigt die Zeilenenden als kleine Kennzeichen CR, LF oder CRLF. **Syntaxhervorhebung** schaltet die Farben des Dokumentschemas ein oder aus (Dateien über 32 MB werden ohne sie geöffnet), und **Zeilenumbruch** bricht lange Zeilen am Fensterrand um, statt seitlich zu scrollen. **Minimap** fügt am rechten Rand eine kleine Übersicht der ganzen Datei hinzu, mit dem sichtbaren Teil schattiert; klicken oder ziehen Sie darin, um zu scrollen. **Vergrößern** (Strg++) und **Verkleinern** (Strg+-) machen den Text größer oder kleiner.
 
 <!-- id: view.follow -->
 ### Datei verfolgen

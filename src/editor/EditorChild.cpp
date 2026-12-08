@@ -1190,14 +1190,44 @@ void EditorChild::buildSplit(const QJsonObject &node, QSplitter *into, QHash<int
         into->setSizes(sizes);
 }
 
-bool EditorChild::load(const QString &path, QString *error, std::optional<TextFile::Encoding> encoding)
+qint64 EditorChild::s_largeFileBytes = 32ll * 1024 * 1024;
+qint64 EditorChild::s_maxFileBytes = 1024ll * 1024 * 1024;
+
+void EditorChild::setFileSizeLimits(qint64 large, qint64 max)
+{
+    s_largeFileBytes = large;
+    s_maxFileBytes = max;
+}
+
+// The one place a document's file is read. A file that is too large is
+// refused with a message: the text is held several times while it is
+// decoded, and past 2 GB the editor component cannot address it.
+bool EditorChild::readWhole(const QString &path, QByteArray *raw, QString *error)
 {
     QFile f(path);
     if (!f.open(QIODevice::ReadOnly)) {
         *error = f.errorString();
         return false;
     }
-    const QByteArray raw = f.readAll();
+    const qint64 size = f.size();
+    if (size > s_maxFileBytes) {
+        *error = tr("The file is too large to open (%1 MB; the limit is %2 MB).")
+                     .arg(size / (1024 * 1024)).arg(s_maxFileBytes / (1024 * 1024));
+        return false;
+    }
+    *raw = f.readAll();
+    if (f.error() != QFileDevice::NoError || raw->size() < size) {
+        *error = f.error() != QFileDevice::NoError ? f.errorString() : tr("The file could not be read completely.");
+        return false;
+    }
+    return true;
+}
+
+bool EditorChild::load(const QString &path, QString *error, std::optional<TextFile::Encoding> encoding)
+{
+    QByteArray raw;
+    if (!readWhole(path, &raw, error))
+        return false;
     const TextFile::Eol defaultEol = TextFile::eolFromName(Prefs::text(QStringLiteral("editor.lineEndings")));
     const TextFile::Decoded d = encoding ? TextFile::decodeAs(raw, *encoding, defaultEol) : TextFile::decode(raw, defaultEol);
 
@@ -1220,6 +1250,11 @@ bool EditorChild::load(const QString &path, QString *error, std::optional<TextFi
     for (ScintillaEditBase *v : m_views)
         v->send(SCI_GOTOPOS, 0);
 
+    // A large file opens without syntax highlighting (lexing it all is what
+    // takes long); View > Syntax Highlighting switches it on again.
+    const bool large = raw.size() > s_largeFileBytes && !d.binary;
+    if (large)
+        m_viewOptions.highlighting = false;
     setScheme(SchemeRegistry::instance().schemeForFile(m_path)->name);
     m_smartStart = false;
     // PN: files without a known type get one from their first line (a
@@ -1243,6 +1278,17 @@ bool EditorChild::load(const QString &path, QString *error, std::optional<TextFi
                               m_byteView->setFocus();
                       }}});
     }
+    if (large) {
+        showInfoBar(tr("%1 is large (%2 MB): it is shown without syntax highlighting.")
+                        .arg(QFileInfo(m_path).fileName()).arg(raw.size() / (1024 * 1024)),
+                    {{tr("Highlight Anyway"), tr("Turn the syntax highlighting on for this file (View > Syntax Highlighting)"),
+                      [this] {
+                          ViewOptions o = m_viewOptions;
+                          o.highlighting = true;
+                          setViewOptions(o);
+                          hideInfoBar();
+                      }}});
+    }
     updateTitle();
     return true;
 }
@@ -1251,12 +1297,9 @@ bool EditorChild::revert(QString *error)
 {
     if (isUntitled())
         return false;
-    QFile f(m_path);
-    if (!f.open(QIODevice::ReadOnly)) {
-        *error = f.errorString();
+    QByteArray raw;
+    if (!readWhole(m_path, &raw, error))
         return false;
-    }
-    const QByteArray raw = f.readAll();
     const TextFile::Eol defaultEol = TextFile::eolFromName(Prefs::text(QStringLiteral("editor.lineEndings")));
     const TextFile::Decoded d = m_chosenEncoding ? TextFile::decodeAs(raw, *m_chosenEncoding, defaultEol)
                                                  : TextFile::decode(raw, defaultEol);
@@ -1989,13 +2032,18 @@ void EditorChild::checkDisk()
 
 bool EditorChild::loadDiskVersion(QString *error)
 {
-    QFile f(m_path);
-    if (isUntitled() || !f.open(QIODevice::ReadOnly)) {
+    if (isUntitled()) {
         if (error)
-            *error = isUntitled() ? tr("The document has no file") : f.errorString();
+            *error = tr("The document has no file");
         return false;
     }
-    const QByteArray raw = f.readAll();
+    QByteArray raw;
+    QString why;
+    if (!readWhole(m_path, &raw, &why)) {
+        if (error)
+            *error = why;
+        return false;
+    }
     const TextFile::Decoded d = m_chosenEncoding ? TextFile::decodeAs(raw, *m_chosenEncoding, m_eol)
                                                  : TextFile::decode(raw, m_eol);
     m_encoding = d.encoding;

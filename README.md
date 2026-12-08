@@ -65,7 +65,7 @@ Almost everything PN 2.4 had is still there, in the same place: the menus, toolb
 
 - **Not in PN-Qt, although PN 2.4 had it:** Python scripting (PyPN) and extensions. Scripts are programs that get the selection on standard input and whose output replaces it; bigger things go through the MCP server. There is no update check either.
 - **Windows:** the installer and the program are not signed yet; file associations are set from *Options → Integration*.
-- **Large files:** PN-Qt is made for source and log files. Very large files (hundreds of megabytes) are slow, some actions on them (compare, Replace in Files) make the window wait, and files of 2 GB or more cannot be opened.
+- **Large files:** PN-Qt is made for source and log files. Files over 32 MB open without syntax highlighting (you can turn it on again). Very large files (hundreds of megabytes) are slow, some actions on them (compare, Replace in Files) make the window wait, and files over 1 GB are not opened.
 - **Wayland:** works, but is tested less than X11. Floating panes may not come back at the same place, because Wayland does not let a program position its windows.
 - **German:** the interface and the help are complete, but most of the texts have been proofread only in use. Corrections are welcome.
 - **macOS** is not supported.

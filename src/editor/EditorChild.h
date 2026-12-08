@@ -176,6 +176,9 @@ public:
     DiskState diskState() const { return m_diskState; }
     void setDiskState(const DiskState &state) { m_diskState = state; }
     static DiskState diskStateOf(const QString &path);   // the file as it is now
+    // Files above `large` bytes open without syntax highlighting, files
+    // above `max` are refused (32 MB and 1 GB; the tests set small ones).
+    static void setFileSizeLimits(qint64 large, qint64 max);
     // Replaces the text with unsaved text from a session: the document
     // counts as modified (undo goes back to what was loaded).
     void restoreUnsavedText(const QByteArray &utf8);
@@ -292,6 +295,9 @@ protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
+    static bool readWhole(const QString &path, QByteArray *raw, QString *error);
+    static qint64 s_largeFileBytes;
+    static qint64 s_maxFileBytes;
     ScintillaEditBase *createView(QSplitter *into = nullptr);
     QJsonObject splitLayout(QWidget *w) const;            // session: the split tree
     void buildSplit(const QJsonObject &node, QSplitter *into, QHash<int, ScintillaEditBase *> *views);
