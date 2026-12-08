@@ -75,6 +75,13 @@ public:
     // stop when the client goes away.
     QObject *caller() const { return m_caller; }
 
+    // What is wrong with a tool's arguments, measured against its input
+    // schema: an argument it does not declare, a required one that is
+    // missing, a value of another type than declared (string, integer,
+    // number, boolean, array, object; also inside arrays and objects) or
+    // outside its enum. Empty: nothing. null counts as "not given".
+    static QString checkArguments(const Tool &tool, const QJsonObject &args);
+
     static QJsonObject errorResponse(const QJsonValue &id, int code, const QString &message);
 
 signals:

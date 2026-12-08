@@ -773,6 +773,38 @@ private slots:
         error.clear();
         call("set_setting", {{"id", "editor.tabWidth"}}, &error);
         QVERIFY2(error.contains("needs the argument"), qPrintable(error));
+        // So is a value of another type than declared, also inside arrays
+        // and objects; the message names the argument. Nothing has run.
+        const QByteArray textBefore = Mcp::documentText(e->editor());
+        const struct {
+            const char *tool;
+            QJsonObject args;
+            const char *expect;
+        } wrong[] = {
+            {"set_text", {{"text", 5}}, "\"text\" must be a string, not a number"},
+            {"replace_lines", {{"startLine", "1"}, {"endLine", 1}, {"text", "x"}}, "\"startLine\" must be an integer, not a string"},
+            {"replace_lines", {{"startLine", 1.5}, {"endLine", 1}, {"text", "x"}}, "\"startLine\" must be an integer"},
+            {"replace_text", {{"find", "a"}, {"replace", "b"}, {"all", "yes"}}, "\"all\" must be a boolean, not a string"},
+            {"set_text", {{"text", "x"}, {"document", true}}, "\"document\" must be an integer or a string, not a boolean"},
+            {"replace_in_files", {{"pattern", "a"}, {"replacement", "b"}, {"files", "a.txt"}}, "\"files\" must be an array, not a string"},
+            {"replace_in_files", {{"pattern", "a"}, {"replacement", "b"}, {"files", QJsonArray{"a.txt", 3}}}, "\"files[1]\" must be a string"},
+            {"highlight_changes", {{"ranges", QJsonArray{QJsonObject{{"startLine", 1}}, QJsonObject{{"endLine", 2}}}}}, "needs the argument \"ranges[1].startLine\""},
+            {"highlight_changes", {{"ranges", QJsonArray{QJsonObject{{"startLine", 1}, {"colour", "red"}}}}}, "no argument \"ranges[0].colour\""},
+            {"set_window_geometry", {{"state", "huge"}}, "\"state\" must be one of: normal, maximized, minimized"},
+        };
+        for (const auto &c : wrong) {
+            error.clear();
+            call(c.tool, c.args, &error);
+            QVERIFY2(error.contains(c.expect), qPrintable(error));
+            QVERIFY2(error.startsWith(c.tool), qPrintable(error));
+        }
+        QCOMPARE(Mcp::documentText(e->editor()), textBefore);
+        // What is declared loosely is taken loosely, and null is "not given".
+        error.clear();
+        call("set_window_geometry", {{"x", 10}, {"y", "5%"}, {"width", QJsonValue::Null}}, &error);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+        call("read_document", {{"document", Mcp::documentId(e)}, {"startLine", 1.0}}, &error);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
 
         e->editor()->send(SCI_SETSAVEPOINT);
         e->close();

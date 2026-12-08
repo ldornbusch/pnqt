@@ -40,7 +40,7 @@ The first time the server is turned on, PN-Qt writes 64 random hex digits to `mc
 
 A plain HTTP client cannot tell who answers on the port. On a computer you share with people you do not trust, use `pnqt --mcp`.
 
-Tool calls may only carry the arguments a tool declares; a call with an unknown argument, or without a required one, is refused.
+Tool calls are checked against the tool's input schema before anything runs: a call with an argument the tool does not declare, without a required one, or with a value of another type than declared (a string where an integer is expected, also inside arrays and objects) is refused, and the message names the argument. `null` counts as not given.
 
 ## Tools (read only)
 

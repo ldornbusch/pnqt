@@ -100,6 +100,121 @@ QJsonObject enumProp(const QStringList &values, const QString &description)
                        {QStringLiteral("description"), description}};
 }
 
+// ------------------------------------------------------------ arguments
+
+namespace {
+
+QString typeOf(const QJsonValue &v)
+{
+    switch (v.type()) {
+    case QJsonValue::Bool:
+        return QStringLiteral("a boolean");
+    case QJsonValue::Double:
+        return QStringLiteral("a number");
+    case QJsonValue::String:
+        return QStringLiteral("a string");
+    case QJsonValue::Array:
+        return QStringLiteral("an array");
+    case QJsonValue::Object:
+        return QStringLiteral("an object");
+    default:
+        break;
+    }
+    return QStringLiteral("null");
+}
+
+bool hasType(const QJsonValue &v, const QString &type)
+{
+    if (type == QLatin1String("string"))
+        return v.isString();
+    if (type == QLatin1String("boolean"))
+        return v.isBool();
+    if (type == QLatin1String("number"))
+        return v.isDouble();
+    if (type == QLatin1String("integer")) {
+        const double d = v.toDouble();
+        return v.isDouble() && d == double(qint64(d));
+    }
+    if (type == QLatin1String("array"))
+        return v.isArray();
+    if (type == QLatin1String("object"))
+        return v.isObject();
+    return true;   // a type we do not know is not judged
+}
+
+QString typeText(const QStringList &types)
+{
+    QStringList out;
+    for (const QString &t : types)
+        out << (t == QLatin1String("integer") || t == QLatin1String("array") || t == QLatin1String("object")
+                    ? QStringLiteral("an ") + t
+                    : QStringLiteral("a ") + t);
+    return out.join(QStringLiteral(" or "));
+}
+
+// `value` against `schema`; `name` is how the message calls it
+// ("ranges[0].startLine"), empty for the arguments as a whole.
+QString checkValue(const QString &tool, const QString &name, const QJsonValue &value, const QJsonObject &schema)
+{
+    if (value.isNull() || value.isUndefined())
+        return {};
+    const QJsonValue type = schema.value(QStringLiteral("type"));
+    QStringList types;
+    if (type.isString())
+        types << type.toString();
+    for (const QJsonValue &t : type.toArray())
+        types << t.toString();
+    bool fits = types.isEmpty();
+    for (const QString &t : std::as_const(types))
+        fits = fits || hasType(value, t);
+    if (!fits)
+        return QStringLiteral("%1: the argument \"%2\" must be %3, not %4.").arg(tool, name, typeText(types), typeOf(value));
+    const QJsonArray choices = schema.value(QStringLiteral("enum")).toArray();
+    if (!choices.isEmpty() && !choices.contains(value)) {
+        QStringList names;
+        for (const QJsonValue &c : choices)
+            names << c.toVariant().toString();
+        return QStringLiteral("%1: the argument \"%2\" must be one of: %3 (not \"%4\").")
+            .arg(tool, name, names.join(QStringLiteral(", ")), value.toVariant().toString().left(40));
+    }
+    if (value.isObject() && schema.contains(QStringLiteral("properties"))) {
+        // Only what is declared, and all that is required: what the user
+        // is asked to allow is then all there is.
+        const QJsonObject declared = schema.value(QStringLiteral("properties")).toObject();
+        const QJsonObject object = value.toObject();
+        const QString prefix = name.isEmpty() ? QString() : name + QLatin1Char('.');
+        for (auto it = object.begin(); it != object.end(); ++it)
+            if (!declared.contains(it.key()))
+                return QStringLiteral("%1 has no argument \"%2\" (it takes: %3).")
+                    .arg(tool, prefix + it.key(), declared.isEmpty() ? QStringLiteral("none") : declared.keys().join(QStringLiteral(", ")));
+        for (const QJsonValue &r : schema.value(QStringLiteral("required")).toArray())
+            if (!object.contains(r.toString()))
+                return QStringLiteral("%1 needs the argument \"%2\".").arg(tool, prefix + r.toString());
+        for (auto it = object.begin(); it != object.end(); ++it)
+            if (const QString wrong = checkValue(tool, prefix + it.key(), it.value(), declared.value(it.key()).toObject());
+                !wrong.isEmpty())
+                return wrong;
+    }
+    if (value.isArray() && schema.contains(QStringLiteral("items"))) {
+        const QJsonObject items = schema.value(QStringLiteral("items")).toObject();
+        const QJsonArray array = value.toArray();
+        for (int i = 0; i < array.size(); ++i)
+            if (const QString wrong = checkValue(tool, QStringLiteral("%1[%2]").arg(name).arg(i), array.at(i), items);
+                !wrong.isEmpty())
+                return wrong;
+    }
+    return {};
+}
+
+} // namespace
+
+QString Server::checkArguments(const Tool &tool, const QJsonObject &args)
+{
+    QJsonObject s = tool.inputSchema.isEmpty() ? schema() : tool.inputSchema;
+    s.remove(QStringLiteral("type"));   // the arguments are an object: that is how they arrive
+    return checkValue(tool.name, QString(), args, s);
+}
+
 // ------------------------------------------------------------ Server
 
 Server::Server(QObject *parent) : QObject(parent) {}
@@ -194,17 +309,7 @@ void Server::handle(const QJsonObject &message, const std::function<void(const Q
             return;
         }
         const QJsonObject args = params.value(QStringLiteral("arguments")).toObject();
-        // Only the arguments the tool declares, and all it requires: what
-        // the user is asked to allow is then all there is.
-        const QJsonObject declared = t->inputSchema.value(QStringLiteral("properties")).toObject();
-        QString wrong;
-        for (auto it = args.begin(); it != args.end() && wrong.isEmpty(); ++it)
-            if (!declared.contains(it.key()))
-                wrong = QStringLiteral("%1 has no argument \"%2\" (it takes: %3).")
-                            .arg(name, it.key(), declared.isEmpty() ? QStringLiteral("none") : declared.keys().join(QStringLiteral(", ")));
-        for (const QJsonValue &r : t->inputSchema.value(QStringLiteral("required")).toArray())
-            if (wrong.isEmpty() && !args.contains(r.toString()))
-                wrong = QStringLiteral("%1 needs the argument \"%2\".").arg(name, r.toString());
+        const QString wrong = checkArguments(*t, args);
         if (!wrong.isEmpty()) {
             respond(result(id, toolResult({}, wrong)));
             logCall(name, args, wrong);

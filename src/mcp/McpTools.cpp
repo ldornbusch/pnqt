@@ -1062,9 +1062,14 @@ void registerReadTools(Server &server, MainWindow *w)
          schema({{QStringLiteral("steps"),
                   QJsonObject{{QStringLiteral("type"), QStringLiteral("array")},
                               {QStringLiteral("items"),
-                               schema({{QStringLiteral("target"), targetProp},
-                                       {QStringLiteral("text"), prop(QStringLiteral("string"), tr("What to do in this step"))}},
-                                      {QStringLiteral("target")})},
+                               // A step is {target, text}, or just the target as a string.
+                               [&] {
+                                   QJsonObject step = schema({{QStringLiteral("target"), targetProp},
+                                                              {QStringLiteral("text"), prop(QStringLiteral("string"), tr("What to do in this step"))}},
+                                                             {QStringLiteral("target")});
+                                   step.insert(QStringLiteral("type"), QJsonArray{QStringLiteral("object"), QStringLiteral("string")});
+                                   return step;
+                               }()},
                               {QStringLiteral("description"), tr("The steps in order")}}},
                  {QStringLiteral("perform"), prop(QStringLiteral("boolean"), tr("Do the steps (needs Full control)"))}},
                 {QStringLiteral("steps")}),

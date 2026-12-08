@@ -238,6 +238,11 @@ void registerWriteTools(Server &server, MainWindow *w)
     auto integer = [](const QString &d) { return prop(QStringLiteral("integer"), d); };
     auto string = [](const QString &d) { return prop(QStringLiteral("string"), d); };
     auto boolean = [](const QString &d) { return prop(QStringLiteral("boolean"), d); };
+    // Pixels as a number, or text like "30%".
+    auto size = [](const QString &d) {
+        return QJsonObject{{QStringLiteral("type"), QJsonArray{QStringLiteral("integer"), QStringLiteral("string")}},
+                           {QStringLiteral("description"), d}};
+    };
 
     // ---------------------------------------------------------------- documents
 
@@ -447,10 +452,10 @@ void registerWriteTools(Server &server, MainWindow *w)
          tr("Moves or resizes a document window inside the window area, or maximises/minimises it. Sizes are "
             "pixels (400) or percent of the window area (\"30%\"); omitted values stay as they are."),
          schema({{QStringLiteral("document"), doc},
-                 {QStringLiteral("x"), prop(QStringLiteral("string"), tr("Left edge: pixels or percent"))},
-                 {QStringLiteral("y"), prop(QStringLiteral("string"), tr("Top edge: pixels or percent"))},
-                 {QStringLiteral("width"), prop(QStringLiteral("string"), tr("Width: pixels or percent"))},
-                 {QStringLiteral("height"), prop(QStringLiteral("string"), tr("Height: pixels or percent"))},
+                 {QStringLiteral("x"), size(tr("Left edge: pixels or percent"))},
+                 {QStringLiteral("y"), size(tr("Top edge: pixels or percent"))},
+                 {QStringLiteral("width"), size(tr("Width: pixels or percent"))},
+                 {QStringLiteral("height"), size(tr("Height: pixels or percent"))},
                  {QStringLiteral("state"),
                   enumProp({QStringLiteral("normal"), QStringLiteral("maximized"), QStringLiteral("minimized")},
                            tr("Window state (default: normal when a size or position is given)"))}}),
