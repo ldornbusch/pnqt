@@ -441,6 +441,12 @@ private slots:
         QVERIFY(desktop.open(QIODevice::ReadOnly));
         const QString text = QString::fromUtf8(desktop.readAll());
         QVERIFY(text.contains(FileAssociations::mimeType(QStringLiteral("py")) + QLatin1Char(';')));
+        // The program path is one argument whatever is in it.
+        QVERIFY(text.contains(QStringLiteral("\nExec=") + FileAssociations::desktopExecArgument(FileAssociations::launcher())
+                              + QStringLiteral(" %F\n")));
+        QCOMPARE(FileAssociations::desktopExecArgument(QStringLiteral("/opt/my apps/pnqt")), QStringLiteral("\"/opt/my apps/pnqt\""));
+        QCOMPARE(FileAssociations::desktopExecArgument(QStringLiteral("/o\"p`t$/100%/a\\b\nc")),
+                 QStringLiteral("\"/o\\\\\"p\\\\`t\\\\$/100%%/a\\\\\\\\bc\""));
         QVERIFY(text.contains(FileAssociations::mimeType(QStringLiteral("md")) + QLatin1Char(';')));
         QVERIFY(calls.contains(QStringLiteral("xdg-mime default pn-qt.desktop ") + FileAssociations::mimeType(QStringLiteral("py"))));
         QVERIFY(FileAssociations::conflicts(list).isEmpty());

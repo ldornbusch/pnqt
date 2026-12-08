@@ -137,6 +137,28 @@ QString desktopFilePath()
     return QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/applications/") + desktopName();
 }
 
+QString desktopExecArgument(const QString &path)
+{
+    // Two layers (Desktop Entry Specification, "The Exec key"): inside the
+    // quotes a backslash goes before " ` $ and \, and every backslash of
+    // the result is doubled once more, because the value is a string. A
+    // percent sign would start a field code: %% is the sign itself.
+    QString out;
+    for (const QChar c : path) {
+        if (c.unicode() < 0x20)
+            continue;   // a line break would start a new key
+        if (c == QLatin1Char('"') || c == QLatin1Char('`') || c == QLatin1Char('$'))
+            out += QStringLiteral("\\\\") + c;
+        else if (c == QLatin1Char('\\'))
+            out += QStringLiteral("\\\\\\\\");
+        else if (c == QLatin1Char('%'))
+            out += QStringLiteral("%%");
+        else
+            out += c;
+    }
+    return QLatin1Char('"') + out + QLatin1Char('"');
+}
+
 QString desktopFileText(const QList<Entry> &list)
 {
     QStringList types{QStringLiteral("text/plain")};
@@ -145,13 +167,13 @@ QString desktopFileText(const QList<Entry> &list)
         if (!types.contains(t))
             types << t;
     }
-    const QString exec = launcher();
+    const QString exec = desktopExecArgument(launcher());
     return QStringLiteral("[Desktop Entry]\n"
                           "Type=Application\n"
                           "Name=PN-Qt\n"
                           "GenericName=Text Editor\n"
                           "Comment=Programmer's Notepad for Linux and Windows\n"
-                          "Exec=\"%1\" %F\n"
+                          "Exec=%1 %F\n"
                           "Icon=pnqt\n"
                           "Terminal=false\n"
                           "Categories=Development;TextEditor;Utility;\n"

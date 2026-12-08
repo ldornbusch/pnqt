@@ -50,6 +50,9 @@ bool apply(const QList<Entry> &list, QString *error = nullptr);
 QString desktopName();   // "pn-qt.desktop"
 QString desktopFilePath();
 QString desktopFileText(const QList<Entry> &list);
+// A program path as an Exec argument of a desktop entry: in quotes, with
+// what means something there (" ` $ \ and %) taken literally.
+QString desktopExecArgument(const QString &path);
 
 // Linux (Options > Integration > Applications menu): our icon in the user's
 // icon theme and our desktop entry (pn-qt.desktop, StartupWMClass=pnqt), so
