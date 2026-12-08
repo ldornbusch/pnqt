@@ -208,6 +208,10 @@ jobs:
           QMAKE: ${{ env.QT_ROOT_DIR }}/bin/qmake
           LD_LIBRARY_PATH: ${{ env.QT_ROOT_DIR }}/lib
           OUTPUT: pnqt-${{ env.PNQT_VERSION }}-x86_64.AppImage
+          # Also the Wayland platform plugins, so the program is a Wayland
+          # program where there is no X11 (without them: XWayland only).
+          EXTRA_PLATFORM_PLUGINS: libqwayland-generic.so;libqwayland-egl.so
+          EXTRA_QT_MODULES: waylandcompositor
         run: |
           wget -q https://github.com/linuxdeploy/linuxdeploy/releases/download/$LINUXDEPLOY/linuxdeploy-x86_64.AppImage
           wget -q https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/$LINUXDEPLOY_QT/linuxdeploy-plugin-qt-x86_64.AppImage
@@ -224,8 +228,11 @@ jobs:
           PNQT_CONFIG_DIR=$(mktemp -d) QT_QPA_PLATFORM=offscreen ./pnqt-*.AppImage --startup-time
           ./pnqt-*.AppImage --appimage-extract 'usr/share/doc/pnqt/*' >/dev/null
           test -f squashfs-root/usr/share/doc/pnqt/THIRD-PARTY-NOTICES.txt
-          ./pnqt-*.AppImage --appimage-extract 'usr/plugins/platforms/*' >/dev/null
-          ls squashfs-root/usr/plugins/platforms
+          ./pnqt-*.AppImage --appimage-extract 'usr/plugins/*' >/dev/null
+          ls squashfs-root/usr/plugins squashfs-root/usr/plugins/platforms
+          test -f squashfs-root/usr/plugins/platforms/libqxcb.so
+          test -f squashfs-root/usr/plugins/platforms/libqwayland-generic.so
+          ls squashfs-root/usr/plugins/wayland-shell-integration
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
         with:
           name: pnqt-appimage

@@ -22,6 +22,10 @@
 
 #include <cstdio>
 
+#ifdef Q_OS_WIN
+#include <windows.h>
+#endif
+
 namespace {
 
 // pnqt --import-scheme FILE... [--output-dir DIR] [--force]: converts PN
@@ -90,6 +94,36 @@ int main(int argc, char *argv[])
             if (qstrcmp(argv[j], "--mcp-port") == 0)
                 port = QByteArray(argv[j + 1]).toInt();
         return Mcp::runStdioBridge(quint16(port), QCoreApplication::applicationFilePath());
+    }
+
+    // --help and --version need no window system: answered before the
+    // application object that would connect to one (a server without a
+    // display, a build script).
+    for (int i = 1; i < argc; ++i) {
+        const QByteArray a(argv[i]);
+        if (a != "--help" && a != "-h" && a != "-?" && a != "--version" && a != "-v")
+            continue;
+        QCoreApplication app(argc, argv);
+        QCoreApplication::setApplicationName(QStringLiteral("pnqt"));
+        QCoreApplication::setOrganizationName(QStringLiteral("pnqt"));
+        Translation::install(&app);
+        const CommandLine::Args args = CommandLine::parse(app.arguments().mid(1), QDir::currentPath());
+        if (!args.help && !args.version)
+            break;   // it was the value of another option
+#ifdef Q_OS_WIN
+        // A program for the desktop has no console of its own: write to
+        // the one it was started from.
+        if (AttachConsole(ATTACH_PARENT_PROCESS)) {
+            freopen("CONOUT$", "w", stdout);
+            fputc('\n', stdout);
+        }
+#endif
+        if (args.help)
+            fputs(qPrintable(CommandLine::usage()), stdout);
+        else
+            fprintf(stdout, "pnqt %s\n", PNQT_VERSION);
+        fflush(stdout);
+        return 0;
     }
 
     QElapsedTimer startup;
