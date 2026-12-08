@@ -24,6 +24,11 @@ struct Decoded {
     // as they are (`utf8` is the raw file, `encoding` UTF-8), to be shown in
     // the Byte View, write-protected.
     bool binary = false;
+    // UTF-16 with an odd number of bytes: the last byte (0-255), which is
+    // not in `utf8` (saving leaves it out); -1 when there is none.
+    // Unpaired surrogates are kept: they are in `utf8` as the three bytes
+    // ED A0..BF xx (not valid UTF-8) and encode() writes them back.
+    int oddByte = -1;
 };
 
 // NUL bytes or more than 10% control bytes in the first 64 KB.

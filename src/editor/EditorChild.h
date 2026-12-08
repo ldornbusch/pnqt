@@ -329,6 +329,9 @@ private:
     // The encoding the user chose when opening the file (File > Open,
     // Reinterpret As): reading the file again keeps it, it is not guessed anew.
     std::optional<TextFile::Encoding> m_chosenEncoding;
+    // A UTF-16 file with an odd number of bytes: its last byte, which is not
+    // in the text and which saving leaves out (asked first); else -1.
+    int m_oddByte = -1;
     TextFile::Eol m_eol = TextFile::platformEol();
     ViewOptions m_viewOptions;
     int m_untitledNumber = 0;

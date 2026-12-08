@@ -3,8 +3,6 @@
 #include "prefs/Registry.h"
 
 #include <QSaveFile>
-#include <QStringDecoder>
-#include <QStringEncoder>
 #include <QTextCodec>
 
 #include <memory>
@@ -75,10 +73,113 @@ bool isValidUtf8(const QByteArray &raw)
 
 namespace {
 
-QByteArray fromUtf16(const QByteArray &raw, QStringConverter::Encoding enc)
+void appendUtf8(QByteArray &out, char32_t cp)
 {
-    QStringDecoder dec(enc, QStringDecoder::Flag::Stateless);
-    return QString(dec.decode(raw)).toUtf8();
+    if (cp < 0x80) {
+        out += char(cp);
+    } else if (cp < 0x800) {
+        out += char(0xC0 | (cp >> 6));
+        out += char(0x80 | (cp & 0x3F));
+    } else if (cp < 0x10000) {
+        // A lone surrogate comes out as the three bytes it would have
+        // (ED A0..BF xx): not valid UTF-8, so the editor shows them as bytes,
+        // and toUtf16 writes the code unit back.
+        out += char(0xE0 | (cp >> 12));
+        out += char(0x80 | ((cp >> 6) & 0x3F));
+        out += char(0x80 | (cp & 0x3F));
+    } else {
+        out += char(0xF0 | (cp >> 18));
+        out += char(0x80 | ((cp >> 12) & 0x3F));
+        out += char(0x80 | ((cp >> 6) & 0x3F));
+        out += char(0x80 | (cp & 0x3F));
+    }
+}
+
+// UTF-16 to UTF-8, keeping what is not valid UTF-16: unpaired surrogates
+// (see appendUtf8). Returns how many bytes were used: with `more` (a stream)
+// a cut-off code unit or a high surrogate at the end is left for the next
+// piece; without, a single last byte is left (it cannot be shown as text).
+qsizetype utf16ToUtf8(const QByteArray &raw, bool le, bool more, QByteArray &out)
+{
+    const auto *p = reinterpret_cast<const uchar *>(raw.constData());
+    const qsizetype n = raw.size() & ~qsizetype(1);
+    auto unit = [p, le](qsizetype i) -> char32_t { return le ? p[i] | p[i + 1] << 8 : p[i] << 8 | p[i + 1]; };
+    out.reserve(out.size() + n * 3 / 2);
+    qsizetype i = 0;
+    while (i < n) {
+        const char32_t u = unit(i);
+        if (u >= 0xD800 && u <= 0xDBFF) {
+            if (i + 2 >= n && more)
+                break;   // the low surrogate may come with the next piece
+            if (i + 2 < n) {
+                const char32_t v = unit(i + 2);
+                if (v >= 0xDC00 && v <= 0xDFFF) {
+                    appendUtf8(out, 0x10000 + ((u - 0xD800) << 10) + (v - 0xDC00));
+                    i += 4;
+                    continue;
+                }
+            }
+        }
+        appendUtf8(out, u);
+        i += 2;
+    }
+    return i;
+}
+
+QByteArray fromUtf16(const QByteArray &raw, bool le, int *oddByte)
+{
+    QByteArray out;
+    const qsizetype used = utf16ToUtf8(raw, le, false, out);
+    if (oddByte)
+        *oddByte = used < raw.size() ? uchar(raw.at(used)) : -1;
+    return out;
+}
+
+// UTF-8 document text to UTF-16. The three bytes of a kept lone surrogate
+// become that code unit again; any other byte that is not valid UTF-8
+// becomes U+FFFD (as Qt does; the Byte View counts on one per byte).
+QByteArray toUtf16(const QByteArray &utf8, bool le)
+{
+    QByteArray out;
+    out.reserve(utf8.size() * 2);
+    auto put = [&out, le](char32_t u) {
+        const char a = char(u & 0xFF), b = char(u >> 8);
+        out += le ? a : b;
+        out += le ? b : a;
+    };
+    const auto *p = reinterpret_cast<const uchar *>(utf8.constData());
+    const qsizetype n = utf8.size();
+    for (qsizetype i = 0; i < n;) {
+        const uchar c = p[i];
+        int len = 0;
+        char32_t cp = 0, min = 0;
+        if (c < 0x80)
+            len = 1, cp = c;
+        else if (c >= 0xC2 && c <= 0xDF)
+            len = 2, cp = c & 0x1F, min = 0x80;
+        else if (c >= 0xE0 && c <= 0xEF)
+            len = 3, cp = c & 0x0F, min = 0x800;
+        else if (c >= 0xF0 && c <= 0xF4)
+            len = 4, cp = c & 0x07, min = 0x10000;
+        bool ok = len > 0 && n - i >= len;
+        for (int k = 1; ok && k < len; ++k) {
+            ok = (p[i + k] & 0xC0) == 0x80;
+            cp = cp << 6 | (p[i + k] & 0x3F);
+        }
+        if (!ok || cp < min || cp > 0x10FFFF) {
+            put(0xFFFD);
+            ++i;
+            continue;
+        }
+        if (cp >= 0x10000) {
+            put(0xD800 + ((cp - 0x10000) >> 10));
+            put(0xDC00 + ((cp - 0x10000) & 0x3FF));
+        } else {
+            put(cp);   // lone surrogates included
+        }
+        i += len;
+    }
+    return out;
 }
 
 } // namespace
@@ -86,8 +187,7 @@ QByteArray fromUtf16(const QByteArray &raw, QStringConverter::Encoding enc)
 struct StreamDecoder::Private {
     Encoding encoding;
     bool start = true;
-    QByteArray carry;                          // UTF-8: an unfinished character
-    std::unique_ptr<QStringDecoder> utf16;
+    QByteArray carry;                          // an unfinished character
     std::unique_ptr<QTextDecoder> ansi;
 };
 
@@ -104,12 +204,8 @@ void StreamDecoder::reset()
 {
     d->start = true;
     d->carry.clear();
-    d->utf16.reset();
     d->ansi.reset();
-    if (d->encoding == Encoding::Utf16LE || d->encoding == Encoding::Utf16BE)
-        d->utf16 = std::make_unique<QStringDecoder>(d->encoding == Encoding::Utf16LE ? QStringConverter::Utf16LE
-                                                                                      : QStringConverter::Utf16BE);
-    else if (d->encoding == Encoding::Ansi)
+    if (d->encoding == Encoding::Ansi)
         d->ansi.reset(ansiCodec()->makeDecoder());
 }
 
@@ -133,8 +229,13 @@ QByteArray StreamDecoder::decode(const QByteArray &chunk)
             in.remove(0, bom.size());
         d->start = false;
     }
-    if (d->utf16)
-        return QString(d->utf16->decode(in)).toUtf8();
+    if (d->encoding == Encoding::Utf16LE || d->encoding == Encoding::Utf16BE) {
+        in.prepend(d->carry);
+        QByteArray out;
+        const qsizetype used = utf16ToUtf8(in, d->encoding == Encoding::Utf16LE, true, out);
+        d->carry = in.mid(used);
+        return out;
+    }
     if (d->ansi)
         return d->ansi->toUnicode(in).toUtf8();
     // UTF-8: hold back a character that is cut off at the end.
@@ -179,10 +280,10 @@ Decoded decode(const QByteArray &raw, Eol defaultEol)
         d.utf8 = raw.mid(3);
     } else if (raw.startsWith(kBomUtf16LE)) {
         d.encoding = Encoding::Utf16LE;
-        d.utf8 = fromUtf16(raw.mid(2), QStringConverter::Utf16LE);
+        d.utf8 = fromUtf16(raw.mid(2), true, &d.oddByte);
     } else if (raw.startsWith(kBomUtf16BE)) {
         d.encoding = Encoding::Utf16BE;
-        d.utf8 = fromUtf16(raw.mid(2), QStringConverter::Utf16BE);
+        d.utf8 = fromUtf16(raw.mid(2), false, &d.oddByte);
     } else if (looksBinary(raw)) {
         d.encoding = Encoding::Utf8;
         d.utf8 = raw;
@@ -212,10 +313,10 @@ Decoded decodeAs(const QByteArray &raw, Encoding encoding, Eol defaultEol)
         break;
     }
     case Encoding::Utf16LE:
-        d.utf8 = fromUtf16(raw.startsWith(kBomUtf16LE) ? raw.mid(2) : raw, QStringConverter::Utf16LE);
+        d.utf8 = fromUtf16(raw.startsWith(kBomUtf16LE) ? raw.mid(2) : raw, true, &d.oddByte);
         break;
     case Encoding::Utf16BE:
-        d.utf8 = fromUtf16(raw.startsWith(kBomUtf16BE) ? raw.mid(2) : raw, QStringConverter::Utf16BE);
+        d.utf8 = fromUtf16(raw.startsWith(kBomUtf16BE) ? raw.mid(2) : raw, false, &d.oddByte);
         break;
     case Encoding::Ansi:
         d.utf8 = ansiCodec()->toUnicode(raw).toUtf8();
@@ -235,10 +336,7 @@ QByteArray encode(const QByteArray &utf8, Encoding encoding)
     case Encoding::Utf16LE:
     case Encoding::Utf16BE: {
         const bool le = encoding == Encoding::Utf16LE;
-        QStringEncoder enc(le ? QStringConverter::Utf16LE : QStringConverter::Utf16BE,
-                           QStringEncoder::Flag::Stateless);
-        QByteArray out = enc.encode(QString::fromUtf8(utf8));
-        return (le ? kBomUtf16LE : kBomUtf16BE) + out;
+        return (le ? kBomUtf16LE : kBomUtf16BE) + toUtf16(utf8, le);
     }
     case Encoding::Ansi:
         return ansiCodec()->fromUnicode(QString::fromUtf8(utf8));

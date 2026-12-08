@@ -52,7 +52,7 @@
 <context>
     <name>ByteView</name>
     <message>
-        <location filename="../src/editor/ByteView.cpp" line="+965"/>
+        <location filename="../src/editor/ByteView.cpp" line="+971"/>
         <source>&amp;Copy as Hex</source>
         <translation type="unfinished">Als Hex &amp;kopieren</translation>
     </message>
@@ -77,13 +77,13 @@
         <translation type="unfinished">Ungültiges Byte: Teil keines UTF-8-Zeichens</translation>
     </message>
     <message>
-        <location line="-362"/>
-        <location line="+365"/>
+        <location line="-363"/>
+        <location line="+366"/>
         <source>Byte order mark (%1)</source>
         <translation type="unfinished">Byte-Order-Mark (%1)</translation>
     </message>
     <message>
-        <location line="-628"/>
+        <location line="-629"/>
         <source>The character at the caret of the byte view: code point, name, bytes</source>
         <translation type="unfinished">Das Zeichen am Cursor der Byte-Ansicht: Codepunkt, Name, Bytes</translation>
     </message>
@@ -122,11 +122,11 @@
     </message>
     <message>
         <location line="+13"/>
-        <source>The bytes are no longer valid UTF-8 (shown in red); Ctrl+Z undoes it</source>
-        <translation type="unfinished">Die Bytes sind kein gültiges UTF-8 mehr (rot dargestellt); Strg+Z macht es rückgängig</translation>
+        <source>The bytes are no longer valid %1 (shown in red); Ctrl+Z undoes it</source>
+        <translation type="unfinished">Die Bytes sind kein gültiges %1 mehr (rot dargestellt); Strg+Z macht es rückgängig</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+3"/>
         <source>The overwrite changed the characters around it</source>
         <translation type="unfinished">Das Überschreiben hat die Zeichen drumherum verändert</translation>
     </message>
@@ -621,12 +621,12 @@ Eine Datei namens &quot;portable&quot; neben dem Programm legt die Einstellungen
     </message>
     <message>
         <location line="+103"/>
-        <location line="+282"/>
+        <location line="+270"/>
         <source>The documents are identical</source>
         <translation type="unfinished">Die Dokumente sind identisch</translation>
     </message>
     <message>
-        <location line="-281"/>
+        <location line="-269"/>
         <source>1 change</source>
         <translation type="unfinished">1 Änderung</translation>
     </message>
@@ -656,7 +656,7 @@ Eine Datei namens &quot;portable&quot; neben dem Programm legt die Einstellungen
         <translation type="unfinished">%1 (links) mit %2 (rechts) vergleichen</translation>
     </message>
     <message>
-        <location line="+245"/>
+        <location line="+233"/>
         <source>Put the caret in a change first (F7 goes to the next one)</source>
         <translation type="unfinished">Zuerst den Cursor in eine Änderung setzen (F7 springt zur nächsten)</translation>
     </message>
@@ -774,7 +774,7 @@ Alle Registerkarten sind sichtbar oder die letzte wird angezeigt</translation>
         <translation type="unfinished">Die Datei konnte nicht vollständig gelesen werden.</translation>
     </message>
     <message>
-        <location line="+52"/>
+        <location line="+53"/>
         <source>%1 is not a text file: it is shown as bytes and write-protected.</source>
         <translation type="unfinished">%1 ist keine Textdatei: Sie wird als Bytes angezeigt und ist schreibgeschützt.</translation>
     </message>
@@ -790,6 +790,11 @@ Alle Registerkarten sind sichtbar oder die letzte wird angezeigt</translation>
     </message>
     <message>
         <location line="+9"/>
+        <source>%1 ends in a single byte (0x%2) that is not part of a UTF-16 character. Saving the file leaves it out.</source>
+        <translation type="unfinished">%1 endet mit einem einzelnen Byte (0x%2), das zu keinem UTF-16-Zeichen gehört. Beim Speichern fällt es weg.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
         <source>%1 is large (%2 MB): it is shown without syntax highlighting.</source>
         <translation type="unfinished">%1 ist groß (%2 MB): Die Datei wird ohne Syntaxhervorhebung angezeigt.</translation>
     </message>
@@ -804,7 +809,7 @@ Alle Registerkarten sind sichtbar oder die letzte wird angezeigt</translation>
         <translation type="unfinished">Syntaxhervorhebung für diese Datei einschalten (Ansicht &gt; Syntaxhervorhebung)</translation>
     </message>
     <message>
-        <location line="+48"/>
+        <location line="+49"/>
         <source>The file is being followed (View &gt; Follow File)</source>
         <translation type="unfinished">Die Datei wird verfolgt (Ansicht &gt; Datei verfolgen)</translation>
     </message>
@@ -814,8 +819,9 @@ Alle Registerkarten sind sichtbar oder die letzte wird angezeigt</translation>
         <translation type="unfinished">Die Sicherungsdatei %1 konnte nicht geschrieben werden (Optionen &gt; Allgemein &gt; Beim Speichern Sicherungsdateien anlegen)</translation>
     </message>
     <message>
-        <location line="+42"/>
-        <location line="+28"/>
+        <location line="+43"/>
+        <location line="+13"/>
+        <location line="+26"/>
         <location line="+22"/>
         <location line="+9"/>
         <location line="+19"/>
@@ -823,7 +829,7 @@ Alle Registerkarten sind sichtbar oder die letzte wird angezeigt</translation>
         <translation type="unfinished">Speichern</translation>
     </message>
     <message>
-        <location line="-77"/>
+        <location line="-88"/>
         <source>%1 contains characters that cannot be saved as ANSI.
 
 Save it as UTF-8 instead?</source>
@@ -832,7 +838,16 @@ Save it as UTF-8 instead?</source>
 Stattdessen als UTF-8 speichern?</translation>
     </message>
     <message>
-        <location line="+28"/>
+        <location line="+13"/>
+        <source>%1 ends in a single byte (0x%2) that is not part of a UTF-16 character. Saving leaves it out.
+
+Save anyway?</source>
+        <translation type="unfinished">%1 endet mit einem einzelnen Byte (0x%2), das zu keinem UTF-16-Zeichen gehört. Beim Speichern fällt es weg.
+
+Trotzdem speichern?</translation>
+    </message>
+    <message>
+        <location line="+26"/>
         <source>The file &quot;%1&quot; could not be saved because it is write-protected.
 
 You can either save in a different location or PN-Qt can attempt to remove the protection and overwrite the file in its current location.</source>
@@ -943,12 +958,12 @@ Die Datei wurde von einem anderen Programm geändert. Neu laden?</translation>
     </message>
     <message>
         <location line="+19"/>
-        <location line="+64"/>
+        <location line="+65"/>
         <source>Could not reload %1: %2</source>
         <translation type="unfinished">%1 konnte nicht neu geladen werden: %2</translation>
     </message>
     <message>
-        <location line="-51"/>
+        <location line="-52"/>
         <source>The document has no file</source>
         <translation type="unfinished">Das Dokument hat keine Datei</translation>
     </message>
@@ -5437,12 +5452,12 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location filename="../src/mcp/McpTools.cpp" line="+153"/>
-        <location line="+402"/>
+        <location line="+526"/>
         <source>Cannot read %1: %2</source>
         <translation type="unfinished">%1 kann nicht gelesen werden: %2</translation>
     </message>
     <message>
-        <location line="-333"/>
+        <location line="-457"/>
         <source>No document is open.</source>
         <translation type="unfinished">Es ist kein Dokument geöffnet.</translation>
     </message>
@@ -5458,17 +5473,17 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location line="-31"/>
-        <location line="+404"/>
+        <location line="+528"/>
         <source>%1 is not a regular file.</source>
         <translation type="unfinished">%1 ist keine normale Datei.</translation>
     </message>
     <message>
-        <location line="-394"/>
+        <location line="-518"/>
         <source>%1 is larger than %2 MB.</source>
         <translation type="unfinished">%1 ist größer als %2 MB.</translation>
     </message>
     <message>
-        <location line="+119"/>
+        <location line="+289"/>
         <source>Editor info</source>
         <translation type="unfinished">Editor-Informationen</translation>
     </message>
@@ -5478,7 +5493,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">PN-Qt-Version, MCP-Zugriffsstufe, aktives Dokument, Nacht-/Fokusmodus, Konfigurationsordner und Projektgruppe.</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+21"/>
         <source>Get session</source>
         <translation type="unfinished">Sitzung abfragen</translation>
     </message>
@@ -5488,7 +5503,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Die aktuelle Sitzung (Datei &gt; Sitzungen): ihr Name, die gespeicherten und zuletzt verwendeten Sitzungen und die geöffneten Fenster in der Reihenfolge, in der sie geöffnet wurden (Art, Titel, Pfad, geändert, Fensterzustand, aktiv; noch nicht angezeigte Dokumente sind &quot;pending&quot;: ihr Text wird bei Bedarf geladen). Kein Dokumenttext.</translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+38"/>
         <source>List documents</source>
         <translation type="unfinished">Dokumente auflisten</translation>
     </message>
@@ -5498,7 +5513,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Die geöffneten Dokumentfenster: ID, Titel, Pfad, Sprache (Schema), geändert, schreibgeschützt, aktiv, Größe, Kodierung, Zeilenenden.</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+12"/>
         <source>Read document</source>
         <translation type="unfinished">Dokument lesen</translation>
     </message>
@@ -5509,12 +5524,12 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location line="+3"/>
-        <location line="+249"/>
+        <location line="+197"/>
         <source>First line (1-based)</source>
         <translation type="unfinished">Erste Zeile (ab 1 gezählt)</translation>
     </message>
     <message>
-        <location line="-248"/>
+        <location line="-196"/>
         <source>Last line (inclusive)</source>
         <translation type="unfinished">Letzte Zeile (einschließlich)</translation>
     </message>
@@ -5524,8 +5539,8 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Zeilen mit ihrer Nummer beginnen lassen</translation>
     </message>
     <message>
-        <location line="+37"/>
-        <location filename="../src/mcp/McpWriteTools.cpp" line="+356"/>
+        <location line="-209"/>
+        <location filename="../src/mcp/McpWriteTools.cpp" line="+340"/>
         <source>Offset %1 is outside the file (0..%2).</source>
         <translation type="unfinished">Offset %1 liegt außerhalb der Datei (0..%2).</translation>
     </message>
@@ -5535,7 +5550,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Zeile (1..%1) und Spalte angeben, oder offset.</translation>
     </message>
     <message>
-        <location line="+32"/>
+        <location line="+226"/>
         <source>Read bytes</source>
         <translation type="unfinished">Bytes lesen</translation>
     </message>
@@ -5555,7 +5570,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Zu lesende Bytes (Standard 256, bis 65536)</translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+28"/>
         <source>Character info</source>
         <translation type="unfinished">Zeicheninformation</translation>
     </message>
@@ -5575,12 +5590,12 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Byte-Offset in der Datei, statt Zeile und Spalte</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+9"/>
         <source>That is the end of the document.</source>
         <translation type="unfinished">Das ist das Ende des Dokuments.</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+7"/>
         <source>Find suspicious characters</source>
         <translation type="unfinished">Verdächtige Zeichen finden</translation>
     </message>
@@ -5600,7 +5615,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Standard 200</translation>
     </message>
     <message>
-        <location filename="../src/mcp/McpWriteTools.cpp" line="-18"/>
+        <location filename="../src/mcp/McpWriteTools.cpp" line="-14"/>
         <source>Show bytes</source>
         <translation type="unfinished">Bytes zeigen</translation>
     </message>
@@ -5620,7 +5635,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Auszuwählende Bytes (Standard 1)</translation>
     </message>
     <message>
-        <location filename="../src/mcp/McpTools.cpp" line="+34"/>
+        <location filename="../src/mcp/McpTools.cpp" line="+33"/>
         <source>Get new lines</source>
         <translation type="unfinished">Neue Zeilen lesen</translation>
     </message>
@@ -5631,7 +5646,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location line="+3"/>
-        <location filename="../src/mcp/McpWriteTools.cpp" line="+26"/>
+        <location filename="../src/mcp/McpWriteTools.cpp" line="+25"/>
         <source>File path (or use document)</source>
         <translation type="unfinished">Dateipfad (oder document verwenden)</translation>
     </message>
@@ -5651,7 +5666,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">%1 hat keine Datei.</translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+43"/>
         <source>Highlight changes</source>
         <translation type="unfinished">Änderungen hervorheben</translation>
     </message>
@@ -5676,12 +5691,12 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Sekunden bis zum Verschwinden (Standard: die Option, 4)</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+4"/>
         <source>Change highlights are turned off (Options &gt; General &gt; Visual Help &gt; Highlight lines changed from outside).</source>
         <translation type="unfinished">Die Änderungshervorhebung ist ausgeschaltet (Optionen &gt; Allgemein &gt; Visuelle Hilfen &gt; Von außen geänderte Zeilen hervorheben).</translation>
     </message>
     <message>
-        <location line="+28"/>
+        <location line="+30"/>
         <source>Get selection</source>
         <translation type="unfinished">Auswahl abfragen</translation>
     </message>
@@ -5691,8 +5706,8 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Cursor und Auswahlen eines Dokuments: ausgewählter Text, Anfang und Ende (Zeile ab 1, Spalte in Zeichen ab 1) und die sichtbaren Zeilen.</translation>
     </message>
     <message>
-        <location line="+30"/>
-        <location filename="../src/mcp/McpWriteTools.cpp" line="+521"/>
+        <location line="-397"/>
+        <location filename="../src/mcp/McpWriteTools.cpp" line="+525"/>
         <source>Text or regular expression (PCRE) to find</source>
         <translation type="unfinished">Zu suchender Text oder regulärer Ausdruck (PCRE)</translation>
     </message>
@@ -5720,7 +5735,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Nach so vielen Zeilen aufhören (Standard 500)</translation>
     </message>
     <message>
-        <location line="+24"/>
+        <location line="+423"/>
         <source>Search document</source>
         <translation type="unfinished">Dokument durchsuchen</translation>
     </message>
@@ -5730,14 +5745,14 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Sucht Text oder einen regulären Ausdruck in einem geöffneten Dokument. Liefert die passenden Zeilen mit Zeile, Spalte (ab 1 gezählt) und Bereichen [Spalte, Länge].</translation>
     </message>
     <message>
-        <location line="+10"/>
-        <location line="+42"/>
+        <location line="+6"/>
+        <location line="+44"/>
         <location filename="../src/mcp/McpWriteTools.cpp" line="+23"/>
         <source>pattern is empty.</source>
         <translation type="unfinished">pattern ist leer.</translation>
     </message>
     <message>
-        <location line="-22"/>
+        <location line="-21"/>
         <source>Folder to search; default: the active project&apos;s folder, else the active document&apos;s folder</source>
         <translation type="unfinished">Zu durchsuchender Ordner; Standard: der Ordner des aktiven Projekts, sonst der Ordner des aktiven Dokuments</translation>
     </message>
@@ -5763,7 +5778,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Versteckte Dateien und Ordner einbeziehen</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+1"/>
         <source>Find in files</source>
         <translation type="unfinished">In Dateien suchen</translation>
     </message>
@@ -5794,7 +5809,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Abgebrochen: Der Client hat die Verbindung beendet.</translation>
     </message>
     <message>
-        <location line="+32"/>
+        <location line="+34"/>
         <source>Diff</source>
         <translation type="unfinished">Vergleich</translation>
     </message>
@@ -5829,7 +5844,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Groß-/Kleinschreibung ignorieren</translation>
     </message>
     <message>
-        <location line="+28"/>
+        <location line="+21"/>
         <source>List commands</source>
         <translation type="unfinished">Befehle auflisten</translation>
     </message>
@@ -5844,7 +5859,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Nur IDs oder Texte, die dies enthalten</translation>
     </message>
     <message>
-        <location line="+31"/>
+        <location line="+34"/>
         <source>Read output</source>
         <translation type="unfinished">Ausgabe lesen</translation>
     </message>
@@ -5859,7 +5874,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Standard 20000</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+12"/>
         <source>List projects</source>
         <translation type="unfinished">Projekte auflisten</translation>
     </message>
@@ -5874,7 +5889,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Ebenen unterhalb jedes Projekts (Standard 8)</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+22"/>
         <source>List settings</source>
         <translation type="unfinished">Einstellungen auflisten</translation>
     </message>
@@ -5894,7 +5909,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Seiten-ID, z. B. editor</translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+32"/>
         <source>Get setting</source>
         <translation type="unfinished">Einstellung abfragen</translation>
     </message>
@@ -5910,12 +5925,12 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location line="+5"/>
-        <location filename="../src/mcp/McpWriteTools.cpp" line="+68"/>
+        <location filename="../src/mcp/McpWriteTools.cpp" line="+70"/>
         <source>Unknown setting %1 (see list_settings).</source>
         <translation type="unfinished">Unbekannte Einstellung %1 (siehe list_settings).</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+7"/>
         <source>List tools</source>
         <translation type="unfinished">Werkzeuge auflisten</translation>
     </message>
@@ -5925,7 +5940,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Benutzerwerkzeuge des Menüs Extras für das aktive Dokument (globale, die seiner Sprache, Projektwerkzeuge): Name, Befehl, Parameter, Ordner.</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+23"/>
         <source>List UI elements</source>
         <translation type="unfinished">Oberflächenelemente auflisten</translation>
     </message>
@@ -5945,7 +5960,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Nur diese Art</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="-696"/>
         <source>perform runs the steps (commands, dialogs); that needs &quot;Full control&quot; in Tools &gt; Options &gt; MCP Server. Without perform the user follows the highlights.</source>
         <translation type="unfinished">perform führt die Schritte aus (Befehle, Dialoge); dafür ist „Volle Kontrolle“ unter Extras &gt; Optionen &gt; MCP-Server nötig. Ohne perform folgt der Benutzer den Hervorhebungen.</translation>
     </message>
@@ -5970,12 +5985,12 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Führt die Befehle aus und öffnet die Menüs und Dialoge dieser Schritte, während Sie zusehen.</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+6"/>
         <source>Target id (list_ui_elements), e.g. command:edit.line.duplicate</source>
         <translation type="unfinished">Ziel-ID (list_ui_elements), z. B. command:edit.line.duplicate</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+682"/>
         <source>Highlight UI</source>
         <translation type="unfinished">Oberfläche hervorheben</translation>
     </message>
@@ -5995,7 +6010,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Ausführen, während der Benutzer zusieht (erfordert Volle Kontrolle)</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+11"/>
         <source>Show steps</source>
         <translation type="unfinished">Schritte zeigen</translation>
     </message>
@@ -6020,7 +6035,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Die Schritte ausführen (erfordert Volle Kontrolle)</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+9"/>
         <source>Clear guidance</source>
         <translation type="unfinished">Anleitung entfernen</translation>
     </message>
@@ -6030,7 +6045,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Entfernt die Hervorhebung und die Sprechblase.</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+10"/>
         <source>List languages</source>
         <translation type="unfinished">Sprachen auflisten</translation>
     </message>
@@ -6040,7 +6055,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Schemata für die Syntaxhervorhebung: Name (für die Sprache von Dokumenten), Titel, Dateiendungen und Dateinamen.</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+14"/>
         <source>List symbols</source>
         <translation type="unfinished">Symbole auflisten</translation>
     </message>
@@ -6050,7 +6065,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Funktionen, Klassen, Variablen, ... eines Dokuments (universal-ctags): Name, Art, Zeile (ab 1 gezählt), Gültigkeitsbereich, Signatur.</translation>
     </message>
     <message>
-        <location line="+36"/>
+        <location line="+27"/>
         <source>Search the help</source>
         <translation type="unfinished">Hilfe durchsuchen</translation>
     </message>
@@ -6070,7 +6085,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Höchstens so viele Treffer (Standard 20)</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+16"/>
         <source>Read a help page</source>
         <translation type="unfinished">Hilfeseite lesen</translation>
     </message>
@@ -6095,7 +6110,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Keine Hilfeseite &quot;%1&quot; (help_page ohne Argumente listet sie auf)</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+13"/>
         <source>Help for a UI element</source>
         <translation type="unfinished">Hilfe zu einem Oberflächenelement</translation>
     </message>
@@ -6115,12 +6130,12 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Noch keine Hilfe zu &quot;%1&quot; (help_search findet verwandte Seiten)</translation>
     </message>
     <message>
-        <location filename="../src/mcp/McpWriteTools.cpp" line="-885"/>
+        <location line="-1035"/>
         <source>%1 is write-protected (File &gt; Write Protect).</source>
         <translation type="unfinished">%1 ist schreibgeschützt (Datei &gt; Schreibschutz).</translation>
     </message>
     <message numerus="yes">
-        <location line="+50"/>
+        <location filename="../src/mcp/McpWriteTools.cpp" line="-839"/>
         <source>... and %n more (see Show Details)</source>
         <translation type="unfinished">
             <numerusform>... und %n weiteres (siehe Details anzeigen)</numerusform>
@@ -6163,7 +6178,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Kein geöffnetes Projekt %1 (siehe list_projects).</translation>
     </message>
     <message>
-        <location line="+36"/>
+        <location line="+32"/>
         <source>Open file</source>
         <translation type="unfinished">Datei öffnen</translation>
     </message>
@@ -6174,12 +6189,12 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location line="+1"/>
-        <location line="+846"/>
+        <location line="+865"/>
         <source>File path</source>
         <translation type="unfinished">Dateipfad</translation>
     </message>
     <message>
-        <location line="-845"/>
+        <location line="-864"/>
         <source>1-based line to go to</source>
         <translation type="unfinished">Anzuspringende Zeile (ab 1 gezählt)</translation>
     </message>
@@ -6200,18 +6215,18 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location line="+5"/>
-        <location line="+115"/>
-        <location line="+664"/>
+        <location line="+117"/>
+        <location line="+676"/>
         <source>No such file: %1</source>
         <translation type="unfinished">Datei nicht gefunden: %1</translation>
     </message>
     <message>
-        <location line="-768"/>
+        <location line="-782"/>
         <source>Could not open %1.</source>
         <translation type="unfinished">%1 konnte nicht geöffnet werden.</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+7"/>
         <source>Fix characters</source>
         <translation type="unfinished">Zeichen reparieren</translation>
     </message>
@@ -6226,12 +6241,12 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Was repariert werden soll</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+12"/>
         <source>Unknown fix: %1</source>
         <translation type="unfinished">Unbekannte Korrektur: %1</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+13"/>
         <source>Reinterpret encoding</source>
         <translation type="unfinished">Kodierung neu interpretieren</translation>
     </message>
@@ -6246,7 +6261,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Wie die Bytes gelesen werden</translation>
     </message>
     <message>
-        <location line="+43"/>
+        <location line="+42"/>
         <source>Follow file</source>
         <translation type="unfinished">Datei verfolgen</translation>
     </message>
@@ -6276,7 +6291,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">%1 hat ungespeicherte Änderungen; zuerst speichern oder verwerfen.</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+12"/>
         <source>New document</source>
         <translation type="unfinished">Neues Dokument</translation>
     </message>
@@ -6301,7 +6316,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Es konnte kein Dokument angelegt werden.</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+10"/>
         <source>Activate document</source>
         <translation type="unfinished">Dokument aktivieren</translation>
     </message>
@@ -6311,7 +6326,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Holt ein Dokumentfenster in den Vordergrund.</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+11"/>
         <source>Save session</source>
         <translation type="unfinished">Sitzung speichern</translation>
     </message>
@@ -6331,7 +6346,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Es ist keine Sitzung geöffnet; einen Namen angeben.</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+10"/>
         <source>Open session</source>
         <translation type="unfinished">Sitzung öffnen</translation>
     </message>
@@ -6346,7 +6361,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Sitzungsname</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+14"/>
         <source>Set window geometry</source>
         <translation type="unfinished">Fenstergeometrie setzen</translation>
     </message>
@@ -6381,7 +6396,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Fensterzustand (Standard: normal, wenn eine Größe oder Position angegeben ist)</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+4"/>
         <source>No window area.</source>
         <translation type="unfinished">Kein Fensterbereich.</translation>
     </message>
@@ -6391,7 +6406,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Größen und Positionen sind Pixel (400) oder Prozent (&quot;30%&quot;).</translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+38"/>
         <source>Save document</source>
         <translation type="unfinished">Dokument speichern</translation>
     </message>
@@ -6406,7 +6421,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Unter dieser Datei speichern</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+5"/>
         <source>%1 has never been saved: give a path.</source>
         <translation type="unfinished">%1 wurde noch nie gespeichert: einen Pfad angeben.</translation>
     </message>
@@ -6416,7 +6431,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">%1 konnte nicht gespeichert werden.</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+7"/>
         <source>Close document</source>
         <translation type="unfinished">Dokument schließen</translation>
     </message>
@@ -6431,12 +6446,12 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Ohne Speichern schließen</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+3"/>
         <source>%1 has unsaved changes: save_document first, or pass discardChanges.</source>
         <translation type="unfinished">%1 hat nicht gespeicherte Änderungen: zuerst save_document aufrufen oder discardChanges übergeben.</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+12"/>
         <source>Set text</source>
         <translation type="unfinished">Text setzen</translation>
     </message>
@@ -6451,7 +6466,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Der neue Text</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+16"/>
         <source>Insert text</source>
         <translation type="unfinished">Text einfügen</translation>
     </message>
@@ -6466,25 +6481,25 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Einzufügender Text; \n wird zum Zeilenende des Dokuments</translation>
     </message>
     <message>
-        <location line="+236"/>
+        <location line="+233"/>
         <source>Runs a user tool (Tools menu; list with list_tools) for the active document and returns its exit code and the output it wrote to the Output pane. Tools that ask for parameters ask the user. A tool that has not ended after timeout seconds keeps running: the reply then has running=true and the output so far, read_output shows the rest, and run_command tools.stopTools ends it.</source>
         <translation type="unfinished">Führt ein Benutzerwerkzeug (Menü Extras; Liste mit list_tools) für das aktive Dokument aus und liefert seinen Exit-Code und die Ausgabe, die es in den Ausgabebereich geschrieben hat. Werkzeuge, die nach Parametern fragen, fragen den Benutzer. Ein Werkzeug, das nach timeout Sekunden nicht beendet ist, läuft weiter: Die Antwort enthält dann running=true und die bisherige Ausgabe, read_output zeigt den Rest, und run_command tools.stopTools beendet es.</translation>
     </message>
     <message>
-        <location filename="../src/mcp/McpTools.cpp" line="-748"/>
-        <location filename="../src/mcp/McpWriteTools.cpp" line="-235"/>
-        <location line="+165"/>
+        <location filename="../src/mcp/McpTools.cpp" line="+329"/>
+        <location filename="../src/mcp/McpWriteTools.cpp" line="-232"/>
+        <location line="+162"/>
         <source>1-based line</source>
         <translation type="unfinished">Zeile (ab 1 gezählt)</translation>
     </message>
     <message>
-        <location filename="../src/mcp/McpWriteTools.cpp" line="-164"/>
-        <location line="+165"/>
+        <location filename="../src/mcp/McpWriteTools.cpp" line="-161"/>
+        <location line="+162"/>
         <source>1-based column (default 1)</source>
         <translation type="unfinished">Spalte (ab 1 gezählt, Standard 1)</translation>
     </message>
     <message>
-        <location line="-144"/>
+        <location line="-142"/>
         <source>Replace lines</source>
         <translation type="unfinished">Zeilen ersetzen</translation>
     </message>
@@ -6509,13 +6524,13 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Neue Zeilen (ein abschließender Zeilenumbruch ist optional)</translation>
     </message>
     <message>
-        <location filename="../src/mcp/McpTools.cpp" line="+153"/>
-        <location filename="../src/mcp/McpWriteTools.cpp" line="+12"/>
+        <location filename="../src/mcp/McpTools.cpp" line="+150"/>
+        <location filename="../src/mcp/McpWriteTools.cpp" line="+8"/>
         <source>Lines %1..%2 are outside the document (1..%3).</source>
         <translation type="unfinished">Die Zeilen %1..%2 liegen außerhalb des Dokuments (1..%3).</translation>
     </message>
     <message>
-        <location filename="../src/mcp/McpWriteTools.cpp" line="-460"/>
+        <location filename="../src/mcp/McpWriteTools.cpp" line="-459"/>
         <source>Allow &quot;%1&quot; Until Restart</source>
         <translation type="unfinished">„%1“ bis zum Neustart zulassen</translation>
     </message>
@@ -6525,7 +6540,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Der MCP-Zugriff wurde geändert, während „%1“ auf eine Antwort wartete.</translation>
     </message>
     <message>
-        <location line="+471"/>
+        <location line="+473"/>
         <source>Replace text</source>
         <translation type="unfinished">Text ersetzen</translation>
     </message>
@@ -6560,7 +6575,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Jeden Treffer ersetzen (Standard: es muss genau einen geben)</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+9"/>
         <source>find is empty.</source>
         <translation type="unfinished">find ist leer.</translation>
     </message>
@@ -6575,7 +6590,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">%1-mal gefunden; umgebenden Text hinzufügen, um ihn eindeutig zu machen, oder all übergeben.</translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+33"/>
         <source>Apply patch</source>
         <translation type="unfinished">Patch anwenden</translation>
     </message>
@@ -6610,7 +6625,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Endspalte (Standard: startColumn; 0 = Zeilenende)</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+25"/>
         <source>Undo</source>
         <translation type="unfinished">Rückgängig</translation>
     </message>
@@ -6625,7 +6640,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Wie oft (Standard 1)</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+15"/>
         <source>Run command</source>
         <translation type="unfinished">Befehl ausführen</translation>
     </message>
@@ -6650,7 +6665,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">%1 ist deaktiviert%2</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+14"/>
         <source>Run tool</source>
         <translation type="unfinished">Werkzeug ausführen</translation>
     </message>
@@ -6680,7 +6695,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Läuft noch: Es wurde nicht angehalten. read_output zeigt, was es schreibt; run_command tools.stopTools beendet es.</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+11"/>
         <source>Replacement ($1 or \1 for groups with regex)</source>
         <translation type="unfinished">Ersetzung ($1 oder \1 für Gruppen bei Regex)</translation>
     </message>
@@ -6725,7 +6740,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Einen Ordner oder Dateien angeben.</translation>
     </message>
     <message>
-        <location line="+60"/>
+        <location line="+62"/>
         <source>Set setting</source>
         <translation type="unfinished">Einstellung setzen</translation>
     </message>
@@ -6760,7 +6775,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">%1 muss zwischen %2 und %3 liegen.</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+9"/>
         <source>Open Options</source>
         <translation type="unfinished">Optionen öffnen</translation>
     </message>
@@ -6780,7 +6795,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Unbekannte Option oder Seite %1.</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+8"/>
         <source>Show diff</source>
         <translation type="unfinished">Vergleich anzeigen</translation>
     </message>
@@ -6800,7 +6815,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Neue Datei</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+16"/>
         <source>Add to project</source>
         <translation type="unfinished">Zum Projekt hinzufügen</translation>
     </message>
@@ -6830,7 +6845,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">%1 ist ein magischer Ordner: seine Dateien kommen von der Festplatte.</translation>
     </message>
     <message>
-        <location line="+28"/>
+        <location line="+31"/>
         <source>Remove from project</source>
         <translation type="unfinished">Aus Projekt entfernen</translation>
     </message>
@@ -7381,7 +7396,7 @@ Geändert</translation>
 <context>
     <name>Patch</name>
     <message>
-        <location filename="../src/mcp/Patch.cpp" line="+131"/>
+        <location filename="../src/mcp/Patch.cpp" line="+140"/>
         <source>The diff has no hunks (lines starting with @@).</source>
         <translation type="unfinished">Der Diff hat keine Hunks (Zeilen, die mit @@ beginnen).</translation>
     </message>

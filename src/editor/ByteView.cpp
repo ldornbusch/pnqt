@@ -115,8 +115,14 @@ void Map::ensure()
     m_positions.clear();
     m_codePoints.clear();
     m_offsets.clear();
+    const bool utf16 = m_encoding == TextFile::Encoding::Utf16LE || m_encoding == TextFile::Encoding::Utf16BE;
     for (qint64 pos = 0; pos < length;) {
-        const auto [cp, l] = decodeUtf8(utf8.constData() + pos, length - pos);
+        auto [cp, l] = decodeUtf8(utf8.constData() + pos, length - pos);
+        // An unpaired surrogate kept from a UTF-16 file (TextFile): three
+        // bytes here, one code unit in the file.
+        const auto *u = reinterpret_cast<const uchar *>(utf8.constData() + pos);
+        if (utf16 && cp < 0 && length - pos >= 3 && u[0] == 0xED && u[1] >= 0xA0 && u[1] <= 0xBF && (u[2] & 0xC0) == 0x80)
+            l = 3;
         m_positions.append(pos);
         m_codePoints.append(cp);
         pos += l;
@@ -124,7 +130,6 @@ void Map::ensure()
     m_encoded = TextFile::encode(utf8, m_encoding);
     if (!m_bom.isEmpty() && m_encoded.startsWith(m_bom))
         m_encoded.remove(0, m_bom.size());
-    const bool utf16 = m_encoding == TextFile::Encoding::Utf16LE || m_encoding == TextFile::Encoding::Utf16BE;
     const bool singleByte = !utf16 && m_encoded.size() == m_positions.size();
     m_offsets.reserve(m_positions.size());
     qint64 offset = m_bom.size();
@@ -782,7 +787,8 @@ bool ByteView::overwrite(qint64 offset, const QByteArray &input, QString *error)
     const QVector<Bytes::Unit> after = m_map.units(first.offset, last.end());
     const bool invalid = std::any_of(after.begin(), after.end(), [](const Bytes::Unit &u) { return u.kind == Bytes::Kind::Invalid; });
     if (invalid)
-        m_message = tr("The bytes are no longer valid UTF-8 (shown in red); Ctrl+Z undoes it");
+        m_message = tr("The bytes are no longer valid %1 (shown in red); Ctrl+Z undoes it")
+                        .arg(m_map.direct() ? QStringLiteral("UTF-8") : TextFile::encodingName(m_map.encoding()));
     else if (split)
         m_message = tr("The overwrite changed the characters around it");
     m_caret = m_anchor = std::min(end, size);

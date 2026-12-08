@@ -22,6 +22,8 @@ When you open a file, PN-Qt looks at it in this order:
 2. Otherwise, if the bytes are valid UTF-8, the file is UTF-8. A file with only plain English letters lands here too.
 3. Otherwise it is read as ANSI.
 
+Bytes that don't fit the encoding are kept as they are, never replaced quietly: the editor shows them as bytes and saving writes them back. The one exception is a UTF-16 file with an odd number of bytes: its last byte can't be shown, so a bar says so when the file opens and PN-Qt asks before a save leaves it out.
+
 This guesses right nearly always. If it doesn't, tell PN-Qt yourself: in **File > Open**, choose the encoding in the **Encoding** box below the file list instead of **Automatic**. See [Open and Save As](../dialogs/open-save.md).
 
 New files get the encoding set in **Tools > Options > General > [Defaults](../options/editor.md)**, which is **UTF-8** unless you change it.

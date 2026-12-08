@@ -14,7 +14,7 @@ The byte view and the text are linked: put the caret before `é` in the text and
 
 You can change bytes right in the byte view: it always overwrites (the status bar shows **OVR** while it has the focus) and never inserts or deletes, so the file keeps its length. Type two hex digits to replace the byte at the caret, or press Tab to switch to the character column and type characters there; each takes as many bytes as it needs in the file's encoding. Every change is a normal edit of the document: the text shows it at once, and Ctrl+Z undoes it.
 
-Nothing is fixed behind your back. If an overwrite cuts a character of several bytes in two, the bytes left over are invalid and show in red, and the line below the bytes says so. The byte order mark can't be overwritten (change it with **File > Encoding**), and in a UTF-16 file the view refuses bytes that are not valid UTF-16. To remove or insert bytes, edit the text.
+Nothing is fixed behind your back. If an overwrite cuts a character of several bytes in two, the bytes left over are invalid and show in red, and the line below the bytes says so. The byte order mark can't be overwritten (change it with **File > Encoding**). In a UTF-16 file a code unit that is not valid UTF-16 is kept and shows in red, too. To remove or insert bytes, edit the text.
 
 ## Files that are not text
 

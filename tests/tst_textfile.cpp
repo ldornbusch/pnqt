@@ -103,6 +103,36 @@ private slots:
         QCOMPARE(detectEol("a\r\nb\n", Eol::Lf), Eol::CrLf);
     }
 
+    // Not valid UTF-16: unpaired surrogates survive a round trip; a single
+    // last byte is reported (saving leaves it out, after asking).
+    void utf16Broken()
+    {
+        // a, lone high, b, lone low, emoji pair, high at the very end
+        const QByteArray le("\xFF\xFE" "a\x00" "\x00\xD8" "b\x00" "\x01\xDC" "=\xD8\x00\xDE" "\x34\xDB", 16);
+        Decoded d = decode(le, Eol::Lf);
+        QCOMPARE(d.encoding, Encoding::Utf16LE);
+        QCOMPARE(d.oddByte, -1);
+        QCOMPARE(d.utf8, QByteArray("a\xED\xA0\x80" "b\xED\xB0\x81" "\xF0\x9F\x98\x80" "\xED\xAC\xB4"));
+        QCOMPARE(encode(d.utf8, Encoding::Utf16LE), le);
+        // Big endian, and decodeAs the same way.
+        const QByteArray be("\xFE\xFF" "\xDC\x00" "\x00x", 6);
+        d = decodeAs(be, Encoding::Utf16BE, Eol::Lf);
+        QCOMPARE(encode(d.utf8, Encoding::Utf16BE), be);
+        // An odd last byte.
+        d = decode(QByteArray("\xFF\xFE" "a\x00\n", 5), Eol::Lf);
+        QCOMPARE(d.utf8, QByteArray("a"));
+        QCOMPARE(d.oddByte, int('\n'));
+        // Other bytes that are not UTF-8 (typed, pasted) become U+FFFD, one per byte.
+        QCOMPARE(encode("\xFF\xED\xA0", Encoding::Utf16LE), QByteArray("\xFF\xFE" "\xFD\xFF\xFD\xFF\xFD\xFF", 8));
+        // In pieces (Follow File): a pair cut between pieces stays a pair,
+        // a lone surrogate stays itself.
+        StreamDecoder s(Encoding::Utf16LE);
+        QCOMPARE(s.decode(QByteArray("\xFF\xFE" "=\xD8", 4)), QByteArray());
+        QCOMPARE(s.decode(QByteArray("\x00", 1)), QByteArray());
+        QCOMPARE(s.decode(QByteArray("\xDE" "\x00\xD8" "c", 4)), QByteArray("\xF0\x9F\x98\x80"));
+        QCOMPARE(s.decode(QByteArray("\x00", 1)), QByteArray("\xED\xA0\x80" "c"));
+    }
+
     void emptyFile()
     {
         const Decoded d = decode(QByteArray(), Eol::Lf);

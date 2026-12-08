@@ -22,6 +22,8 @@ Beim Öffnen einer Datei prüft PN-Qt in dieser Reihenfolge:
 2. Sonst ist die Datei UTF-8, wenn die Bytes gültiges UTF-8 sind. Auch eine Datei mit nur einfachen englischen Buchstaben landet hier.
 3. Sonst wird sie als ANSI gelesen.
 
+Bytes, die nicht zur Kodierung passen, bleiben, wie sie sind, und werden nie stillschweigend ersetzt: Der Editor zeigt sie als Bytes, und beim Speichern werden sie zurückgeschrieben. Die einzige Ausnahme ist eine UTF-16-Datei mit einer ungeraden Zahl von Bytes: Ihr letztes Byte lässt sich nicht anzeigen, deshalb sagt es eine Leiste beim Öffnen, und PN-Qt fragt, bevor es beim Speichern wegfällt.
+
 Das trifft fast immer zu. Wenn nicht, sagen Sie es PN-Qt selbst: Wählen Sie unter **Datei > Öffnen** im Feld **Kodierung** unter der Dateiliste die Kodierung statt **Automatisch**. Siehe [Öffnen und Speichern unter](../dialogs/open-save.md).
 
 Neue Dateien erhalten die Kodierung aus **Extras > Optionen > Allgemein > [Standardwerte](../options/editor.md)**, also **UTF-8**, solange Sie nichts ändern.

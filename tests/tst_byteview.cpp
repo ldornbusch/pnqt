@@ -113,6 +113,17 @@ private slots:
         QCOMPARE(emoji.pos, 3);   // a (1) + é (2)
         QCOMPARE(m.offsetOf(1), 4);
         QCOMPARE(m.offsetOf(3), 6);
+        {
+            // A lone surrogate is one code unit in the file, three bytes in the text.
+            EditorChild e2;
+            const QByteArray raw("\xFF\xFE" "\x00\xD8" "z\x00", 6);
+            QVERIFY(e2.load(file("u16lone.txt", raw), &error));
+            Bytes::Map m2;
+            m2.reset(e2.editor(), e2.encoding());
+            QCOMPARE(m2.size(), 6);
+            QCOMPARE(m2.bytes(0, 6), raw);
+            QCOMPARE(m2.offsetOf(3), 4);   // z
+        }
         // Typing changes the bytes.
         e.editor()->send(SCI_APPENDTEXT, 1, reinterpret_cast<sptr_t>("b"));
         m.invalidate();
@@ -377,9 +388,10 @@ private slots:
         QCOMPARE(QByteArray(reinterpret_cast<const char *>(e.editor()->send(SCI_GETCHARACTERPOINTER))), QByteArray("cb"));
         QVERIFY(bv->overwrite(5, "\x01", &error));   // high byte of b: U+0162
         QCOMPARE(QString::fromUtf8(reinterpret_cast<const char *>(e.editor()->send(SCI_GETCHARACTERPOINTER))), QString("c\u0162"));
-        QVERIFY(!bv->overwrite(5, "\xDC", &error));  // a lone low surrogate
-        QVERIFY(error.contains("not valid"));
-        QCOMPARE(bv->map().bytes(2, 4), QByteArray("c\x00" "b\x01", 4));
+        // A lone low surrogate is kept, like invalid UTF-8 bytes, and marked.
+        QVERIFY(bv->overwrite(5, "\xDC", &error));
+        QCOMPARE(bv->map().bytes(2, 4), QByteArray("c\x00" "b\xDC", 4));
+        QCOMPARE(bv->map().unitAt(4).kind, Bytes::Kind::Invalid);
         e.editor()->send(SCI_SETSAVEPOINT);
     }
 

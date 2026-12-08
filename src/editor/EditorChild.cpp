@@ -1237,6 +1237,7 @@ bool EditorChild::load(const QString &path, QString *error, std::optional<TextFi
                    QCryptographicHash::hash(raw, QCryptographicHash::Sha1).toHex()};
     m_encoding = d.encoding;
     m_chosenEncoding = encoding;
+    m_oddByte = d.oddByte;
     m_eol = d.eol;
     ScintillaEditBase *sci = m_views.first();
     const bool ro = sci->send(SCI_GETREADONLY) != 0;
@@ -1279,6 +1280,12 @@ bool EditorChild::load(const QString &path, QString *error, std::optional<TextFi
                               m_byteView->setFocus();
                       }}});
     }
+    if (d.oddByte >= 0)
+        showInfoBar(tr("%1 ends in a single byte (0x%2) that is not part of a UTF-16 character. "
+                       "Saving the file leaves it out.")
+                        .arg(QFileInfo(m_path).fileName())
+                        .arg(d.oddByte, 2, 16, QLatin1Char('0')),
+                    {});
     if (large) {
         showInfoBar(tr("%1 is large (%2 MB): it is shown without syntax highlighting.")
                         .arg(QFileInfo(m_path).fileName()).arg(raw.size() / (1024 * 1024)),
@@ -1311,6 +1318,7 @@ bool EditorChild::revert(QString *error)
     const sptr_t pos = sci->send(SCI_GETCURRENTPOS);
     const bool ro = sci->send(SCI_GETREADONLY) != 0;
     m_encoding = d.encoding;
+    m_oddByte = d.oddByte;
     m_eol = d.eol;
     for (ScintillaEditBase *v : m_views)
         v->send(SCI_SETEOLMODE, toSciEol(m_eol));
@@ -1354,6 +1362,7 @@ bool EditorChild::saveTo(const QString &path, QString *error)
     if (m_follow)
         return true;
 
+    m_oddByte = -1;   // written without it: the document is what is on disk now
     const bool wasPlain = isUntitled() || m_schemeName == SchemeRegistry::instance().plainText()->name;
     m_path = QFileInfo(path).absoluteFilePath();
     m_diskState = {bytes.size(), QFileInfo(m_path).lastModified().toMSecsSinceEpoch(),
@@ -1393,6 +1402,17 @@ bool EditorChild::save()
                 setEncoding(TextFile::Encoding::Utf8);
         }
     }
+
+    // Never drop a byte without asking (TextFile::Decoded::oddByte).
+    if (m_oddByte >= 0
+        && QMessageBox::warning(this, tr("Save"),
+                                tr("%1 ends in a single byte (0x%2) that is not part of a UTF-16 character. "
+                                   "Saving leaves it out.\n\nSave anyway?")
+                                    .arg(displayName())
+                                    .arg(m_oddByte, 2, 16, QLatin1Char('0')),
+                                QMessageBox::Save | QMessageBox::Cancel, QMessageBox::Cancel)
+               != QMessageBox::Save)
+        return false;
 
     if (!isReadOnly()) {
         const bool strip = Prefs::flag(QStringLiteral("files.stripTrailing"));
@@ -2048,6 +2068,7 @@ bool EditorChild::loadDiskVersion(QString *error)
     const TextFile::Decoded d = m_chosenEncoding ? TextFile::decodeAs(raw, *m_chosenEncoding, m_eol)
                                                  : TextFile::decode(raw, m_eol);
     m_encoding = d.encoding;
+    m_oddByte = d.oddByte;
     m_eol = d.eol;
     for (ScintillaEditBase *v : m_views)
         v->send(SCI_SETEOLMODE, toSciEol(m_eol));
