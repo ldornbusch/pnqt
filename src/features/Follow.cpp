@@ -3,6 +3,7 @@
 #include "editor/SciUtil.h"
 #include "editor/EditorChild.h"
 #include "editor/Fade.h"
+#include "editor/SciNumbers.h"
 #include "prefs/Registry.h"
 
 #include <ScintillaEditBase.h>
@@ -38,7 +39,22 @@ constexpr qint64 kMaxRead = 16 * 1024 * 1024;
 // Start with the last N lines: how far back from the end to look for them.
 constexpr qint64 kMaxTail = 16 * 1024 * 1024;
 
+// Held lines while paused, when follow.maxLines sets no limit.
+constexpr int kMaxHeldLines = 100000;
+
 int countLines(const QByteArray &utf8) { return int(utf8.count('\n')); }
+
+constexpr int kNoteMask = 1 << SciNumbers::FollowNoteMarker;
+
+#ifdef Q_OS_UNIX
+QByteArray idOf(int fd)
+{
+    struct stat st;
+    if (::fstat(fd, &st) == 0)
+        return QByteArray::number(qulonglong(st.st_dev)) + ':' + QByteArray::number(qulonglong(st.st_ino));
+    return {};
+}
+#endif
 
 } // namespace
 
@@ -171,11 +187,10 @@ void FollowSession::start()
 {
     ScintillaEditBase *sci = m_editor->views().first();
     m_decoder = std::make_unique<TextFile::StreamDecoder>(m_editor->encoding());
-    m_id = fileId();
-    QFile f(m_path);
     QByteArray text;
     m_hasNote = false;
-    if (f.open(QIODevice::ReadOnly)) {
+    if (openFile()) {
+        QFile &f = *m_file;
         const qint64 size = f.size();
         qint64 from = 0;
         // Start with the last N lines (like tail -n): look for them in the
@@ -215,9 +230,15 @@ void FollowSession::start()
         m_gone = true;
         m_offset = 0;
     }
+#ifndef Q_OS_UNIX
+    m_file.reset();   // Windows: an open file could not be renamed or deleted
+#endif
     sci->send(SCI_SETREADONLY, 0);
     sci->send(SCI_SETUNDOCOLLECTION, 0);
     SciUtil::setText(sci, text);
+    sci->send(SCI_MARKERDELETEALL, SciNumbers::FollowNoteMarker);
+    if (m_hasNote)
+        sci->send(SCI_MARKERADD, 0, SciNumbers::FollowNoteMarker);
     sci->send(SCI_EMPTYUNDOBUFFER);
     sci->send(SCI_SETSAVEPOINT);
     sci->send(SCI_SETREADONLY, 1);
@@ -250,11 +271,19 @@ void FollowSession::insertAtEnd(const QByteArray &utf8)
 
 void FollowSession::append(const QByteArray &utf8)
 {
+    append(utf8, false);
+}
+
+void FollowSession::append(const QByteArray &utf8, bool note)
+{
     if (utf8.isEmpty() || !m_editor)
         return;
     if (m_paused) {
-        m_held += utf8;
-        m_newLines += countLines(utf8);
+        m_held.append({utf8, note});
+        m_heldLines += countLines(utf8);
+        if (!note)
+            m_newLines += countLines(utf8);
+        trimHeld();
         updateMarker();
         emit stateChanged();
         return;
@@ -273,10 +302,13 @@ void FollowSession::append(const QByteArray &utf8)
         const sptr_t ls = sci->send(SCI_POSITIONFROMLINE, firstLine);
         const QString partial = QString::fromUtf8(reinterpret_cast<const char *>(sci->send(SCI_GETRANGEPOINTER, ls, oldLength - ls)),
                                                   oldLength - ls);
-        if (oldLength > ls && lineMatches(partial) && !partial.startsWith(QStringLiteral("\u2014 ")))
+        if (oldLength > ls && lineMatches(partial) && !isNote(firstLine))
             --m_shownLines;
     }
     insertAtEnd(utf8);
+    if (note)   // a note starts at a line start (addNote)
+        for (int l = firstLine; l < int(sci->send(SCI_LINEFROMPOSITION, sci->send(SCI_GETLENGTH))); ++l)
+            sci->send(SCI_MARKERADD, l, SciNumbers::FollowNoteMarker);
     const sptr_t length = sci->send(SCI_GETLENGTH);
     int lastLine = int(sci->send(SCI_GETLINECOUNT)) - 1;
     if (sci->send(SCI_POSITIONFROMLINE, lastLine) == length)
@@ -299,22 +331,91 @@ void FollowSession::append(const QByteArray &utf8)
             v->send(SCI_SETFIRSTVISIBLELINE, std::max<sptr_t>(0, lines - v->send(SCI_LINESONSCREEN)));
         }
     }
-    if (!atEnd.at(std::max(0, int(views.indexOf(m_editor->editor())))))
+    if (!atEnd.at(std::max(0, int(views.indexOf(m_editor->editor())))) && !note)
         m_newLines += m_filter.isEmpty() ? countLines(utf8) : matching;
     updateMarker();
     emit stateChanged();
 }
 
+void FollowSession::addNote(const QString &text)
+{
+    // On a line of its own: end an unfinished last line first (held text
+    // included).
+    char last = '\n';
+    if (m_paused && !m_held.isEmpty() && !m_held.last().text.isEmpty()) {
+        last = m_held.last().text.back();
+    } else {
+        ScintillaEditBase *sci = m_editor->views().first();
+        const sptr_t length = sci->send(SCI_GETLENGTH);
+        if (length > 0)
+            last = char(sci->send(SCI_GETCHARAT, length - 1));
+    }
+    if (last != '\n' && last != '\r')
+        append(eolString().toUtf8(), false);
+    append((text + eolString()).toUtf8(), true);
+}
+
 void FollowSession::separator(const QString &what)
 {
-    ScintillaEditBase *sci = m_editor->views().first();
-    const sptr_t length = sci->send(SCI_GETLENGTH);
-    const char last = length > 0 ? char(sci->send(SCI_GETCHARAT, length - 1)) : '\n';
-    QString line = QStringLiteral("— %1 %2 —").arg(what, QTime::currentTime().toString(QStringLiteral("HH:mm:ss")))
-                   + eolString();
-    if (last != '\n' && last != '\r')
-        line.prepend(eolString());
-    append(line.toUtf8());
+    addNote(QStringLiteral("— %1 %2 —").arg(what, QTime::currentTime().toString(QStringLiteral("HH:mm:ss"))));
+}
+
+bool FollowSession::isNote(int line) const
+{
+    return m_editor && (m_editor->views().first()->send(SCI_MARKERGET, line) & kNoteMask);
+}
+
+void FollowSession::trimHeld()
+{
+    // At most as many lines as the window keeps: the rest would be dropped
+    // from the top when they are shown anyway.
+    const int max = Prefs::number(QStringLiteral("follow.maxLines"));
+    const int cap = max > 0 ? max : kMaxHeldLines;
+    while (m_heldLines > cap && !m_held.isEmpty()) {
+        Held &h = m_held.first();
+        const int n = countLines(h.text);
+        if (m_heldLines - n >= cap) {
+            if (!h.note)
+                m_heldDropped += n;
+            m_heldLines -= n;
+            m_held.removeFirst();
+            continue;
+        }
+        const int drop = m_heldLines - cap;
+        qsizetype pos = 0;
+        for (int i = 0; i < drop; ++i)
+            pos = h.text.indexOf('\n', pos) + 1;
+        h.text.remove(0, pos);
+        m_heldLines -= drop;
+        if (!h.note)
+            m_heldDropped += drop;
+    }
+}
+
+bool FollowSession::openFile()
+{
+    m_file = std::make_unique<QFile>(m_path);
+    if (!m_file->open(QIODevice::ReadOnly | QIODevice::Unbuffered)) {
+        m_file.reset();
+        m_id = fileId();
+        return false;
+    }
+#ifdef Q_OS_UNIX
+    m_id = idOf(m_file->handle());   // the file opened, not whatever is at the path now
+#else
+    m_id = fileId();
+#endif
+    return true;
+}
+
+void FollowSession::readRest()
+{
+    // The file was renamed away (rotation) or deleted: what was written to
+    // it since the last check is still there to read (Unix; Windows can't
+    // rename or delete a file someone has open, so it isn't kept open).
+    if (m_file && m_file->seek(m_offset))
+        append(m_decoder->decode(m_file->readAll()));
+    m_file.reset();
 }
 
 void FollowSession::capLines()
@@ -334,11 +435,19 @@ void FollowSession::capLines()
                                 .toUtf8();
     const sptr_t start = sci->send(SCI_POSITIONFROMLINE, first);
     const sptr_t end = sci->send(SCI_POSITIONFROMLINE, first + (lines - max));
+    // Deleted lines leave their markers on the line that stays: put back
+    // whether it is a note.
+    const bool keptIsNote = isNote(first + (lines - max));
     sci->send(SCI_SETREADONLY, 0);
     sci->send(SCI_DELETERANGE, start, end - start);
+    sci->send(SCI_MARKERDELETE, first, SciNumbers::FollowNoteMarker);
+    if (keptIsNote)
+        sci->send(SCI_MARKERADD, first, SciNumbers::FollowNoteMarker);
     // The note in the first line says why the top is missing.
     sci->send(SCI_SETTARGETRANGE, 0, m_hasNote ? sci->send(SCI_POSITIONFROMLINE, 1) : 0);
     sci->send(SCI_REPLACETARGET, note.size(), reinterpret_cast<sptr_t>(note.constData()));
+    if (!isNote(0))
+        sci->send(SCI_MARKERADD, 0, SciNumbers::FollowNoteMarker);
     m_hasNote = true;
     sci->send(SCI_SETREADONLY, 1);
     sci->send(SCI_SETSAVEPOINT);
@@ -352,6 +461,7 @@ void FollowSession::poll()
     if (!fi.exists()) {
         if (!m_gone) {
             m_gone = true;
+            readRest();
             separator(tr("file deleted"));
         }
         return;
@@ -362,9 +472,11 @@ void FollowSession::poll()
         separator(tr("file created"));
         m_offset = 0;
         m_decoder->reset();
+        m_file.reset();
         m_id = id;
     } else if (id != m_id) {
         // Log rotation by renaming: a new file at the same path.
+        readRest();
         separator(tr("file replaced"));
         m_offset = 0;
         m_decoder->reset();
@@ -380,6 +492,7 @@ void FollowSession::poll()
             sci->send(SCI_SETREADONLY, 1);
             sci->send(SCI_SETSAVEPOINT);
             m_held.clear();
+            m_heldLines = m_heldDropped = 0;
             m_newLines = 0;
             m_hasNote = false;
         } else {
@@ -389,14 +502,16 @@ void FollowSession::poll()
         m_decoder->reset();
     }
     if (size > m_offset) {
-        QFile f(m_path);
-        if (f.open(QIODevice::ReadOnly) && f.seek(m_offset)) {
-            const QByteArray bytes = f.read(std::min(size - m_offset, kMaxRead));
+        if ((m_file || openFile()) && m_file->seek(m_offset)) {
+            const QByteArray bytes = m_file->read(std::min(size - m_offset, kMaxRead));
             m_offset += bytes.size();
             append(m_decoder->decode(bytes));
             if (m_offset < size)
                 QTimer::singleShot(0, this, &FollowSession::poll);
         }
+#ifndef Q_OS_UNIX
+        m_file.reset();
+#endif
     }
     if (!m_watcher->files().contains(m_path))
         m_watcher->addPath(m_path);
@@ -404,8 +519,8 @@ void FollowSession::poll()
 
 bool FollowSession::lineMatches(const QString &line) const
 {
-    if (m_filter.isEmpty() || line.startsWith(QStringLiteral("\u2014 ")))
-        return true;   // separators and notes always show
+    if (m_filter.isEmpty())
+        return true;
     return m_filterRegex ? m_filterRe.match(line).hasMatch() : line.contains(m_filter, Qt::CaseInsensitive);
 }
 
@@ -437,10 +552,11 @@ int FollowSession::applyFilter(int firstLine)
             break;   // the empty line after the last line end
         const QString text = QString::fromUtf8(reinterpret_cast<const char *>(sci->send(SCI_GETRANGEPOINTER, ls, le - ls)),
                                                le - ls);
-        if (lineMatches(text)) {
+        const bool note = isNote(line);   // separators and notes always show
+        if (note || lineMatches(text)) {
             flush(line);
             sci->send(SCI_SHOWLINES, line, line);
-            if (!text.startsWith(QStringLiteral("\u2014 ")))
+            if (!note)
                 ++matching;
         } else if (runStart < 0) {
             runStart = line;
@@ -517,9 +633,15 @@ void FollowSession::setPaused(bool on)
                         : tr("Following %1").arg(QFileInfo(m_path).fileName()));
     m_label->setToolTip(m_path);
     if (!on && !m_held.isEmpty()) {
-        const QByteArray held = std::exchange(m_held, {});
+        const QList<Held> held = std::exchange(m_held, {});
+        const int dropped = std::exchange(m_heldDropped, 0);
+        m_heldLines = 0;
         m_newLines = 0;
-        append(held);
+        // (With a line limit, the note in the first line says it already.)
+        if (dropped > 0 && Prefs::number(QStringLiteral("follow.maxLines")) <= 0)
+            addNote(tr("— %n line(s) that came in while paused were dropped —", nullptr, dropped));
+        for (const Held &h : held)
+            append(h.text, h.note);
     }
     updateMarker();
     emit stateChanged();

@@ -13,7 +13,7 @@ Eine Leiste über dem Text zeigt, welche Datei verfolgt wird. Während des Verfo
 
 Neue Zeilen leuchten auf und verblassen wieder, sodass ein Schwall von Meldungen auffällt. Solange die Ansicht das Ende der Datei zeigt, scrollt sie weiter. Scrollen Sie nach oben, um etwas zu lesen, bleibt die Ansicht stehen; eine Markierung unten zählt die neuen Zeilen darunter (**▼ 23 neue Zeilen**). Klicken Sie darauf oder drücken Sie Ende, um nach unten zu springen und weiter zu verfolgen.
 
-**Anhalten** in der Leiste (oder die Pause-Taste) friert die Ansicht ein, etwa um eine Meldung auszuwählen und zu kopieren. Die Datei wird weiter gelesen, und die Markierung zählt, was hereinkommt; **Fortsetzen** fügt diese Zeilen auf einmal an.
+**Anhalten** in der Leiste (oder die Pause-Taste) friert die Ansicht ein, etwa um eine Meldung auszuwählen und zu kopieren. Die Datei wird weiter gelesen, und die Markierung zählt, was hereinkommt; **Fortsetzen** fügt diese Zeilen auf einmal an. Zurückgehalten werden höchstens so viele Zeilen, wie das Fenster behält (ohne Grenze 100.000); ein Hinweis sagt, wenn welche verworfen wurden.
 
 ## Sich in einem Log zurechtfinden
 
@@ -21,7 +21,7 @@ Logdateien erhalten das Schema **Log File**, das Zeitstempel, Stufen (INFO, WARN
 
 ## Rotation, Kürzen und gelöschte Dateien
 
-Logdateien werden rotiert: umbenannt und durch eine neue Datei ersetzt oder auf null gekürzt. PN-Qt bemerkt beides, setzt eine Trennzeile ins Fenster, etwa `— Datei gekürzt 15:42:07 —` oder `— Datei ersetzt 15:42:07 —`, und macht mit dem neuen Inhalt weiter. Wird die Datei gelöscht, sagt eine Trennzeile das, und PN-Qt wartet, bis sie wieder da ist.
+Logdateien werden rotiert: umbenannt und durch eine neue Datei ersetzt oder auf null gekürzt. PN-Qt bemerkt beides, setzt eine Trennzeile ins Fenster, etwa `— Datei gekürzt 15:42:07 —` oder `— Datei ersetzt 15:42:07 —`, und macht mit dem neuen Inhalt weiter. Unter Linux erscheinen zuerst noch die Zeilen, die kurz vor dem Umbenennen oder Löschen in die alte Datei geschrieben wurden. Wird die Datei gelöscht, sagt eine Trennzeile das, und PN-Qt wartet, bis sie wieder da ist.
 
 ## Geänderte Dateien leuchten auch auf
 

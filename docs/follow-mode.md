@@ -26,12 +26,14 @@ Two features share one fade engine:
 - **Auto-scroll**:
   - If the caret/view is at the end → keep scrolling to the end.
   - If the user scrolled up → stop scrolling; show a floating marker at the bottom: **"▼ 23 new lines"**. Click or `End` jumps down and resumes auto-scroll.
-- **Pause / Resume** (`Pause` key or toolbar button): freeze the view; new data is still read and counted in the marker; on resume the buffered lines are appended (and fade in).
+- **Pause / Resume** (`Pause` key or toolbar button): freeze the view; new data is still read and counted in the marker; on resume the buffered lines are appended (and fade in). At most `max lines` are held (100 000 without a limit); without a limit a note says how many were dropped.
 - **Read-only while following**: buffer is read-only; a lock icon and "Following" appear in the status bar. Turning Follow off makes it editable again (with the normal "file changed on disk" rules).
 - **Truncation / rotation**:
   - File shrinks (e.g. `> file`, logrotate copytruncate) → insert a separator line `— file truncated 15:42:07 —` and continue from offset 0.
   - File replaced (inode changed, rename-rotation) → separator `— file replaced 15:42:07 —`, reopen the new file at the same path.
   - File deleted → separator `— file deleted —`, keep waiting for it to reappear.
+  - Unix keeps the followed file open, so before those two separators the rest of the old file (written since the last check) is read. Windows does not: a file another program holds open can't be renamed or deleted there, which would block the rotation.
+  - Separators and notes carry an invisible line marker (`FollowNoteMarker`): the filter always shows them and never counts them; a log line that merely starts with "— " is an ordinary line.
   - Option: **Clear on truncate** instead of separator.
 - **Size cap**: optional max lines in the buffer (default off; e.g. 100 000). Oldest lines dropped from the top, with a note in the first line.
 - **Start position**: option to open at the end, showing only the last N lines (default 1000), like `tail -n`.

@@ -127,15 +127,25 @@ private slots:
         QVERIFY(text(&e).contains("file truncated"));
         QVERIFY(text(&e).endsWith("\xE2\x80\x94\nc\n"));
 
+        // Lines written just before the rotation are not lost (Unix: the
+        // old file is still open; Windows can't keep it open).
+        write(p, "late\n");
         QVERIFY(QFile::rename(p, p + ".1"));
         write(p, "new\n", false);
         f->poll();
         QVERIFY(text(&e).contains("file replaced"));
         QVERIFY(text(&e).endsWith("\nnew\n"));
+#ifdef Q_OS_UNIX
+        QVERIFY(text(&e).contains("c\nlate\n\xE2\x80\x94 file replaced"));
+#endif
 
+        write(p, "last words\n");
         QVERIFY(QFile::remove(p));
         f->poll();
         QVERIFY(text(&e).contains("file deleted"));
+#ifdef Q_OS_UNIX
+        QVERIFY(text(&e).contains("new\nlast words\n\xE2\x80\x94 file deleted"));
+#endif
         f->poll();
         QCOMPARE(text(&e).count("file deleted"), 1);   // said once
         write(p, "back\n", false);
@@ -168,7 +178,25 @@ private slots:
         QVERIFY(t.startsWith("\xE2\x80\x94 older lines removed"));
         QVERIFY(t.endsWith("\n3\n4\n5\n"));
         QCOMPARE(t.count('\n'), 4);
+
+        // Paused: at most as many lines are held back; Resume says how many
+        // were dropped.
+        e.followSession()->setPaused(true);
+        write(p, "6\n7\n8\n9\n10\n");
+        e.followSession()->poll();
+        e.followSession()->setPaused(false);
+        QCOMPARE(text(&e), QByteArray("\xE2\x80\x94 older lines removed (Follow File keeps at most 3 line(s)) \xE2\x80\x94\n8\n9\n10\n"));
+        // Without a limit, 100000 lines are held, and a note says how many
+        // more were dropped.
         set("follow.maxLines", 0);
+        e.followSession()->setPaused(true);
+        write(p, QByteArray("x\n").repeated(100002));
+        e.followSession()->poll();
+        e.followSession()->setPaused(false);
+        const QByteArray r = text(&e);
+        QVERIFY(r.contains("10\n\xE2\x80\x94 2 line"));
+        QVERIFY(r.contains("that came in while paused were dropped"));
+        QCOMPARE(r.count("x\n"), 100000);
         e.setFollowing(false);
     }
 
@@ -257,6 +285,28 @@ private slots:
         QVERIFY(!visible(100));
         QVERIFY(visible(101));
         QCOMPARE(count->text(), QString("12 / 104 lines"));
+        // A line of the file that looks like a separator is filtered like
+        // any other; a real separator always shows.
+        write(p, "\xE2\x80\x94 INFO dashed\n");
+        f->poll();
+        QVERIFY(!visible(104));
+        QCOMPARE(f->shownLines(), 12);
+        write(p, "x\n", false);   // truncated: a separator
+        f->poll();
+        QVERIFY(text(&e).contains("file truncated"));
+        const int sep = int(sci->send(SCI_GETLINECOUNT)) - 3;
+        QVERIFY(visible(sep));
+        QCOMPARE(f->shownLines(), 12);
+        write(p, start, false);   // as it was, for the rest
+        f->poll();
+        e.setFollowing(false);
+        e.setFollowing(true);
+        f = e.followSession();
+        count = f->bar()->findChild<QLabel *>("follow.count");   // the old bar is gone
+        QVERIFY(count);
+        f->setFilter("error");
+        write(p, "INFO a\nERROR b\nINFO c\nERROR d\n");
+        f->poll();
 
         // A regular expression; an unfinished one shows everything.
         f->setFilter("^INFO (a|c)$", true);

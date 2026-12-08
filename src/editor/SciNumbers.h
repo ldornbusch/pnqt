@@ -28,6 +28,7 @@ enum Marker {
     DiffAddedMarker = 20,            // Diff window and overlay: line only on this side
     DiffRemovedMarker = 21,          // ... line only on the other side
     DiffChangedMarker = 22,          // Diff window: a changed line
+    FollowNoteMarker = 23,           // Follow File: a line it wrote (separator, note), not from the file
 };
 
 }   // namespace SciNumbers

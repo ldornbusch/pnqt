@@ -15,6 +15,7 @@
 #include <memory>
 
 class EditorChild;
+class QFile;
 class QFileSystemWatcher;
 class QTimer;
 class ScintillaEditBase;
@@ -70,7 +71,16 @@ protected:
 private:
     void start();
     void append(const QByteArray &utf8);
+    void append(const QByteArray &utf8, bool note);
+    // A line of our own (marked FollowNoteMarker): always shown, never counted.
+    void addNote(const QString &text);
     void separator(const QString &what);
+    bool isNote(int line) const;
+    void trimHeld();
+    // The file being read (Unix: kept open, so the lines written to it just
+    // before it is renamed away or deleted can still be read).
+    bool openFile();
+    void readRest();
     void capLines();
     void updateMarker();
     bool viewAtEnd(ScintillaEditBase *sci) const;
@@ -89,7 +99,14 @@ private:
     QByteArray m_id;        // which file (inode): replaced by rotation?
     bool m_gone = false;    // deleted, waiting for it to come back
     bool m_paused = false;
-    QByteArray m_held;      // read while paused
+    struct Held {
+        QByteArray text;
+        bool note = false;
+    };
+    QList<Held> m_held;     // read while paused
+    int m_heldLines = 0;
+    int m_heldDropped = 0;  // held lines dropped (at most follow.maxLines are held)
+    std::unique_ptr<QFile> m_file;
     int m_newLines = 0;
     bool m_hasNote = false; // first line: "earlier lines not shown"
     QFileSystemWatcher *m_watcher = nullptr;

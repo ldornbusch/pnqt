@@ -13,7 +13,7 @@ A bar above the text shows which file is followed. While following, the document
 
 New lines light up and fade back to normal, so a burst of messages stands out. As long as the view shows the end of the file, it keeps scrolling. Scroll up to read something and the view stays put; a marker at the bottom counts the new lines below (**▼ 23 new lines**). Click it or press End to jump down and keep following.
 
-**Pause** in the bar (or the Pause key) freezes the view, for example to select and copy a message. The file is still read and the marker counts what came in; **Resume** adds those lines at once.
+**Pause** in the bar (or the Pause key) freezes the view, for example to select and copy a message. The file is still read and the marker counts what came in; **Resume** adds those lines at once. At most as many lines are held back as the window keeps (100,000 without a limit); a note says if any were dropped.
 
 ## Finding your way in a log
 
@@ -21,7 +21,7 @@ Log files get the **Log File** scheme, which colours timestamps, levels (INFO, W
 
 ## Rotation, truncation and deleted files
 
-Log files get rotated: renamed and replaced by a new file, or cut back to nothing. PN-Qt notices both and puts a separator line into the window, such as `— file truncated 15:42:07 —` or `— file replaced 15:42:07 —`, and goes on with the new content. When the file is deleted, a separator says so and PN-Qt waits for it to come back.
+Log files get rotated: renamed and replaced by a new file, or cut back to nothing. PN-Qt notices both and puts a separator line into the window, such as `— file truncated 15:42:07 —` or `— file replaced 15:42:07 —`, and goes on with the new content. On Linux, lines written to the old file just before it was renamed or deleted are shown first. When the file is deleted, a separator says so and PN-Qt waits for it to come back.
 
 ## Changed files light up too
 

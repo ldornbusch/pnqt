@@ -734,12 +734,12 @@ Alle Registerkarten sind sichtbar oder die letzte wird angezeigt</translation>
 <context>
     <name>EditorChild</name>
     <message>
-        <location filename="../src/editor/EditorChild.cpp" line="+253"/>
+        <location filename="../src/editor/EditorChild.cpp" line="+255"/>
         <source>SmartStart selected the scheme: %1</source>
         <translation type="unfinished">SmartStart hat das Schema gewählt: %1</translation>
     </message>
     <message>
-        <location line="+527"/>
+        <location line="+528"/>
         <source>Transparency:</source>
         <translation type="unfinished">Transparenz:</translation>
     </message>
@@ -1587,7 +1587,7 @@ Es gibt keine Ergebnisse</translation>
 <context>
     <name>FollowSession</name>
     <message>
-        <location filename="../src/features/Follow.cpp" line="+63"/>
+        <location filename="../src/features/Follow.cpp" line="+79"/>
         <source>Filter lines</source>
         <translation type="unfinished">Zeilen filtern</translation>
     </message>
@@ -1632,7 +1632,7 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">Neue Zeilen darunter. Klicken oder Ende drücken, um hinzuspringen und weiter zu verfolgen</translation>
     </message>
     <message numerus="yes">
-        <location line="+99"/>
+        <location line="+98"/>
         <source>— earlier lines not shown (Follow File starts with the last %n line(s)) —</source>
         <translation type="unfinished">
             <numerusform>— frühere Zeilen nicht angezeigt (Datei verfolgen beginnt mit der letzten Zeile) —</numerusform>
@@ -1640,7 +1640,7 @@ Es gibt keine Ergebnisse</translation>
         </translation>
     </message>
     <message numerus="yes">
-        <location line="+123"/>
+        <location line="+209"/>
         <source>— older lines removed (Follow File keeps at most %n line(s)) —</source>
         <translation type="unfinished">
             <numerusform>— ältere Zeilen entfernt (Datei verfolgen behält höchstens %n Zeile) —</numerusform>
@@ -1648,7 +1648,7 @@ Es gibt keine Ergebnisse</translation>
         </translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+32"/>
         <source>file deleted</source>
         <translation type="unfinished">Datei gelöscht</translation>
     </message>
@@ -1658,17 +1658,17 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">Datei erstellt</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+8"/>
         <source>file replaced</source>
         <translation type="unfinished">Datei ersetzt</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+19"/>
         <source>file truncated</source>
         <translation type="unfinished">Datei gekürzt</translation>
     </message>
     <message>
-        <location line="+81"/>
+        <location line="+84"/>
         <source>%1 / %2 lines</source>
         <translation type="unfinished">%1 / %2 Zeilen</translation>
     </message>
@@ -1703,7 +1703,15 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">Verfolge %1</translation>
     </message>
     <message numerus="yes">
-        <location line="+43"/>
+        <location line="+9"/>
+        <source>— %n line(s) that came in while paused were dropped —</source>
+        <translation type="unfinished">
+            <numerusform>— %n Zeile, die während der Pause kam, wurde verworfen —</numerusform>
+            <numerusform>— %n Zeilen, die während der Pause kamen, wurden verworfen —</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+40"/>
         <source>⏸ %n new line(s)</source>
         <translation type="unfinished">
             <numerusform>⏸ %n neue Zeile</numerusform>
@@ -1889,7 +1897,7 @@ Es gibt keine Ergebnisse</translation>
 <context>
     <name>Help</name>
     <message>
-        <location filename="../src/help/HelpIndex.cpp" line="+20"/>
+        <location filename="../src/help/HelpIndex.cpp" line="+19"/>
         <source>Overview</source>
         <translation type="unfinished">Übersicht</translation>
     </message>
@@ -1927,7 +1935,7 @@ Es gibt keine Ergebnisse</translation>
 <context>
     <name>Help::Context</name>
     <message>
-        <location filename="../src/help/HelpContext.cpp" line="+201"/>
+        <location filename="../src/help/HelpContext.cpp" line="+202"/>
         <source>Help for this dialog (F1)</source>
         <translation type="unfinished">Hilfe zu diesem Dialog (F1)</translation>
     </message>
@@ -1935,7 +1943,7 @@ Es gibt keine Ergebnisse</translation>
 <context>
     <name>HelpWindow</name>
     <message>
-        <location filename="../src/help/HelpWindow.cpp" line="+81"/>
+        <location filename="../src/help/HelpWindow.cpp" line="+82"/>
         <source>PN-Qt Help</source>
         <translation type="unfinished">PN-Qt-Hilfe</translation>
     </message>
@@ -2111,22 +2119,22 @@ Es gibt keine Ergebnisse</translation>
     <name>MainWindow</name>
     <message>
         <location filename="../src/app/MainWindow.cpp" line="+166"/>
-        <location line="+687"/>
+        <location line="+689"/>
         <location line="+8"/>
-        <location line="+958"/>
+        <location line="+968"/>
         <location line="+141"/>
         <location filename="../src/app/MainWindowSearch.cpp" line="+507"/>
         <source>Programmer&apos;s Notepad</source>
         <translation>Cute Programmer&apos;s Notepad</translation>
     </message>
     <message>
-        <location line="-1751"/>
-        <location line="+1661"/>
+        <location line="-1763"/>
+        <location line="+1673"/>
         <source>The character at the caret. Double-click: Byte View</source>
         <translation type="unfinished">Das Zeichen am Cursor. Doppelklick: Byte-Ansicht</translation>
     </message>
     <message>
-        <location line="-1651"/>
+        <location line="-1663"/>
         <source>[line:column] : lines. Double-click: Go to Line</source>
         <translation>[line:column] : Zeilen. Doppelklick: springe zur Zeile</translation>
     </message>
@@ -2162,12 +2170,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+1598"/>
+        <location line="+1610"/>
         <source>Modified</source>
         <translation type="unfinished">Geändert</translation>
     </message>
     <message>
-        <location line="-1593"/>
+        <location line="-1605"/>
         <source>● REC</source>
         <translation type="unfinished">● REC</translation>
     </message>
@@ -2213,12 +2221,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+238"/>
+        <location line="+239"/>
         <source>&amp;Project</source>
         <translation type="unfinished">&amp;Projekt</translation>
     </message>
     <message>
-        <location line="-237"/>
+        <location line="-238"/>
         <source>Create a new project</source>
         <translation type="unfinished">Ein neues Projekt anlegen</translation>
     </message>
@@ -2559,12 +2567,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+560"/>
+        <location line="+561"/>
         <source>&amp;Line</source>
         <translation type="unfinished">&amp;Zeile</translation>
     </message>
     <message>
-        <location line="-558"/>
+        <location line="-559"/>
         <source>&amp;Stream</source>
         <translation type="unfinished">&amp;Stream</translation>
     </message>
@@ -2684,7 +2692,7 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">Als &amp;Skript verwenden</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+4"/>
         <location filename="../src/app/MainWindowPanes.cpp" line="+466"/>
         <location line="+5"/>
         <source>Use As Script</source>
@@ -2706,7 +2714,7 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">URL im Standardbrowser öffnen</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindow.cpp" line="+1143"/>
+        <location filename="../src/app/MainWindow.cpp" line="+1152"/>
         <location filename="../src/app/MainWindowCommands.cpp" line="+3"/>
         <source>There is no URL at the caret</source>
         <translation type="unfinished">Am Cursor steht keine URL</translation>
@@ -3934,7 +3942,7 @@ Geänderte Zeilen sind auf beiden Seiten gefärbt und gehen in Gelb/Orange über
         <translation type="unfinished">%1 existiert nicht mehr und wurde aus der Liste entfernt.</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindow.cpp" line="-890"/>
+        <location filename="../src/app/MainWindow.cpp" line="-898"/>
         <location filename="../src/app/MainWindowCommands.cpp" line="-977"/>
         <source>Follow File</source>
         <translation type="unfinished">Datei verfolgen</translation>
@@ -3968,7 +3976,7 @@ Geänderte Zeilen sind auf beiden Seiten gefärbt und gehen in Gelb/Orange über
         <translation type="unfinished">Unbekanntes Schema „%1“</translation>
     </message>
     <message>
-        <location line="+52"/>
+        <location line="+53"/>
         <source>%1 is already open.
 
 Re-open it from disk?</source>
@@ -3982,7 +3990,7 @@ Von der Festplatte neu öffnen?</translation>
         <translation type="unfinished">%1 hat nicht gespeicherte Änderungen. Verwerfen und die Datei neu öffnen?</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+9"/>
         <location line="+29"/>
         <source>Open</source>
         <translation type="unfinished">Öffnen</translation>
@@ -4004,7 +4012,7 @@ Von der Festplatte neu öffnen?</translation>
 %2</translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+36"/>
         <location line="+6"/>
         <source>Revert</source>
         <translation type="unfinished">Zurücksetzen</translation>
@@ -4046,7 +4054,7 @@ Trotzdem in ANSI umwandeln?</translation>
         <translation type="unfinished">Nicht mehr fragen.</translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+36"/>
         <source>%1 Properties</source>
         <translation type="unfinished">Eigenschaften von %1</translation>
     </message>
@@ -4124,7 +4132,7 @@ Trotzdem in ANSI umwandeln?</translation>
     </message>
     <message>
         <location line="+3"/>
-        <location line="+429"/>
+        <location line="+430"/>
         <location line="+32"/>
         <source>The document is write-protected (File &gt; Write Protect)</source>
         <translation type="unfinished">Das Dokument ist schreibgeschützt (Datei &gt; Schreibschutz)</translation>
@@ -4911,7 +4919,7 @@ Möchten Sie diese Endungen jetzt mit PN-Qt verknüpfen?</translation>
         <translation type="unfinished">%1 drucken</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+21"/>
         <source>Print</source>
         <translation type="unfinished">Drucken</translation>
     </message>
@@ -4929,7 +4937,7 @@ Möchten Sie diese Endungen jetzt mit PN-Qt verknüpfen?</translation>
         </translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+11"/>
         <location line="+10"/>
         <source>Export As HTML</source>
         <translation type="unfinished">Als HTML exportieren</translation>
@@ -4966,7 +4974,7 @@ Möchten Sie diese Endungen jetzt mit PN-Qt verknüpfen?</translation>
         <translation type="unfinished">Als RTF kopiert.</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+7"/>
         <location line="+6"/>
         <source>Export Unified Diff</source>
         <translation type="unfinished">Unified Diff exportieren</translation>
@@ -5187,7 +5195,7 @@ Möchten Sie diese Endungen jetzt mit PN-Qt verknüpfen?</translation>
         <translation type="unfinished">Zuletzt geöffnete Pr&amp;ojekte</translation>
     </message>
     <message>
-        <location line="-566"/>
+        <location line="-567"/>
         <source>Clip&amp;board Swap</source>
         <translation type="unfinished">Zwischenablage &amp;tauschen</translation>
     </message>
@@ -5197,7 +5205,7 @@ Möchten Sie diese Endungen jetzt mit PN-Qt verknüpfen?</translation>
         <translation type="unfinished">Gr&amp;oßbuchstaben</translation>
     </message>
     <message>
-        <location line="+62"/>
+        <location line="+63"/>
         <source>Find Previous &amp;Current Word</source>
         <translation type="unfinished">Aktuelles W&amp;ort rückwärts suchen</translation>
     </message>
@@ -5451,7 +5459,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">%1 ändert Dokumente oder Einstellungen, aber der MCP-Zugriff ist „%2“. Der Benutzer kann unter Extras &gt; Optionen &gt; MCP-Server „Volle Kontrolle“ wählen.</translation>
     </message>
     <message>
-        <location filename="../src/mcp/McpTools.cpp" line="+153"/>
+        <location filename="../src/mcp/McpTools.cpp" line="+154"/>
         <location line="+526"/>
         <source>Cannot read %1: %2</source>
         <translation type="unfinished">%1 kann nicht gelesen werden: %2</translation>
@@ -12133,7 +12141,7 @@ Skripte sind Dateien in %1 (Unterordner sind Gruppen)</translation>
     </message>
     <message>
         <location line="+5"/>
-        <location line="+55"/>
+        <location line="+68"/>
         <source>Session &quot;%1&quot; is open in another PN-Qt</source>
         <translation type="unfinished">Die Sitzung „%1“ ist in einem anderen PN-Qt geöffnet</translation>
     </message>

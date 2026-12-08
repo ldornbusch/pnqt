@@ -1,4 +1,6 @@
 #include "editor/EditorChild.h"
+
+#include "editor/SciNumbers.h"
 #include "editor/EditorStyle.h"
 
 #include "editor/SciUtil.h"
@@ -490,6 +492,7 @@ void EditorChild::setupView(ScintillaEditBase *sci)
               SC_AUTOMATICFOLD_SHOW | SC_AUTOMATICFOLD_CLICK | SC_AUTOMATICFOLD_CHANGE);
     sci->send(SCI_SETFOLDFLAGS, SC_FOLDFLAG_LINEAFTER_CONTRACTED);
     EditorCommands::defineBookmarkMarkers(sci);
+    sci->send(SCI_MARKERDEFINE, SciNumbers::FollowNoteMarker, SC_MARK_EMPTY);   // only a tag
 
     // Clicking the bookmark margin toggles a bookmark (PN behaviour).
     connect(sci, &ScintillaEditBase::marginClicked, this,
