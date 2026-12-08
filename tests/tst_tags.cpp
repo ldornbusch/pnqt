@@ -3,7 +3,9 @@
 #include "features/JumpToDialog.h"
 #include "features/Tags.h"
 #include "features/TagsPane.h"
+#include "prefs/Registry.h"
 
+#include <QFileInfo>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QSignalSpy>
@@ -87,6 +89,21 @@ private slots:
 
         pane.setMessage("No document");
         QVERIFY(!tree->isVisible() || tree->isHidden());
+    }
+
+    // Only a full path is ever started: a bare name would also be looked
+    // up in the current folder on Windows.
+    void programIsAFullPathOrNothing()
+    {
+        auto &reg = Prefs::Registry::instance();
+        reg.setValue(QStringLiteral("tags.ctags"), QStringLiteral("pnqt-no-such-ctags"));
+        Tags::resetCheck();
+        QVERIFY(Tags::program().isEmpty());
+        QVERIFY(!Tags::unavailableReason().isEmpty());
+        reg.reset(QStringLiteral("tags.ctags"));
+        Tags::resetCheck();
+        const QString found = Tags::program();
+        QVERIFY(found.isEmpty() || QFileInfo(found).isAbsolute());
     }
 
     void runCtags()

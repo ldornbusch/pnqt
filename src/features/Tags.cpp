@@ -45,15 +45,21 @@ QString tempDir()
 
 QString program()
 {
+    // Always a full path, or nothing: a bare name would also be looked up in
+    // the current folder (Windows), which may be the folder of an opened file.
     const QString configured = Prefs::text(QStringLiteral("tags.ctags")).trimmed();
-    if (!configured.isEmpty())
-        return configured;
+    if (!configured.isEmpty()) {
+        const QFileInfo fi(configured);
+        if (fi.isAbsolute())
+            return configured;
+        return QStandardPaths::findExecutable(configured);
+    }
     for (const char *name : {"ctags-universal", "universal-ctags", "uctags", "ctags"}) {
         const QString p = QStandardPaths::findExecutable(QString::fromLatin1(name));
         if (!p.isEmpty())
             return p;
     }
-    return QStringLiteral("ctags");
+    return {};
 }
 
 void resetCheck()
@@ -69,8 +75,9 @@ QString unavailableReason()
         return c.reason;
     c = Check{prog, {}, true};
     QProcess p;
-    p.start(prog, {QStringLiteral("--list-features")});
-    if (!p.waitForStarted(3000)) {
+    if (!prog.isEmpty())
+        p.start(prog, {QStringLiteral("--list-features")});
+    if (prog.isEmpty() || !p.waitForStarted(3000)) {
         c.reason = tr("needs universal-ctags (not found: install the \"universal-ctags\" package, "
                       "or set the program in Options > Tools > Tags)");
         return c.reason;

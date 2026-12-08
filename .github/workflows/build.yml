@@ -36,7 +36,8 @@ jobs:
         run: |
           New-Item -ItemType Directory dist/pnqt | Out-Null
           Copy-Item build/pnqt.exe dist/pnqt/
-          Copy-Item LICENSE, README.md dist/pnqt/
+          Copy-Item LICENSE, README.md, THIRD-PARTY-NOTICES.txt dist/pnqt/
+          Copy-Item licenses/LGPL-3.0.txt, licenses/GPL-3.0.txt dist/pnqt/
           windeployqt --release --compiler-runtime dist/pnqt/pnqt.exe
           Compress-Archive -Path dist/pnqt -DestinationPath pnqt-windows-x64.zip
       - uses: actions/upload-artifact@v4

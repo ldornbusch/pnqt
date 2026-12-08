@@ -144,8 +144,7 @@ void OutputView::applyTheme()
     const QColor info = theme.editorColor("output_info", theme.dark ? QColor(140, 140, 150) : QColor(110, 110, 120));
     using SciUtil::bgr;
     // The extra styles: default font and background.
-    QByteArray font(128, '\0');
-    send(SCI_STYLEGETFONT, STYLE_DEFAULT, reinterpret_cast<sptr_t>(font.data()));
+    const QByteArray font = SciUtil::styleFont(this, STYLE_DEFAULT);
     for (int s : {kLinkStyle, kInfoStyle}) {
         send(SCI_STYLESETBACK, s, back);
         send(SCI_STYLESETFONT, s, reinterpret_cast<sptr_t>(font.constData()));

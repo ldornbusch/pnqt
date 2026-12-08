@@ -438,12 +438,18 @@ void Searcher::start(const Request &request)
             if (auto it = open.constFind(file); it != open.cend()) {
                 utf8 = it.value();
             } else {
+                // Regular files only (a pipe would block, a device never
+                // ends), and never more than the limit whatever size is reported.
                 QFile f(file);
-                if (f.size() > kMaxFileSize || !f.open(QIODevice::ReadOnly)) {
+                if (!QFileInfo(file).isFile() || f.size() > kMaxFileSize || !f.open(QIODevice::ReadOnly)) {
                     summary.skipped << file;
                     continue;
                 }
-                const QByteArray raw = f.readAll();
+                const QByteArray raw = f.read(kMaxFileSize + 1);
+                if (raw.size() > kMaxFileSize) {
+                    summary.skipped << file;
+                    continue;
+                }
                 // The same test as for opening a file: what the editor would
                 // show as bytes is not searched (and so never replaced).
                 const TextFile::Decoded decoded = TextFile::decode(raw, TextFile::Eol::Lf);

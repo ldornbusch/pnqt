@@ -21,7 +21,7 @@ BEGIN
             VALUE "FileDescription", "PN-Qt, the Cute Programmer's Notepad"
             VALUE "FileVersion", "@PROJECT_VERSION@"
             VALUE "InternalName", "pnqt"
-            VALUE "LegalCopyright", "BSD-3-Clause"
+            VALUE "LegalCopyright", "Copyright (c) 2026 Lutz Dornbusch. BSD 3-Clause License."
             VALUE "OriginalFilename", "pnqt.exe"
             VALUE "ProductName", "PN-Qt"
             VALUE "ProductVersion", "@PROJECT_VERSION@"

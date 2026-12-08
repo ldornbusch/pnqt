@@ -4,6 +4,8 @@
 #include "schemes/SchemeRegistry.h"
 #include "schemes/ThemeManager.h"
 
+#include <QAbstractButton>
+#include <QFile>
 #include <QLabel>
 #include <QTest>
 #include <QWheelEvent>
@@ -29,6 +31,15 @@ private slots:
         QVERIFY(!s->plainText().contains("##"));   // rendered, not raw Markdown
         QVERIFY(dlg.findChild<QLabel *>("about.info")->text().contains(PNQT_VERSION));
         QVERIFY(!s->toolTip().isEmpty());
+        // The licences are in the program: ours, and the notices others ask for.
+        QVERIFY(dlg.findChild<QAbstractButton *>("about.licences"));
+        for (const char *name : {":/licenses/LICENSE", ":/licenses/licenses/LGPL-3.0.txt", ":/licenses/licenses/GPL-3.0.txt"})
+            QVERIFY2(QFile(QString::fromLatin1(name)).size() > 1000, name);
+        QFile notices(":/licenses/THIRD-PARTY-NOTICES.txt");
+        QVERIFY(notices.open(QIODevice::ReadOnly));
+        const QByteArray text = notices.readAll();
+        for (const char *holder : {"Simon Steele", "Neil Hodgson", "Mark Gillard", "Unicode, Inc.", "Qt 6 framework"})
+            QVERIFY2(text.contains(holder), holder);
         // Slow: roughly one line every two seconds.
         QVERIFY(s->speed() > 3 && s->speed() < 30);
         const qreal start = s->offset();

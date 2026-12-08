@@ -692,7 +692,7 @@ void declareOptions(Registry &r)
                     "(stdio), which connects here."),
                  kw + QStringList{tr("http"), tr("localhost"), tr("stdio")})
             .enabledBy = QStringLiteral("mcp.access=read|full");
-        d.check(QStringLiteral("mcp.confirmWrites"), QStringLiteral("mcp/confirm_writes"), false,
+        d.check(QStringLiteral("mcp.confirmWrites"), QStringLiteral("mcp/confirm_writes"), true,
                 tr("Ask before each change"),
                 tr("Full control: every edit, save, command or setting change waits for your Allow"),
                 kw + QStringList{tr("confirm"), tr("approve"), tr("permission"), tr("safety")})

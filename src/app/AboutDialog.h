@@ -98,5 +98,6 @@ public:
     LegendScroll *scroll() const { return m_scroll; }
 
 private:
+    void showLicences();
     LegendScroll *m_scroll;
 };

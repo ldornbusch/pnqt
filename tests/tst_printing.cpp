@@ -127,6 +127,19 @@ private slots:
         delete e;
     }
 
+    // A font name longer than any fixed buffer (a theme file can carry one).
+    void exportWithALongFontName()
+    {
+        EditorChild *e = cppDocument(3);
+        const auto copy = Printing::styledCopy(e, false);
+        const QByteArray name(600, 'F');
+        for (int s = 0; s <= STYLE_DEFAULT; ++s)
+            copy->send(SCI_STYLESETFONT, s, reinterpret_cast<sptr_t>(name.constData()));
+        const QString html = Exporter::toHtml(copy.get(), 0, copy->send(SCI_GETLENGTH), QStringLiteral("a.cpp"));
+        QVERIFY(html.contains(QString::fromLatin1(name)));
+        delete e;
+    }
+
     void exportRtf()
     {
         EditorChild *e = cppDocument(3);

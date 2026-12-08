@@ -24,10 +24,7 @@ using SciUtil::fromBgr;
 Style styleOf(ScintillaEditBase *sci, int s)
 {
     Style st;
-    QByteArray font(256, '\0');
-    const sptr_t n = sci->send(SCI_STYLEGETFONT, s, reinterpret_cast<sptr_t>(font.data()));
-    font.truncate(int(qMax<sptr_t>(0, n)));
-    st.font = QString::fromUtf8(font.constData());
+    st.font = QString::fromUtf8(SciUtil::styleFont(sci, s));
     st.size = double(sci->send(SCI_STYLEGETSIZEFRACTIONAL, s)) / SC_FONT_SIZE_MULTIPLIER;
     st.fore = fromBgr(sci->send(SCI_STYLEGETFORE, s));
     st.back = fromBgr(sci->send(SCI_STYLEGETBACK, s));

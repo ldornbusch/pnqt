@@ -15,7 +15,7 @@ Choose in **Tools > Options > [MCP Server](../options/mcp.md)**:
 | **Read only** | read documents and the selection, search, compare files, look at projects, settings, commands and the **Output** pane |
 | **Full control** | also open, edit, save and close documents, run menu commands and your tools, **Replace in Files**, change settings |
 
-With **Full control** you can also tick **Ask before each change**. Then every edit, save, command or setting change waits until you click **Allow**, **Allow Until Restart** or **Deny**.
+With **Full control**, **Ask before each change** is ticked unless you turn it off. Then every edit, save, command or setting change waits until you click **Allow**, **Allow Until Restart** or **Deny**.
 
 Keep in mind what the levels mean. Any program on your computer can connect while the server is on; there is no password. **Read only** lets the assistant read any file you can read, not just the open ones. **Full control** is as much as a terminal: the assistant can save files anywhere, change settings and run your tools, so give it only to an assistant you would also let type into your shell.
 
@@ -64,4 +64,4 @@ You can also ask the assistant how to do something in PN-Qt itself, for example 
 
 The assistant can read this help, so it can look up how a command or option works before it answers.
 
-Start with **Read only**. Give **Full control** when you want the assistant to edit, and turn on **Ask before each change** if you want to approve each step. To stop all access at once, set **Access** to **Off**; the server closes immediately.
+Start with **Read only**. Give **Full control** when you want the assistant to edit, and leave **Ask before each change** on if you want to approve each step. To stop all access at once, set **Access** to **Off**; the server closes immediately.

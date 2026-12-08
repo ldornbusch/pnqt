@@ -103,6 +103,7 @@
 #include <QMimeData>
 #include <QProcess>
 #include <QSlider>
+#include <QStandardPaths>
 #include <QStatusBar>
 #include <QScrollBar>
 #include <QStyle>
@@ -691,8 +692,11 @@ void MainWindow::createCommands()
         if (e->isUntitled())
             return;
 #ifdef Q_OS_WIN
-        QProcess::startDetached(QStringLiteral("explorer.exe"),
-                                {QStringLiteral("/select,"), QDir::toNativeSeparators(e->filePath())});
+        // The full path: a bare name is also looked up in the current folder.
+        const QString explorer = QStandardPaths::findExecutable(QStringLiteral("explorer.exe"));
+        if (!explorer.isEmpty())
+            QProcess::startDetached(explorer,
+                                    {QStringLiteral("/select,"), QDir::toNativeSeparators(e->filePath())});
 #else
         QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(e->filePath()).absolutePath()));
 #endif

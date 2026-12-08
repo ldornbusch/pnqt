@@ -119,6 +119,9 @@ QJsonObject describeNode(Projects::Node *n, int depth)
     return j;
 }
 
+// The most a read tool takes from one file.
+constexpr qint64 kMaxFileBytes = 64 * 1024 * 1024;
+
 // Lines of a document or file for the diff tool.
 bool sideLines(MainWindow *w, const QJsonValue &v, QList<QByteArray> *lines, QString *name, QString *error)
 {
@@ -139,12 +142,22 @@ bool sideLines(MainWindow *w, const QJsonValue &v, QList<QByteArray> *lines, QSt
                 ok = true;
             }
         if (!ok) {
+            // Regular files of a sane size only: a pipe would block for
+            // good, a device never ends.
+            if (QFileInfo::exists(path) && !QFileInfo(path).isFile()) {
+                *error = tr("%1 is not a regular file.").arg(path);
+                return false;
+            }
             QFile f(path);
             if (!f.open(QIODevice::ReadOnly)) {
                 *error = tr("Cannot read %1: %2").arg(path, f.errorString());
                 return false;
             }
-            text = f.readAll();
+            text = f.read(kMaxFileBytes + 1);
+            if (text.size() > kMaxFileBytes) {
+                *error = tr("%1 is larger than %2 MB.").arg(path).arg(kMaxFileBytes / (1024 * 1024));
+                return false;
+            }
         }
         *name = path;
     }
@@ -564,6 +577,8 @@ void registerReadTools(Server &server, MainWindow *w)
                  path = e->filePath();
                  encoding = e->encoding();
              }
+             if (QFileInfo::exists(path) && !QFileInfo(path).isFile())
+                 return reply({}, tr("%1 is not a regular file.").arg(path));
              QFile f(path);
              if (!f.open(QIODevice::ReadOnly))
                  return reply({}, tr("Cannot read %1: %2").arg(path, f.errorString()));

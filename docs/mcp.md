@@ -10,7 +10,7 @@ It is **off by default**. Turn it on in *Tools → Options → MCP Server*:
 | Read only | Read documents (with unsaved changes), selections, search documents and files, diff, list commands, tools, projects, settings, languages, symbols, read the Output pane. |
 | Full control | Also: open, create, edit, save and close documents, apply patches, run commands and user tools, Replace in Files, change settings, open Options or the Diff window, add files to projects. |
 
-With full control, **Ask before each change** makes every write wait for your answer: *Allow*, *Allow Until Restart* or *Deny*. Each edit is one undo step in the editor, and edits are not saved until the assistant calls `save_document`. The assistant cannot change the MCP settings.
+With full control, **Ask before each change** (on unless you turn it off) makes every write wait for your answer: *Allow*, *Allow Until Restart* or *Deny*. Each edit is one undo step in the editor, and edits are not saved until the assistant calls `save_document`. The assistant cannot change the MCP settings.
 
 ### What the access levels mean for your files
 

@@ -53,4 +53,6 @@ For reference, menus and dialogs of the original PN are in `pnwtl/pn.rc` of [sim
 
 ## License
 
-BSD, like the original Programmer's Notepad. PN-Qt is an independent rewrite and is not affiliated with the original author.
+PN-Qt is under the BSD 3-Clause License ([`LICENSE`](LICENSE)), like the original Programmer's Notepad. It is an independent rewrite and is not affiliated with the original author.
+
+The built-in schemes, colours and text clips are derived from Programmer's Notepad 2 by Simon Steele. PN-Qt contains Scintilla, Lexilla and toml++ and the Unicode character names, and uses Qt 6 under the LGPL 3. Their notices are in [`THIRD-PARTY-NOTICES.txt`](THIRD-PARTY-NOTICES.txt), in every package, and in the program under *Help → About → Licences*.

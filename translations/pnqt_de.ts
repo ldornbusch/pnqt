@@ -4,14 +4,49 @@
 <context>
     <name>AboutDialog</name>
     <message>
-        <location filename="../src/app/AboutDialog.cpp" line="+588"/>
+        <location filename="../src/app/AboutDialog.cpp" line="+593"/>
+        <source>Licences</source>
+        <translation type="unfinished">Lizenzen</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>PN-Qt</source>
+        <translation type="unfinished">PN-Qt</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Third-party notices</source>
+        <translation type="unfinished">Hinweise zu fremden Teilen</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>LGPL 3 (Qt)</source>
+        <translation type="unfinished">LGPL 3 (Qt)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>GPL 3 (Qt)</source>
+        <translation type="unfinished">GPL 3 (Qt)</translation>
+    </message>
+    <message>
+        <location line="+23"/>
         <source>About PN-Qt</source>
         <translation>Über PN-Qt</translation>
     </message>
     <message>
         <location line="+5"/>
-        <source>&lt;h3&gt;PN-Qt %1&lt;/h3&gt;&lt;p&gt;by ldornbusch, based on Simon Steele&apos;s Programmer&apos;s Notepad 2.4&lt;/p&gt;&lt;p&gt;Built with Qt %2, Scintilla and Lexilla. BSD-3-Clause License.&lt;/p&gt;</source>
-        <translation>&lt;h3&gt;PN-Qt %1&lt;/h3&gt;&lt;p&gt;von ldornbusch, basierend auf Simon Steeles Programmer&apos;s Notepad 2.4&lt;/p&gt;&lt;p&gt; Erstellt mit Qt %2, Scintilla und Lexilla. BSD-3-Clause-Lizenz.&lt;/p&gt;</translation>
+        <source>&lt;h3&gt;PN-Qt %1&lt;/h3&gt;&lt;p&gt;by ldornbusch, based on Simon Steele&apos;s Programmer&apos;s Notepad 2.4&lt;/p&gt;&lt;p&gt;Built with Qt %2, Scintilla, Lexilla and toml++. BSD-3-Clause License.&lt;/p&gt;</source>
+        <translation type="unfinished">&lt;h3&gt;PN-Qt %1&lt;/h3&gt;&lt;p&gt;von ldornbusch, basierend auf Simon Steeles Programmer&apos;s Notepad 2.4&lt;/p&gt;&lt;p&gt;Erstellt mit Qt %2, Scintilla, Lexilla und toml++. BSD-3-Clause-Lizenz.&lt;/p&gt;</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>&amp;Licences...</source>
+        <translation type="unfinished">&amp;Lizenzen...</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The licence of PN-Qt and of the parts it contains or is shipped with</source>
+        <translation type="unfinished">Die Lizenz von PN-Qt und der Teile, die es enthält oder mit denen es ausgeliefert wird</translation>
     </message>
 </context>
 <context>
@@ -2012,7 +2047,7 @@ Es gibt keine Ergebnisse</translation>
 <context>
     <name>LegendScroll</name>
     <message>
-        <location filename="../src/app/AboutDialog.cpp" line="-552"/>
+        <location filename="../src/app/AboutDialog.cpp" line="-597"/>
         <source>The Legend of the Multiple Document Interface: pauses while the mouse is here; use the wheel or drag to scroll</source>
         <translation type="unfinished">Die Legende vom Multiple Document Interface: hält an, solange die Maus hier ist; mit dem Mausrad oder durch Ziehen blättern</translation>
     </message>
@@ -2020,8 +2055,8 @@ Es gibt keine Ergebnisse</translation>
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/app/MainWindow.cpp" line="+187"/>
-        <location line="+2170"/>
+        <location filename="../src/app/MainWindow.cpp" line="+215"/>
+        <location line="+2176"/>
         <location line="+8"/>
         <location line="+1237"/>
         <location line="+1266"/>
@@ -2030,13 +2065,13 @@ Es gibt keine Ergebnisse</translation>
         <translation>Cute Programmer&apos;s Notepad</translation>
     </message>
     <message>
-        <location line="-5171"/>
-        <location line="+4689"/>
+        <location line="-5177"/>
+        <location line="+4695"/>
         <source>The character at the caret. Double-click: Byte View</source>
         <translation type="unfinished">Das Zeichen am Cursor. Doppelklick: Byte-Ansicht</translation>
     </message>
     <message>
-        <location line="-4679"/>
+        <location line="-4685"/>
         <source>[line:column] : lines. Double-click: Go To Line</source>
         <translation>[line:column] : Zeilen. Doppelklick: springe zur Zeile</translation>
     </message>
@@ -2072,12 +2107,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+4626"/>
+        <location line="+4632"/>
         <source>Modified</source>
         <translation type="unfinished">Geändert</translation>
     </message>
     <message>
-        <location line="-4621"/>
+        <location line="-4627"/>
         <source>● REC</source>
         <translation type="unfinished">● REC</translation>
     </message>
@@ -2128,12 +2163,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+235"/>
+        <location line="+238"/>
         <source>&amp;Project</source>
         <translation type="unfinished">&amp;Projekt</translation>
     </message>
     <message>
-        <location line="-234"/>
+        <location line="-237"/>
         <source>Create a new project</source>
         <translation type="unfinished">Ein neues Projekt anlegen</translation>
     </message>
@@ -2334,12 +2369,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+4660"/>
+        <location line="+4666"/>
         <source>Cancelled</source>
         <translation type="unfinished">Abgebrochen</translation>
     </message>
     <message>
-        <location line="-4659"/>
+        <location line="-4665"/>
         <source>Close Session</source>
         <translation type="unfinished">Sitzung schließen</translation>
     </message>
@@ -2359,7 +2394,7 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">Übergeordneten &amp;Ordner öffnen</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+13"/>
         <source>&amp;Open in Default Program</source>
         <translation type="unfinished">Mit Standard&amp;programm öffnen</translation>
     </message>
@@ -2606,13 +2641,13 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+3"/>
-        <location line="+2241"/>
+        <location line="+2244"/>
         <location line="+5"/>
         <source>Use As Script</source>
         <translation type="unfinished">Als Skript verwenden</translation>
     </message>
     <message>
-        <location line="-2245"/>
+        <location line="-2248"/>
         <source>Script name (it reads the selection on stdin; its output replaces it):</source>
         <translation type="unfinished">Name des Skripts (es liest die Auswahl über stdin; seine Ausgabe ersetzt sie):</translation>
     </message>
@@ -2628,12 +2663,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+3"/>
-        <location line="+3422"/>
+        <location line="+3425"/>
         <source>There is no URL at the caret</source>
         <translation type="unfinished">Am Cursor steht keine URL</translation>
     </message>
     <message>
-        <location line="-3416"/>
+        <location line="-3419"/>
         <source>&amp;Find</source>
         <translation type="unfinished">&amp;Suchen</translation>
     </message>
@@ -3070,12 +3105,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+1959"/>
+        <location line="+1962"/>
         <source>Stop Recording</source>
         <translation type="unfinished">Aufzeichnung beenden</translation>
     </message>
     <message>
-        <location line="-1959"/>
+        <location line="-1962"/>
         <source>Save the macro as:</source>
         <translation type="unfinished">Makro speichern als:</translation>
     </message>
@@ -3262,7 +3297,7 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">Zwei Dateien oder geöffnete Fenster nebeneinander vergleichen</translation>
     </message>
     <message>
-        <location line="+1697"/>
+        <location line="+1700"/>
         <source>another script is still running</source>
         <translation type="unfinished">ein anderes Skript läuft noch</translation>
     </message>
@@ -3298,7 +3333,7 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">Vergleichen</translation>
     </message>
     <message>
-        <location line="-3903"/>
+        <location line="-3906"/>
         <source>What did I change? Compare the document with its file on disk</source>
         <translation type="unfinished">Was habe ich geändert? Das Dokument mit seiner Datei auf der Festplatte vergleichen</translation>
     </message>
@@ -3639,12 +3674,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+5"/>
-        <location line="+444"/>
+        <location line="+447"/>
         <source>Com&amp;ments</source>
         <translation type="unfinished">Ko&amp;mmentare</translation>
     </message>
     <message>
-        <location line="-437"/>
+        <location line="-440"/>
         <source>&amp;Search</source>
         <translation type="unfinished">&amp;Suchen</translation>
     </message>
@@ -3724,7 +3759,7 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">&amp;Hilfe</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+11"/>
         <source>Standard</source>
         <translation type="unfinished">Standard</translation>
     </message>
@@ -3787,7 +3822,7 @@ Der Pfeil wählt das Schema</translation>
         <translation type="unfinished">&amp;Symbolleiste</translation>
     </message>
     <message>
-        <location line="+128"/>
+        <location line="+130"/>
         <source>Overlay</source>
         <translation type="unfinished">Überlagerung</translation>
     </message>
@@ -3862,8 +3897,8 @@ Geänderte Zeilen sind auf beiden Seiten gefärbt und gehen in Gelb/Orange über
         <translation type="unfinished">%1 existiert nicht mehr und wurde aus der Liste entfernt.</translation>
     </message>
     <message>
-        <location line="-4447"/>
-        <location line="+1170"/>
+        <location line="-4450"/>
+        <location line="+1173"/>
         <source>Follow File</source>
         <translation type="unfinished">Datei verfolgen</translation>
     </message>
@@ -5097,13 +5132,13 @@ Möchten Sie diese Endungen jetzt mit PN-Qt verknüpfen?</translation>
         <translation type="unfinished">Noch keine Projekte geöffnet</translation>
     </message>
     <message>
-        <location line="-4075"/>
-        <location line="+4083"/>
+        <location line="-4078"/>
+        <location line="+4086"/>
         <source>Recent Projects</source>
         <translation type="unfinished">Zuletzt geöffnete Pr&amp;ojekte</translation>
     </message>
     <message>
-        <location line="-4652"/>
+        <location line="-4655"/>
         <source>Clip&amp;board Swap</source>
         <translation type="unfinished">Zwischenablage &amp;tauschen</translation>
     </message>
@@ -5193,7 +5228,7 @@ Möchten Sie diese Endungen jetzt mit PN-Qt verknüpfen?</translation>
         <translation type="unfinished">Sch&amp;ema ändern</translation>
     </message>
     <message>
-        <location line="+3549"/>
+        <location line="+3552"/>
         <source>Following (paused)</source>
         <translation type="unfinished">Wird verfolgt (angehalten)</translation>
     </message>
@@ -5367,13 +5402,13 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">%1 ändert Dokumente oder Einstellungen, aber der MCP-Zugriff ist „%2“. Der Benutzer kann unter Extras &gt; Optionen &gt; MCP-Server „Volle Kontrolle“ wählen.</translation>
     </message>
     <message>
-        <location filename="../src/mcp/McpTools.cpp" line="+144"/>
-        <location line="+425"/>
+        <location filename="../src/mcp/McpTools.cpp" line="+153"/>
+        <location line="+431"/>
         <source>Cannot read %1: %2</source>
         <translation type="unfinished">%1 kann nicht gelesen werden: %2</translation>
     </message>
     <message>
-        <location line="-360"/>
+        <location line="-362"/>
         <source>No document is open.</source>
         <translation type="unfinished">Es ist kein Dokument geöffnet.</translation>
     </message>
@@ -5388,7 +5423,18 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Dokument-ID aus list_documents, ein Dateipfad oder ein Titel; Standard: das aktive Dokument</translation>
     </message>
     <message>
-        <location line="+98"/>
+        <location line="-31"/>
+        <location line="+433"/>
+        <source>%1 is not a regular file.</source>
+        <translation type="unfinished">%1 ist keine normale Datei.</translation>
+    </message>
+    <message>
+        <location line="-423"/>
+        <source>%1 is larger than %2 MB.</source>
+        <translation type="unfinished">%1 ist größer als %2 MB.</translation>
+    </message>
+    <message>
+        <location line="+119"/>
         <source>Editor info</source>
         <translation type="unfinished">Editor-Informationen</translation>
     </message>
@@ -5429,12 +5475,12 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location line="+3"/>
-        <location line="+276"/>
+        <location line="+278"/>
         <source>First line (1-based)</source>
         <translation type="unfinished">Erste Zeile (ab 1 gezählt)</translation>
     </message>
     <message>
-        <location line="-275"/>
+        <location line="-277"/>
         <source>Last line (inclusive)</source>
         <translation type="unfinished">Letzte Zeile (einschließlich)</translation>
     </message>
@@ -5571,7 +5617,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">%1 hat keine Datei.</translation>
     </message>
     <message>
-        <location line="+39"/>
+        <location line="+41"/>
         <source>Highlight changes</source>
         <translation type="unfinished">Änderungen hervorheben</translation>
     </message>
@@ -6373,7 +6419,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Einzufügender Text; \n wird zum Zeilenende des Dokuments</translation>
     </message>
     <message>
-        <location filename="../src/mcp/McpTools.cpp" line="-753"/>
+        <location filename="../src/mcp/McpTools.cpp" line="-755"/>
         <location filename="../src/mcp/McpWriteTools.cpp" line="+1"/>
         <location line="+165"/>
         <source>1-based line</source>
@@ -6411,7 +6457,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Neue Zeilen (ein abschließender Zeilenumbruch ist optional)</translation>
     </message>
     <message>
-        <location filename="../src/mcp/McpTools.cpp" line="+180"/>
+        <location filename="../src/mcp/McpTools.cpp" line="+182"/>
         <location filename="../src/mcp/McpWriteTools.cpp" line="+12"/>
         <source>Lines %1..%2 are outside the document (1..%3).</source>
         <translation type="unfinished">Die Zeilen %1..%2 liegen außerhalb des Dokuments (1..%3).</translation>
@@ -7065,7 +7111,7 @@ Geändert</translation>
 <context>
     <name>OutputPane</name>
     <message>
-        <location filename="../src/tools/Output.cpp" line="+269"/>
+        <location filename="../src/tools/Output.cpp" line="+268"/>
         <source>Output</source>
         <translation type="unfinished">Ausgabe</translation>
     </message>
@@ -11532,7 +11578,7 @@ Endgültig löschen?</translation>
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../src/app/MainWindow.cpp" line="-5594"/>
+        <location filename="../src/app/MainWindow.cpp" line="-5600"/>
         <source>Not available yet: comes with %1</source>
         <translation type="unfinished">Noch nicht verfügbar: kommt mit %1</translation>
     </message>
@@ -12160,7 +12206,7 @@ Skripte sind Dateien in %1 (Unterordner sind Gruppen)</translation>
 <context>
     <name>Tags</name>
     <message>
-        <location filename="../src/features/Tags.cpp" line="+74"/>
+        <location filename="../src/features/Tags.cpp" line="+81"/>
         <source>needs universal-ctags (not found: install the &quot;universal-ctags&quot; package, or set the program in Options &gt; Tools &gt; Tags)</source>
         <translation type="unfinished">benötigt universal-ctags (nicht gefunden: das Paket „universal-ctags“ installieren oder das Programm unter Optionen &gt; Extras &gt; Tags festlegen)</translation>
     </message>

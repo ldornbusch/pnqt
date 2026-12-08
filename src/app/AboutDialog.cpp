@@ -11,6 +11,9 @@
 #include <QMouseEvent>
 #include <QPainter>
 #include <QPainterPath>
+#include <QPlainTextEdit>
+#include <QFontDatabase>
+#include <QTabWidget>
 #include <QPushButton>
 #include <QRadialGradient>
 #include <QRandomGenerator>
@@ -582,6 +585,38 @@ void LegendScroll::paintEvent(QPaintEvent *)
     p.drawPixmap(0, 0, m_front);
 }
 
+// The licence texts compiled into the program (:/licenses), one per tab.
+void AboutDialog::showLicences()
+{
+    QDialog dlg(this);
+    dlg.setObjectName(QStringLiteral("dialog.licences"));
+    dlg.setWindowTitle(tr("Licences"));
+    auto *tabs = new QTabWidget(&dlg);
+    tabs->setObjectName(QStringLiteral("licences.tabs"));
+    const std::pair<QString, QString> pages[] = {
+        {tr("PN-Qt"), QStringLiteral(":/licenses/LICENSE")},
+        {tr("Third-party notices"), QStringLiteral(":/licenses/THIRD-PARTY-NOTICES.txt")},
+        {tr("LGPL 3 (Qt)"), QStringLiteral(":/licenses/licenses/LGPL-3.0.txt")},
+        {tr("GPL 3 (Qt)"), QStringLiteral(":/licenses/licenses/GPL-3.0.txt")},
+    };
+    for (const auto &[title, path] : pages) {
+        auto *text = new QPlainTextEdit(tabs);
+        text->setReadOnly(true);
+        text->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+        QFile f(path);
+        if (f.open(QIODevice::ReadOnly))
+            text->setPlainText(QString::fromUtf8(f.readAll()));
+        tabs->addTab(text, title);
+    }
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dlg);
+    connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+    auto *layout = new QVBoxLayout(&dlg);
+    layout->addWidget(tabs, 1);
+    layout->addWidget(buttons);
+    dlg.resize(680, 600);
+    dlg.exec();
+}
+
 AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent), m_scroll(new LegendScroll(this))
 {
     setObjectName(QStringLiteral("dialog.about"));
@@ -592,7 +627,7 @@ AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent), m_scroll(new Legend
     auto *info = new QLabel(
         tr("<h3>PN-Qt %1</h3>"
            "<p>by ldornbusch, based on Simon Steele's Programmer's Notepad 2.4</p>"
-           "<p>Built with Qt %2, Scintilla and Lexilla. BSD-3-Clause License.</p>")
+           "<p>Built with Qt %2, Scintilla, Lexilla and toml++. BSD-3-Clause License.</p>")
             .arg(QStringLiteral(PNQT_VERSION), QString::fromLatin1(qVersion())),
         this);
     info->setObjectName(QStringLiteral("about.info"));
@@ -601,6 +636,10 @@ AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent), m_scroll(new Legend
     info->setTextInteractionFlags(Qt::TextSelectableByMouse);
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, this);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    auto *licences = buttons->addButton(tr("&Licences..."), QDialogButtonBox::ActionRole);
+    licences->setObjectName(QStringLiteral("about.licences"));
+    licences->setToolTip(tr("The licence of PN-Qt and of the parts it contains or is shipped with"));
+    connect(licences, &QPushButton::clicked, this, &AboutDialog::showLicences);
     auto *layout = new QVBoxLayout(this);
     layout->addWidget(m_scroll, 1);
     layout->addWidget(info);

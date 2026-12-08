@@ -15,7 +15,7 @@ Wählen Sie es unter **Extras > Optionen > [MCP-Server](../options/mcp.md)**:
 | **Nur lesen** | Dokumente und die Auswahl lesen, suchen, Dateien vergleichen, Projekte, Einstellungen, Befehle und den Bereich **Ausgabe** ansehen |
 | **Volle Kontrolle** | außerdem Dokumente öffnen, bearbeiten, speichern und schließen, Menübefehle und Ihre Werkzeuge ausführen, **In Dateien ersetzen**, Einstellungen ändern |
 
-Bei **Volle Kontrolle** können Sie zusätzlich **Vor jeder Änderung fragen** ankreuzen. Dann wartet jede Bearbeitung, jedes Speichern, jeder Befehl und jede Einstellungsänderung, bis Sie auf **Zulassen**, **Bis zum Neustart zulassen** oder **Ablehnen** klicken.
+Bei **Volle Kontrolle** ist **Vor jeder Änderung fragen** angekreuzt, solange Sie es nicht ausschalten. Dann wartet jede Bearbeitung, jedes Speichern, jeder Befehl und jede Einstellungsänderung, bis Sie auf **Zulassen**, **Bis zum Neustart zulassen** oder **Ablehnen** klicken.
 
 Bedenken Sie, was die Stufen bedeuten. Solange der Server läuft, kann sich jedes Programm auf Ihrem Rechner verbinden; ein Passwort gibt es nicht. Mit **Nur lesen** kann der Assistent jede Datei lesen, die Sie lesen können, nicht nur die geöffneten. **Volle Kontrolle** ist so viel wie ein Terminal: Der Assistent kann Dateien überall speichern, Einstellungen ändern und Ihre Werkzeuge starten. Geben Sie sie also nur einem Assistenten, den Sie auch in Ihre Shell tippen ließen.
 
@@ -64,4 +64,4 @@ Sie können den Assistenten auch fragen, wie etwas in PN-Qt selbst geht, zum Bei
 
 Der Assistent kann diese Hilfe lesen und so nachschlagen, wie ein Befehl oder eine Option funktioniert, bevor er antwortet.
 
-Beginnen Sie mit **Nur lesen**. Geben Sie **Volle Kontrolle**, wenn der Assistent bearbeiten soll, und schalten Sie **Vor jeder Änderung fragen** ein, wenn Sie jeden Schritt genehmigen möchten. Um jeden Zugriff sofort zu beenden, stellen Sie **Zugriff** auf **Aus**; der Server schließt sich sofort.
+Beginnen Sie mit **Nur lesen**. Geben Sie **Volle Kontrolle**, wenn der Assistent bearbeiten soll, und lassen Sie **Vor jeder Änderung fragen** an, wenn Sie jeden Schritt genehmigen möchten. Um jeden Zugriff sofort zu beenden, stellen Sie **Zugriff** auf **Aus**; der Server schließt sich sofort.

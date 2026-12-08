@@ -5,4 +5,4 @@
 
 <!-- id: mcp.access, mcp.confirmWrites, mcp.port -->
 ### Access and port
-**Read only** lets a connected assistant see documents, the selection, searches, diffs, projects and settings; **Full control** also lets it edit, save, run commands and tools, and change settings. With Full control, **Ask before each change** makes every change wait until you allow it, so you can follow the assistant step by step. **Port** is the local port the assistant connects to; change it only if another program already uses it, since assistants that start `pnqt --mcp` pick it up by themselves.
+**Read only** lets a connected assistant see documents, the selection, searches, diffs, projects and settings; **Full control** also lets it edit, save, run commands and tools, and change settings. With Full control, **Ask before each change** makes every change wait until you allow it, so you can follow the assistant step by step; it is on until you turn it off. **Port** is the local port the assistant connects to; change it only if another program already uses it, since assistants that start `pnqt --mcp` pick it up by themselves.

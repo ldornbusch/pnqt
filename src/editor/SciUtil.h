@@ -47,6 +47,19 @@ inline void setText(ScintillaEditBase *sci, const QByteArray &utf8)
     sci->send(SCI_SETEMPTYSELECTION, 0);
 }
 
+// The font name of a style, whatever its length (Scintilla copies the whole
+// name, so a buffer of a fixed size is not safe).
+inline QByteArray styleFont(ScintillaEditBase *sci, int style)
+{
+    const sptr_t n = sci->send(SCI_STYLEGETFONT, style, 0);
+    if (n <= 0)
+        return {};
+    QByteArray font(int(n) + 1, '\0');
+    sci->send(SCI_STYLEGETFONT, style, reinterpret_cast<sptr_t>(font.data()));
+    font.truncate(int(qstrnlen(font.constData(), size_t(n))));
+    return font;
+}
+
 // Line endings: TextFile::Eol <-> SC_EOL_*, and the bytes of one line end.
 inline int eolMode(TextFile::Eol eol)
 {

@@ -68,6 +68,8 @@ private slots:
         ThemeManager::instance().init();
         // The expected texts use "\n"; the default for new documents is the platform's.
         Prefs::Registry::instance().setValue(QStringLiteral("editor.lineEndings"), QStringLiteral("lf"));
+        // The write tests answer no dialogs, except the one that tests them.
+        Prefs::Registry::instance().setValue(QStringLiteral("mcp.confirmWrites"), false);
         w = new MainWindow;
         w->show();
         server = new Mcp::Server(w);
@@ -198,6 +200,15 @@ private slots:
         EditorChild *e = w->activeEditor();
         e->editor()->send(SCI_DOCUMENTEND);
         e->editor()->sends(SCI_REPLACESEL, 0, "four\n");
+#ifdef Q_OS_UNIX
+        // Not a regular file: refused, not read (a device never ends, a pipe blocks).
+        QString notAFile;
+        call("diff", {{"a", "/dev/zero"}, {"b", dir.filePath("b.txt")}}, &notAFile);
+        QVERIFY2(notAFile.contains("not a regular file"), qPrintable(notAFile));
+        notAFile.clear();
+        call("get_new_lines", {{"path", "/dev/zero"}}, &notAFile);
+        QVERIFY2(notAFile.contains("not a regular file"), qPrintable(notAFile));
+#endif
         r = call("diff", {{"a", dir.filePath("b.txt")}, {"b", dir.filePath("a.txt")}});   // a.txt as edited
         QVERIFY(r.value("diff").toString().contains("-TWO\n+two\n"));
         QVERIFY(!r.value("diff").toString().contains("+four") && !r.value("diff").toString().contains("-four"));
@@ -577,7 +588,7 @@ private slots:
         });
         call("set_text", {{"text", "denied"}}, &error);
         QVERIFY(error.contains("denied"));
-        Prefs::Registry::instance().reset("mcp.confirmWrites");
+        Prefs::Registry::instance().setValue("mcp.confirmWrites", false);
 
         e->editor()->send(SCI_SETSAVEPOINT);
         e->close();

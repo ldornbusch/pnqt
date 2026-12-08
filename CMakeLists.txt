@@ -124,7 +124,8 @@ add_library(pnqt_core STATIC
     src/app/Translation.cpp         src/app/Translation.h)
 set_target_properties(pnqt_core PROPERTIES AUTOMOC ON)
 
-# Built-in schemes, themes and text clips (from PN 2.4, BSD), compiled in as
+# Built-in schemes, themes and text clips (from PN 2.4, BSD: its notice is
+# in THIRD-PARTY-NOTICES.txt), compiled in as
 # :/schemes/*.toml, :/themes/*.toml and :/clips/<scheme>/*.clips, and the
 # application icon as :/icons/pnqt-<size>.png (data/icons/render.sh).
 file(GLOB PNQT_DATA CONFIGURE_DEPENDS
@@ -134,6 +135,10 @@ qt_add_resources(pnqt_core pnqt_data PREFIX / BASE ${CMAKE_CURRENT_SOURCE_DIR}/d
 # Help > About: the legend on the scroll (:/about/the-legend-of-mdi.md).
 qt_add_resources(pnqt_core pnqt_about PREFIX /about BASE ${CMAKE_CURRENT_SOURCE_DIR}/docs/images
     FILES docs/images/the-legend-of-mdi.md)
+# Help > About > Licences: our licence, the notices of what is built in or
+# shipped along, and the licence texts Qt asks for (:/licenses/...).
+qt_add_resources(pnqt_core pnqt_licenses PREFIX /licenses BASE ${CMAKE_CURRENT_SOURCE_DIR}
+    FILES LICENSE THIRD-PARTY-NOTICES.txt licenses/LGPL-3.0.txt licenses/GPL-3.0.txt)
 # The help (Help > Contents, F1, MCP): docs/help/<language>/**/*.md as
 # :/help/<language>/..., the same files the wiki is made from.
 file(GLOB_RECURSE PNQT_HELP CONFIGURE_DEPENDS RELATIVE ${CMAKE_CURRENT_SOURCE_DIR}/docs/help
@@ -193,14 +198,17 @@ if(PNQT_LINUX)
         install(FILES data/icons/pnqt-${size}.png DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/${size}x${size}/apps
                 RENAME pnqt.png)
     endforeach()
-    install(FILES LICENSE README.md DESTINATION ${CMAKE_INSTALL_DOCDIR})
+    install(FILES LICENSE README.md THIRD-PARTY-NOTICES.txt licenses/LGPL-3.0.txt licenses/GPL-3.0.txt
+        DESTINATION ${CMAKE_INSTALL_DOCDIR})
+    install(FILES data/linux/copyright DESTINATION ${CMAKE_INSTALL_DOCDIR})
 endif()
 set(CPACK_PACKAGE_NAME pnqt)
 set(CPACK_PACKAGE_VENDOR "ldornbusch")
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Cute Programmer's Notepad: a text editor for programmers")
 set(CPACK_PACKAGE_HOMEPAGE_URL "https://github.com/ldornbusch/pnqt")
 set(CPACK_RESOURCE_FILE_LICENSE ${CMAKE_CURRENT_SOURCE_DIR}/LICENSE)
-set(CPACK_DEBIAN_PACKAGE_MAINTAINER "ldornbusch")
+set(CPACK_PACKAGE_CONTACT "Lutz Dornbusch <ldornbusch@users.noreply.github.com>")
+set(CPACK_DEBIAN_PACKAGE_MAINTAINER "${CPACK_PACKAGE_CONTACT}")
 set(CPACK_DEBIAN_PACKAGE_SECTION editors)
 set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)   # Qt and other libraries from dpkg-shlibdeps
 set(CPACK_DEBIAN_PACKAGE_DEPENDS "qt6-qpa-plugins")   # the X11/xcb platform plugin
