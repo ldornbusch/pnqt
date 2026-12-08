@@ -40,8 +40,16 @@ class TstNav : public QObject {
         settle();
         return e;
     }
-    // Scintilla reports caret changes when it is idle.
-    static void settle() { QTest::qWait(30); }
+    // Scintilla reports caret changes when it is idle: until the history
+    // has seen where the caret of the active window is now.
+    void settle()
+    {
+        (void)QTest::qWaitFor([this] {
+            EditorChild *e = w->activeEditor();
+            const Nav::Location seen = w->navSeenAt();
+            return !e || (seen.doc == e && seen.pos == qint64(e->editor()->send(SCI_GETCURRENTPOS)));
+        }, 2000);
+    }
     static int line(EditorChild *e)
     {
         return int(e->editor()->send(SCI_LINEFROMPOSITION, e->editor()->send(SCI_GETCURRENTPOS)));
@@ -395,6 +403,60 @@ private slots:
         QCOMPARE(line(e), 0);
         QTest::mouseClick(e->editor()->viewport(), Qt::ForwardButton);
         QCOMPARE(line(e), 300);
+        // The second of two fast clicks arrives as a double click.
+        QTest::mouseDClick(e->editor()->viewport(), Qt::BackButton);
+        QCOMPARE(line(e), 0);
+    }
+
+    // Deleting the text between two edits brings them onto one place: Go to
+    // Last Edit still gets past them to the older ones.
+    void lastEditPassesOverMergedPlaces()
+    {
+        Nav::History h;
+        QObject doc;
+        auto at = [&doc](int line) { return Nav::Location{&doc, qint64(line) * 10, line}; };
+        h.edited(at(10));
+        h.edited(at(100));
+        h.edited(at(200));
+        // Lines 101..199 go: the edits of line 100 and 200 are neighbours now.
+        h.textChanged(&doc, 1010, 101, 990, -99, false);
+        const Nav::Location latest = h.lastEdit({});
+        const Nav::Location before = h.lastEdit(latest);
+        QCOMPARE(before.line, qint64(10));
+        QVERIFY(Nav::History::nearby(h.lastEdit(before), latest));
+    }
+
+    // From a window without a place of its own (a Diff window): back goes
+    // to the latest place, not past it.
+    void backFromNowhereGoesToTheLatestPlace()
+    {
+        Nav::History h;
+        QObject doc;
+        h.jump({&doc, 0, 0}, {&doc, 1000, 100});
+        QVERIFY(h.canGoBack({}));
+        QCOMPARE(h.back({}).line, qint64(100));
+        QCOMPARE(h.back({&doc, 1000, 100}).line, qint64(0));
+    }
+
+    // An Undo back to the saved state moves the caret far away: Navigate
+    // Backward returns to where it was.
+    void undoToTheSavedStateIsAJump()
+    {
+        closeAll();
+        EditorChild *e = document(300);
+        ScintillaEditBase *sci = e->editor();
+        sci->send(SCI_GOTOLINE, 10);
+        settle();
+        sci->send(SCI_INSERTTEXT, sci->send(SCI_GETCURRENTPOS), reinterpret_cast<sptr_t>("x"));
+        settle();
+        sci->send(SCI_GOTOLINE, 250);
+        settle();
+        sci->send(SCI_UNDO);
+        settle();
+        QVERIFY(!e->isModified());
+        QVERIFY(line(e) < 20);
+        w->command("nav.back")->trigger();
+        QCOMPARE(line(e), 250);
     }
 
     // Find Results, Output: the window switch and the jump in the new
@@ -402,14 +464,18 @@ private slots:
     void openAtIsOneStep()
     {
         closeAll();
-        w->navHistory()->setTransitMs(400);
+        // "Passed through" is a matter of time: a short one here, and the
+        // places before are each stayed on for longer than that.
+        w->navHistory()->setTransitMs(60);
         EditorChild *one = document(300);
         one->editor()->send(SCI_GOTOLINE, 120);
-        QTest::qWait(450);
+        settle();
+        QTest::qWait(90);
         EditorChild *two = document(300);
-        QTest::qWait(450);
+        QTest::qWait(90);
         w->findChild<QMdiArea *>()->setActiveSubWindow(one);
-        QTest::qWait(450);
+        settle();
+        QTest::qWait(90);
         const int before = int(w->navHistory()->entries().size());
         // What a click on a hit does: activate the window, select the hit.
         w->findChild<QMdiArea *>()->setActiveSubWindow(two);

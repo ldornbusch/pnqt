@@ -175,7 +175,8 @@ public:
 
     bool eventFilter(QObject *watched, QEvent *event) override
     {
-        if (event->type() != QEvent::MouseButtonPress)
+        // The second of two fast clicks arrives as a double click.
+        if (event->type() != QEvent::MouseButtonPress && event->type() != QEvent::MouseButtonDblClick)
             return false;
         const Qt::MouseButton button = static_cast<QMouseEvent *>(event)->button();
         if (button != Qt::BackButton && button != Qt::ForwardButton)
@@ -769,7 +770,7 @@ void MainWindow::createCommands()
         if (url.isEmpty())
             statusBar()->showMessage(tr("There is no URL at the caret"), 3000);
         else
-            QDesktopServices::openUrl(QUrl(url));
+            QDesktopServices::openUrl(QUrl(url));   // web and mail addresses only (urlAtCaret)
     });
 
     // ---- Search
@@ -3961,10 +3962,12 @@ void MainWindow::navNote(EditorChild *e)
         m_navEdited = nullptr;
     // A followed file moves the caret by itself.
     if (!m_navigating && !e->isFollowing()) {
-        // Text that came from the file (loaded, reloaded) is not an edit.
+        // Text that came from the file (loaded, reloaded) is not an edit,
+        // nor is an Undo back to the saved state: but the caret may have
+        // jumped with it.
         if (edited && e->isModified())
             m_nav->edited(now);
-        else if (!edited)
+        else
             m_nav->jump(m_navAt, now);
     }
     m_navAt = now;

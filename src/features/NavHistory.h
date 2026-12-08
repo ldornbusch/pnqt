@@ -30,7 +30,8 @@ public:
 
     explicit History(QObject *parent = nullptr);
 
-    static bool near(const Location &a, const Location &b);
+    // ("near" is a macro in the Windows headers.)
+    static bool nearby(const Location &a, const Location &b);
 
     // The caret went from `from` to `to` (also: to another window). Ordinary
     // movement (both near each other) is not recorded. A place the caret

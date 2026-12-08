@@ -10,7 +10,7 @@ History::History(QObject *parent) : QObject(parent)
     m_clock.start();
 }
 
-bool History::near(const Location &a, const Location &b)
+bool History::nearby(const Location &a, const Location &b)
 {
     return a.doc == b.doc && std::llabs(a.line - b.line) <= kNear;
 }
@@ -30,11 +30,11 @@ QList<Location> History::entries() const
 
 void History::jump(const Location &from, const Location &to)
 {
-    if (!to.isValid() || (from.isValid() && near(from, to)))
+    if (!to.isValid() || (from.isValid() && nearby(from, to)))
         return;
     // Where the caret left from: the current entry, or a new one after it.
     if (from.isValid()) {
-        if (m_index >= 0 && near(m_entries[m_index].at, from)) {
+        if (m_index >= 0 && nearby(m_entries[m_index].at, from)) {
             m_entries[m_index].at = from;
         } else {
             m_entries.erase(m_entries.begin() + (m_index + 1), m_entries.end());
@@ -58,19 +58,19 @@ void History::edited(const Location &at)
 {
     if (!at.isValid())
         return;
-    if (m_index >= 0 && near(m_entries[m_index].at, at)) {
+    if (m_index >= 0 && nearby(m_entries[m_index].at, at)) {
         m_entries[m_index] = {at, -1};
     } else {
         m_entries.erase(m_entries.begin() + (m_index + 1), m_entries.end());
         m_entries.append({at, -1});
         m_index = int(m_entries.size()) - 1;
     }
-    if (!m_edits.isEmpty() && near(m_edits.last(), at)) {
+    if (!m_edits.isEmpty() && nearby(m_edits.last(), at)) {
         m_edits.last() = at;
     } else {
         // An older edit at the same place moves to the end.
         for (int i = int(m_edits.size()) - 1; i >= 0; --i)
-            if (near(m_edits[i], at))
+            if (nearby(m_edits[i], at))
                 m_edits.removeAt(i);
         m_edits.append(at);
         while (m_edits.size() > kMaxEdits)
@@ -82,9 +82,13 @@ void History::edited(const Location &at)
 
 bool History::canGoBack(const Location &current) const
 {
+    // From a window that has no place of its own (a Diff window): back to
+    // the latest one.
+    if (!current.isValid())
+        return m_index >= 0;
     if (m_index > 0)
         return true;
-    return m_index == 0 && m_entries.size() == 1 && current.isValid() && !near(m_entries[0].at, current);
+    return m_index == 0 && m_entries.size() == 1 && current.isValid() && !nearby(m_entries[0].at, current);
 }
 
 bool History::canGoForward() const
@@ -96,12 +100,17 @@ Location History::back(const Location &current)
 {
     if (!canGoBack(current))
         return {};
+    if (!current.isValid()) {
+        m_entries[m_index].landed = -1;
+        emit changed();
+        return m_entries[m_index].at;
+    }
     const bool atEnd = m_index == int(m_entries.size()) - 1;
-    if (atEnd && current.isValid() && !near(m_entries[m_index].at, current)) {
+    if (atEnd && current.isValid() && !nearby(m_entries[m_index].at, current)) {
         // The caret wandered away from the last entry: keep where it is now.
         m_entries.append({current, -1});
     } else {
-        if (current.isValid() && near(m_entries[m_index].at, current))
+        if (current.isValid() && nearby(m_entries[m_index].at, current))
             m_entries[m_index].at = current;
         --m_index;
     }
@@ -124,9 +133,22 @@ Location History::lastEdit(const Location &current) const
 {
     if (m_edits.isEmpty())
         return {};
-    for (int i = int(m_edits.size()) - 1; i >= 0; --i)
-        if (current.isValid() && near(m_edits[i], current))
-            return m_edits[i > 0 ? i - 1 : int(m_edits.size()) - 1];
+    if (!current.isValid())
+        return m_edits.last();
+    const int count = int(m_edits.size());
+    for (int i = count - 1; i >= 0; --i) {
+        if (!nearby(m_edits[i], current))
+            continue;
+        // From here to the one before, round and round, passing over
+        // edits that lie on this same place (text deleted between two
+        // edits brings them together): else every press would stay here.
+        for (int step = 1; step < count; ++step) {
+            const Location &before = m_edits[(i - step + count) % count];
+            if (!nearby(before, current))
+                return before;
+        }
+        return m_edits[i];
+    }
     return m_edits.last();
 }
 
@@ -190,7 +212,7 @@ void History::clear()
 void History::tidy()
 {
     for (int i = int(m_entries.size()) - 1; i > 0; --i) {
-        if (!near(m_entries[i].at, m_entries[i - 1].at))
+        if (!nearby(m_entries[i].at, m_entries[i - 1].at))
             continue;
         // Keep the current one of the two.
         const int drop = i == m_index ? i - 1 : i;

@@ -158,6 +158,8 @@ public:
     // Navigate Backward / Forward and Go to Last Edit (features/NavHistory):
     // the places the caret jumped between, across all document windows.
     Nav::History *navHistory() const { return m_nav; }
+    // Where the caret was when the history last looked (tests wait for it).
+    Nav::Location navSeenAt() const { return m_navAt; }
     void navigateBack();
     void navigateForward();
     void goToLastEdit();

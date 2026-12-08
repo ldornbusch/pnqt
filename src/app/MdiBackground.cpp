@@ -5,6 +5,7 @@
 
 #include <QCoreApplication>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QImageReader>
 #include <QLinearGradient>
 #include <QMouseEvent>
@@ -173,6 +174,10 @@ bool Area::eventFilter(QObject *object, QEvent *event)
         break;
     case QEvent::Move:
     case QEvent::Resize:
+        // Moved without a button down: the release went somewhere else
+        // (the focus was taken during the drag). The drag is over.
+        if (window == m_dragged && !(QGuiApplication::mouseButtons() & Qt::LeftButton))
+            dropped();
         if (window == m_dragged && !window->isMaximized() && !window->isMinimized()) {
             if (!m_held)
                 freeze(true);
