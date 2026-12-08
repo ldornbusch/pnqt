@@ -59,6 +59,7 @@
 #include "features/Regex.h"
 #include "projects/ProjectTemplate.h"
 #include "features/JumpToDialog.h"
+#include <QPainter>
 #include "features/TagsPane.h"
 #include "tools/ScriptsPane.h"
 #include "schemes/SchemeRegistry.h"
@@ -134,6 +135,33 @@ QIcon themedIcon(const char *name, QStyle::StandardPixmap fallback)
 QIcon themedIcon(const char *name)
 {
     return QIcon::fromTheme(QString::fromLatin1(name));
+}
+
+// Navigate Backward / Forward: an arrow leaving a place (the dot). Drawn
+// here: the theme's plain arrows are already Copy Change to Left / Right.
+QIcon navIcon(bool forward)
+{
+    QIcon icon;
+    for (int size : {16, 22, 24, 32, 48, 64}) {
+        QPixmap pm(size, size);
+        pm.fill(Qt::transparent);
+        QPainter p(&pm);
+        p.setRenderHint(QPainter::Antialiasing);
+        if (forward) {
+            p.translate(size, 0);
+            p.scale(-1, 1);
+        }
+        p.scale(size, size);
+        const QColor blue(0x3d, 0x8b, 0xdb);   // reads on light and dark toolbars
+        p.setPen(QPen(blue, 0.14, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+        p.drawLine(QPointF(0.16, 0.5), QPointF(0.62, 0.5));
+        p.drawPolyline(QPolygonF{QPointF(0.40, 0.24), QPointF(0.14, 0.5), QPointF(0.40, 0.76)});
+        p.setPen(Qt::NoPen);
+        p.setBrush(blue);
+        p.drawEllipse(QPointF(0.84, 0.5), 0.11, 0.11);
+        icon.addPixmap(pm);
+    }
+    return icon;
 }
 
 QString milestoneNote(const QString &when)
@@ -722,10 +750,10 @@ void MainWindow::createCommands()
         ->setProperty("pnqtDescription", tr("Jump to a function, class, ... of this document (from ctags)"));
     cmd(QStringLiteral("nav.back"), tr("Navigate Backward"), K{keys(A | Qt::Key_Left)}, [this] { navigateBack(); })
         ->setProperty("pnqtDescription", tr("Go back to where the caret was before the last jump, also in another window"));
-    command(QStringLiteral("nav.back"))->setIcon(themedIcon("go-previous", QStyle::SP_ArrowBack));
+    command(QStringLiteral("nav.back"))->setIcon(navIcon(false));
     cmd(QStringLiteral("nav.forward"), tr("Navigate Forward"), K{keys(A | Qt::Key_Right)}, [this] { navigateForward(); })
         ->setProperty("pnqtDescription", tr("Go forward again after Navigate Backward"));
-    command(QStringLiteral("nav.forward"))->setIcon(themedIcon("go-next", QStyle::SP_ArrowForward));
+    command(QStringLiteral("nav.forward"))->setIcon(navIcon(true));
     cmd(QStringLiteral("nav.lastEdit"), tr("Go to Last Edit"), K{keys(C | S | Qt::Key_Q)}, [this] { goToLastEdit(); })
         ->setProperty("pnqtDescription", tr("Go to where text was last changed; again: the change before"));
     docCmd(QStringLiteral("edit.headerSwitch"), tr("Switch Header/Source"), K{keys(C | S | Qt::Key_H)},
@@ -1402,7 +1430,8 @@ void MainWindow::createMenus()
 void MainWindow::createToolbar()
 {
     // PN's default toolbar: New, Open | Save, Save All | Close | Undo, Redo |
-    // Cut, Copy, Paste | scheme | Find in Files, find box, Find.
+    // Cut, Copy, Paste | scheme | Find in Files, find box, Find; and ours:
+    // Navigate Backward, Forward after Paste.
     // Tools > Customize Toolbar changes the buttons (saved in the settings).
     QToolBar *tb = addToolBar(tr("Standard"));
     m_toolbar = tb;
@@ -1485,12 +1514,14 @@ void MainWindow::createToolbar()
 QStringList MainWindow::defaultToolbarItems()
 {
     // PN's default toolbar: New, Open | Save, Save All | Close | Undo, Redo |
-    // Cut, Copy, Paste | scheme | Find in Files, find box, Find.
+    // Cut, Copy, Paste | scheme | Find in Files, find box, Find; and ours:
+    // Navigate Backward, Forward after Paste.
     return {QStringLiteral("file.new"),   QStringLiteral("file.open"),   QStringLiteral("-"),
             QStringLiteral("file.save"),  QStringLiteral("file.saveAll"), QStringLiteral("-"),
             QStringLiteral("file.close"), QStringLiteral("-"),
             QStringLiteral("edit.undo"),  QStringLiteral("edit.redo"),   QStringLiteral("-"),
             QStringLiteral("edit.cut"),   QStringLiteral("edit.copy"),   QStringLiteral("edit.paste"),
+            QStringLiteral("-"),          QStringLiteral("nav.back"),    QStringLiteral("nav.forward"),
             QStringLiteral("-"),          QStringLiteral("toolbar.scheme"), QStringLiteral("-"),
             QStringLiteral("search.findInFiles"), QStringLiteral("toolbar.find"), QStringLiteral("toolbar.findGo")};
 }

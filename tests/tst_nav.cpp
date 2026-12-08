@@ -254,6 +254,11 @@ private slots:
             QVERIFY2(!c->isEnabled(), id);
             QVERIFY2(!c->property("pnqtReason").toString().isEmpty(), id);
         }
+        // On the standard toolbar, with icons of their own.
+        QVERIFY(MainWindow::defaultToolbarItems().contains("nav.back"));
+        QVERIFY(MainWindow::defaultToolbarItems().contains("nav.forward"));
+        QVERIFY(!w->command("nav.back")->icon().isNull());
+        QVERIFY(w->command("nav.back")->icon().cacheKey() != w->command("diff.copyToLeft")->icon().cacheKey());
         QCOMPARE(w->command("nav.back")->shortcut(), QKeySequence(Qt::ALT | Qt::Key_Left));
         QCOMPARE(w->command("nav.forward")->shortcut(), QKeySequence(Qt::ALT | Qt::Key_Right));
     }
