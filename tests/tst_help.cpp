@@ -409,6 +409,45 @@ private slots:
         QVERIFY2(unknown.isEmpty(), qPrintable(QString("%1 ids in the help that the app does not have").arg(unknown.size())));
     }
 
+    // The dialog tour (tests/uitour.h) is a list kept by hand, and the
+    // translation, mnemonic and help tests only see what it opens. Every
+    // dialog class in the sources must be opened by it, or be named here
+    // with the test that covers it instead.
+    void everyDialogClassIsInTheTour()
+    {
+        QTemporaryDir tmp;
+        w->openFiles({writeExample(tmp.path())});   // Jump To needs a document with tags
+        QApplication::processEvents();
+        QSet<QString> shown;
+        forEachDialog(QDir::tempPath(), [&](QWidget *dlg, const QString &) {
+            shown.insert(QString::fromLatin1(dlg->metaObject()->className()).section(QStringLiteral("::"), -1));
+        });
+        const QHash<QString, QString> elsewhere{
+            // Not modal: opened through MainWindow::findDialog() by these tests.
+            {QStringLiteral("FindDialog"), QStringLiteral("tst_help/tst_i18n/tst_mnemonics, by findDialog()")},
+        };
+        static const QRegularExpression decl(QStringLiteral("class\\s+(\\w+)\\s*(?:final\\s*)?:\\s*public\\s+QDialog\\b"));
+        QStringList missing;
+        int classes = 0;
+        QDirIterator it(QString::fromUtf8(PNQT_SOURCE_DIR) + QStringLiteral("/src"), {QStringLiteral("*.h"), QStringLiteral("*.cpp")},
+                        QDir::Files, QDirIterator::Subdirectories);
+        while (it.hasNext()) {
+            QFile f(it.next());
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            auto m = decl.globalMatch(QString::fromUtf8(f.readAll()));
+            while (m.hasNext()) {
+                const QString name = m.next().captured(1);
+                ++classes;
+                if (name == QLatin1String("JumpToDialog") && !Tags::unavailableReason().isEmpty())
+                    continue;   // needs universal-ctags
+                if (!shown.contains(name) && !elsewhere.contains(name))
+                    missing << name;
+            }
+        }
+        QVERIFY2(classes >= 12, qPrintable(QString::number(classes)));
+        QVERIFY2(missing.isEmpty(), qPrintable(QStringLiteral("not in tests/uitour.h: ") + missing.join(QStringLiteral(", "))));
+    }
+
     // Every greyed-out command and control says why in its hover text.
     // Runs after idsExist, which opened the panes.
     void disabledHaveReasons()
