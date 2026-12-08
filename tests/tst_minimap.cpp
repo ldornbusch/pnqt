@@ -6,6 +6,7 @@
 #include "editor/Minimap.h"
 #include "editor/SciUtil.h"
 #include "editor/ScrollWidth.h"
+#include "features/HighlightPatterns.h"
 #include "features/Search.h"
 #include "schemes/SchemeRegistry.h"
 #include "schemes/ThemeManager.h"
@@ -171,6 +172,14 @@ private slots:
         QTRY_VERIFY(m->renders() > renders);
         QVERIFY(m->image().pixelColor(1, 2) != back);              // the whole height of the line
         view->send(SCI_INDICATORCLEARRANGE, 0, 4);
+        // Highlight patterns: each in its own colour, as in the editor.
+        HighlightPatterns::apply(view, {{"^line 0 ", QColor(255, 0, 0)}, {"^line 1 ", QColor(0, 0, 255)}});
+        auto pixel = [m](int line) { return m->image().pixelColor(1, line * Minimap::kLineHeight + 2); };
+        QTRY_VERIFY(pixel(1).blue() > pixel(1).red() + 50);
+        QVERIFY2(pixel(0).red() > pixel(0).blue() + 50 && pixel(0).red() > pixel(0).green() + 50, qPrintable(pixel(0).name()));
+        QCOMPARE(pixel(2), back);
+        HighlightPatterns::apply(view, {});
+        QTRY_COMPARE(m->image().pixelColor(1, 2), back);
         // Typing reaches it.
         view->send(SCI_INSERTTEXT, 0, reinterpret_cast<sptr_t>("    "));
         QTRY_COMPARE(m->image().pixelColor(0, 0), back);

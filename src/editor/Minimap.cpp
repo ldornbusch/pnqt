@@ -232,13 +232,16 @@ void Minimap::render()
         // Mark All hits, the selected word, highlight patterns: a stretch in
         // the indicator's colour, the text over it kept visible.
         for (int indicator : {Search::kFindIndicator, EditorCommands::kWordIndicator, HighlightPatterns::kIndicator}) {
+            // Highlight patterns keep each line's colour in the value.
+            const bool valueColour = m_editor->send(SCI_INDICGETFLAGS, indicator) & SC_INDICFLAG_VALUEFORE;
+            const QRgb indicatorColour = fromBgr(m_editor->send(SCI_INDICGETFORE, indicator)).rgb();
             sptr_t pos = start;
             while (pos < end) {
                 const sptr_t next = std::max(pos + 1, sptr_t(m_editor->send(SCI_INDICATOREND, indicator, pos)));
-                if (m_editor->send(SCI_INDICATORVALUEAT, indicator, pos)) {
+                if (const sptr_t value = m_editor->send(SCI_INDICATORVALUEAT, indicator, pos)) {
                     const int from = columnOf[size_t(pos - start)];
                     const int to = columnOf[size_t(std::min(next, end) - start)];
-                    const QRgb colour = fromBgr(m_editor->send(SCI_INDICGETFORE, indicator)).rgb();
+                    const QRgb colour = valueColour ? fromBgr(value & SC_INDICVALUEMASK).rgb() : indicatorColour;
                     if (to > from)
                         fill(from, y, to - from, kLineHeight * scale, mix(m_back, colour, 70));
                 }
