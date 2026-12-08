@@ -3,6 +3,7 @@
 #include <cctype>
 
 #include <QHash>
+#include <QRegularExpression>
 
 #include <algorithm>
 
@@ -74,6 +75,24 @@ std::vector<Op> myers(const std::vector<int> &a, const std::vector<int> &b, int 
 }
 
 } // namespace
+
+QList<QByteArray> comparable(const QList<QByteArray> &lines, bool ignoreWhitespace, bool ignoreCase)
+{
+    if (!ignoreWhitespace && !ignoreCase)
+        return lines;
+    static const QRegularExpression space(QStringLiteral("\\s+"));
+    QList<QByteArray> out;
+    out.reserve(lines.size());
+    for (const QByteArray &line : lines) {
+        QString s = QString::fromUtf8(line);
+        if (ignoreWhitespace)
+            s.remove(space);
+        if (ignoreCase)
+            s = s.toCaseFolded();
+        out << s.toUtf8();
+    }
+    return out;
+}
 
 std::vector<Row> align(const QList<QByteArray> &a, const QList<QByteArray> &b)
 {

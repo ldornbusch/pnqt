@@ -26,6 +26,12 @@ struct Row {
 // the rest are Removed (only in a) or Added (only in b).
 std::vector<Row> align(const QList<QByteArray> &a, const QList<QByteArray> &b);
 
+// The lines as they are compared when differences in white space and/or in
+// case do not count: without any white space, case-folded (Unicode, so Ä
+// and ä are the same too). Compare these with align(), show the originals.
+// One rule for the Diff window, the overlay and the MCP diff tool.
+QList<QByteArray> comparable(const QList<QByteArray> &lines, bool ignoreWhitespace, bool ignoreCase);
+
 // Number of blocks of consecutive non-Same rows.
 int hunkCount(const std::vector<Row> &rows);
 

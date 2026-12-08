@@ -828,18 +828,9 @@ void registerReadTools(Server &server, MainWindow *w)
              if (!sideLines(w, a.value(QStringLiteral("a")), &la, &na, &error)
                  || !sideLines(w, a.value(QStringLiteral("b")), &lb, &nb, &error))
                  return reply({}, error);
-             auto norm = [&a](QList<QByteArray> l) {
-                 const bool ws = a.value(QStringLiteral("ignoreWhitespace")).toBool();
-                 const bool cs = a.value(QStringLiteral("ignoreCase")).toBool();
-                 for (QByteArray &s : l) {
-                     if (ws)
-                         s = s.simplified().replace(' ', QByteArray());
-                     if (cs)
-                         s = s.toLower();
-                 }
-                 return l;
-             };
-             const std::vector<LineDiff::Row> rows = LineDiff::align(norm(la), norm(lb));
+             const bool ws = a.value(QStringLiteral("ignoreWhitespace")).toBool();
+             const bool cs = a.value(QStringLiteral("ignoreCase")).toBool();
+             const std::vector<LineDiff::Row> rows = LineDiff::align(LineDiff::comparable(la, ws, cs), LineDiff::comparable(lb, ws, cs));
              const QByteArray diff = LineDiff::unified(la, lb, rows, na, nb, a.value(QStringLiteral("context")).toInt(3));
              reply(QJsonObject{{QStringLiteral("identical"), diff.isEmpty()},
                                {QStringLiteral("hunks"), LineDiff::hunkCount(rows)},

@@ -225,6 +225,13 @@ private slots:
         QVERIFY(diff.contains("+four\n"));
         r = call("diff", {{"a", dir.filePath("a.txt")}, {"b", dir.filePath("b.txt")}, {"ignoreCase", true}});
         QVERIFY(!r.value("diff").toString().contains("TWO"));
+        // The same rule as the Diff window: case by Unicode, all white space.
+        write("u1.txt", "Ärger  im\tText\n");
+        write("u2.txt", "ärger im Text\n");
+        r = call("diff", {{"a", dir.filePath("u1.txt")}, {"b", dir.filePath("u2.txt")}, {"ignoreCase", true}, {"ignoreWhitespace", true}});
+        QVERIFY(r.value("identical").toBool());
+        r = call("diff", {{"a", dir.filePath("u1.txt")}, {"b", dir.filePath("u2.txt")}, {"ignoreWhitespace", true}});
+        QVERIFY(!r.value("identical").toBool());
         // An open document is compared as edited.
         w->openFiles({dir.filePath("a.txt")});
         EditorChild *e = w->activeEditor();

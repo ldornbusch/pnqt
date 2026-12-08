@@ -577,20 +577,8 @@ void DiffWindow::recompare()
     m_rediffTimer.stop();
     const int row = DiffLayout::rowOf(view(m_active), m_active == Left ? m_layout.leadA : m_layout.leadB);
     const QList<QByteArray> a = lines(Left), b = lines(Right);
-    QList<QByteArray> na = a, nb = b;
-    if (m_ignoreWhitespace || m_ignoreCase) {
-        for (QList<QByteArray> *list : {&na, &nb}) {
-            for (QByteArray &line : *list) {
-                QString s = QString::fromUtf8(line);
-                if (m_ignoreWhitespace)
-                    s.remove(QRegularExpression(QStringLiteral("\\s+")));
-                if (m_ignoreCase)
-                    s = s.toCaseFolded();
-                line = s.toUtf8();
-            }
-        }
-    }
-    m_rows = LineDiff::align(na, nb);
+    m_rows = LineDiff::align(LineDiff::comparable(a, m_ignoreWhitespace, m_ignoreCase),
+                             LineDiff::comparable(b, m_ignoreWhitespace, m_ignoreCase));
     m_hunks = LineDiff::hunks(m_rows);
 
     EditorView *left = view(Left), *right = view(Right);

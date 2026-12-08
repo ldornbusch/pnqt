@@ -26,6 +26,18 @@ QByteArray shape(const std::vector<Row> &rows)
 class TstLineDiff : public QObject {
     Q_OBJECT
 private slots:
+    // What "ignore white space" and "ignore case" compare: the same lines
+    // for the Diff window and the MCP diff tool.
+    void comparable()
+    {
+        const QList<QByteArray> lines{"  int  x = 1;\t", "Größe", "plain"};
+        QCOMPARE(LineDiff::comparable(lines, false, false), lines);
+        QCOMPARE(LineDiff::comparable(lines, true, false), (QList<QByteArray>{"intx=1;", "Größe", "plain"}));
+        // Case by Unicode rules, not only A to Z.
+        QCOMPARE(LineDiff::comparable({"ÄRGER", "Ärger"}, false, true), (QList<QByteArray>{"ärger", "ärger"}));
+        QCOMPARE(LineDiff::comparable({" A b "}, true, true), (QList<QByteArray>{"ab"}));
+    }
+
     void identical()
     {
         const auto rows = LineDiff::align(lines("a\nb\nc"), lines("a\nb\nc"));
