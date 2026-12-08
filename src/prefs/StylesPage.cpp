@@ -886,7 +886,7 @@ CustomPage StylesPage::customPage()
             QStringList files;
             for (const QString &n : SchemeRegistry::instance().themeNames())
                 files << userFile(n);
-            restoreFilesOnCancel(dlg, files, [] { SchemeRegistry::instance().reload(); });
+            restoreFilesOnCancel(dlg, files, [] { SchemeRegistry::instance().reload(); }, Settings::userThemesDir());
         }
         return p;
     };

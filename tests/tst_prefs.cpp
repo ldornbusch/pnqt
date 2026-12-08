@@ -497,10 +497,22 @@ private slots:
             QVERIFY(!dlg.results().isEmpty());
             QCOMPARE(dlg.currentPage(), QStringLiteral("styles.edit"));
             QCOMPARE(page->selectedRole(), QStringLiteral("string.escape"));
+            // A theme saved under a new name, one loaded from elsewhere.
+            QVERIFY(!page->saveThemeAs(QStringLiteral("Cancelled")).isEmpty());
+            QTemporaryDir dir;
+            QVERIFY(TextFile::writeAtomic(dir.filePath("loaded.toml"),
+                                          "[theme]\nname = \"loaded\"\n[roles]\ndefault = { fg = \"#000000\" }\n"));
+            QCOMPARE(page->importTheme(dir.filePath("loaded.toml")), QStringLiteral("loaded"));
+            QVERIFY(QFile::exists(StylesPage::userFile("cancelled")));
             dlg.reject();
         }
         QVERIFY(!QFile::exists(file));
         QCOMPARE(SchemeRegistry::instance().theme("light")->fontSize, 10);
+        // ... and the new themes are gone again.
+        QVERIFY(!QFile::exists(StylesPage::userFile("cancelled")));
+        QVERIFY(!QFile::exists(StylesPage::userFile("loaded")));
+        QVERIFY(!SchemeRegistry::instance().theme("cancelled"));
+        QVERIFY(!SchemeRegistry::instance().theme("loaded"));
     }
 
     // A font or colour set on the Styles page shows in open editors at
