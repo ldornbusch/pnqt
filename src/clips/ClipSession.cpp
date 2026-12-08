@@ -1,4 +1,5 @@
 #include "clips/ClipSession.h"
+#include "editor/SciNumbers.h"
 
 #include "editor/SciUtil.h"
 #include "schemes/StyleApplier.h"
@@ -16,7 +17,7 @@
 
 namespace {
 
-constexpr int kFieldIndicator = 13;
+constexpr int kFieldIndicator = SciNumbers::ClipFieldIndicator;
 
 QHash<ScintillaEditBase *, QPointer<ClipSession>> &sessions()
 {

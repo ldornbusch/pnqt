@@ -1,4 +1,5 @@
 #include "features/OverlaySession.h"
+#include "editor/SciNumbers.h"
 
 #include "editor/SciUtil.h"
 #include "diff/DiffLayout.h"
@@ -17,8 +18,8 @@
 
 namespace {
 
-constexpr int kAddedMarker = 20;     // line only in the primary document (green)
-constexpr int kRemovedMarker = 21;   // line only in the secondary document (red)
+constexpr int kAddedMarker = SciNumbers::DiffAddedMarker;     // line only in the primary document (green)
+constexpr int kRemovedMarker = SciNumbers::DiffRemovedMarker;   // line only in the secondary document (red)
 
 EditorView *viewOf(const EditorChild *e)
 {

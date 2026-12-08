@@ -1,5 +1,7 @@
 #pragma once
 
+#include "editor/SciNumbers.h"
+
 #include <QString>
 
 class ScintillaEditBase;
@@ -39,7 +41,7 @@ int replaceAll(ScintillaEditBase *sci, const Options &opt);
 
 // Highlights all matches with the find indicator and returns the count
 // (-1 for an invalid pattern). clearMarks() removes the highlights.
-constexpr int kFindIndicator = 8;
+constexpr int kFindIndicator = SciNumbers::FindIndicator;
 int markAll(ScintillaEditBase *sci, const Options &opt);
 void clearMarks(ScintillaEditBase *sci);
 

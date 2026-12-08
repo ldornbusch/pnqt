@@ -1,5 +1,7 @@
 #pragma once
 
+#include "editor/SciNumbers.h"
+
 #include <QColor>
 #include <QDialog>
 #include <QList>
@@ -14,7 +16,7 @@ class ScintillaEditBase;
 // file path. The Follow bar's Highlights... button edits them.
 namespace HighlightPatterns {
 
-constexpr int kIndicator = 17;
+constexpr int kIndicator = SciNumbers::PatternIndicator;
 
 struct Pattern {
     QString regex;

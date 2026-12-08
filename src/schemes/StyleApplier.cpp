@@ -1,4 +1,5 @@
 #include "schemes/StyleApplier.h"
+#include "editor/SciNumbers.h"
 
 #include "editor/SciUtil.h"
 #include "schemes/Scheme.h"
@@ -127,20 +128,20 @@ void applyChrome(ScintillaEditBase *sci, const Theme &theme)
     setStyle(sci, STYLE_BRACEBAD, braceBad);
     setStyle(sci, STYLE_CONTROLCHAR, theme.resolve(QStringLiteral("control_char")));
 
-    // Mark All highlights (Search::kFindIndicator = 8) and bookmarks.
+    // Mark All highlights.
     const QColor mark = editorColour(theme, "find_mark", theme.dark ? QColor(0x80, 0x70, 0x20) : QColor(0xff, 0xd0, 0x40));
-    sci->send(SCI_INDICSETSTYLE, 8, INDIC_ROUNDBOX);
-    sci->send(SCI_INDICSETFORE, 8, rgb(mark));
-    sci->send(SCI_INDICSETALPHA, 8, 160);
-    sci->send(SCI_INDICSETOUTLINEALPHA, 8, 255);
-    sci->send(SCI_INDICSETUNDER, 8, 1);
-    // Selected-word highlight (EditorCommands::kWordIndicator = 10).
+    sci->send(SCI_INDICSETSTYLE, SciNumbers::FindIndicator, INDIC_ROUNDBOX);
+    sci->send(SCI_INDICSETFORE, SciNumbers::FindIndicator, rgb(mark));
+    sci->send(SCI_INDICSETALPHA, SciNumbers::FindIndicator, 160);
+    sci->send(SCI_INDICSETOUTLINEALPHA, SciNumbers::FindIndicator, 255);
+    sci->send(SCI_INDICSETUNDER, SciNumbers::FindIndicator, 1);
+    // Selected-word highlight.
     const QColor word = editorColour(theme, "selected_word", theme.dark ? QColor(0x50, 0x60, 0x80) : QColor(0xb0, 0xd0, 0xff));
-    sci->send(SCI_INDICSETSTYLE, 10, INDIC_ROUNDBOX);
-    sci->send(SCI_INDICSETFORE, 10, rgb(word));
-    sci->send(SCI_INDICSETALPHA, 10, 110);
-    sci->send(SCI_INDICSETOUTLINEALPHA, 10, 200);
-    sci->send(SCI_INDICSETUNDER, 10, 1);
+    sci->send(SCI_INDICSETSTYLE, SciNumbers::WordIndicator, INDIC_ROUNDBOX);
+    sci->send(SCI_INDICSETFORE, SciNumbers::WordIndicator, rgb(word));
+    sci->send(SCI_INDICSETALPHA, SciNumbers::WordIndicator, 110);
+    sci->send(SCI_INDICSETOUTLINEALPHA, SciNumbers::WordIndicator, 200);
+    sci->send(SCI_INDICSETUNDER, SciNumbers::WordIndicator, 1);
     const QColor bookmark = editorColour(theme, "bookmark", QColor(0x30, 0x70, 0xd0));
     for (int m = 1; m <= 11; ++m) {   // EditorCommands bookmark markers
         sci->send(SCI_MARKERSETBACK, m, rgb(bookmark));

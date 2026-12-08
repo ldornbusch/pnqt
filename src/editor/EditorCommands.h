@@ -1,6 +1,7 @@
 #pragma once
 
 #include "editor/TextFile.h"
+#include "editor/SciNumbers.h"
 
 #include <QString>
 #include <QStringList>
@@ -27,7 +28,7 @@ void ensureFinalNewline(ScintillaEditBase *sci);
 
 // Options > Visual Help > "Highlight all instances of selected word": when
 // the selection is one whole word, marks its other occurrences.
-constexpr int kWordIndicator = 10;
+constexpr int kWordIndicator = SciNumbers::WordIndicator;
 void highlightSelectedWord(ScintillaEditBase *sci);
 void clearWordHighlight(ScintillaEditBase *sci);
 void removeBlankLines(ScintillaEditBase *sci);
@@ -72,8 +73,8 @@ void gotoMatchingBrace(ScintillaEditBase *sci);
 
 // Bookmarks: marker in the symbol margin. Numbered bookmarks 0..9 (Ctrl+K n
 // sets, Ctrl+Q n jumps) use their own markers.
-constexpr int kBookmarkMarker = 1;
-constexpr int kNumberedBookmarkFirst = 2;          // markers 2..11
+constexpr int kBookmarkMarker = SciNumbers::BookmarkMarker;
+constexpr int kNumberedBookmarkFirst = SciNumbers::NumberedBookmarkFirst;          // markers 2..11
 void defineBookmarkMarkers(ScintillaEditBase *sci);
 void toggleBookmark(ScintillaEditBase *sci);
 void nextBookmark(ScintillaEditBase *sci);

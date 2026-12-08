@@ -1,6 +1,7 @@
 #pragma once
 
 #include "editor/ByteView.h"
+#include "editor/SciNumbers.h"
 
 #include <QByteArray>
 #include <QString>
@@ -45,7 +46,7 @@ QString codePointText(int codePoint);   // "U+00E9"
 // all non-ASCII) characters in the visible lines, and invisible characters
 // drawn as small labels (ZWSP, SHY, ...).
 namespace Marks {
-constexpr int kIndicator = 18;
+constexpr int kIndicator = SciNumbers::CharMarkIndicator;
 void setupView(ScintillaEditBase *sci);
 void update(ScintillaEditBase *sci);
 // Whether the character at [p, p+available) is marked in this mode

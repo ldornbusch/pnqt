@@ -1,5 +1,7 @@
 #pragma once
 
+#include "editor/SciNumbers.h"
+
 #include <QByteArray>
 #include <QList>
 
@@ -23,9 +25,9 @@ class ScintillaEditBase;
 // editor.fadeSeconds, editor.fadeIntensity, editor.fadeSmooth.
 namespace Fade {
 
-constexpr int kIdIndicator = 14;
-constexpr int kLineIndicator = 15;
-constexpr int kRemovedIndicator = 16;
+constexpr int kIdIndicator = SciNumbers::FadeIdIndicator;
+constexpr int kLineIndicator = SciNumbers::FadeLineIndicator;
+constexpr int kRemovedIndicator = SciNumbers::FadeRemovedIndicator;
 
 // Indicator styles of one view (called by StyleApplier::apply).
 void setupView(ScintillaEditBase *sci);

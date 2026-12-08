@@ -1,4 +1,5 @@
 #include "diff/DiffWindow.h"
+#include "editor/SciNumbers.h"
 
 #include "editor/SciUtil.h"
 #include "editor/ScrollWidth.h"
@@ -35,10 +36,10 @@
 
 namespace {
 
-constexpr int kAddedMarker = 20;
-constexpr int kRemovedMarker = 21;
-constexpr int kChangedMarker = 22;
-constexpr int kInlineIndicator = 9;
+constexpr int kAddedMarker = SciNumbers::DiffAddedMarker;
+constexpr int kRemovedMarker = SciNumbers::DiffRemovedMarker;
+constexpr int kChangedMarker = SciNumbers::DiffChangedMarker;
+constexpr int kInlineIndicator = SciNumbers::DiffInlineIndicator;
 constexpr int kFillerStyle = 250;   // spacer rows (annotations)
 
 using SciUtil::bgr;
