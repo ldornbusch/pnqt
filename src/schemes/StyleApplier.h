@@ -15,6 +15,11 @@ namespace StyleApplier {
 // (caret, selection, margins, fold markers, ...). Recolourises the document.
 void apply(ScintillaEditBase *sci, const Scheme &scheme, const Theme &theme);
 
+// Only the part that does not depend on the language: caret, caret line,
+// selection, margins, markers and indicators. The lexer and the text's
+// colours stay as they are, so nothing is lexed again.
+void applyEditorColours(ScintillaEditBase *sci, const Theme &theme);
+
 // Semantic role for one style: the scheme's [styles] entry if present,
 // otherwise derived from the lexer's style tags (TagsOfStyle), else "default".
 QString roleForStyle(const Scheme &scheme, int style, const QString &lexerTags);

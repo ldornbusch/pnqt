@@ -159,6 +159,12 @@ QString roleForStyle(const Scheme &scheme, int style, const QString &lexerTags)
     return roleFromLexerTags(lexerTags);
 }
 
+void applyEditorColours(ScintillaEditBase *sci, const Theme &theme)
+{
+    applyChrome(sci, theme);
+    CharInfo::Marks::setupView(sci);
+}
+
 void apply(ScintillaEditBase *sci, const Scheme &scheme, const Theme &theme)
 {
     Scintilla::ILexer5 *lexer = PnLexers::create(scheme.lexer.toUtf8().constData());

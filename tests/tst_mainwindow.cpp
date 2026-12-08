@@ -3037,6 +3037,46 @@ private slots:
             d->setVisible(before.value(d, false));
         QApplication::processEvents();
     }
+
+    // An option the lexer does not know about takes effect without lexing
+    // the text again; one it does know about (folding) lexes again.
+    void optionsWithoutLexingAgain()
+    {
+        EditorChild *e = w->newDocument();
+        e->setScheme(QStringLiteral("cpp"));
+        ScintillaEditBase *sci = e->editor();
+        sci->sends(SCI_SETTEXT, 0, "int main() { return 0; }\n");
+        sci->send(SCI_COLOURISE, 0, -1);
+        const sptr_t lexed = sci->send(SCI_GETSTYLEAT, 0);
+        const int marker = 30;   // a style the lexer does not give out
+        QVERIFY(lexed != marker);
+        sci->send(SCI_STARTSTYLING, 0);
+        sci->send(SCI_SETSTYLING, 3, marker);
+        QCOMPARE(sci->send(SCI_GETSTYLEAT, 0), sptr_t(marker));
+
+        Prefs::Registry &r = Prefs::Registry::instance();
+        const bool block = Prefs::flag(QStringLiteral("editor.blockCaret"));
+        r.setValue(QStringLiteral("editor.blockCaret"), !block);
+        QCOMPARE(sci->send(SCI_GETCARETSTYLE) & CARETSTYLE_INS_MASK, sptr_t(!block ? CARETSTYLE_BLOCK : CARETSTYLE_LINE));
+        QCOMPARE(sci->send(SCI_GETSTYLEAT, 0), sptr_t(marker));   // not lexed again
+        r.setValue(QStringLiteral("editor.blockCaret"), block);
+
+        // The caret line colour comes back after switching the highlight off and on.
+        const bool line = Prefs::flag(QStringLiteral("editor.highlightLine"));
+        r.setValue(QStringLiteral("editor.highlightLine"), false);
+        QCOMPARE(sci->send(SCI_GETELEMENTISSET, SC_ELEMENT_CARET_LINE_BACK), sptr_t(0));
+        r.setValue(QStringLiteral("editor.highlightLine"), true);
+        QCOMPARE(sci->send(SCI_GETELEMENTISSET, SC_ELEMENT_CARET_LINE_BACK), sptr_t(1));
+        QCOMPARE(sci->send(SCI_GETSTYLEAT, 0), sptr_t(marker));
+        r.setValue(QStringLiteral("editor.highlightLine"), line);
+
+        const bool folding = Prefs::flag(QStringLiteral("editor.folding"));
+        r.setValue(QStringLiteral("editor.folding"), !folding);
+        QCOMPARE(sci->send(SCI_GETSTYLEAT, 0), lexed);   // lexed again
+        r.setValue(QStringLiteral("editor.folding"), folding);
+        sci->send(SCI_SETSAVEPOINT);
+        e->close();
+    }
 };
 
 QTEST_MAIN(TstMainWindow)

@@ -127,8 +127,19 @@ void EditorChild::preferenceChanged(const QString &id)
         QStringLiteral("editor.paddingBottom"), QStringLiteral("editor.longLines"),
         QStringLiteral("editor.longLineColumn"), QStringLiteral("editor.highlightLineBlend"),
         QStringLiteral("editor.highlightLineAlpha"), QStringLiteral("editor.markCharacters")};
-    if (live.contains(id) || id.startsWith(QLatin1String("colors."))) {
-        applyStyles();
+    if (id == QLatin1String("editor.folding") || id.startsWith(QLatin1String("colors."))) {
+        applyStyles();   // the lexer's fold property or the text's colours: lex again
+    } else if (live.contains(id)) {
+        // Nothing the lexer knows about: the editor's own colours and
+        // settings only, the text is not lexed again.
+        for (ScintillaEditBase *sci : m_views) {
+            StyleApplier::applyEditorColours(sci, *ThemeManager::instance().currentTheme());
+            applyPreferences(sci);
+        }
+        updateAllMargins(true);
+        for (ScintillaEditBase *sci : m_views)
+            if (Minimap *m = static_cast<EditorView *>(sci)->minimap())
+                m->restyle();
     } else if (id == QLatin1String("interface.miniToolbar")) {
         m_miniBar->setVisible(Prefs::flag(id));
     } else if (id == QLatin1String("interface.commandBar")) {
