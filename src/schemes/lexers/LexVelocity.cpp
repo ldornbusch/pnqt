@@ -322,7 +322,8 @@ void colourise(Sci_PositionU startPos, Sci_Position length, int initStyle, WordL
                 } else if (sc.ch == ')' || sc.ch == ']' || sc.ch == '}') {
                     --st.depth;
                     sc.SetState(VTL_OPERATOR);
-                } else if (std::strchr("=!<>+-*/%&|,.:", sc.ch) && sc.ch) {
+                } else if (sc.ch > 0 && sc.ch < 0x80 && std::strchr("=!<>+-*/%&|,.:", sc.ch)) {
+                    // (sc.ch is a code point: as a char, U+012B would be '+')
                     sc.SetState(VTL_OPERATOR);
                 }
             } else if (st.inTag) {

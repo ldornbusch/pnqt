@@ -178,6 +178,9 @@ private slots:
         Scheme s;
         QString err;
         QVERIFY(!Scheme::parse("[scheme\nname = 1", QStringLiteral("x"), &s, &err));
+        // A word character range up to U+FFFF ends (it looped forever).
+        QVERIFY(Scheme::parse("[scheme]\nname = \"w\"\nwordchars = \"a-c\\uFFFD-\\uFFFF\"\n", QStringLiteral("x"), &s, &err));
+        QCOMPARE(s.wordChars, QString("abc") + QChar(0xFFFD) + QChar(0xFFFE) + QChar(0xFFFF));
         QVERIFY(err.contains(QLatin1String("line")));
         QVERIFY(!Scheme::parse("[styles]\nabc = \"keyword\"", QStringLiteral("x"), &s, &err));
         Theme t;
@@ -318,6 +321,16 @@ private slots:
         QCOMPARE(styleAt("#[["), int(Raw));
         QCOMPARE(styleAt("#if raw"), int(Raw));
         QCOMPARE(styleAt("#end\n", 0), int(Dir));
+        // A code point whose low byte is an operator is not one (U+012B, '+').
+        {
+            sci.send(SCI_SETCODEPAGE, SC_CP_UTF8);
+            const QByteArray u = "#if($a \xC4\xAB 1)\n";
+            sci.send(SCI_SETTEXT, 0, reinterpret_cast<sptr_t>(u.constData()));
+            sci.send(SCI_COLOURISE, 0, -1);
+            QVERIFY(sci.send(SCI_GETSTYLEAT, u.indexOf('\xC4')) != Op);
+            sci.send(SCI_SETTEXT, 0, reinterpret_cast<sptr_t>(text.constData()));
+            sci.send(SCI_COLOURISE, 0, -1);
+        }
 
         // Folding: #if ... #end is one block, the block comment another.
         const auto level = [&](int line) { return int(sci.send(SCI_GETFOLDLEVEL, line)); };

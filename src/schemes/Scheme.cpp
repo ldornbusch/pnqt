@@ -26,8 +26,9 @@ bool Scheme::parse(const QByteArray &toml, const QString &fallbackName, Scheme *
     const QString wc = TomlUtil::str(head["wordchars"]);
     for (int i = 0; i < wc.size(); ++i) {
         if (i + 2 < wc.size() && wc[i + 1] == QLatin1Char('-') && wc[i].unicode() < wc[i + 2].unicode()) {
-            for (char16_t c = wc[i].unicode(); c <= wc[i + 2].unicode(); ++c)
-                s.wordChars += QChar(c);
+            // An int: a char16_t would never get past U+FFFF.
+            for (int c = wc[i].unicode(); c <= wc[i + 2].unicode(); ++c)
+                s.wordChars += QChar(char16_t(c));
             i += 2;
         } else {
             s.wordChars += wc[i];
