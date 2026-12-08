@@ -7,16 +7,21 @@ How the code is laid out, how to build and test it, and where the project stands
 ```
 src/
   app/        main window (QMainWindow + QMdiArea), menus, toolbars, docks
-  editor/     EditorChild (QMdiSubWindow wrapping Scintilla), file encodings, commands
+  editor/     EditorChild (QMdiSubWindow wrapping Scintilla), file encodings, commands,
+              minimap, byte view, change highlights
   schemes/    TOML schemes + themes, Lexilla binding, night mode, PN .scheme importer,
               lexers/ for languages Lexilla lacks (Velocity, log files)
-  features/   find/replace (+ in files), minimap, window overlay + LineDiff
+  features/   find/replace (+ in files), window overlay + LineDiff, tags, follow mode,
+              navigation history, encoding fixes
   clips/      text clips and the Text Clips pane
   projects/   PN project files, project groups, the Projects pane
   tools/      user tools and the Output pane
   diff/       Myers diff engine (background thread), Diff Result window
   prefs/      settings registry (Options.cpp), Options dialog + quick search, keyboard and styles pages
-  mcp/        MCP server + "show me how" guidance overlay
+  mcp/        MCP server and its tools
+  guidance/   the "show me how" overlay that points at real menus, buttons and options
+  help/       the help window and F1 lookup (texts: docs/help/<language>/)
+  session/    session restore, autosave of unsaved text, named sessions
   settings/   INI/TOML settings files (no registry), keyboard map
 data/
   schemes/    built-in language schemes (*.toml), compiled into the binary
@@ -30,7 +35,7 @@ Main design decisions:
 - **Scintilla and Lexilla are vendored** in `third_party/` (Scintilla's own Qt port), not taken from the distro's QScintilla.
 - **One settings registry.** Each option is declared once (key, type, default, label, page, keywords). The registry builds the preference pages, the quick-search index, and the setting IDs the MCP server uses.
 - **Stable IDs for every UI element and setting**, so the MCP guidance overlay can point at them.
-- **Lazy startup.** Docks, dialogs, the diff window and the search index are created on first use. Schemes are compiled to a binary cache, and the MCP server starts after the first paint.
+- **Lazy startup.** Docks, dialogs, the diff window and the search index are created on first use, and the MCP server starts after the first paint.
 - **Settings are plain files** in the config directory, also on Windows (no Windows registry).
 
 ## Building
@@ -48,20 +53,22 @@ ctest --test-dir build          # unit tests
 On Ubuntu 24.04 (or a distrobox/container based on it):
 
 ```sh
-sudo apt install build-essential cmake ninja-build git qt6-base-dev qt6-tools-dev qt6-5compat-dev libgl1-mesa-dev
+sudo apt install build-essential cmake ninja-build git qt6-base-dev qt6-tools-dev qt6-l10n-tools qt6-5compat-dev libgl1-mesa-dev
 ```
 
-Windows builds will use MSVC or MinGW. You can also cross-compile from Linux with MinGW + Qt.
+On Windows the program is built with MSVC and the Qt from the Qt installer (see `.github/workflows/build.yml` for the exact steps). MinGW is not tried.
+
+The packages (.deb, .rpm, Arch package, AppImage, Windows zip) are made by that workflow; `packaging/arch/PKGBUILD` is the Arch recipe.
 
 ## Roadmap
 
 1. ✅ **Skeleton.** CMake, main window, MDI, open/save, Scintilla + Lexilla, TOML schemes, night mode.
 2. ✅ **PN menus.** Menus, toolbars and shortcuts; find/replace; recent files; Window menu.
 3. ✅ **Docks and diff.** Output + user tools, Find in Files, Replace in Files, Text Clips, Projects; Diff Result window; minimap; window overlay (visual diff of two MDI windows). File Browser, Open Files, Tags (universal-ctags; Jump To, Go to Definition) and Scripts panes (stdin/stdout filter scripts, recorded macros); project templates (PN .pnpt). Still open: markers in the minimap.
-4. ✅ **Options.** Settings registry, Options dialog in PN's layout with quick search, keyboard mapping, theme style editor, PN `.scheme` importer, 53 schemes (PN's full set plus Go, BASIC, Inno Setup, Velocity), transparency slider for any window. Still open: PN's File Types, Alternate Files and SmartStart pages; editing keywords per scheme; style presets.
+4. ✅ **Options.** Settings registry, Options dialog in PN's layout with quick search, keyboard mapping, theme style editor, PN `.scheme` importer, 54 schemes (PN's full set plus Go, BASIC, Inno Setup, Velocity and log files), transparency slider for any window. Still open: style presets.
 5. ✅ **MCP server.** Documents, editing, search/replace, diff, commands, projects, settings; read only or full control.
 6. ✅ **Show me how.** The guidance overlay that points at real menus, buttons and options.
-7. 🟡 **Packaging.** AppImage and .deb for Linux and a zip for Windows are built by the GitHub workflow and published as releases; tested on Wayland (CachyOS) and on Windows 10. Still open: an installer for Windows.
+7. 🟡 **Packaging.** AppImage, .deb, .rpm and an Arch package for Linux and a zip for Windows are built by the GitHub workflow and published as releases; tested on Wayland and on Windows 10. Still open: an installer for Windows.
 
 ### Platform decisions
 - **Wayland and X11** are both supported from the start (tested mainly on X11, Wayland checked before each release).

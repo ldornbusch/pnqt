@@ -1,4 +1,4 @@
-# PN-Qt The Cute Programmer's Notepad
+# PN-Qt, the Cute Programmer's Notepad
 
 **A cross-platform rewrite of [Programmer's Notepad](https://github.com/simonsteele/pn) for Linux and Windows.**
 
@@ -6,7 +6,7 @@ Programmer's Notepad 2.4 is a fast Windows-only editor built on Win32/WTL. It ha
 
 **Why MDI?** A multiple-document interface (MDI) is still one of the most powerful ways to work with many files at once, for people who know how to use it: windows next to each other, overlapping, tiled or cascaded, each with its own size and split. Yet the choice of MDI editors has been getting smaller and smaller, and on Linux there is hardly one left. PN-Qt is a small attempt to offer that alternative again. And if you prefer tabs, maximize a window and use it as a tabbed editor.
 
-> **Status:** [0.1.0 pre-release](https://github.com/ldornbusch/pnqt/releases) with downloads for Linux (AppImage, .deb) and Windows (zip). See [`docs/development.md`](docs/development.md) for building and the roadmap.
+> **Status:** 0.1.0 is the first public version: usable every day, but young. Downloads for Linux and Windows are on the [releases page](https://github.com/ldornbusch/pnqt/releases); see [Install](#install) and [Known limits](#known-limits).
 
 | Light mode | Night mode |
 |---|---|
@@ -15,6 +15,26 @@ Programmer's Notepad 2.4 is a fast Windows-only editor built on Win32/WTL. It ha
 *PN-Qt editing its own source: C++ on the left, CMake (with the minimap) and the build log on the right, and an ancient legend floating see-through above them, because real MDI windows can overlap. Night mode switches the editor colours and the window chrome.*
 
 ---
+
+## Install
+
+Take the file for your system from the [releases page](https://github.com/ldornbusch/pnqt/releases). `SHA256SUMS.txt` there holds the checksums of all files.
+
+| System | File | How |
+|---|---|---|
+| Windows 10 or 11 (64 bit) | `pnqt-<version>-windows-x64.zip` | Unpack it anywhere and start `pnqt.exe`. There is no installer yet. The program is not signed, so Windows may show a "Windows protected your PC" warning the first time: choose *More info → Run anyway*. |
+| Ubuntu 24.04 or newer, Debian 13, Linux Mint 22 | `pnqt_<version>_amd64.deb` | `sudo apt install ./pnqt_<version>_amd64.deb` |
+| Fedora | `pnqt-<version>-1.fc<N>.x86_64.rpm` | `sudo dnf install ./pnqt-<version>-1.fc<N>.x86_64.rpm`. Built on the Fedora version in the file name; use the AppImage on another one. |
+| Arch Linux | `pnqt-<version>-1-x86_64.pkg.tar.zst` | `sudo pacman -U pnqt-<version>-1-x86_64.pkg.tar.zst`. Built against the Qt that Arch had on the release day; if it stops starting after a Qt update, build it again with [`packaging/arch/PKGBUILD`](packaging/arch/PKGBUILD) or use the AppImage. |
+| Any other Linux (x86_64) | `pnqt-<version>-x86_64.AppImage` | `chmod +x pnqt-<version>-x86_64.AppImage`, then start it. It brings its own Qt. |
+
+The packages from this page do not update themselves: look at the releases page for new versions.
+
+**Settings** are plain files in `~/.config/pnqt` on Linux and in `%LOCALAPPDATA%\pnqt` on Windows; nothing is written to the registry except file associations you ask for. **Portable use:** put an empty file called `portable` next to the program, and it keeps its settings in a `settings` folder beside itself.
+
+For the **Tags** pane and *Jump To*, install [universal-ctags](https://github.com/universal-ctags/ctags) (`universal-ctags` on Debian and Ubuntu, `ctags` on Fedora and Arch; on Windows set its path under *Options → Tools → Tags*).
+
+To build it yourself, see [`docs/development.md`](docs/development.md).
 
 ## Why
 
@@ -26,7 +46,7 @@ Programmer's Notepad 2.4 is a fast Windows-only editor built on Win32/WTL. It ha
 ## Features
 
 ### Programmer's Notepad, brought into the 2020s
-Everything PN 2.4 had is still there, in the same place: the menus, toolbars, shortcuts, docking panes, the options tree, projects (`.pnproj`), text clips, tools and the Output pane. It is still a small, fast editor for people who read and write code all day: no plugins to install, no Electron, no account. What changed is under the hood: Qt 6 instead of Win32, current Scintilla and Lexilla with 54 languages, colours from shared light and dark themes, settings as plain files, and the same program on Linux and Windows.
+Almost everything PN 2.4 had is still there, in the same place: the menus, toolbars, shortcuts, docking panes, the options tree, projects (`.pnproj`), text clips, tools and the Output pane (what is missing is under [Known limits](#known-limits)). It is still a small, fast editor for people who read and write code all day: no plugins to install, no Electron, no account. What changed is under the hood: Qt 6 instead of Win32, current Scintilla and Lexilla with 54 languages, colours from shared light and dark themes, settings as plain files, and the same program on Linux and Windows.
 
 ### New
 | Feature | Summary |
@@ -39,6 +59,19 @@ Everything PN 2.4 had is still there, in the same place: the menus, toolbars, sh
 | **Night mode** | Dark editor and window chrome, following the system or switched by hand. |
 | **Improved MDI** | *Window → Arrange Naturally* sizes the windows by their content; windows can be made transparent; a background image or gradient fills the space behind them. |
 | **Other modernizations** | TOML schemes, preferences quick search, session restore, Byte View, Focus Mode, "Show me how" help mode. |
+
+## Known limits
+
+- **Not in PN-Qt, although PN 2.4 had it:** Python scripting (PyPN) and extensions. Scripts are programs that get the selection on standard input and whose output replaces it; bigger things go through the MCP server. There is no update check either.
+- **Windows:** no installer and no signed program yet; file associations are set from *Options → Integration*.
+- **Large files:** PN-Qt is made for source and log files. Very large files (hundreds of megabytes) are slow, some actions on them (compare, Replace in Files) make the window wait, and files of 2 GB or more cannot be opened.
+- **Wayland:** works, but is tested less than X11. Floating panes may not come back at the same place, because Wayland does not let a program position its windows.
+- **German:** the interface and the help are complete, but most of the texts have been proofread only in use. Corrections are welcome.
+- **macOS** is not supported.
+
+## Reporting a problem
+
+Please open an [issue](https://github.com/ldornbusch/pnqt/issues) and say which package and system you use; *Help → About PN-Qt* shows the version. For a problem that could put users at risk, see [`SECURITY.md`](SECURITY.md) and do not open a public issue.
 
 ## Documentation
 

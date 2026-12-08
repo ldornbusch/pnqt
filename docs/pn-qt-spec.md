@@ -4,7 +4,7 @@ A cross-platform rewrite of Programmer's Notepad (simonsteele/pn) that keeps PN'
 
 ## Goals
 - **Same UI as PN 2.4**: MDI child windows (tile/cascade/Window menu, plus *Arrange Naturally*: windows sized by their content, as many as possible complete, the rest sharing the space; columns and rows tried, the better kept; `src/app/WindowArranger`), docking panes (Projects, Output, Find Results, Tags, Text Clips, Scripts, File Browser, Open Files), same menus, context menus, toolbars, shortcuts and options-dialog tree.
-- **One codebase**: native builds for Linux and Windows (CMake; MSVC or MinGW on Windows, GCC/Clang on Linux; cross-compile Windows from Linux via MinGW + Qt).
+- **One codebase**: native builds for Linux and Windows (CMake; MSVC on Windows, GCC/Clang on Linux).
 - **Modern highlighting**: Lexilla lexers; many more languages out of the box.
 - **New scheme format**: TOML; importer for old PN `.scheme` XML.
 - **Night mode**: dark editor themes + dark Qt palette/chrome + dark window title bars (X11 `_GTK_THEME_VARIANT`, Windows DWM dark mode); follows OS setting or manual toggle.
@@ -146,7 +146,7 @@ Tools:
 - Implemented (M5 part 1, `src/mcp`): `Mcp::Server` (JSON-RPC 2.0, protocol versions 2025-06-18 / 2025-03-26 / 2024-11-05, tool table with read/write flag, async replies), `HttpTransport` (POST /mcp on 127.0.0.1, JSON replies, `Mcp-Session-Id`, 202 for notifications, Host/Origin check, GET 405), `pnqt --mcp` stdio bridge to the HTTP endpoint (starts the editor if nothing answers). Options > MCP Server: access Off / Read only (default Off), port (7591). Read tools in `McpTools.cpp`; write tools are hidden and refused below "Full control". Status bar "MCP" label flashes on tool calls. M5 part 2: access "Full control" adds the write tools (`McpWriteTools.cpp`): documents (open/new/activate/save/close), edits (replace_text, replace_lines, insert_text, set_text, apply_patch via the tolerant `Patch` module, select, undo), run_command (after the reply, so dialogs do not block it), run_tool (exit code + output), replace_in_files (preview/apply, recorded for Undo Replace in Files), set_setting (not mcp.*), open_options, show_diff, add/remove project files. Option "Ask before each change" (Allow / Allow Until Restart / Deny, non-blocking). Every edit is one undo step, selected and scrolled into view. Details: `docs/mcp.md`.
 
 ## Startup budget
-Lazy-create docks, the Find dialog, the Diff window and the preferences dialog; build the search index on first open; compile schemes to a binary cache; load only the schemes for open files; no plugins loaded at start; MCP server starts after the first paint.
+Lazy-create docks, the Find dialog, the Diff window and the preferences dialog; build the search index on first open; no plugins loaded at start; MCP server starts after the first paint.
 
 ## Milestones
 1. CMake skeleton, main window, MDI, open/save, Scintilla + Lexilla, TOML schemes, night mode.

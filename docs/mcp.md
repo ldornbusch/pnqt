@@ -81,7 +81,7 @@ With `perform: true` (needs full control), the editor runs the steps itself whil
 
 | Tool | Purpose |
 |---|---|
-| `open_file`, `new_document`, `activate_document` | Open (at a line, with a language, write protected), create, bring to front |
+| `open_file`, `new_document`, `activate_document` | Open (at a line, with a language, write-protected), create, bring to front |
 | `set_window_geometry` | Move or resize a document window (pixels or "30%" of the window area), maximise or minimise it; without sizes it only reports the geometry. For a whole layout use `run_command` with `window.arrangeNaturally` |
 | `save_session`, `open_session` | Save the current state as a named session (and continue in it); save the current session, close everything and open another |
 | `save_document`, `close_document` | Save (or save as); closing a modified document needs `discardChanges` |
