@@ -444,6 +444,26 @@ private slots:
         // Empty context line without its space.
         r = Patch::apply("a\n\nb\n", "@@ -1,3 +1,3 @@\n a\n\n-b\n+B\n");
         QCOMPARE(r.text, QString("a\n\nB\n"));
+
+        // A removed line that starts with "-- " (an SQL comment) is a removed
+        // line, also as the last one before the next hunk.
+        const QString sql = "select 1;\n-- old note\nselect 2;\n-- keep\nselect 3;\n";
+        r = Patch::apply(sql, "@@ -1,2 +1,1 @@\n select 1;\n--- old note\n@@ -5,1 +4,1 @@\n-select 3;\n+select 4;\n");
+        QVERIFY2(r.ok, qPrintable(r.error));
+        QCOMPARE(r.text, QString("select 1;\nselect 2;\n-- keep\nselect 4;\n"));
+        QCOMPARE(r.hunks, 2);
+        // Without counts in the header too.
+        r = Patch::apply(sql, "@@ @@\n select 1;\n--- old note\n@@ @@\n-select 3;\n+select 4;\n");
+        QVERIFY2(r.ok, qPrintable(r.error));
+        QCOMPARE(r.text, QString("select 1;\nselect 2;\n-- keep\nselect 4;\n"));
+        // Replaced by a line that starts with "++ ": the counts say it is content.
+        r = Patch::apply(sql, "@@ -2,1 +2,1 @@\n--- old note\n+++ new note\n");
+        QVERIFY2(r.ok, qPrintable(r.error));
+        QCOMPARE(r.text, QString("select 1;\n++ new note\nselect 2;\n-- keep\nselect 3;\n"));
+        // A second file's header still ends the first file's hunk.
+        r = Patch::apply(text, "--- x\n+++ x\n@@ -2,3 +2,3 @@\n b\n-c\n+C\n d\n--- y\n+++ y\n@@ -1 +1 @@\n-zzz\n+yyy\n");
+        QVERIFY2(r.ok, qPrintable(r.error));
+        QCOMPARE(r.text, QString("a\nb\nC\nd\ne\nf\n"));
         // No match: an explanation, nothing applied.
         r = Patch::apply(text, "@@ -1,1 +1,1 @@\n-zzz\n+y\n");
         QVERIFY(!r.ok);

@@ -83,6 +83,9 @@ Result apply(const QString &text, const QString &diff)
     static const QRegularExpression header(QStringLiteral("^@@\\s*(?:-(\\d+)(?:,(\\d+))?)?\\s*(?:\\+(\\d+)(?:,(\\d+))?)?\\s*@@"));
     QList<Hunk> hunks;
     Hunk *cur = nullptr;
+    // Old lines the current hunk's header still announces (-1: it gave no
+    // count). While some are due, a line is content whatever it looks like.
+    int oldDue = -1;
     const QStringList diffLines = QString(diff).replace(QLatin1String("\r\n"), QLatin1String("\n")).split(QLatin1Char('\n'));
     for (int i = 0; i < diffLines.size(); ++i) {
         const QString &l = diffLines[i];
@@ -92,17 +95,20 @@ Result apply(const QString &text, const QString &diff)
             const QRegularExpressionMatch m = header.match(l);
             if (m.hasMatch() && !m.captured(1).isEmpty())
                 cur->oldStart = m.captured(1).toInt();
+            oldDue = !m.hasMatch() || m.captured(1).isEmpty() ? -1 : m.captured(2).isEmpty() ? 1 : m.captured(2).toInt();
             continue;
         }
         if (!cur) {
             continue;   // file headers, prose
         }
-        if (l.startsWith(QLatin1String("--- ")) || l.startsWith(QLatin1String("+++ "))) {
-            // A second file's header ends this hunk (only one file is supported).
-            if (i + 1 < diffLines.size() && (diffLines[i + 1].startsWith(QLatin1String("+++ ")) || diffLines[i + 1].startsWith(QLatin1String("@@")))) {
-                cur = nullptr;
-                continue;
-            }
+        // A second file's header ("--- a", then "+++ b") ends this hunk
+        // (only one file is supported). A removed line that starts with
+        // "-- " (an SQL or Lua comment) looks like its first half: it is a
+        // header only with the second half behind it, and not while the
+        // hunk still expects old lines.
+        if (l.startsWith(QLatin1String("--- ")) && oldDue <= 0 && i + 1 < diffLines.size()
+            && diffLines[i + 1].startsWith(QLatin1String("+++ "))) {
+            break;   // what follows is for another file
         }
         if (l.startsWith(QLatin1Char('\\')))
             continue;   // "\ No newline at end of file"
@@ -112,10 +118,12 @@ Result apply(const QString &text, const QString &diff)
         } else if (l.startsWith(QLatin1Char('-'))) {
             cur->oldLines << l.mid(1);
             cur->ops += QLatin1Char('-');
+            --oldDue;
         } else if (l.startsWith(QLatin1Char(' '))) {
             cur->oldLines << l.mid(1);
             cur->newLines << l.mid(1);
             cur->ops += QLatin1Char(' ');
+            --oldDue;
         } else if (l.isEmpty()) {
             // An empty context line without its space, or the end of the diff.
             if (i == diffLines.size() - 1)
@@ -123,6 +131,7 @@ Result apply(const QString &text, const QString &diff)
             cur->oldLines << QString();
             cur->newLines << QString();
             cur->ops += QLatin1Char(' ');
+            --oldDue;
         } else {
             cur = nullptr;   // prose after the diff
         }
