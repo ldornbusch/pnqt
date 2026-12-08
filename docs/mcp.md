@@ -10,11 +10,11 @@ It is **off by default**. Turn it on in *Tools → Options → MCP Server*:
 | Read only | Read documents (with unsaved changes), selections, search documents and files, diff, list commands, tools, projects, settings, languages, symbols, read the Output pane. |
 | Full control | Also: open, create, edit, save and close documents, apply patches, run commands and user tools, Replace in Files, change settings, open Options or the Diff window, add files to projects. |
 
-With full control, **Ask before each change** (on unless you turn it off) makes every write wait for your answer: *Allow*, *Allow Until Restart* or *Deny*. Each edit is one undo step in the editor, and edits are not saved until the assistant calls `save_document`. The assistant cannot change the MCP settings.
+With full control, **Ask before each change** (on unless you turn it off) makes every write wait for your answer. The question shows the tool and its arguments; *Deny* is the default button, *Allow* runs this one call, and *Allow "…" Until Restart* stops asking for that one tool until PN-Qt restarts or the access level changes. Each edit is one undo step in the editor, and edits are not saved until the assistant calls `save_document`. The assistant cannot change the MCP settings.
 
 ### What the access levels mean for your files
 
-- There is no password. **Every program running on this computer under any account can use the server** while it is on, with the access you chose.
+- **Every program you run on this computer can use the server** while it is on, with the access you chose. Programs of other users cannot: a client must know the token in the file `mcp-token` in your settings folder, which only you can read.
 - **Read only** is not limited to open documents: `find_in_files`, `diff` and `get_new_lines` read any file that you can read.
 - **Full control is as much as a terminal.** The assistant can save a document under any path, change settings (among them which program runs as ctags) and run your tools and scripts. Use it with an assistant you would also let type into your shell, and keep **Ask before each change** on if you want to see each step first.
 
@@ -24,11 +24,22 @@ While the server runs, an **MCP** label sits in the status bar. Its tooltip show
 
 The server listens on `http://127.0.0.1:7591/mcp` (the port is an option) and accepts connections from this computer only. Requests must name `127.0.0.1`, `localhost` or `[::1]` as their `Host` (and as their `Origin`, if a browser sends one) and must be `application/json`; everything else is refused, so a web page cannot reach the server.
 
-- **HTTP clients**, for example Claude Code:
-  `claude mcp add --transport http pnqt http://127.0.0.1:7591/mcp`
-- **Clients that start a program (stdio)**: run `pnqt --mcp`, for example
+- **Clients that start a program (stdio)**, the simple way: run `pnqt --mcp`, for example
   `claude mcp add pnqt -- pnqt --mcp`.
-  The bridge forwards stdio to the running editor's HTTP endpoint. If nothing answers, it starts PN-Qt first. `--mcp-port N` overrides the port.
+  The bridge forwards stdio to the running editor's HTTP endpoint and handles the token. If nothing answers, it starts PN-Qt first. `--mcp-port N` overrides the port.
+- **HTTP clients** send the token as a header, for example Claude Code:
+  `claude mcp add --transport http pnqt http://127.0.0.1:7591/mcp --header "Authorization: Bearer $(cat ~/.config/pnqt/mcp-token)"`
+
+### The token
+
+The first time the server is turned on, PN-Qt writes 64 random hex digits to `mcp-token` in the settings folder (`~/.config/pnqt`, `%LOCALAPPDATA%\pnqt`), readable by you only. It stays the same until you delete the file. A request without it gets `401`.
+
+- `Authorization: Bearer <token>` is what ordinary HTTP clients send.
+- `pnqt --mcp` does not send the token. It sends `Authorization: PNQt <nonce> <HMAC-SHA256(token, nonce + "\n" + body)>`, and the server answers with `X-PNQt-Proof: <HMAC-SHA256(token, "reply\n" + nonce)>`. So a program that took the port before PN-Qt did learns nothing and is not believed: the bridge passes on nothing from a server that cannot prove it knows the token.
+
+A plain HTTP client cannot tell who answers on the port. On a computer you share with people you do not trust, use `pnqt --mcp`.
+
+Tool calls may only carry the arguments a tool declares; a call with an unknown argument, or without a required one, is refused.
 
 ## Tools (read only)
 

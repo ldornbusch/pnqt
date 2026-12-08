@@ -12,6 +12,7 @@
 
 class QTcpServer;
 class QTcpSocket;
+class QTimer;
 
 // Built-in MCP server (Model Context Protocol, JSON-RPC 2.0).
 //
@@ -82,13 +83,18 @@ private:
 // "Streamable HTTP" transport on localhost: POST /mcp with a JSON-RPC body,
 // answered with application/json (no SSE stream: GET is 405). Only
 // requests from this machine are served; a browser Origin or Host other
-// than localhost is refused (DNS rebinding).
+// than localhost is refused (DNS rebinding), and so is a request without
+// the token. Requests on one connection are answered one after the other;
+// sizes, the number of connections and the time for a request to arrive
+// are limited.
 class HttpTransport : public QObject {
     Q_OBJECT
 public:
     HttpTransport(Server *server, QObject *parent = nullptr);
     ~HttpTransport() override;
 
+    // Requests must show that they know this token (empty: no check).
+    void setToken(const QByteArray &token) { m_token = token; }
     bool listen(quint16 port, QString *error = nullptr);
     void close();
     bool isListening() const;
@@ -98,10 +104,19 @@ public:
 private:
     struct Connection {
         QByteArray buffer;
+        QTimer *idle = nullptr;   // runs while a request is incomplete
+        bool busy = false;        // a request is being answered
+        qint64 headerEnd = -1;    // of the request being read, once its header is complete
+        qint64 length = 0;        // its Content-Length
+        QByteArray method, path;
+        QHash<QByteArray, QByteArray> headers;
     };
     void readyRead(QTcpSocket *socket);
-    void processRequest(QTcpSocket *socket, const QByteArray &method, const QByteArray &path,
-                        const QHash<QByteArray, QByteArray> &headers, const QByteArray &body);
+    bool checkHeader(QTcpSocket *socket, Connection &c);
+    void processRequest(QTcpSocket *socket, Connection &c, const QByteArray &body);
+    void next(QTcpSocket *socket);
+    void refuse(QTcpSocket *socket, int status, const QByteArray &why,
+                const QList<QPair<QByteArray, QByteArray>> &extraHeaders = {});
     void send(QTcpSocket *socket, int status, const QByteArray &body,
               const QList<QPair<QByteArray, QByteArray>> &extraHeaders = {});
 
@@ -109,7 +124,18 @@ private:
     QTcpServer *m_tcp = nullptr;
     QHash<QTcpSocket *, Connection> m_connections;
     QString m_session;
+    QByteArray m_token;
 };
+
+// The token of this user's server: 64 hex digits in <config>/mcp-token,
+// readable by the user only, made when the server is first turned on. A
+// client shows that it knows it, either with "Authorization: Bearer <token>"
+// or signed (what `pnqt --mcp` does, see HttpTransport::processRequest).
+// Without it another user of the machine could use the server, or take
+// the port first and answer in its place.
+QString tokenPath();
+QByteArray readToken();           // empty: none yet
+QByteArray loadOrCreateToken();   // empty: the file cannot be written
 
 // `pnqt --mcp`: reads JSON-RPC messages (one per line) from stdin, posts
 // them to the running editor's HTTP endpoint and writes the replies to

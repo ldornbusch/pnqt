@@ -5523,6 +5523,7 @@ void MainWindow::updateMcp()
     m_mcpError.clear();
     if (!m_mcpHttp->isListening() || m_mcpHttp->port() != port) {
         QString error;
+        m_mcpHttp->setToken(Mcp::loadOrCreateToken());
         if (!m_mcpHttp->listen(port, &error)) {
             m_mcpError = tr("MCP server: port %1 is not available (%2). Choose another port in Tools > Options > MCP Server.")
                              .arg(port)

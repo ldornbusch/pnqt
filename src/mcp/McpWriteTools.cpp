@@ -36,6 +36,7 @@
 #include <QMessageBox>
 #include <QPointer>
 #include <QPushButton>
+#include <QSet>
 #include <QTimer>
 
 namespace Mcp {
@@ -128,31 +129,69 @@ void activate(MainWindow *w, EditorChild *e)
 void confirmThen(MainWindow *w, const Tool &tool, const QJsonObject &args, const std::function<void()> &run,
                  const Reply &reply)
 {
-    static bool allowedForSession = false;
-    if (!Prefs::flag(QStringLiteral("mcp.confirmWrites")) || allowedForSession) {
+    // "Allow Until Restart" holds for the one tool it was given for, and
+    // only as long as the access setting stays as it was.
+    static QSet<QString> allowed;
+    static QString allowedUnder;
+    const QString access = Prefs::text(QStringLiteral("mcp.access"));
+    if (access != allowedUnder) {
+        allowed.clear();
+        allowedUnder = access;
+    }
+    if (!Prefs::flag(QStringLiteral("mcp.confirmWrites")) || allowed.contains(tool.name)) {
         run();
         return;
     }
+    // What is asked for, in the question itself: every argument with the
+    // start of its value, so none can be pushed out of sight by another.
+    // The whole of it is under Show Details.
+    QStringList lines;
+    for (auto it = args.begin(); it != args.end(); ++it) {
+        QString value = it.value().isString()
+                            ? it.value().toString()
+                            : QString::fromUtf8(QJsonDocument(QJsonArray{it.value()}).toJson(QJsonDocument::Compact))
+                                  .mid(1).chopped(1);
+        value.replace(QLatin1Char('\n'), QStringLiteral("⏎"));
+        if (value.size() > 160)
+            value = value.left(160) + QStringLiteral("…");
+        lines << QStringLiteral("%1: %2").arg(it.key(), value);
+    }
+    if (lines.size() > 12) {
+        const int more = int(lines.size()) - 12;
+        lines = lines.mid(0, 12);
+        lines << QCoreApplication::translate("Mcp", "... and %n more (see Show Details)", nullptr, more);
+    }
     QString detail = QString::fromUtf8(QJsonDocument(args).toJson(QJsonDocument::Indented));
-    if (detail.size() > 1500)
-        detail = detail.left(1500) + QStringLiteral("\n…");
+    if (detail.size() > 20000)
+        detail = detail.left(20000) + QStringLiteral("\n…");
     auto *box = new QMessageBox(QMessageBox::Question, tr("AI Assistant"),
                                 tr("An AI assistant connected over MCP wants to: %1").arg(tool.title), QMessageBox::NoButton, w);
-    box->setInformativeText(tool.description);
+    box->setObjectName(QStringLiteral("dialog.mcpConfirm"));
+    box->setTextFormat(Qt::PlainText);
+    box->setInformativeText(lines.isEmpty() ? tool.description : tool.description + QStringLiteral("\n\n") + lines.join(QLatin1Char('\n')));
     box->setDetailedText(detail);
     QPushButton *allow = box->addButton(tr("Allow"), QMessageBox::AcceptRole);
-    QPushButton *session = box->addButton(tr("Allow Until Restart"), QMessageBox::AcceptRole);
-    box->addButton(tr("Deny"), QMessageBox::RejectRole);
-    box->setDefaultButton(allow);
+    QPushButton *session = box->addButton(tr("Allow \"%1\" Until Restart").arg(tool.title), QMessageBox::AcceptRole);
+    QPushButton *deny = box->addButton(tr("Deny"), QMessageBox::RejectRole);
+    // Deny is what Enter and Escape do: the question opens when the
+    // assistant decides, maybe while the user is typing.
+    box->setDefaultButton(deny);
+    box->setEscapeButton(deny);
     box->setAttribute(Qt::WA_DeleteOnClose);
-    QObject::connect(box, &QMessageBox::finished, w, [box, allow, session, run, reply, tool] {
+    QObject::connect(box, &QMessageBox::finished, w, [box, allow, session, run, reply, tool, access] {
         QAbstractButton *b = box->clickedButton();
-        if (b == session)
-            allowedForSession = true;
-        if (b == allow || b == session)
-            run();
-        else
+        if (b != allow && b != session) {
             reply({}, tr("The user denied \"%1\".").arg(tool.title));
+            return;
+        }
+        // The access may have been taken back while the question was open.
+        if (Prefs::text(QStringLiteral("mcp.access")) != access || access != QLatin1String("full")) {
+            reply({}, tr("MCP access was changed while \"%1\" waited for an answer.").arg(tool.title));
+            return;
+        }
+        if (b == session)
+            allowed.insert(tool.name);
+        run();
     });
     box->open();
 }

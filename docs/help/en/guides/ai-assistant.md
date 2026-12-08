@@ -15,9 +15,9 @@ Choose in **Tools > Options > [MCP Server](../options/mcp.md)**:
 | **Read only** | read documents and the selection, search, compare files, look at projects, settings, commands and the **Output** pane |
 | **Full control** | also open, edit, save and close documents, run menu commands and your tools, **Replace in Files**, change settings |
 
-With **Full control**, **Ask before each change** is ticked unless you turn it off. Then every edit, save, command or setting change waits until you click **Allow**, **Allow Until Restart** or **Deny**.
+With **Full control**, **Ask before each change** is ticked unless you turn it off. Then every edit, save, command or setting change waits until you answer a question that shows what the assistant wants to do: **Allow**, **Deny**, or allow that one kind of change until you restart PN-Qt. **Deny** is what the Enter key does, so a question that pops up while you type is not allowed by accident.
 
-Keep in mind what the levels mean. Any program on your computer can connect while the server is on; there is no password. **Read only** lets the assistant read any file you can read, not just the open ones. **Full control** is as much as a terminal: the assistant can save files anywhere, change settings and run your tools, so give it only to an assistant you would also let type into your shell.
+Keep in mind what the levels mean. While the server is on, programs started by you on this computer can connect. They need a token that PN-Qt keeps in a file only you can read, so other users of the computer cannot. **Read only** lets the assistant read any file you can read, not just the open ones. **Full control** is as much as a terminal: the assistant can save files anywhere, change settings and run your tools, so give it only to an assistant you would also let type into your shell.
 
 Whatever the setting, each edit by the assistant is one step in the editor's **Undo**, and nothing is saved to disk until the assistant asks to save. The assistant can never change the MCP settings themselves. While the server runs, the status bar shows **MCP**, which lights up briefly whenever the assistant does something.
 
@@ -26,23 +26,24 @@ Whatever the setting, each edit by the assistant is one step in the editor's **U
 1. Open **Tools > Options > MCP Server**, choose **Read only** (you can switch to **Full control** later) and click **OK**.
 2. In a terminal, register PN-Qt with the assistant once:
    ```sh
-   claude mcp add --transport http pnqt http://127.0.0.1:7591/mcp
+   claude mcp add pnqt -- pnqt --mcp
    ```
 3. Start the assistant and ask something like *"Which files do I have open in PN-Qt, and what does the function under my cursor do?"*
 
-Assistants that start a program themselves instead of connecting to an address use `pnqt --mcp`. It connects to the running editor, and starts PN-Qt first if it isn't running:
-
-```sh
-claude mcp add pnqt -- pnqt --mcp
-```
-
-Other assistants usually take the same in a settings file, along these lines:
+`pnqt --mcp` is a small helper the assistant starts. It connects to the running editor, starts PN-Qt first if it isn't running, and takes care of the token. Other assistants usually take the same in a settings file, along these lines:
 
 ```json
 { "mcpServers": { "pnqt": { "command": "pnqt", "args": ["--mcp"] } } }
 ```
 
-If port 7591 is taken on your computer, change **Port** on the same Options page and use the new number in the address.
+An assistant that connects to an address instead uses `http://127.0.0.1:7591/mcp` and must send the token with every request. The token is the content of the file `mcp-token` in the settings folder (`~/.config/pnqt` on Linux, `%LOCALAPPDATA%\pnqt` on Windows):
+
+```sh
+claude mcp add --transport http pnqt http://127.0.0.1:7591/mcp \
+  --header "Authorization: Bearer $(cat ~/.config/pnqt/mcp-token)"
+```
+
+If port 7591 is taken on your computer, change **Port** on the same Options page; `pnqt --mcp` then needs `--mcp-port` with the new number, and an address the new number in it.
 
 ## What you can ask for
 

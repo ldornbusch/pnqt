@@ -15,9 +15,9 @@ Wählen Sie es unter **Extras > Optionen > [MCP-Server](../options/mcp.md)**:
 | **Nur lesen** | Dokumente und die Auswahl lesen, suchen, Dateien vergleichen, Projekte, Einstellungen, Befehle und den Bereich **Ausgabe** ansehen |
 | **Volle Kontrolle** | außerdem Dokumente öffnen, bearbeiten, speichern und schließen, Menübefehle und Ihre Werkzeuge ausführen, **In Dateien ersetzen**, Einstellungen ändern |
 
-Bei **Volle Kontrolle** ist **Vor jeder Änderung fragen** angekreuzt, solange Sie es nicht ausschalten. Dann wartet jede Bearbeitung, jedes Speichern, jeder Befehl und jede Einstellungsänderung, bis Sie auf **Zulassen**, **Bis zum Neustart zulassen** oder **Ablehnen** klicken.
+Bei **Volle Kontrolle** ist **Vor jeder Änderung fragen** angekreuzt, solange Sie es nicht ausschalten. Dann wartet jede Bearbeitung, jedes Speichern, jeder Befehl und jede Einstellungsänderung, bis Sie eine Frage beantworten, die zeigt, was der Assistent tun will: **Zulassen**, **Ablehnen**, oder diese eine Art von Änderung bis zum Neustart von PN-Qt zulassen. **Ablehnen** ist, was die Eingabetaste auslöst, damit eine Frage, die beim Tippen erscheint, nicht versehentlich erlaubt wird.
 
-Bedenken Sie, was die Stufen bedeuten. Solange der Server läuft, kann sich jedes Programm auf Ihrem Rechner verbinden; ein Passwort gibt es nicht. Mit **Nur lesen** kann der Assistent jede Datei lesen, die Sie lesen können, nicht nur die geöffneten. **Volle Kontrolle** ist so viel wie ein Terminal: Der Assistent kann Dateien überall speichern, Einstellungen ändern und Ihre Werkzeuge starten. Geben Sie sie also nur einem Assistenten, den Sie auch in Ihre Shell tippen ließen.
+Bedenken Sie, was die Stufen bedeuten. Solange der Server läuft, können sich Programme verbinden, die Sie auf diesem Rechner gestartet haben. Sie brauchen dazu ein Token, das PN-Qt in einer Datei ablegt, die nur Sie lesen können; andere Benutzer des Rechners können sich also nicht verbinden. Mit **Nur lesen** kann der Assistent jede Datei lesen, die Sie lesen können, nicht nur die geöffneten. **Volle Kontrolle** ist so viel wie ein Terminal: Der Assistent kann Dateien überall speichern, Einstellungen ändern und Ihre Werkzeuge starten. Geben Sie sie also nur einem Assistenten, den Sie auch in Ihre Shell tippen ließen.
 
 Unabhängig von der Einstellung ist jede Bearbeitung des Assistenten ein Schritt im **Rückgängig** des Editors, und nichts wird auf die Festplatte geschrieben, bevor der Assistent das Speichern verlangt. Die MCP-Einstellungen selbst kann der Assistent nie ändern. Solange der Server läuft, zeigt die Statusleiste **MCP**, das kurz aufleuchtet, wenn der Assistent etwas tut.
 
@@ -26,23 +26,24 @@ Unabhängig von der Einstellung ist jede Bearbeitung des Assistenten ein Schritt
 1. Öffnen Sie **Extras > Optionen > MCP-Server**, wählen Sie **Nur lesen** (zu **Volle Kontrolle** können Sie später wechseln) und klicken Sie auf **OK**.
 2. Melden Sie PN-Qt einmalig in einem Terminal beim Assistenten an:
    ```sh
-   claude mcp add --transport http pnqt http://127.0.0.1:7591/mcp
+   claude mcp add pnqt -- pnqt --mcp
    ```
 3. Starten Sie den Assistenten und fragen Sie etwa *„Welche Dateien habe ich in PN-Qt geöffnet, und was macht die Funktion unter meinem Cursor?“*
 
-Assistenten, die ein Programm selbst starten, statt sich mit einer Adresse zu verbinden, verwenden `pnqt --mcp`. Das verbindet sich mit dem laufenden Editor und startet PN-Qt vorher, falls es nicht läuft:
-
-```sh
-claude mcp add pnqt -- pnqt --mcp
-```
-
-Andere Assistenten erwarten dasselbe meist in einer Einstellungsdatei, ungefähr so:
+`pnqt --mcp` ist ein kleines Hilfsprogramm, das der Assistent startet. Es verbindet sich mit dem laufenden Editor, startet PN-Qt vorher, falls es nicht läuft, und kümmert sich um das Token. Andere Assistenten erwarten dasselbe meist in einer Einstellungsdatei, ungefähr so:
 
 ```json
 { "mcpServers": { "pnqt": { "command": "pnqt", "args": ["--mcp"] } } }
 ```
 
-Ist Port 7591 auf Ihrem Rechner belegt, ändern Sie **Port** auf derselben Optionsseite und verwenden die neue Nummer in der Adresse.
+Ein Assistent, der sich stattdessen mit einer Adresse verbindet, verwendet `http://127.0.0.1:7591/mcp` und muss das Token bei jeder Anfrage mitschicken. Das Token ist der Inhalt der Datei `mcp-token` im Einstellungsordner (`~/.config/pnqt` unter Linux, `%LOCALAPPDATA%\pnqt` unter Windows):
+
+```sh
+claude mcp add --transport http pnqt http://127.0.0.1:7591/mcp \
+  --header "Authorization: Bearer $(cat ~/.config/pnqt/mcp-token)"
+```
+
+Ist Port 7591 auf Ihrem Rechner belegt, ändern Sie **Port** auf derselben Optionsseite; `pnqt --mcp` braucht dann `--mcp-port` mit der neuen Nummer, eine Adresse die neue Nummer.
 
 ## Was Sie fragen können
 

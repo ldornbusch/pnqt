@@ -1,7 +1,15 @@
 #include "mcp/McpServer.h"
 
+#include "settings/Settings.h"
+
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QElapsedTimer>
+#include <QFile>
+#include <QMessageAuthenticationCode>
+#include <QRandomGenerator>
+#include <QSaveFile>
+#include <QTimer>
 #include <QHostAddress>
 #include <QJsonDocument>
 #include <QProcess>
@@ -181,6 +189,22 @@ void Server::handle(const QJsonObject &message, const std::function<void(const Q
             return;
         }
         const QJsonObject args = params.value(QStringLiteral("arguments")).toObject();
+        // Only the arguments the tool declares, and all it requires: what
+        // the user is asked to allow is then all there is.
+        const QJsonObject declared = t->inputSchema.value(QStringLiteral("properties")).toObject();
+        QString wrong;
+        for (auto it = args.begin(); it != args.end() && wrong.isEmpty(); ++it)
+            if (!declared.contains(it.key()))
+                wrong = QStringLiteral("%1 has no argument \"%2\" (it takes: %3).")
+                            .arg(name, it.key(), declared.isEmpty() ? QStringLiteral("none") : declared.keys().join(QStringLiteral(", ")));
+        for (const QJsonValue &r : t->inputSchema.value(QStringLiteral("required")).toArray())
+            if (wrong.isEmpty() && !args.contains(r.toString()))
+                wrong = QStringLiteral("%1 needs the argument \"%2\".").arg(name, r.toString());
+        if (!wrong.isEmpty()) {
+            respond(result(id, toolResult({}, wrong)));
+            emit toolCalled(name, false);
+            return;
+        }
         QPointer<Server> self(this);
         auto done = std::make_shared<bool>(false);
         t->run(args, [self, id, respond, name, done](const QJsonObject &data, const QString &error) {
@@ -206,7 +230,8 @@ void Server::handleBody(const QByteArray &body, const std::function<void(const Q
         return;
     }
     if (doc.isObject()) {
-        if (!doc.object().contains(QStringLiteral("id")) || !doc.object().contains(QStringLiteral("method"))) {
+        // Without an id it is a notification: nothing is answered.
+        if (!doc.object().contains(QStringLiteral("id"))) {
             handle(doc.object(), [](const QJsonObject &) {});
             respond(QByteArray());
             return;
@@ -221,8 +246,10 @@ void Server::handleBody(const QByteArray &body, const std::function<void(const Q
         int pending = 0;
     };
     auto state = std::make_shared<State>();
+    // Everything with an id is answered (also "no method": an error), so
+    // that is what is counted.
     for (const QJsonValue &v : batch)
-        if (v.toObject().contains(QStringLiteral("id")) && v.toObject().contains(QStringLiteral("method")))
+        if (v.toObject().contains(QStringLiteral("id")))
             ++state->pending;
     if (state->pending == 0) {
         for (const QJsonValue &v : batch)
@@ -240,6 +267,72 @@ void Server::handleBody(const QByteArray &body, const std::function<void(const Q
 }
 
 // ------------------------------------------------------------ HTTP
+
+namespace {
+
+// Limits of one HTTP exchange.
+constexpr int kMaxConnections = 64;
+constexpr qint64 kMaxHeader = 64 * 1024;
+constexpr qint64 kMaxBody = 32 * 1024 * 1024;
+constexpr int kIdleMs = 30000;   // for a request to arrive completely
+
+QByteArray mac(const QByteArray &token, const QByteArray &text)
+{
+    return QMessageAuthenticationCode::hash(text, token, QCryptographicHash::Sha256).toHex();
+}
+
+// Compared in full, whatever differs: the time says nothing about where.
+bool same(const QByteArray &a, const QByteArray &b)
+{
+    if (a.size() != b.size())
+        return false;
+    unsigned char diff = 0;
+    for (qsizetype i = 0; i < a.size(); ++i)
+        diff |= static_cast<unsigned char>(a[i] ^ b[i]);
+    return diff == 0;
+}
+
+} // namespace
+
+QString tokenPath()
+{
+    return Settings::configDir() + QStringLiteral("/mcp-token");
+}
+
+QByteArray readToken()
+{
+    QFile f(tokenPath());
+    if (!f.open(QIODevice::ReadOnly))
+        return {};
+    const QByteArray token = f.read(200).trimmed();
+    static const QByteArray hex("0123456789abcdef");
+    if (token.size() != 64)
+        return {};
+    for (char c : token)
+        if (!hex.contains(c))
+            return {};
+    return token;
+}
+
+QByteArray loadOrCreateToken()
+{
+    QByteArray token = readToken();
+    if (token.isEmpty()) {
+        quint32 words[8];
+        QRandomGenerator::system()->fillRange(words);
+        token = QByteArray(reinterpret_cast<const char *>(words), sizeof words).toHex();
+        QSaveFile f(tokenPath());
+        if (!f.open(QIODevice::WriteOnly))
+            return {};
+        f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+        f.write(token + '\n');
+        if (!f.commit())
+            return {};
+    }
+    // Also an older file: only its owner may read it.
+    QFile::setPermissions(tokenPath(), QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+    return token;
+}
 
 HttpTransport::HttpTransport(Server *server, QObject *parent) : QObject(parent), m_server(server) {}
 
@@ -263,13 +356,21 @@ bool HttpTransport::listen(quint16 port, QString *error)
     connect(m_tcp, &QTcpServer::newConnection, this, [this] {
         while (QTcpSocket *s = m_tcp->nextPendingConnection()) {
             // Only programs on this machine (the server listens on
-            // 127.0.0.1; this is the second lock on the same door).
-            if (!s->peerAddress().isLoopback()) {
+            // 127.0.0.1; this is the second lock on the same door), and
+            // not more of them than any real use needs.
+            if (!s->peerAddress().isLoopback() || m_connections.size() >= kMaxConnections) {
                 s->abort();
                 s->deleteLater();
                 continue;
             }
-            m_connections.insert(s, {});
+            Connection c;
+            // A request that does not arrive completely in time is dropped.
+            c.idle = new QTimer(s);
+            c.idle->setSingleShot(true);
+            c.idle->setInterval(kIdleMs);
+            connect(c.idle, &QTimer::timeout, s, [s] { s->abort(); });
+            c.idle->start();
+            m_connections.insert(s, c);
             connect(s, &QTcpSocket::readyRead, this, [this, s] { readyRead(s); });
             connect(s, &QTcpSocket::disconnected, this, [this, s] {
                 m_connections.remove(s);
@@ -310,45 +411,24 @@ QString HttpTransport::url() const
     return QStringLiteral("http://127.0.0.1:%1/mcp").arg(port());
 }
 
-void HttpTransport::readyRead(QTcpSocket *socket)
+// An answer that ends the conversation: nothing more is read from this
+// connection, whatever else it sent.
+void HttpTransport::refuse(QTcpSocket *socket, int status, const QByteArray &why,
+                           const QList<QPair<QByteArray, QByteArray>> &extraHeaders)
 {
     auto it = m_connections.find(socket);
-    if (it == m_connections.end())
-        return;
-    it->buffer += socket->readAll();
-    QByteArray &buf = it->buffer;
-    if (buf.size() > 32 * 1024 * 1024) {
-        send(socket, 413, "request too large");
-        socket->disconnectFromHost();
-        return;
+    if (it != m_connections.end()) {
+        it->busy = true;
+        it->buffer.clear();
+        it->idle->stop();
     }
-    const int headerEnd = int(buf.indexOf("\r\n\r\n"));
-    if (headerEnd < 0)
-        return;
-    const QList<QByteArray> lines = buf.left(headerEnd).split('\n');
-    const QList<QByteArray> requestLine = lines.value(0).trimmed().split(' ');
-    QHash<QByteArray, QByteArray> headers;
-    for (int i = 1; i < lines.size(); ++i) {
-        const int colon = int(lines[i].indexOf(':'));
-        if (colon > 0)
-            headers.insert(lines[i].left(colon).trimmed().toLower(), lines[i].mid(colon + 1).trimmed());
-    }
-    bool lengthOk = false;
-    const qint64 length = headers.value("content-length", "0").toLongLong(&lengthOk);
-    if (!lengthOk || length < 0) {
-        send(socket, 400, "bad Content-Length");
-        socket->disconnectFromHost();
-        return;
-    }
-    if (buf.size() < headerEnd + 4 + length)
-        return;   // wait for the rest of the body
-    const QByteArray body = buf.mid(headerEnd + 4, int(length));
-    buf.remove(0, headerEnd + 4 + int(length));
-    processRequest(socket, requestLine.value(0), requestLine.value(1), headers, body);
+    send(socket, status, why, extraHeaders + QList<QPair<QByteArray, QByteArray>>{{"Connection", "close"}});
+    socket->disconnectFromHost();
 }
 
-void HttpTransport::processRequest(QTcpSocket *socket, const QByteArray &method, const QByteArray &path,
-                                   const QHash<QByteArray, QByteArray> &headers, const QByteArray &body)
+// What can be said from the header alone, before any body is accepted.
+// Returns false when the request was refused.
+bool HttpTransport::checkHeader(QTcpSocket *socket, Connection &c)
 {
     // Only programs on this machine. Host must be exactly a loopback name
     // (a web page reaching us through DNS rebinding sends its own host
@@ -369,44 +449,143 @@ void HttpTransport::processRequest(QTcpSocket *socket, const QByteArray &method,
             h.truncate(colon);
         return h == "127.0.0.1" || h == "localhost";
     };
+    const auto &headers = c.headers;
     if (!local(headers.value("host"))) {
-        send(socket, 403, "forbidden host");
-        return;
+        refuse(socket, 403, "forbidden host");
+        return false;
     }
     if (headers.contains("origin")) {
         const QByteArray origin = headers.value("origin");
         const int scheme = int(origin.indexOf("://"));
         if (scheme < 0 || !local(origin.mid(scheme + 3))) {
-            send(socket, 403, "forbidden origin");
-            return;
+            refuse(socket, 403, "forbidden origin");
+            return false;
         }
     }
-    const QByteArray p = path.left(path.indexOf('?') < 0 ? path.size() : path.indexOf('?'));
+    if (headers.contains("transfer-encoding")) {
+        refuse(socket, 501, "send a Content-Length, not a Transfer-Encoding");
+        return false;
+    }
+    bool lengthOk = false;
+    c.length = headers.value("content-length", "0").toLongLong(&lengthOk);
+    if (!lengthOk || c.length < 0) {
+        refuse(socket, 400, "bad Content-Length");
+        return false;
+    }
+    if (c.length > kMaxBody) {
+        refuse(socket, 413, "request too large");
+        return false;
+    }
+    const QByteArray p = c.path.left(c.path.indexOf('?') < 0 ? c.path.size() : c.path.indexOf('?'));
     if (p != "/mcp" && p != "/mcp/" && p != "/") {
-        send(socket, 404, "not found: use /mcp");
-        return;
+        refuse(socket, 404, "not found: use /mcp");
+        return false;
     }
-    if (method == "DELETE") {
-        send(socket, 200, QByteArray());
-        return;
-    }
-    if (method != "POST") {
-        send(socket, 405, "use POST (no event stream)", {{"Allow", "POST, DELETE"}});
-        return;
+    if (c.method != "POST" && c.method != "DELETE") {
+        refuse(socket, 405, "use POST (no event stream)", {{"Allow", "POST, DELETE"}});
+        return false;
     }
     // JSON only: a web page cannot send this type across origins without
     // asking first (CORS preflight), and we never answer that.
-    if (!headers.value("content-type").trimmed().toLower().startsWith("application/json")) {
-        send(socket, 415, "use Content-Type: application/json");
+    if (c.method == "POST" && !headers.value("content-type").trimmed().toLower().startsWith("application/json")) {
+        refuse(socket, 415, "use Content-Type: application/json");
+        return false;
+    }
+    // The token (see McpServer.h). "Bearer <token>" can be judged now, the
+    // signed form needs the body.
+    if (!m_token.isEmpty()) {
+        const QByteArray auth = headers.value("authorization");
+        const bool bearer = auth.left(7).toLower() == "bearer ";
+        const bool signedForm = auth.left(5).toLower() == "pnqt ";
+        if ((!bearer && !signedForm) || (bearer && !same(auth.mid(7).trimmed(), m_token))) {
+            refuse(socket, 401, "this server needs its token: see docs/mcp.md",
+                   {{"WWW-Authenticate", "Bearer"}});
+            return false;
+        }
+    }
+    return true;
+}
+
+void HttpTransport::readyRead(QTcpSocket *socket)
+{
+    auto it = m_connections.find(socket);
+    if (it == m_connections.end())
+        return;
+    Connection &c = *it;
+    c.buffer += socket->readAll();
+    // One request at a time: what follows waits in the buffer (but not
+    // without end) until the answer is out.
+    if (c.busy) {
+        if (c.buffer.size() > kMaxHeader + kMaxBody)
+            socket->abort();
+        return;
+    }
+    if (c.headerEnd < 0) {
+        const int headerEnd = int(c.buffer.indexOf("\r\n\r\n"));
+        if (headerEnd < 0) {
+            if (c.buffer.size() > kMaxHeader)
+                refuse(socket, 431, "header too large");
+            else if (!c.buffer.isEmpty() && !c.idle->isActive())
+                c.idle->start();
+            return;
+        }
+        if (headerEnd > kMaxHeader) {
+            refuse(socket, 431, "header too large");
+            return;
+        }
+        const QList<QByteArray> lines = c.buffer.left(headerEnd).split('\n');
+        const QList<QByteArray> requestLine = lines.value(0).trimmed().split(' ');
+        c.method = requestLine.value(0);
+        c.path = requestLine.value(1);
+        c.headers.clear();
+        for (int i = 1; i < lines.size(); ++i) {
+            const int colon = int(lines[i].indexOf(':'));
+            if (colon > 0)
+                c.headers.insert(lines[i].left(colon).trimmed().toLower(), lines[i].mid(colon + 1).trimmed());
+        }
+        c.headerEnd = headerEnd;
+        if (!checkHeader(socket, c))
+            return;
+    }
+    if (c.buffer.size() < c.headerEnd + 4 + c.length)
+        return;   // wait for the rest of the body
+    const QByteArray body = c.buffer.mid(c.headerEnd + 4, int(c.length));
+    c.buffer.remove(0, c.headerEnd + 4 + int(c.length));
+    c.headerEnd = -1;
+    c.idle->stop();
+    processRequest(socket, c, body);
+}
+
+void HttpTransport::processRequest(QTcpSocket *socket, Connection &c, const QByteArray &body)
+{
+    // The signed form: "PNQt <nonce> <HMAC-SHA256(token, nonce \n body)>".
+    // The token itself is not sent, and our answer proves that we know it
+    // too (X-PNQt-Proof): `pnqt --mcp` uses it, so a program that took our
+    // port first learns nothing and is not believed.
+    QList<QPair<QByteArray, QByteArray>> proof;
+    const QByteArray auth = c.headers.value("authorization");
+    if (!m_token.isEmpty() && auth.left(5).toLower() == "pnqt ") {
+        const QList<QByteArray> parts = auth.mid(5).trimmed().split(' ');
+        const QByteArray nonce = parts.value(0);
+        if (parts.size() != 2 || nonce.size() < 16 || !same(parts.value(1), mac(m_token, nonce + '\n' + body))) {
+            refuse(socket, 401, "this server needs its token: see docs/mcp.md", {{"WWW-Authenticate", "Bearer"}});
+            return;
+        }
+        proof.append({"X-PNQt-Proof", mac(m_token, "reply\n" + nonce)});
+    }
+    if (c.method == "DELETE") {
+        send(socket, 200, QByteArray(), proof);
+        next(socket);
         return;
     }
     QPointer<QTcpSocket> s(socket);
-    const bool close = headers.value("connection").toLower() == "close";
+    const bool close = c.headers.value("connection").toLower() == "close";
     const bool initialize = body.contains("\"initialize\"");
-    m_server->handleBody(body, [this, s, close, initialize](const QByteArray &reply) {
+    c.busy = true;
+    m_server->handleBody(body, [this, s, close, initialize, proof](const QByteArray &reply) {
         if (!s)
             return;
-        QList<QPair<QByteArray, QByteArray>> extra;
+        QList<QPair<QByteArray, QByteArray>> extra = proof;
         if (initialize)
             extra.append({"Mcp-Session-Id", m_session.toUtf8()});
         if (reply.isEmpty())
@@ -415,9 +594,28 @@ void HttpTransport::processRequest(QTcpSocket *socket, const QByteArray &method,
             send(s, 200, reply, extra + QList<QPair<QByteArray, QByteArray>>{{"Content-Type", "application/json"}});
         if (close)
             s->disconnectFromHost();
-        else if (m_connections.contains(s) && !m_connections.value(s).buffer.isEmpty())
-            readyRead(s);   // pipelined requests
+        else
+            next(s);
     });
+}
+
+// The answer is out: on to a request that arrived meanwhile (pipelining).
+// Queued, not called: a long row of small requests must not pile up on
+// the stack.
+void HttpTransport::next(QTcpSocket *socket)
+{
+    auto it = m_connections.find(socket);
+    if (it == m_connections.end())
+        return;
+    it->busy = false;
+    if (it->buffer.isEmpty())
+        return;
+    it->idle->start();
+    QPointer<QTcpSocket> s(socket);
+    QMetaObject::invokeMethod(this, [this, s] {
+        if (s)
+            readyRead(s);
+    }, Qt::QueuedConnection);
 }
 
 void HttpTransport::send(QTcpSocket *socket, int status, const QByteArray &body,
@@ -426,7 +624,10 @@ void HttpTransport::send(QTcpSocket *socket, int status, const QByteArray &body,
     static const QHash<int, QByteArray> reasons{{200, "OK"},          {202, "Accepted"},         {400, "Bad Request"},
                                                 {403, "Forbidden"},   {404, "Not Found"},        {405, "Method Not Allowed"},
                                                 {415, "Unsupported Media Type"},
-                                                {413, "Payload Too Large"}};
+                                                {413, "Payload Too Large"},
+                                                {401, "Unauthorized"},
+                                                {431, "Request Header Fields Too Large"},
+                                                {501, "Not Implemented"}};
     QByteArray out = "HTTP/1.1 " + QByteArray::number(status) + ' ' + reasons.value(status, "Error") + "\r\n";
     bool hasType = false;
     for (const auto &h : extraHeaders) {
@@ -448,9 +649,10 @@ struct HttpReply {
     int status = 0;
     QByteArray body;
     QByteArray session;
+    bool proven = false;   // the answer came from a server that knows the token
 };
 
-HttpReply post(quint16 port, const QByteArray &body, const QByteArray &session)
+HttpReply post(quint16 port, const QByteArray &body, const QByteArray &session, const QByteArray &token)
 {
     HttpReply r;
     QTcpSocket s;
@@ -463,6 +665,10 @@ HttpReply post(quint16 port, const QByteArray &body, const QByteArray &session)
                      + "Connection: close\r\nContent-Length: " + QByteArray::number(body.size()) + "\r\n";
     if (!session.isEmpty())
         req += "Mcp-Session-Id: " + session + "\r\n";
+    // Signed with the token, which itself stays here (see HttpTransport).
+    const QByteArray nonce = QUuid::createUuid().toByteArray(QUuid::Id128);
+    if (!token.isEmpty())
+        req += "Authorization: PNQt " + nonce + ' ' + mac(token, nonce + '\n' + body) + "\r\n";
     req += "\r\n" + body;
     s.write(req);
     s.waitForBytesWritten(5000);
@@ -480,9 +686,12 @@ HttpReply post(quint16 port, const QByteArray &body, const QByteArray &session)
         return r;
     const QList<QByteArray> lines = all.left(headerEnd).split('\n');
     r.status = lines.value(0).split(' ').value(1).toInt();
-    for (const QByteArray &l : lines)
+    for (const QByteArray &l : lines) {
         if (l.toLower().startsWith("mcp-session-id:"))
             r.session = l.mid(l.indexOf(':') + 1).trimmed();
+        if (!token.isEmpty() && l.toLower().startsWith("x-pnqt-proof:"))
+            r.proven = same(l.mid(l.indexOf(':') + 1).trimmed(), mac(token, "reply\n" + nonce));
+    }
     r.body = all.mid(headerEnd + 4);
     return r;
 }
@@ -498,7 +707,9 @@ int runStdioBridge(quint16 port, const QString &program)
         const QByteArray body = QByteArray::fromStdString(line).trimmed();
         if (body.isEmpty())
             continue;
-        HttpReply r = post(port, body, session);
+        // The token is written when the server is first turned on.
+        QByteArray token = readToken();
+        HttpReply r = post(port, body, session, token);
         if (!r.connected && !started && !program.isEmpty()) {
             // Nothing is listening: start the editor and give it a moment.
             started = true;
@@ -513,17 +724,28 @@ int runStdioBridge(quint16 port, const QString &program)
             t.start();
             while (!r.connected && t.elapsed() < 15000) {
                 QThread::msleep(300);
-                r = post(port, body, session);
+                token = readToken();
+                r = post(port, body, session, token);
             }
         }
+        // Whatever answers there without knowing the token is not our
+        // editor (another program, or another user's PN-Qt, on that port):
+        // nothing it says is passed on.
+        const bool stranger = r.connected && r.status != 401 && !r.proven;
         if (!r.session.isEmpty())
             session = r.session;
         QByteArray out = r.body.trimmed();
-        if (!r.connected || (r.status != 200 && r.status != 202)) {
+        if (!r.connected || stranger || (r.status != 200 && r.status != 202)) {
             const QJsonObject msg = QJsonDocument::fromJson(body).object();
             if (!msg.contains(QStringLiteral("id")))
                 continue;
-            const QString why = r.connected
+            const QString why = stranger
+                                    ? QStringLiteral("The program answering on 127.0.0.1:%1 is not your PN-Qt (it does not "
+                                                     "know the token in %2). Choose another port in Tools > Options > MCP "
+                                                     "Server.")
+                                          .arg(port)
+                                          .arg(tokenPath())
+                                    : r.connected
                                     ? QStringLiteral("PN-Qt answered HTTP %1: %2").arg(r.status).arg(QString::fromUtf8(r.body))
                                     : QStringLiteral("PN-Qt's MCP server is not reachable on 127.0.0.1:%1. Start PN-Qt and "
                                                      "turn it on in Tools > Options > MCP Server.")

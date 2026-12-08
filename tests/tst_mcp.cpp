@@ -18,6 +18,7 @@
 #include <QAbstractButton>
 #include <QApplication>
 #include <QJsonArray>
+#include <QMessageAuthenticationCode>
 #include <QMessageBox>
 #include <QTimer>
 #include <QJsonDocument>
@@ -288,6 +289,87 @@ private slots:
                     .startsWith("HTTP/1.1 400"));
         QVERIFY(send("GET /mcp HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n").startsWith("HTTP/1.1 405"));
         QVERIFY(send("GET /other HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n").startsWith("HTTP/1.1 404"));
+
+        // Refused from the header alone, before any body is taken: too
+        // large, a length that is no number, a transfer encoding.
+        QVERIFY(send("POST /mcp HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\n"
+                     "Content-Length: 99999999999\r\n\r\n")
+                    .startsWith("HTTP/1.1 413"));
+        QVERIFY(send("POST /mcp HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\n"
+                     "Content-Length: 9223372036854775807\r\n\r\n")
+                    .startsWith("HTTP/1.1 413"));
+        QVERIFY(send("POST /mcp HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\n"
+                     "Transfer-Encoding: chunked\r\n\r\n2\r\n{}\r\n0\r\n\r\n")
+                    .startsWith("HTTP/1.1 501"));
+        QVERIFY(send("POST /mcp HTTP/1.1\r\nHost: 127.0.0.1\r\nX-Fill: " + QByteArray(70000, 'x')).startsWith("HTTP/1.1 431"));
+
+        // Many requests on one connection, sent at once: answered in order,
+        // one after the other.
+        {
+            QByteArray many;
+            const int count = 500;
+            for (int i = 0; i < count; ++i) {
+                const QByteArray body = "{\"jsonrpc\":\"2.0\",\"id\":" + QByteArray::number(i) + ",\"method\":\"ping\"}";
+                many += "POST /mcp HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\nContent-Length: "
+                        + QByteArray::number(body.size()) + "\r\n\r\n" + body;
+            }
+            QTcpSocket s;
+            s.connectToHost(QHostAddress::LocalHost, http.port());
+            QVERIFY(s.waitForConnected(2000));
+            s.write(many);
+            QByteArray all;
+            QVERIFY(QTest::qWaitFor([&] {
+                all += s.readAll();
+                return all.count("HTTP/1.1 200") == count;
+            }, 20000));
+            QVERIFY(all.indexOf("\"id\":0,") < all.indexOf("\"id\":499,"));
+        }
+
+        // A batch: everything with an id is answered, also what has no method.
+        r = post(R"([{"jsonrpc":"2.0","id":1,"method":"ping"},{"jsonrpc":"2.0","id":2},{"jsonrpc":"2.0","method":"notifications/initialized"}])");
+        QVERIFY2(r.contains("\"id\":1") && r.contains("\"id\":2") && r.contains("-32600"), r.constData());
+        QVERIFY(post(R"({"jsonrpc":"2.0","id":7})").contains("-32600"));
+
+        // With a token: nothing without it, with it as "Bearer" or signed;
+        // the signed form gets a proof that the server knows the token too.
+        const QByteArray token(64, 'a');
+        http.setToken(token);
+        const QByteArray ping = R"({"jsonrpc":"2.0","id":3,"method":"ping"})";
+        QVERIFY(post(ping).startsWith("HTTP/1.1 401"));
+        QVERIFY(post(ping, "Authorization: Bearer " + QByteArray(64, 'b') + "\r\n").startsWith("HTTP/1.1 401"));
+        QVERIFY(post(ping, "Authorization: Bearer " + token + "\r\n").startsWith("HTTP/1.1 200"));
+        auto hmac = [](const QByteArray &key, const QByteArray &text) {
+            return QMessageAuthenticationCode::hash(text, key, QCryptographicHash::Sha256).toHex();
+        };
+        const QByteArray nonce = "0123456789abcdef0123456789abcdef";
+        r = post(ping, "Authorization: PNQt " + nonce + ' ' + hmac(token, nonce + '\n' + ping) + "\r\n");
+        QVERIFY2(r.startsWith("HTTP/1.1 200"), r.constData());
+        QVERIFY(r.contains("X-PNQt-Proof: " + hmac(token, "reply\n" + nonce)));
+        // Signed for another body, or with another token: refused.
+        QVERIFY(post(ping, "Authorization: PNQt " + nonce + ' ' + hmac(token, nonce + "\n{}") + "\r\n").startsWith("HTTP/1.1 401"));
+        QVERIFY(post(ping, "Authorization: PNQt " + nonce + ' ' + hmac(QByteArray(64, 'b'), nonce + '\n' + ping) + "\r\n")
+                    .startsWith("HTTP/1.1 401"));
+        http.setToken({});
+    }
+
+    // The token file: made once, 64 hex digits, for the user only.
+    void tokenFile()
+    {
+        QFile::remove(Mcp::tokenPath());
+        QVERIFY(Mcp::readToken().isEmpty());
+        const QByteArray token = Mcp::loadOrCreateToken();
+        QCOMPARE(token.size(), 64);
+        QCOMPARE(Mcp::readToken(), token);
+        QCOMPARE(Mcp::loadOrCreateToken(), token);   // kept, not made again
+#ifdef Q_OS_UNIX
+        QCOMPARE(QFile::permissions(Mcp::tokenPath()) & (QFileDevice::ReadGroup | QFileDevice::ReadOther), QFileDevice::Permissions());
+#endif
+        QFile f(Mcp::tokenPath());
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write("not a token");
+        f.close();
+        QVERIFY(Mcp::readToken().isEmpty());
+        QVERIFY(Mcp::loadOrCreateToken() != token);
     }
 
     void patch()
@@ -588,7 +670,51 @@ private slots:
         });
         call("set_text", {{"text", "denied"}}, &error);
         QVERIFY(error.contains("denied"));
+        // The question names what is asked for, Deny is what Enter does,
+        // and Allow runs it (as long as the access is still "full").
+        auto answer = [](const QString &button, QString *seen) {
+            QTimer::singleShot(100, [button, seen] {
+                for (QWidget *top : QApplication::topLevelWidgets())
+                    if (auto *box = qobject_cast<QMessageBox *>(top); box && box->isVisible()) {
+                        *seen = box->informativeText();
+                        if (button.isEmpty()) {
+                            QTest::keyClick(box, Qt::Key_Return);
+                            continue;
+                        }
+                        for (QAbstractButton *b : box->buttons())
+                            if (b->text() == button)
+                                b->click();
+                    }
+            });
+        };
+        QString seen;
+        Prefs::Registry::instance().setValue("mcp.access", "full");
+        answer(QString(), &seen);
+        error.clear();
+        call("set_text", {{"text", "by enter\nsecond line"}}, &error);
+        QVERIFY2(error.contains("denied"), qPrintable(error));
+        QVERIFY2(seen.contains("text: by enter"), qPrintable(seen));
+        answer("Allow", &seen);
+        error.clear();
+        call("set_text", {{"text", "allowed"}}, &error);
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+        QCOMPARE(e->editor()->send(SCI_GETLENGTH), sptr_t(7));
+        // Allowed, but the access was taken back meanwhile: not run.
+        QTimer::singleShot(50, [] { Prefs::Registry::instance().setValue("mcp.access", "read"); });
+        answer("Allow", &seen);
+        error.clear();
+        call("set_text", {{"text", "too late"}}, &error);
+        QVERIFY2(error.contains("was changed"), qPrintable(error));
+        QCOMPARE(e->editor()->send(SCI_GETLENGTH), sptr_t(7));
+        Prefs::Registry::instance().reset("mcp.access");
         Prefs::Registry::instance().setValue("mcp.confirmWrites", false);
+        // Arguments a tool does not declare are refused, missing ones named.
+        error.clear();
+        call("set_text", {{"text", "x"}, {"padding", "y"}}, &error);
+        QVERIFY2(error.contains("no argument \"padding\""), qPrintable(error));
+        error.clear();
+        call("set_setting", {{"id", "editor.tabWidth"}}, &error);
+        QVERIFY2(error.contains("needs the argument"), qPrintable(error));
 
         e->editor()->send(SCI_SETSAVEPOINT);
         e->close();

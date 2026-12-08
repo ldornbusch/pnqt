@@ -5581,7 +5581,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location line="+3"/>
-        <location filename="../src/mcp/McpWriteTools.cpp" line="+290"/>
+        <location filename="../src/mcp/McpWriteTools.cpp" line="+329"/>
         <source>File path (or use document)</source>
         <translation type="unfinished">Dateipfad (oder document verwenden)</translation>
     </message>
@@ -6055,12 +6055,20 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Noch keine Hilfe zu &quot;%1&quot; (help_search findet verwandte Seiten)</translation>
     </message>
     <message>
-        <location filename="../src/mcp/McpWriteTools.cpp" line="-782"/>
+        <location filename="../src/mcp/McpWriteTools.cpp" line="-820"/>
         <source>%1 is write-protected (File &gt; Write Protect).</source>
         <translation type="unfinished">%1 ist schreibgeschützt (Datei &gt; Schreibschutz).</translation>
     </message>
+    <message numerus="yes">
+        <location line="+50"/>
+        <source>... and %n more (see Show Details)</source>
+        <translation type="unfinished">
+            <numerusform>... und %n weiteres (siehe Details anzeigen)</numerusform>
+            <numerusform>... und %n weitere (siehe Details anzeigen)</numerusform>
+        </translation>
+    </message>
     <message>
-        <location line="+28"/>
+        <location line="+5"/>
         <source>AI Assistant</source>
         <translation type="unfinished">KI-Assistent</translation>
     </message>
@@ -6070,27 +6078,22 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Ein über MCP verbundener KI-Assistent möchte: %1</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+5"/>
         <source>Allow</source>
         <translation type="unfinished">Zulassen</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>Allow Until Restart</source>
-        <translation type="unfinished">Bis zum Neustart zulassen</translation>
-    </message>
-    <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>Deny</source>
         <translation type="unfinished">Ablehnen</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+9"/>
         <source>The user denied &quot;%1&quot;.</source>
         <translation type="unfinished">Der Benutzer hat „%1“ abgelehnt.</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+22"/>
         <source>No project is open (open one, or create it in the Projects pane).</source>
         <translation type="unfinished">Es ist kein Projekt geöffnet (eines öffnen oder im Projektbereich anlegen).</translation>
     </message>
@@ -6447,7 +6450,17 @@ KI-Clients, die ein Programm starten: pnqt --mcp
         <translation type="unfinished">Die Zeilen %1..%2 liegen außerhalb des Dokuments (1..%3).</translation>
     </message>
     <message>
-        <location filename="../src/mcp/McpWriteTools.cpp" line="+26"/>
+        <location filename="../src/mcp/McpWriteTools.cpp" line="-421"/>
+        <source>Allow &quot;%1&quot; Until Restart</source>
+        <translation type="unfinished">„%1“ bis zum Neustart zulassen</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>MCP access was changed while &quot;%1&quot; waited for an answer.</source>
+        <translation type="unfinished">Der MCP-Zugriff wurde geändert, während „%1“ auf eine Antwort wartete.</translation>
+    </message>
+    <message>
+        <location line="+432"/>
         <source>Replace text</source>
         <translation type="unfinished">Text ersetzen</translation>
     </message>
