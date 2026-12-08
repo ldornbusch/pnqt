@@ -7389,7 +7389,7 @@ Geändert</translation>
 <context>
     <name>Prefs</name>
     <message>
-        <location filename="../src/prefs/Options.cpp" line="+701"/>
+        <location filename="../src/prefs/Options.cpp" line="+703"/>
         <source>Extensions</source>
         <translation type="unfinished">Erweiterungen</translation>
     </message>
@@ -7502,7 +7502,7 @@ Geändert</translation>
     <message>
         <location line="+48"/>
         <location line="+2"/>
-        <location filename="../src/prefs/Options.cpp" line="-62"/>
+        <location filename="../src/prefs/Options.cpp" line="-64"/>
         <source>Integration</source>
         <translation type="unfinished">Integration</translation>
     </message>
@@ -9676,7 +9676,22 @@ Geändert</translation>
         <translation type="unfinished">Abdunkeln:</translation>
     </message>
     <message>
-        <location line="-256"/>
+        <location line="+80"/>
+        <source>Read only: the open documents, and any file you can read (search, compare)</source>
+        <translation type="unfinished">Nur lesen: die geöffneten Dokumente und jede Datei, die Sie lesen können (Suche, Vergleich)</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Full control: also edit, save anywhere, run commands and tools, change settings</source>
+        <translation type="unfinished">Volle Kontrolle: auch bearbeiten, überall speichern, Befehle und Werkzeuge ausführen, Einstellungen ändern</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>What an AI assistant connected over MCP may do. While the server is on, every program you run on this computer can connect; other users cannot. Read only is not limited to the open documents: it reads any file that you can read. Full control is as much as a terminal.</source>
+        <translation type="unfinished">Was ein über MCP verbundener KI-Assistent tun darf. Solange der Server läuft, kann sich jedes Programm verbinden, das Sie auf diesem Computer ausführen; andere Benutzer können das nicht. Nur lesen ist nicht auf die geöffneten Dokumente beschränkt: Es liest jede Datei, die Sie lesen können. Volle Kontrolle ist so viel wie ein Terminal.</translation>
+    </message>
+    <message>
+        <location line="-340"/>
         <location line="+257"/>
         <source> %</source>
         <translation type="unfinished"> %</translation>
@@ -10116,22 +10131,7 @@ Geändert</translation>
         <translation type="unfinished">Aus</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>Read only: documents, selection, search, diff, projects, settings</source>
-        <translation type="unfinished">Nur lesen: Dokumente, Auswahl, Suche, Vergleich, Projekte, Einstellungen</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Full control: also edit, save, run commands and tools, change settings</source>
-        <translation type="unfinished">Volle Kontrolle: auch bearbeiten, speichern, Befehle und Werkzeuge ausführen, Einstellungen ändern</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>What an AI assistant connected over MCP may do. The server only accepts connections from this computer.</source>
-        <translation type="unfinished">Was ein über MCP verbundener KI-Assistent tun darf. Der Server nimmt nur Verbindungen von diesem Computer an.</translation>
-    </message>
-    <message>
-        <location line="+2"/>
+        <location line="+9"/>
         <location line="+10"/>
         <source>permission</source>
         <translation type="unfinished">Berechtigung</translation>

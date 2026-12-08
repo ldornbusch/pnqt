@@ -679,12 +679,14 @@ void declareOptions(Registry &r)
         Option &access = d.choice(QStringLiteral("mcp.access"), QStringLiteral("mcp/access"), QStringLiteral("off"),
                                   tr("Access:"),
                                   {{tr("Off"), QStringLiteral("off")},
-                                   {tr("Read only: documents, selection, search, diff, projects, settings"),
+                                   {tr("Read only: the open documents, and any file you can read (search, compare)"),
                                     QStringLiteral("read")},
-                                   {tr("Full control: also edit, save, run commands and tools, change settings"),
+                                   {tr("Full control: also edit, save anywhere, run commands and tools, change settings"),
                                     QStringLiteral("full")}},
-                                  tr("What an AI assistant connected over MCP may do. The server only accepts "
-                                     "connections from this computer."),
+                                  tr("What an AI assistant connected over MCP may do. While the server is on, every "
+                                     "program you run on this computer can connect; other users cannot. Read only is "
+                                     "not limited to the open documents: it reads any file that you can read. Full "
+                                     "control is as much as a terminal."),
                                   kw + QStringList{tr("permission"), tr("read only")});
         access.radio = true;
         d.number(QStringLiteral("mcp.port"), QStringLiteral("mcp/port"), 7591, 1024, 65535, tr("Port:"), QString(),
