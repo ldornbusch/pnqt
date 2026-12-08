@@ -547,6 +547,15 @@ private slots:
         QVERIFY(SessionStore::exists("work"));
         QCOMPARE(SessionStore::lockState("default"), SessionStore::Lock::Free);
         QVERIFY(!sm->saveAs("../x", &error));
+        // Saving fails: still "work", still locked, "broken" untouched.
+        QVERIFY(QDir().mkpath(SessionStore::dir("broken") + "/session.json"));
+        QVERIFY(!sm->saveAs("broken", &error));
+        QCOMPARE(sm->name(), QString("work"));
+        QCOMPARE(SessionStore::lockState("broken"), SessionStore::Lock::Free);
+        QVERIFY(QFileInfo::exists(SessionStore::dir("broken")));
+        QVERIFY(!QFileInfo::exists(SessionStore::dir("broken") + "/session.lock"));
+        QVERIFY(QFileInfo::exists(SessionStore::dir("work") + "/session.lock"));
+        QVERIFY(QDir(SessionStore::dir("broken")).removeRecursively());
 
         // Close Session: all windows go without asking, no session after.
         QVERIFY(w->command("file.session.close")->isEnabled());

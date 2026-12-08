@@ -467,6 +467,7 @@ bool SessionManager::saveAs(const QString &name, QString *error)
     }
     waitForWriter();
     const QString old = m_name;
+    const bool existed = QFileInfo::exists(SessionStore::dir(name));
     if (name != old) {
         forgetWritten();
         if (!old.isEmpty())
@@ -474,8 +475,20 @@ bool SessionManager::saveAs(const QString &name, QString *error)
         m_name = name;
         SessionStore::lock(name);
     }
-    if (!save(error, Unsaved::Keep))
+    if (!save(error, Unsaved::Keep)) {
+        // Back to the session we had, as if nothing happened; a folder
+        // made just now goes again.
+        if (name != old) {
+            SessionStore::unlock(name);
+            if (!existed)
+                SessionStore::remove(name);
+            m_name = old;
+            forgetWritten();
+            if (!old.isEmpty())
+                SessionStore::lock(old);
+        }
         return false;
+    }
     addRecent(name);
     updateAutosaveInterval();
     m_window->updateStatus();
