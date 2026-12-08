@@ -37,6 +37,10 @@ Die Kommentarzeichen kommen aus dem Schema des Dokuments, bei C++ `//` und `/* *
 ### Gehe zu Zeile und Springen zu
 **Gehe zu Zeile** (Strg+G) springt zu einer Zeilennummer. **Springen zu** (Alt+G) listet die Funktionen, Klassen und anderen Definitionen des Dokuments auf; tippen Sie einen Teil eines Namens und drücken Sie Enter, um dorthin zu gelangen. Die Liste stammt von ctags (**Extras > Optionen > Werkzeuge > Tags**).
 
+<!-- id: nav.back, nav.forward, nav.lastEdit -->
+### Rückwärts navigieren, Vorwärts navigieren und Gehe zur letzten Änderung
+**Rückwärts navigieren** (Alt+Links oder die Zurück-Taste der Maus) kehrt dorthin zurück, wo die Einfügemarke vor dem letzten Sprung stand, auch wenn das in einem anderen Fenster war; **Vorwärts navigieren** (Alt+Rechts oder die Vorwärts-Taste der Maus) geht wieder in die andere Richtung. Ein Sprung ist alles, was die Einfügemarke um mehr als ein paar Zeilen auf einmal bewegt, etwa Gehe zu Zeile, ein Suchtreffer, ein Klick in den Suchergebnissen, ein Lesezeichen oder ein Fensterwechsel; auch Stellen, an denen Sie Text geändert haben, werden gemerkt, das Wandern mit den Pfeiltasten dagegen nicht. **Gehe zur letzten Änderung** (Strg+Umschalt+Q) springt dorthin, wo zuletzt Text geändert wurde, und ein weiterer Druck zur Änderung davor.
+
 <!-- id: edit.autocomplete, edit.insertClip -->
 ### Autovervollständigen und Textbausteine
 **Autovervollständigen** (Strg+Leertaste) schlägt Ergänzungen für das Wort links vom Cursor vor: Schlüsselwörter der Sprache, Wörter des Dokuments und Tags. **Textbaustein einfügen** (Strg+Alt+Leertaste) setzt den Baustein ein, dessen Kürzel links vom Cursor steht, oder lässt Sie einen aus einer Liste wählen; die Bausteine selbst liegen im [Bereich Textbausteine](../panes/text-clips.md) und werden unter [Textbausteine](../guides/text-clips.md) erklärt.

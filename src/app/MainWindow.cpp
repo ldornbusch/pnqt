@@ -143,6 +143,41 @@ QString milestoneNote(const QString &when)
 
 } // namespace
 
+namespace {
+
+// The mouse's back and forward buttons, anywhere in the main window.
+class NavMouseButtons : public QObject {
+public:
+    explicit NavMouseButtons(MainWindow *mw) : QObject(mw), m_mw(mw) { qApp->installEventFilter(this); }
+
+    bool eventFilter(QObject *watched, QEvent *event) override
+    {
+        if (event->type() != QEvent::MouseButtonPress)
+            return false;
+        const Qt::MouseButton button = static_cast<QMouseEvent *>(event)->button();
+        if (button != Qt::BackButton && button != Qt::ForwardButton)
+            return false;
+        auto *w = qobject_cast<QWidget *>(watched);
+        if (!w || w->window() != m_mw)
+            return false;
+        if (button == Qt::BackButton)
+            m_mw->navigateBack();
+        else
+            m_mw->navigateForward();
+        return true;
+    }
+
+private:
+    MainWindow *m_mw;
+};
+
+void installNavMouseButtons(MainWindow *mw)
+{
+    new NavMouseButtons(mw);
+}
+
+}   // namespace
+
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent), m_mdi(new MdiBackground::Area(this)), m_quickFind(new QuickFindBar(this)),
       m_tabStrip(new DocumentTabStrip(this)), m_tabs(m_tabStrip->tabBar())
@@ -343,9 +378,19 @@ MainWindow::MainWindow(QWidget *parent)
         if (state == Qt::ApplicationActive)
             QTimer::singleShot(0, this, [this] { checkDiskChanges(); });
     });
+    m_nav = new Nav::History(this);
+    connect(m_nav, &Nav::History::changed, this, &MainWindow::updateNavCommands);
+    installNavMouseButtons(this);
     connect(m_mdi, &QMdiArea::subWindowActivated, this, [this] {
         if (EditorChild *e = activeEditor())
             QTimer::singleShot(0, e, [this, e] { checkDiskChanges(e); });
+        // A window switch is a jump: from the caret in the old window.
+        if (EditorChild *e = activeEditor(); e && !e->isPending()) {
+            auto *old = qobject_cast<EditorChild *>(m_navAt.doc);
+            if (old && old != e && !old->isPending())
+                navNote(old);
+            navNote(e);
+        }
         if (m_recording)
             recordInto(activeEditor());
         showActiveTags();
@@ -675,6 +720,14 @@ void MainWindow::createCommands()
            EditorCommands::gotoMatchingBrace);
     docCmd(QStringLiteral("edit.jumpTo"), tr("&Jump To..."), K{keys(A | Qt::Key_G)}, [this](EditorChild *e) { jumpToDialog(e); })
         ->setProperty("pnqtDescription", tr("Jump to a function, class, ... of this document (from ctags)"));
+    cmd(QStringLiteral("nav.back"), tr("Navigate Backward"), K{keys(A | Qt::Key_Left)}, [this] { navigateBack(); })
+        ->setProperty("pnqtDescription", tr("Go back to where the caret was before the last jump, also in another window"));
+    command(QStringLiteral("nav.back"))->setIcon(themedIcon("go-previous", QStyle::SP_ArrowBack));
+    cmd(QStringLiteral("nav.forward"), tr("Navigate Forward"), K{keys(A | Qt::Key_Right)}, [this] { navigateForward(); })
+        ->setProperty("pnqtDescription", tr("Go forward again after Navigate Backward"));
+    command(QStringLiteral("nav.forward"))->setIcon(themedIcon("go-next", QStyle::SP_ArrowForward));
+    cmd(QStringLiteral("nav.lastEdit"), tr("Go to Last Edit"), K{keys(C | S | Qt::Key_Q)}, [this] { goToLastEdit(); })
+        ->setProperty("pnqtDescription", tr("Go to where text was last changed; again: the change before"));
     docCmd(QStringLiteral("edit.headerSwitch"), tr("Switch Header/Source"), K{keys(C | S | Qt::Key_H)},
            [this](EditorChild *e) { switchHeader(e); });
     docCmd(QStringLiteral("edit.autocomplete"), tr("&Autocomplete"), K{keys(C | Qt::Key_Space)},
@@ -1228,7 +1281,7 @@ void MainWindow::createMenus()
     m_docActions << comments->menuAction();
     addAll(comments, {"edit.comments.line", "edit.comments.stream", "edit.comments.block", "edit.comments.uncomment"});
     addAll(edit, {"", "edit.tabsToSpaces", "edit.spacesToTabs", "", "edit.goto", "edit.jumpTo",
-                  "edit.autocomplete", "edit.insertClip"});
+                  "nav.back", "nav.forward", "nav.lastEdit", "", "edit.autocomplete", "edit.insertClip"});
 
     // Search
     QMenu *search = menu(nullptr, QT_TR_NOOP("&Search"));
@@ -2061,6 +2114,21 @@ EditorChild *MainWindow::addChild(EditorChild *child)
     connect(child, &QMdiSubWindow::windowStateChanged, this, [this] { updateTabBar(); });
     syncDiskWatch();
     connect(child, &QObject::destroyed, this, &MainWindow::syncDiskWatch);
+    connect(child, &EditorChild::caretMoved, this, [this, child] {
+        if (child == activeEditor())
+            navNote(child);
+    });
+    connect(child, &EditorChild::textChanged, this,
+            [this, child](qint64 pos, qint64 line, qint64 length, qint64 linesAdded, bool inserted) {
+                m_nav->textChanged(child, pos, line, length, linesAdded, inserted);
+                if (!m_navigating && child == activeEditor())
+                    m_navEdited = child;
+            });
+    connect(child, &QObject::destroyed, this, [this, child] {
+        if (m_navAt.doc == child)
+            m_navAt = {};
+        m_nav->closed(child);
+    });
     connect(child, &EditorChild::saved, this, [this, child](const QString &path) {
         syncDiskWatch();
         m_lastDir = QFileInfo(path).absolutePath();
@@ -3857,6 +3925,101 @@ void MainWindow::closeAllOther()
 
 // ------------------------------------------------------------ State
 
+// ------------------------------------------------------------ Navigate Backward / Forward
+
+Nav::Location MainWindow::navLocation(EditorChild *e) const
+{
+    if (!e || e->isPending())
+        return {};
+    ScintillaEditBase *sci = e->editor();
+    const sptr_t pos = sci->send(SCI_GETCURRENTPOS);
+    return {e, qint64(pos), qint64(sci->send(SCI_LINEFROMPOSITION, pos))};
+}
+
+// Every jump ends here, whatever made it (Goto, Find, a click in Find
+// Results, a bookmark, Ctrl+End, ...): the history compares the caret with
+// where it was last time and keeps both ends if they are far apart.
+void MainWindow::navNote(EditorChild *e)
+{
+    if (m_restoring || !e || e->isPending())
+        return;
+    const Nav::Location now = navLocation(e);
+    const bool edited = m_navEdited == e;
+    if (edited)
+        m_navEdited = nullptr;
+    // A followed file moves the caret by itself.
+    if (!m_navigating && !e->isFollowing()) {
+        // Text that came from the file (loaded, reloaded) is not an edit.
+        if (edited && e->isModified())
+            m_nav->edited(now);
+        else if (!edited)
+            m_nav->jump(m_navAt, now);
+    }
+    m_navAt = now;
+    updateNavCommands();
+}
+
+void MainWindow::navGo(const Nav::Location &to)
+{
+    auto *e = qobject_cast<EditorChild *>(to.doc);
+    if (!e)
+        return;
+    m_navigating = true;
+    if (m_mdi->currentSubWindow() != e)
+        m_mdi->setActiveSubWindow(e);
+    ScintillaEditBase *sci = e->editor();
+    const sptr_t pos = std::min<sptr_t>(sptr_t(to.pos), sci->send(SCI_GETLENGTH));
+    sci->send(SCI_ENSUREVISIBLEENFORCEPOLICY, sci->send(SCI_LINEFROMPOSITION, pos));
+    sci->send(SCI_GOTOPOS, pos);
+    sci->send(SCI_SCROLLCARET);
+    sci->setFocus();
+    m_navAt = navLocation(e);
+    m_navEdited = nullptr;
+    m_navigating = false;
+    updateNavCommands();
+}
+
+void MainWindow::navigateBack()
+{
+    EditorChild *e = activeEditor();
+    navNote(e);   // a jump the editor has not reported yet
+    navGo(m_nav->back(navLocation(e)));
+}
+
+void MainWindow::navigateForward()
+{
+    navNote(activeEditor());
+    navGo(m_nav->forward());
+}
+
+void MainWindow::goToLastEdit()
+{
+    EditorChild *e = activeEditor();
+    navNote(e);
+    const Nav::Location to = m_nav->lastEdit(navLocation(e));
+    if (!to.isValid())
+        return;
+    // Unlike Back and Forward this is a jump of its own.
+    const Nav::Location from = navLocation(e);
+    navGo(to);
+    m_nav->jump(from, m_navAt);
+}
+
+void MainWindow::updateNavCommands()
+{
+    if (!m_commands.contains(QStringLiteral("nav.back")))
+        return;
+    // Alt+Left and Alt+Right copy changes there.
+    const bool diff = activeDiff() != nullptr;
+    const QString inDiff = tr("Not in a Diff window (the mouse's back and forward buttons work there)");
+    EditorChild *e = activeEditor();
+    setCommandEnabled(QStringLiteral("nav.back"), !diff && m_nav->canGoBack(navLocation(e)),
+                      diff ? inDiff : tr("There is no earlier position: nothing was jumped to yet"));
+    setCommandEnabled(QStringLiteral("nav.forward"), !diff && m_nav->canGoForward(),
+                      diff ? inDiff : tr("There is no later position (only after Navigate Backward)"));
+    setCommandEnabled(QStringLiteral("nav.lastEdit"), m_nav->hasEdits(), tr("No text was changed yet"));
+}
+
 EditorChild *MainWindow::activeEditor() const
 {
     // currentSubWindow, not activeSubWindow: the latter is null whenever the
@@ -3936,6 +4099,7 @@ void MainWindow::updateCommandStates()
             setCommandEnabled(QString::fromLatin1(id), false, tr("Tags %1").arg(m_tagsUnavailable));
     setCommandEnabled(QStringLiteral("search.undoReplaceInFiles"), !m_lastReplace.isEmpty(),
                       tr("There is no Replace in Files to undo"));
+    updateNavCommands();
     if (e) {
         ScintillaEditBase *sci = e->editor();
         const EditorChild::ViewOptions vo = e->viewOptions();

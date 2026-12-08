@@ -6,7 +6,7 @@ What PN-Qt still lacks or does differently: `docs/missing-features.md` (audit of
 ## Main menu (document open, IDR_MDICHILD)
 **File**: New (by scheme) · Open · Open Project(s) · Open Workspace · Revert · Save · Save As · Save All · Save Workspace As · Encoding (ANSI, UTF-8, UTF-16 BE, UTF-16 LE, UTF-8 No Mark) · Export (RTF, HTML) · Write protect · Properties · Close · Close Project(s) · Close All · Print · Print Setup · Recent files/projects · Exit
 
-**Edit**: Undo · Redo · Cut · Copy · Copy as RTF · Paste · Clipboard Swap · Line (Cut, Copy, Delete, Duplicate, Transpose, Move Up, Move Down) · Selection (Compress Whitespace, Duplicate, Strip Trailing Blanks, Remove Blank Lines, Join Lines, Split Lines) · Lowercase · Uppercase · Select All · Comments (Line, Stream, Block, Uncomment) · Tabs→Spaces · Spaces→Tabs · Goto · Jump To · Autocomplete · Insert Text Clip
+**Edit**: Undo · Redo · Cut · Copy · Copy as RTF · Paste · Clipboard Swap · Line (Cut, Copy, Delete, Duplicate, Transpose, Move Up, Move Down) · Selection (Compress Whitespace, Duplicate, Strip Trailing Blanks, Remove Blank Lines, Join Lines, Split Lines) · Lowercase · Uppercase · Select All · Comments (Line, Stream, Block, Uncomment) · Tabs→Spaces · Spaces→Tabs · Goto · Jump To · Autocomplete · Insert Text Clip (PN-Qt adds: Navigate Backward · Navigate Forward · Go to Last Edit)
 
 **Search**: Find · Find Next · Find Next/Previous Current Word · Find Previous · Find in Files · Replace · Quick Find
 

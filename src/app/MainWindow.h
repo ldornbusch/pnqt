@@ -10,6 +10,7 @@
 #include "editor/EditorChild.h"
 #include "features/FileReplace.h"
 #include "features/FindDialog.h"
+#include "features/NavHistory.h"
 #include "features/Search.h"
 #include "features/Tags.h"
 #include "tools/Scripts.h"
@@ -247,6 +248,12 @@ public:
     void jumpToTag(EditorChild *e, const Tags::Tag &tag);
     void gotoDefinition(EditorChild *e);
     void jumpToDialog(EditorChild *e);
+    // Navigate Backward / Forward and Go to Last Edit (features/NavHistory):
+    // the places the caret jumped between, across all document windows.
+    Nav::History *navHistory() const { return m_nav; }
+    void navigateBack();
+    void navigateForward();
+    void goToLastEdit();
     ProjectsPane *projectsPane();         // created on first use
 
     // Projects (PN's project groups / workspaces).
@@ -359,6 +366,14 @@ private:
     void updateRecordingState();
     void newScript();
     Tags::Manager *m_tagsManager = nullptr;
+    Nav::History *m_nav = nullptr;
+    Nav::Location m_navAt;                 // the caret as the history last saw it
+    QPointer<EditorChild> m_navEdited;     // its text changed since then
+    bool m_navigating = false;             // Back/Forward is moving the caret: not a jump
+    Nav::Location navLocation(EditorChild *e) const;
+    void navNote(EditorChild *e);          // the caret of `e` may have moved
+    void navGo(const Nav::Location &to);
+    void updateNavCommands();
     QTimer *m_tagsTimer = nullptr;
     QString m_tagsUnavailable;              // why ctags cannot be used ("" = fine / not checked)
     QHash<QObject *, size_t> m_tagsSeen;    // text+scheme hash of the last ctags run

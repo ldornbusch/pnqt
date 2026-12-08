@@ -259,6 +259,12 @@ signals:
     void commandLineEntered(const QString &line);
     // Title, modified flag, caret, scheme, encoding or view options changed.
     void stateChanged();
+    // The caret or the text of the active view changed (Scintilla's
+    // updateUi: comes when the editor is idle, not for every step).
+    void caretMoved();
+    // `length` bytes were inserted at (or deleted from) byte position `pos`
+    // on `line`; linesAdded is negative for a deletion.
+    void textChanged(qint64 pos, qint64 line, qint64 length, qint64 linesAdded, bool inserted);
     // The document was saved under a (possibly new) path.
     void saved(const QString &path);
     // Right-click in a view; global position.

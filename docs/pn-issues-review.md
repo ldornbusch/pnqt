@@ -29,7 +29,7 @@ Effort = remaining work.
 | #141 | Rename file | Partly (Projects pane only) | very low | Do: File > Rename for any open file |
 | #140 | Middle-click to close | Partly (tab strip only) | very low | Do: also in Open Files |
 | #7 | Drag a window onto a project | Partly (Projects pane accepts drops; tabs/windows unclear) | low | Check, then do |
-| #211 | Back/Forward navigation | Task | low | Do |
+| #211 | Back/Forward navigation | Done (Edit > Navigate Backward / Forward, Go to Last Edit) | low | Done |
 | #131, #162, #164, #104 | Parameter hints, API files, D autocomplete | Task (LSP) | high | Do, after design/lsp.md |
 | #24 | Quick Open | Open | medium | Do |
 | #178 | Favourites menu | Open | low | Do |

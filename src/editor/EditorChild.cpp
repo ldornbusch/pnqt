@@ -362,13 +362,19 @@ ScintillaEditBase *EditorChild::createView(QSplitter *into)
         braceMatch(sci);
         if ((int(u) & int(Scintilla::Update::Selection)) && Prefs::flag(QStringLiteral("editor.highlightWord")))
             EditorCommands::highlightSelectedWord(sci);
-        if (sci == m_active)
+        if (sci == m_active) {
             emit stateChanged();
+            emit caretMoved();
+        }
     });
     connect(sci, &ScintillaEditBase::modified, this,
-            [this](Scintilla::ModificationFlags type, Scintilla::Position, Scintilla::Position,
-                   Scintilla::Position linesAdded, const QByteArray &, Scintilla::Position,
-                   Scintilla::FoldLevel, Scintilla::FoldLevel) {
+            [this, sci](Scintilla::ModificationFlags type, Scintilla::Position pos, Scintilla::Position length,
+                        Scintilla::Position linesAdded, const QByteArray &, Scintilla::Position,
+                        Scintilla::FoldLevel, Scintilla::FoldLevel) {
+                // Once per change: every view of the document reports it.
+                if ((int(type) & (SC_MOD_INSERTTEXT | SC_MOD_DELETETEXT)) && sci == m_views.first())
+                    emit textChanged(pos, sci->send(SCI_LINEFROMPOSITION, pos), length, linesAdded,
+                                     (int(type) & SC_MOD_INSERTTEXT) != 0);
                 if (linesAdded != 0 || (int(type) & SC_MOD_CHANGEMARKER))
                     updateAllMargins();
                 if (int(type) & (SC_MOD_INSERTTEXT | SC_MOD_DELETETEXT))

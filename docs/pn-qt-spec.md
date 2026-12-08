@@ -97,6 +97,13 @@ A narrow overview of the whole file on the right edge of each editor window (lik
 - **Speed**: created lazily when first shown; updates throttled while typing.
 - **Done in M3**: view, shaded viewport, click/drag/wheel, follows splits and theme; width via setting `minimap/width`. Mark All hits, the selected word and highlight patterns show as coloured stretches. Bookmarks, diff changes and the "only when longer" option are open.
 
+## Navigate Backward / Forward (new, PN issue #211)
+- **What**: Edit > Navigate Backward (Alt+Left, mouse back button), Navigate Forward (Alt+Right, mouse forward button), Go to Last Edit (Ctrl+Shift+Q; again: the edit before). One history across all document windows, as in Visual Studio.
+- **Recorded**: both ends of every caret move of more than 5 lines at once (Goto, Jump To, Find, Find Results/Output clicks, bookmarks, Ctrl+Home/End, Page Up/Down, Go to Definition, mouse clicks far away), window switches, and edited places. Not recorded: moves within 5 lines; a followed file's own scrolling; text loaded or reloaded from disk.
+- **Rules**: a position within 5 lines of the current entry updates it instead of adding one; a place left again within 400 ms without an edit (held Page Down, a window switch followed by the jump in that window) is replaced by the next; Back from a place not yet in the history stores it first, so Forward returns to it; a new jump drops the forward part; 100 entries, 20 edit places.
+- **How**: `src/features/NavHistory` (no Scintilla in it). MainWindow compares the caret with its last known place at every Scintilla update, so no jump site records anything itself. Positions follow the text through Scintilla's change notifications; a closed window's entries are removed.
+- In a Diff window Alt+Left/Right copy changes; the two commands are disabled there (the mouse buttons still work).
+
 ## Tools and Output (PN, done in M3)
 - **Tools → Add Tools…** edits PN's tool list (global, per scheme, all projects); stored as PN's `UserTools.xml` in the config dir, so PN files can be copied over (PN's numeric hotkeys are read too).
 - Variables as PN: `%f %d %n %l %c %w %p %g %?` and `$(ProjectPath)` etc.; arguments are split like a shell (quotes, backslashes on Unix).

@@ -37,6 +37,10 @@ The comment marks come from the document's scheme, for C++ `//` and `/* */`; wit
 ### Goto and Jump To
 **Goto** (Ctrl+G) jumps to a line number. **Jump To** (Alt+G) lists the functions, classes and other definitions of the document; type part of a name and press Enter to go there. The list comes from ctags (**Tools > Options > Tools > Tags**).
 
+<!-- id: nav.back, nav.forward, nav.lastEdit -->
+### Navigate Backward, Navigate Forward and Go to Last Edit
+**Navigate Backward** (Alt+Left, or the mouse's back button) returns to where the caret was before the last jump, also when that was in another window; **Navigate Forward** (Alt+Right, or the mouse's forward button) goes the other way again. A jump is anything that moves the caret more than a few lines at once, such as Goto, a search hit, a click in Find Results, a bookmark or a window switch, and places you edited are kept too; walking through the text with the arrow keys is not. **Go to Last Edit** (Ctrl+Shift+Q) jumps to where text was last changed, and pressing it again goes to the change before that.
+
 <!-- id: edit.autocomplete, edit.insertClip -->
 ### Autocomplete and text clips
 **Autocomplete** (Ctrl+Space) offers completions for the word left of the caret: keywords of the language, words of the document and tags. **Insert Text Clip** (Ctrl+Alt+Space) expands the clip whose shortcut is left of the caret, or lets you pick one from a list; the clips themselves live in the [Text Clips pane](../panes/text-clips.md) and are explained in [Text clips](../guides/text-clips.md).
