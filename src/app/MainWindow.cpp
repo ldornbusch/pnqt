@@ -587,14 +587,8 @@ void MainWindow::checkDiskChanges(EditorChild *only)
 
 EditorChild *MainWindow::addChild(EditorChild *child)
 {
-    // As PN: like the window they replace; the first one as the option says.
     QMdiSubWindow *prev = m_mdi->currentSubWindow();
-    const bool maximize = prev ? prev->isMaximized() : Prefs::flag(QStringLiteral("general.maximizeNew"));
-    m_mdi->addSubWindow(child);
-    trackNormalGeometry(child);
-    m_tabs->addEditor(child);
-    if (m_openFiles)
-        m_openFiles->addWindow(child);
+    addMdiWindow(child);
     connect(child, &EditorChild::stateChanged, this, [this, child] {
         if (m_tagsPane && m_tagsPane->isVisible() && child == activeEditor() && Prefs::flag(QStringLiteral("tags.whileTyping")))
             m_tagsTimer->start();
@@ -602,7 +596,6 @@ EditorChild *MainWindow::addChild(EditorChild *child)
         if (child == activeEditor())
             updateStatus();
     });
-    connect(child, &QMdiSubWindow::windowStateChanged, this, [this] { updateTabBar(); });
     syncDiskWatch();
     connect(child, &QObject::destroyed, this, &MainWindow::syncDiskWatch);
     connect(child, &EditorChild::caretMoved, this, [this, child] {
@@ -711,28 +704,45 @@ EditorChild *MainWindow::addChild(EditorChild *child)
         }
         openUrl->setVisible(true);
     });
-    connect(child, &QObject::destroyed, this, [this, child] {
-        m_tabs->removeEditor(child);
-        updateTabBar();
-        updateStatus();
-    });
     for (ScintillaEditBase *view : child->views())
         connect(view, &ScintillaEditBase::uriDropped, this, [this](const QString &uri) {
             const QUrl url(uri);
             openFilesAs({url.isLocalFile() ? url.toLocalFile() : uri}, true);
         });
-    if (m_restoring) {
-        child->show();   // the session sets size, state and focus afterwards
-        return child;
-    }
-    if (maximize) {
-        child->showMaximized();
-    } else {
-        child->show();
-        placeNewWindow(child, prev);
-    }
-    child->editor()->setFocus();
+    showMdiWindow(child, prev);
+    if (!m_restoring)
+        child->editor()->setFocus();
     return child;
+}
+
+void MainWindow::addMdiWindow(QMdiSubWindow *w)
+{
+    m_mdi->addSubWindow(w);
+    trackNormalGeometry(w);
+    m_tabs->addEditor(w);
+    if (m_openFiles)
+        m_openFiles->addWindow(w);
+    connect(w, &QMdiSubWindow::windowStateChanged, this, [this] { updateTabBar(); });
+    connect(w, &QObject::destroyed, this, [this, w] {
+        m_tabs->removeEditor(w);
+        updateTabBar();
+        updateStatus();
+    });
+}
+
+void MainWindow::showMdiWindow(QMdiSubWindow *w, QMdiSubWindow *prev)
+{
+    if (m_restoring) {
+        w->show();   // the session sets size, state and focus afterwards
+        return;
+    }
+    // As PN: like the window they replace; the first one as the option says.
+    if (prev ? prev->isMaximized() : Prefs::flag(QStringLiteral("general.maximizeNew"))) {
+        w->showMaximized();
+    } else {
+        w->show();
+        placeNewWindow(w, prev);
+    }
 }
 
 void MainWindow::placeNewWindow(QMdiSubWindow *w, QMdiSubWindow *prev)
@@ -1613,7 +1623,6 @@ DiffWindow *MainWindow::activeDiff() const
 DiffWindow *MainWindow::openDiff(const DiffWindow::Source &left, const DiffWindow::Source &right)
 {
     QMdiSubWindow *prev = m_mdi->currentSubWindow();
-    const bool maximize = !prev || prev->isMaximized();
     auto *d = new DiffWindow(left, right);
     for (const char *id : {"diff.previous", "diff.next", "", "diff.copyToLeft", "diff.copyToRight", "", "diff.ignoreWhitespace",
                            "diff.ignoreCase", "diff.swap", "", "diff.save", "diff.exportPatch", "", "diff.viewOverlay",
@@ -1624,27 +1633,13 @@ DiffWindow *MainWindow::openDiff(const DiffWindow::Source &left, const DiffWindo
             d->toolBar()->addAction(command(QString::fromLatin1(id)));
     }
     d->addTransparencyControl();
-    m_mdi->addSubWindow(d);
-    trackNormalGeometry(d);
-    m_tabs->addEditor(d);
-    if (m_openFiles)
-        m_openFiles->addWindow(d);
+    addMdiWindow(d);
     connect(d, &DiffWindow::stateChanged, this, [this, d] {
         m_tabs->updateEditor(d);
         if (d == activeDiff())
             updateCommandStates();
     });
-    connect(d, &QObject::destroyed, this, [this, d] {
-        m_tabs->removeEditor(d);
-        updateTabBar();
-        updateStatus();
-    });
-    if (maximize) {
-        d->showMaximized();
-    } else {
-        d->show();
-        placeNewWindow(d, prev);
-    }
+    showMdiWindow(d, prev);
     m_mdi->setActiveSubWindow(d);
     d->view(d->activeSide())->setFocus();
     updateStatus();

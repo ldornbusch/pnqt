@@ -125,6 +125,13 @@ public:
     // (when that is not maximized either), else 3/4 of the area, cascaded
     // from it and inside the area (Qt's default is the tiny size hint).
     void placeNewWindow(QMdiSubWindow *w, QMdiSubWindow *prev);
+    // Every document and Diff window goes through these two: added to the
+    // MDI area, the tab bar and Open Files (and taken out again when it
+    // closes); then shown like the window it follows (`prev`, the active
+    // one before), or as Options > General says for the first. While a
+    // session is restored it is only shown (the session places it).
+    void addMdiWindow(QMdiSubWindow *w);
+    void showMdiWindow(QMdiSubWindow *w, QMdiSubWindow *prev);
     QRect normalGeometryOf(QMdiSubWindow *w) const;
     static bool looksIconic(QMdiSubWindow *w, const QRect &r);
 
