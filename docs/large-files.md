@@ -40,6 +40,7 @@ What this says:
 - Ideas from PN 2.4's `CTextView::OpenFile`, measured: loading without undo collection (PN did the same; Scintilla kept a second copy of the whole file in its undo history), `f519086`. Reserving Scintilla's memory up front (`SCI_ALLOCATE`, as PN did) gained nothing measurable; reading in 1 MB blocks saves memory, not time.
 - An outside change with another size no longer reads the file for its checksum (`c5f62fe`).
 - The checksum of files from 4 MB on is computed in a background thread while Scintilla takes the text; it is waited for only when needed (an outside change with the same size, saving the session).
+- No lexing of the whole document when a scheme is set (PN did that; PN-Qt copied it): Scintilla lexes what is shown and the rest while idle (`SCI_SETIDLESTYLING`). A 30 MB C++ file: window shown after 0.4 s instead of 2.8 s; the same saving on every theme switch.
 - Result for 640 MB of random bytes: window shown after 2.0 s (was 4.3 s), usable after about 2.6 s (was 7 s), peak memory 2.07 GB (was 2.7 GB).
 
 ## Part 1: cheaper loading for the normal editor (*open*, to discuss with the timings)

@@ -20,6 +20,7 @@
 #include <QListWidget>
 #include <QDialogButtonBox>
 #include "editor/EditorCommands.h"
+#include "editor/SciUtil.h"
 #include "features/OverlaySession.h"
 #include "schemes/SchemeRegistry.h"
 #include "schemes/ThemeManager.h"
@@ -27,6 +28,7 @@
 
 #include <ScintillaEditBase.h>
 #include <Scintilla.h>
+#include <SciLexer.h>
 
 #include <QAction>
 #include <QMenuBar>
@@ -3117,8 +3119,37 @@ private slots:
         QApplication::processEvents();
     }
 
+    // Setting a scheme lexes what is shown, not the whole document (a 30 MB
+    // file waited 2.8 s); the rest is lexed while the program is idle, and
+    // folding all lexes what it needs at once.
+    void lexingWhenShownAndIdle()
+    {
+        EditorChild *e = w->newDocument();
+        ScintillaEditBase *sci = e->editor();
+        const QByteArray block = "int f(int a) {\n    // a comment\n    return a * 2;\n}\n";
+        const QByteArray text = block.repeated(60000);   // 3.5 MB
+        SciUtil::setText(sci, text);
+        e->setScheme(QStringLiteral("cpp"));
+        QVERIFY(sci->send(SCI_GETENDSTYLED) < sci->send(SCI_GETLENGTH) / 2);
+        QTRY_COMPARE_WITH_TIMEOUT(sci->send(SCI_GETENDSTYLED), sci->send(SCI_GETLENGTH), 20000);
+        // The last comment got its style without being shown.
+        const sptr_t comment = sci->send(SCI_GETLENGTH) - block.size() + block.indexOf("//");
+        QCOMPARE(sci->send(SCI_GETSTYLEAT, comment), sptr_t(SCE_C_COMMENTLINE));
+
+        // Folding all right after the scheme is set: every fold found.
+        e->setScheme(SchemeRegistry::instance().plainText()->name);
+        e->setScheme(QStringLiteral("cpp"));
+        sci->send(SCI_SETFOLDFLAGS, 0);
+        EditorCommands::collapseAllFolds(sci);
+        QCOMPARE(sci->send(SCI_GETFOLDEXPANDED, sci->send(SCI_GETLINECOUNT) - 5), sptr_t(0));
+        EditorCommands::expandAllFolds(sci);
+        sci->send(SCI_SETSAVEPOINT);
+        e->close();
+    }
+
     // An option the lexer does not know about takes effect without lexing
-    // the text again; one it does know about (folding) lexes again.
+    // the text again; one it does know about (folding) marks it as due again
+    // (lexed when shown or idle).
     void optionsWithoutLexingAgain()
     {
         EditorChild *e = w->newDocument();
@@ -3126,18 +3157,14 @@ private slots:
         ScintillaEditBase *sci = e->editor();
         sci->sends(SCI_SETTEXT, 0, "int main() { return 0; }\n");
         sci->send(SCI_COLOURISE, 0, -1);
-        const sptr_t lexed = sci->send(SCI_GETSTYLEAT, 0);
-        const int marker = 30;   // a style the lexer does not give out
-        QVERIFY(lexed != marker);
-        sci->send(SCI_STARTSTYLING, 0);
-        sci->send(SCI_SETSTYLING, 3, marker);
-        QCOMPARE(sci->send(SCI_GETSTYLEAT, 0), sptr_t(marker));
+        const sptr_t length = sci->send(SCI_GETLENGTH);
+        QCOMPARE(sci->send(SCI_GETENDSTYLED), length);
 
         Prefs::Registry &r = Prefs::Registry::instance();
         const bool block = Prefs::flag(QStringLiteral("editor.blockCaret"));
         r.setValue(QStringLiteral("editor.blockCaret"), !block);
         QCOMPARE(sci->send(SCI_GETCARETSTYLE) & CARETSTYLE_INS_MASK, sptr_t(!block ? CARETSTYLE_BLOCK : CARETSTYLE_LINE));
-        QCOMPARE(sci->send(SCI_GETSTYLEAT, 0), sptr_t(marker));   // not lexed again
+        QCOMPARE(sci->send(SCI_GETENDSTYLED), length);   // not due again
         r.setValue(QStringLiteral("editor.blockCaret"), block);
 
         // The caret line color comes back after switching the highlight off and on.
@@ -3146,12 +3173,13 @@ private slots:
         QCOMPARE(sci->send(SCI_GETELEMENTISSET, SC_ELEMENT_CARET_LINE_BACK), sptr_t(0));
         r.setValue(QStringLiteral("editor.highlightLine"), true);
         QCOMPARE(sci->send(SCI_GETELEMENTISSET, SC_ELEMENT_CARET_LINE_BACK), sptr_t(1));
-        QCOMPARE(sci->send(SCI_GETSTYLEAT, 0), sptr_t(marker));
+        QCOMPARE(sci->send(SCI_GETENDSTYLED), length);
         r.setValue(QStringLiteral("editor.highlightLine"), line);
 
         const bool folding = Prefs::flag(QStringLiteral("editor.folding"));
         r.setValue(QStringLiteral("editor.folding"), !folding);
-        QCOMPARE(sci->send(SCI_GETSTYLEAT, 0), lexed);   // lexed again
+        QVERIFY(sci->send(SCI_GETENDSTYLED) < length);   // due again
+        QTRY_COMPARE(sci->send(SCI_GETENDSTYLED), length);   // and lexed by itself
         r.setValue(QStringLiteral("editor.folding"), folding);
         sci->send(SCI_SETSAVEPOINT);
         e->close();

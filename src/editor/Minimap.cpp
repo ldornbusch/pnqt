@@ -60,9 +60,15 @@ Minimap::Minimap(EditorView *editor) : QWidget(editor), m_editor(editor), m_time
     editor->setRightMargin(defaultWidth());
     connect(editor, &ScintillaEditBase::updateUi, this, [this](Scintilla::Update) { sync(); });
     connect(editor, &ScintillaEditBase::modified, this,
-            [this](Scintilla::ModificationFlags type, Scintilla::Position, Scintilla::Position, Scintilla::Position,
-                   const QByteArray &, Scintilla::Position, Scintilla::FoldLevel, Scintilla::FoldLevel) {
-                if (int(type) & (SC_MOD_INSERTTEXT | SC_MOD_DELETETEXT | SC_MOD_CHANGESTYLE | SC_MOD_CHANGEINDICATOR))
+            [this](Scintilla::ModificationFlags type, Scintilla::Position position, Scintilla::Position length,
+                   Scintilla::Position, const QByteArray &, Scintilla::Position, Scintilla::FoldLevel,
+                   Scintilla::FoldLevel) {
+                const int t = int(type);
+                if (t & (SC_MOD_INSERTTEXT | SC_MOD_DELETETEXT | SC_MOD_CHANGEINDICATOR))
+                    changed();
+                // Styles: only where the picture is (the lexer works through
+                // the rest of the file while idle).
+                else if ((t & SC_MOD_CHANGESTYLE) && shows(sptr_t(position), sptr_t(length)))
                     changed();
             });
     restyle();
@@ -115,6 +121,15 @@ QPair<int, int> Minimap::shadedLines() const
     int bottom = int(m_editor->send(SCI_DOCLINEFROMVISIBLE, first + m_editor->send(SCI_LINESONSCREEN)));
     bottom = int(std::min<sptr_t>(lines, std::max(bottom, top + 1)));
     return {top, bottom};
+}
+
+bool Minimap::shows(sptr_t position, sptr_t length) const
+{
+    if (!m_editor)
+        return false;
+    const sptr_t first = m_editor->send(SCI_POSITIONFROMLINE, m_first);
+    const sptr_t last = m_editor->send(SCI_GETLINEENDPOSITION, m_first + height() / kLineHeight + 1);
+    return position <= last && position + length >= first;
 }
 
 void Minimap::changed()

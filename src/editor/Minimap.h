@@ -66,6 +66,8 @@ protected:
 private:
     void place();
     void changed();   // text or styles changed: a new picture soon
+    // Whether [position, position + length) is on lines in the picture.
+    bool shows(sptr_t position, sptr_t length) const;
     void render();
     int lineAt(int y) const;
     void scrollEditorTo(int topLine);

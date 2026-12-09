@@ -184,6 +184,30 @@ private slots:
         delete e;
     }
 
+    // The lexer works through the rest of a large file while idle: the
+    // minimap is made again only for style changes on its own lines.
+    void idleLexingElsewhereDrawsNothing()
+    {
+        auto *e = new EditorChild;
+        e->resize(700, 400);
+        e->show();
+        QVERIFY(QTest::qWaitForWindowExposed(e));
+        auto *view = static_cast<EditorView *>(e->editor());
+        e->setMinimapVisible(true);
+        Minimap *m = view->minimap();
+        const QByteArray block = "int f(int a) {\n    // a comment\n    return a * 2;\n}\n";
+        SciUtil::setText(view, block.repeated(60000));   // 3.5 MB
+        e->setScheme("cpp");
+        QTRY_VERIFY(m->renders() > 0);
+        QCoreApplication::processEvents();
+        const int renders = m->renders();
+        QVERIFY(view->send(SCI_GETENDSTYLED) < view->send(SCI_GETLENGTH) / 2);
+        QTRY_COMPARE_WITH_TIMEOUT(view->send(SCI_GETENDSTYLED), view->send(SCI_GETLENGTH), 20000);
+        QVERIFY2(m->renders() - renders <= 1, qPrintable(QString::number(m->renders() - renders)));
+        view->send(SCI_SETSAVEPOINT);
+        delete e;
+    }
+
     void showAndFollow()
     {
         auto *e = new EditorChild;
@@ -222,7 +246,11 @@ private slots:
         const QColor block = picture.pixelColor(7, 0);             // "line 0 int": the "i"
         QVERIFY2(std::abs(block.hue() - keyword.hue()) <= 3 && block != back, qPrintable(block.name() + " " + keyword.name()));
         // Showing it again costs nothing: the picture is only made when
-        // the text, the styles or the position change.
+        // the text, the styles or the position change. (First the lexer
+        // finishes the file while idle: it starts again at the minimap's
+        // last line, which may make the picture once more.)
+        QTRY_COMPARE(view->send(SCI_GETENDSTYLED), view->send(SCI_GETLENGTH));
+        QCoreApplication::processEvents();
         const int renders = m->renders();
         m->repaint();
         e->repaint();

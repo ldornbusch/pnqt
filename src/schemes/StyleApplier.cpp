@@ -210,7 +210,11 @@ void apply(ScintillaEditBase *sci, const Scheme &scheme, const Theme &theme)
     }
 
     applyChrome(sci, theme);
-    sci->send(SCI_COLOURISE, 0, -1);
+    // No lexing of the whole document here (PN did that, and a 30 MB file
+    // waited 2.8 s, again for every theme switch): Scintilla lexes what is
+    // shown, and the rest in small steps while the program is idle.
+    // Folding all, printing and export lex what they need themselves.
+    sci->send(SCI_SETIDLESTYLING, SC_IDLESTYLING_ALL);
     ScrollWidth::schedule(sci);   // other fonts, other line widths
 }
 
