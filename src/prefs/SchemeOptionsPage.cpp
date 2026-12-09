@@ -537,12 +537,7 @@ void SchemeOptionsPage::setStyleRole(int style, const QString &role)
 
 namespace {
 
-// The light or night theme in use.
-const Theme *modeTheme(bool night)
-{
-    const ThemeManager &tm = ThemeManager::instance();
-    return SchemeRegistry::instance().theme(night ? tm.nightThemeName() : tm.lightThemeName());
-}
+using ColourPair::modeTheme;
 
 QString roleOfStyle(const Scheme *s, int style)
 {
@@ -624,14 +619,12 @@ void SchemeOptionsPage::setStyleColour(int style, bool night, const QString &fie
 void SchemeOptionsPage::copyStyleColour(int style, const QString &field, bool toNight, bool exact)
 {
     const Scheme *s = SchemeRegistry::instance().scheme(m_name);
-    const Theme *from = modeTheme(!toNight), *to = modeTheme(toNight);
-    if (!s || !from || !to)
+    if (!s)
         return;
     const bool bg = field == QLatin1String("bg");
-    QColor c = effectiveColour(s, style, !toNight, bg);
-    if (!exact)
-        c = ColourPair::adapt(c, !bg, *from->resolve(QStringLiteral("default")).bg, *to->resolve(QStringLiteral("default")).bg);
-    setStyleColour(style, toNight, field, c);
+    const QColor c = effectiveColour(s, style, !toNight, bg);
+    if (c.isValid())
+        setStyleColour(style, toNight, field, ColourPair::copyAcross(c, !bg, toNight, exact));
 }
 
 void SchemeOptionsPage::updateColourControls()
@@ -658,9 +651,7 @@ void SchemeOptionsPage::updateColourControls()
         for (int bg = 0; bg < 2; ++bg) {
             QPushButton *b = m_colour[night][bg];
             const QColor c = s && item ? effectiveColour(s, style, night, bg) : QColor();
-            QPixmap pm(28, 14);
-            pm.fill(c.isValid() ? c : Qt::transparent);
-            b->setIcon(QIcon(pm));
+            b->setIcon(ColourPair::swatch(c));
             b->setText(c.isValid() ? c.name() : QString());
             b->setProperty("pnqtColour", c);
             b->setToolTip(own ? (bg ? tr("Choose the background colour") : tr("Choose the text colour")) : why);

@@ -415,16 +415,7 @@ void PreferencesDialog::copyTwin(const QString &from, const QString &to, bool te
     const QColor c(Registry::instance().value(from).toString().trimmed());
     QString value;
     if (c.isValid()) {
-        QColor out = c;
-        if (!exact) {
-            const SchemeRegistry &reg = SchemeRegistry::instance();
-            const Theme *light = reg.theme(ThemeManager::instance().lightThemeName());
-            const Theme *night = reg.theme(ThemeManager::instance().nightThemeName());
-            const QColor lightBg = light ? *light->resolve(QStringLiteral("default")).bg : QColor(Qt::white);
-            const QColor nightBg = night ? *night->resolve(QStringLiteral("default")).bg : QColor(30, 30, 30);
-            out = ColourPair::adapt(c, text, toNight ? lightBg : nightBg, toNight ? nightBg : lightBg);
-        }
-        value = out.name();
+        value = ColourPair::copyAcross(c, text, toNight, exact).name();
     }
     remember(to);
     m_updating = true;
@@ -500,9 +491,7 @@ QWidget *PreferencesDialog::createControl(const Option &o, QWidget *parent, QLab
             pick->setToolTip(tr("Choose a colour"));
             auto swatch = [pick, e] {
                 const QColor c(e->text().trimmed());
-                QPixmap px(16, 16);
-                px.fill(c.isValid() ? c : Qt::transparent);
-                pick->setIcon(QIcon(px));
+                pick->setIcon(ColourPair::swatch(c, QSize(16, 16)));
                 pick->setText(c.isValid() ? QString() : QStringLiteral("..."));
             };
             swatch();

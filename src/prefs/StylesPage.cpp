@@ -101,9 +101,7 @@ QString colourName(const QColor &c)
 
 void showColour(QPushButton *b, const std::optional<QColor> &own, const QColor &effective)
 {
-    QPixmap pm(28, 14);
-    pm.fill(effective);
-    b->setIcon(QIcon(pm));
+    b->setIcon(ColourPair::swatch(effective));
     b->setText(own ? colourName(*own) : QObject::tr("inherited"));
 }
 
@@ -707,9 +705,7 @@ void StylesPage::copyColour(const QString &field, bool toNight, bool exact)
     if (const toml::table *own = col(from).doc.role(role, false))
         if (auto s = (*own)[field.toStdString()].value<std::string>()) {
             const QColor c(QString::fromStdString(*s));
-            value = exact ? c
-                          : ColourPair::adapt(c, field == QLatin1String("fg"), *src->resolve(QStringLiteral("default")).bg,
-                                              *dst->resolve(QStringLiteral("default")).bg);
+            value = ColourPair::copyAcross(c, field == QLatin1String("fg"), toNight, exact, src, dst);
         }
     if (role == QLatin1String("default") && !value.isValid())
         return;

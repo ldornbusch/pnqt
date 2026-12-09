@@ -1,6 +1,11 @@
 #include "prefs/ColourPair.h"
 
+#include "schemes/SchemeRegistry.h"
+#include "schemes/Theme.h"
+#include "schemes/ThemeManager.h"
+
 #include <QCoreApplication>
+#include <QPixmap>
 #include <QToolButton>
 
 #include <cmath>
@@ -44,6 +49,32 @@ QColor adapt(const QColor &c, bool text, const QColor &fromBg, const QColor &toB
         }
     }
     return out.toRgb();
+}
+
+const Theme *modeTheme(bool night)
+{
+    const ThemeManager &tm = ThemeManager::instance();
+    return SchemeRegistry::instance().theme(night ? tm.nightThemeName() : tm.lightThemeName());
+}
+
+QColor copyAcross(const QColor &c, bool text, bool toNight, bool exact, const Theme *from, const Theme *to)
+{
+    if (exact || !c.isValid())
+        return c;
+    auto background = [](const Theme *t, bool night) {
+        if (!t)
+            t = modeTheme(night);
+        const std::optional<QColor> bg = t ? t->resolve(QStringLiteral("default")).bg : std::nullopt;
+        return bg ? *bg : night ? QColor(30, 30, 30) : QColor(Qt::white);
+    };
+    return adapt(c, text, background(from, !toNight), background(to, toNight));
+}
+
+QIcon swatch(const QColor &c, const QSize &size)
+{
+    QPixmap pm(size);
+    pm.fill(c.isValid() ? c : Qt::transparent);
+    return QIcon(pm);
 }
 
 QToolButton *copyButton(bool toNight, const QString &what, QWidget *parent)
