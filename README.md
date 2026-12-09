@@ -10,9 +10,9 @@ Programmer's Notepad 2.4 is a fast Windows-only editor built on Win32/WTL. It ha
 
 | Light mode | Night mode |
 |---|---|
-| ![PN-Qt in light mode: MainWindow.cpp, CMakeLists.txt with its minimap and a build log tiled, with an ancient legend floating semi-transparently above them](docs/images/screenshot-light.png) | ![PN-Qt in night mode: the same windows with dark editor and window chrome](docs/images/screenshot-night.png) |
+| ![PN-Qt in light mode: MainWindowCommands.cpp and CMakeLists.txt with their minimaps and a test log tiled, with an ancient legend floating semi-transparently above them](docs/images/screenshot-light.png) | ![PN-Qt in night mode: the same windows with dark editor and window chrome](docs/images/screenshot-night.png) |
 
-*PN-Qt editing its own source: C++ on the left, CMake (with the minimap) and the build log on the right, and an ancient legend floating see-through above them, because real MDI windows can overlap. Night mode switches the editor colors and the window chrome.*
+*PN-Qt editing its own source: C++ on the left and CMake top right (both with the minimap), the test log below it, and an ancient legend floating see-through above them, because real MDI windows can overlap. Night mode switches the editor colors and the window chrome.*
 
 ---
 
@@ -67,7 +67,7 @@ Almost everything PN 2.4 had is still there, in the same place: the menus, toolb
 - **Windows:** the installer and the program are not signed yet; file associations are set from *Options → Integration*.
 - **Large files:** PN-Qt is made for source and log files. Files over 32 MB open without syntax highlighting (you can turn it on again). Very large files (hundreds of megabytes) are slow, some actions on them (compare, Replace in Files) make the window wait, and files over 1 GB are not opened.
 - **Wayland:** works, but is tested less than X11. Floating panes may not come back at the same place, because Wayland does not let a program position its windows.
-- **German:** the interface and the help are complete, but most of the texts have been proofread only in use. Corrections are welcome.
+- **German:** the interface and the help are complete and reviewed. Corrections are still welcome.
 - **macOS** is not supported.
 
 ## Reporting a problem

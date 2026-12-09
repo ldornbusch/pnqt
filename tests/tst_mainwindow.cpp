@@ -84,6 +84,7 @@
 #include <QTemporaryDir>
 #include <QDialog>
 #include "features/FindResultsPane.h"
+#include <QIcon>
 #include <QMdiArea>
 #include <QScrollBar>
 #include <QFileDialog>
@@ -3200,6 +3201,63 @@ private slots:
         QCOMPARE(EditorCommands::text(e->editor()), QByteArray("mine"));
         e->editor()->send(SCI_SETSAVEPOINT);
         e->close();
+    }
+
+    // The README pictures (docs/images/screenshot-light.png, -night.png):
+    // only with PNQT_SHOTS=<folder>, on a real display, run alone:
+    //   PNQT_SHOTS=/tmp/shots PNQT_BUILD_LOG=<a build log> ./build/tests/tst_mainwindow readmeScreenshots
+    void readmeScreenshots()
+    {
+        if (!qEnvironmentVariableIsSet("PNQT_SHOTS"))
+            QSKIP("only with PNQT_SHOTS");
+        const QString src = QStringLiteral(PNQT_SOURCE_DIR);
+        QIcon icon;
+        for (const int size : {16, 24, 32, 48, 64})
+            icon.addFile(QStringLiteral(":/icons/pnqt-%1.png").arg(size), QSize(size, size));
+        QApplication::setWindowIcon(icon);
+        w->resize(1280, 900);
+        const QString code = src + "/src/app/MainWindowCommands.cpp";
+        const QString cmake = src + "/CMakeLists.txt";
+        const QString log = qEnvironmentVariable("PNQT_BUILD_LOG");
+        const QString legend = src + "/docs/images/the-legend-of-mdi.md";
+        w->openFiles({code, cmake, log, legend});
+        QApplication::processEvents();
+        EditorChild *a = w->findEditor(code), *b = w->findEditor(cmake), *c = w->findEditor(log), *d = w->findEditor(legend);
+        QVERIFY(a && b && c && d);
+        for (EditorChild *e : {a, b, c, d})
+            e->showNormal();
+        QMdiArea *mdi = w->findChild<QMdiArea *>();
+        const QSize area = mdi->viewport()->size();
+        const int half = area.width() / 2, top = area.height() * 11 / 20;
+        a->setGeometry(0, 0, half, area.height());
+        b->setGeometry(half, 0, area.width() - half, top);
+        c->setGeometry(half, top, area.width() - half, area.height() - top);
+        d->setGeometry(area.width() * 3 / 10, area.height() / 9, area.width() * 11 / 20, area.height() * 7 / 10);
+        a->setMinimapVisible(true);
+        b->setMinimapVisible(true);
+        auto showLine = [](EditorChild *e, const QByteArray &needle) {
+            ScintillaEditBase *sci = e->editor();
+            const QByteArray text = EditorCommands::text(sci);
+            const sptr_t pos = text.indexOf(needle);
+            const sptr_t line = sci->send(SCI_LINEFROMPOSITION, pos < 0 ? 0 : pos);
+            sci->send(SCI_SETFIRSTVISIBLELINE, line);
+            sci->send(SCI_GOTOPOS, sci->send(SCI_POSITIONFROMLINE, line + 3));
+        };
+        showLine(a, "    // Edit\n");
+        showLine(b, "add_library(pnqt_core");
+        c->editor()->send(SCI_DOCUMENTEND);
+        d->editor()->send(SCI_GOTOPOS, 0);
+        d->setTransparency(20);
+        mdi->setActiveSubWindow(d);
+        for (int mode = 0; mode < 2; ++mode) {
+            ThemeManager::instance().setMode(mode ? ThemeManager::Mode::Night : ThemeManager::Mode::Light);
+            for (int i = 0; i < 20; ++i) {
+                QApplication::processEvents();
+                QTest::qWait(50);
+            }
+            QVERIFY(w->grab().save(qEnvironmentVariable("PNQT_SHOTS") + (mode ? "/screenshot-night.png" : "/screenshot-light.png")));
+        }
+        ThemeManager::instance().setMode(ThemeManager::Mode::Light);
     }
 };
 
