@@ -3,6 +3,9 @@
 // Small helpers around toml++ for reading Qt types (schemes/, and the
 // options pages that edit theme and scheme files).
 
+#include "schemes/Theme.h"
+
+#include <QColor>
 #include <QFile>
 #include <QString>
 #include <QStringList>
@@ -59,6 +62,45 @@ inline QString scalarToString(const toml::node &n)
     if (auto d = n.value<double>())
         return QString::number(*d);
     return {};
+}
+
+// A colour string ("#rrggbb", "red", ...); false if missing or not a colour.
+inline bool color(const toml::node &n, QColor *out)
+{
+    auto s = n.value<std::string>();
+    if (!s)
+        return false;
+    const QColor c(QString::fromStdString(*s));
+    if (!c.isValid())
+        return false;
+    *out = c;
+    return true;
+}
+
+// One style table { fg, bg, bold, italic, underline, eol_filled, font,
+// size }: theme [roles] and the scheme's own [colours.light|night]. A colour
+// that is not one is an error (`*badField` names it); fields not given stay
+// unset and are inherited.
+inline bool roleStyle(const toml::table &def, RoleStyle *out, QString *badField)
+{
+    RoleStyle rs;
+    for (const char *field : {"fg", "bg"})
+        if (const toml::node *n = def.get(field)) {
+            QColor c;
+            if (!color(*n, &c)) {
+                *badField = QLatin1String(field);
+                return false;
+            }
+            (field[0] == 'f' ? rs.fg : rs.bg) = c;
+        }
+    if (auto b = def["bold"].value<bool>()) rs.bold = *b;
+    if (auto b = def["italic"].value<bool>()) rs.italic = *b;
+    if (auto b = def["underline"].value<bool>()) rs.underline = *b;
+    if (auto b = def["eol_filled"].value<bool>()) rs.eolFilled = *b;
+    if (auto f = def["font"].value<std::string>(); f && !f->empty()) rs.font = QString::fromStdString(*f);
+    if (auto z = def["size"].value<double>(); z && *z > 0) rs.size = *z;
+    *out = rs;
+    return true;
 }
 
 inline QString errorText(const toml::parse_error &e)

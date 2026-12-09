@@ -44,18 +44,6 @@ QColor Theme::editorColor(const char *key, const QColor &fallback) const
 
 namespace {
 
-bool parseColor(const toml::node &n, QColor *out)
-{
-    auto s = n.value<std::string>();
-    if (!s)
-        return false;
-    QColor c(QString::fromStdString(*s));
-    if (!c.isValid())
-        return false;
-    *out = c;
-    return true;
-}
-
 struct PaletteKey {
     const char *key;
     QPalette::ColorGroup group;
@@ -115,7 +103,7 @@ bool Theme::parse(const QByteArray &toml, const QString &fallbackName, Theme *ou
     if (const toml::table *ed = root["editor"].as_table()) {
         for (const auto &[key, value] : *ed) {
             QColor c;
-            if (!parseColor(value, &c))
+            if (!TomlUtil::color(value, &c))
                 return fail(QStringLiteral("[editor] %1: expected a colour like \"#rrggbb\"")
                                 .arg(QString::fromStdString(std::string(key.str()))));
             t.editor.insert(QString::fromStdString(std::string(key.str())), c);
@@ -129,23 +117,9 @@ bool Theme::parse(const QByteArray &toml, const QString &fallbackName, Theme *ou
             if (!def)
                 return fail(QStringLiteral("[roles] %1: expected { fg = ..., ... }").arg(name));
             RoleStyle rs;
-            QColor c;
-            if (const toml::node *n = def->get("fg")) {
-                if (!parseColor(*n, &c))
-                    return fail(QStringLiteral("[roles] %1.fg: bad colour").arg(name));
-                rs.fg = c;
-            }
-            if (const toml::node *n = def->get("bg")) {
-                if (!parseColor(*n, &c))
-                    return fail(QStringLiteral("[roles] %1.bg: bad colour").arg(name));
-                rs.bg = c;
-            }
-            if (auto b = (*def)["bold"].value<bool>()) rs.bold = *b;
-            if (auto b = (*def)["italic"].value<bool>()) rs.italic = *b;
-            if (auto b = (*def)["underline"].value<bool>()) rs.underline = *b;
-            if (auto b = (*def)["eol_filled"].value<bool>()) rs.eolFilled = *b;
-            if (auto f = (*def)["font"].value<std::string>(); f && !f->empty()) rs.font = QString::fromStdString(*f);
-            if (auto z = (*def)["size"].value<double>(); z && *z > 0) rs.size = *z;
+            QString field;
+            if (!TomlUtil::roleStyle(*def, &rs, &field))
+                return fail(QStringLiteral("[roles] %1.%2: bad colour").arg(name, field));
             t.roles.insert(name, rs);
         }
     }
@@ -155,14 +129,14 @@ bool Theme::parse(const QByteArray &toml, const QString &fallbackName, Theme *ou
         for (const PaletteKey &k : kPaletteKeys) {
             QColor c;
             if (const toml::node *n = pal->get(k.key)) {
-                if (!parseColor(*n, &c))
+                if (!TomlUtil::color(*n, &c))
                     return fail(QStringLiteral("[palette] %1: bad colour").arg(QLatin1String(k.key)));
                 p.setColor(k.group, k.role, c);
             }
         }
         t.palette = p;
         if (const toml::node *n = pal->get("separator")) {
-            if (!parseColor(*n, &t.separator))
+            if (!TomlUtil::color(*n, &t.separator))
                 return fail(QStringLiteral("[palette] separator: bad colour"));
         }
     }

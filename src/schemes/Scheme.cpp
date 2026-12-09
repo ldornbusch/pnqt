@@ -100,16 +100,13 @@ bool Scheme::parse(const QByteArray &toml, const QString &fallbackName, Scheme *
                     return false;
                 }
                 RoleStyle rs;
-                for (const char *field : {"fg", "bg"})
-                    if (auto c = (*def)[field].value<std::string>()) {
-                        const QColor colour(QString::fromStdString(*c));
-                        if (colour.isValid())
-                            (qstrcmp(field, "fg") == 0 ? rs.fg : rs.bg) = colour;
-                    }
-                if (auto b = (*def)["bold"].value<bool>()) rs.bold = *b;
-                if (auto b = (*def)["italic"].value<bool>()) rs.italic = *b;
-                if (auto b = (*def)["underline"].value<bool>()) rs.underline = *b;
-                if (auto b = (*def)["eol_filled"].value<bool>()) rs.eolFilled = *b;
+                QString field;
+                if (!TomlUtil::roleStyle(*def, &rs, &field)) {
+                    if (error)
+                        *error = QStringLiteral("[colours.%1] %2.%3: bad colour")
+                                     .arg(QLatin1String(mode ? "night" : "light")).arg(style).arg(field);
+                    return false;
+                }
                 s.colours[mode].insert(style, rs);
             }
         }
