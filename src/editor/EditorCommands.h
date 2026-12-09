@@ -95,4 +95,20 @@ void gotoLine(ScintillaEditBase *sci, int line);
 // Document text as UTF-8 (helper for commands and tests).
 QByteArray text(ScintillaEditBase *sci);
 
+// Text through an outside program (scripts, tools with "text filter"):
+// take the selection, or the whole document when nothing is selected or
+// `wholeDocument`; later put the program's output in its place.
+struct FilterInput {
+    qint64 from = 0, to = 0;
+    QByteArray text;          // [from, to)
+    QByteArray fingerprint;   // of the whole document, to see it changed
+};
+FilterInput filterInput(ScintillaEditBase *sci, bool wholeDocument);
+// Replaces [from, to) with `result` (or inserts it at the caret), one undo
+// step, the new text selected (insert: the caret after it). The document's
+// line endings are kept, and a final line end the input did not have is
+// dropped (sort, tr and co. add one). False, and nothing changed, if the
+// document is not the one the input came from any more.
+bool applyFilterResult(ScintillaEditBase *sci, const FilterInput &in, QByteArray result, bool insertAtCaret = false);
+
 } // namespace EditorCommands

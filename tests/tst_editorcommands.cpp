@@ -69,6 +69,27 @@ private slots:
         QCOMPARE(text(&sci), QByteArray("a\r\nb\r\n"));
     }
 
+    // Scripts and tools with "text filter": the selection out, the output
+    // in its place, line endings of the document, no extra final newline.
+    void filterRoundTrip()
+    {
+        setText(sci, "one\r\n|b a|\r\nend");
+        sci.send(SCI_SETEOLMODE, SC_EOL_CRLF);
+        const FilterInput in = filterInput(&sci, false);
+        QCOMPARE(in.text, QByteArray("b a"));
+        QVERIFY(applyFilterResult(&sci, in, "x\ny\n"));
+        QCOMPARE(text(&sci), QByteArray("one\r\nx\r\ny\r\nend"));
+        sci.send(SCI_UNDO);   // one undo step
+        QCOMPARE(text(&sci), QByteArray("one\r\nb a\r\nend"));
+        // Nothing selected: the whole document. Changed meanwhile: refused.
+        sci.send(SCI_SETEMPTYSELECTION, 0);
+        const FilterInput all = filterInput(&sci, false);
+        QCOMPARE(all.text, text(&sci));
+        sci.send(SCI_APPENDTEXT, 1, reinterpret_cast<sptr_t>("!"));
+        QVERIFY(!applyFilterResult(&sci, all, "gone"));
+        QCOMPARE(text(&sci), QByteArray("one\r\nb a\r\nend!"));
+    }
+
     void compress()
     {
         setText(sci, "\t  x   =\t\t1;  |");

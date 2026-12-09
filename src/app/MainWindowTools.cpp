@@ -446,22 +446,11 @@ ToolRun *MainWindow::runTool(const Tools::Tool &tool)
     spec.output = out;
 
     // Standard input: the selection, or the whole document.
-    sptr_t selStart = 0, selEnd = 0;
-    QByteArray fingerprint;
-    if (e) {
-        ScintillaEditBase *sci = e->editor();
-        selStart = sci->send(SCI_GETSELECTIONSTART);
-        selEnd = sci->send(SCI_GETSELECTIONEND);
-        if (selStart == selEnd) {
-            selStart = 0;
-            selEnd = sci->send(SCI_GETLENGTH);
-        }
-        if (tool.has(Tools::WantStdin) || filter) {
-            const QByteArray text = EditorCommands::text(sci).mid(int(selStart), int(selEnd - selStart));
-            if (tool.has(Tools::WantStdin))
-                spec.input = text;
-            fingerprint = FileSearch::fingerprint(EditorCommands::text(sci));
-        }
+    EditorCommands::FilterInput input;
+    if (e && (tool.has(Tools::WantStdin) || filter)) {
+        input = EditorCommands::filterInput(e->editor(), false);
+        if (tool.has(Tools::WantStdin))
+            spec.input = input.text;
     }
 
     auto *run = new ToolRun(spec, this);
@@ -478,18 +467,11 @@ ToolRun *MainWindow::runTool(const Tools::Tool &tool)
                                                        .arg(tool.name)
                                                        .arg(exitCode));
                 outputPane()->show();
-            } else if (FileSearch::fingerprint(EditorCommands::text(sci)) != fingerprint) {
+            } else if (!EditorCommands::applyFilterResult(sci, input, run->standardOutput())) {
                 outputPane()->view()->appendInfo(QStringLiteral("> ")
                                                  + tr("%1: the document changed while it ran; the result was not inserted")
                                                        .arg(tool.name));
                 outputPane()->show();
-            } else {
-                const QByteArray result = run->standardOutput();
-                sci->send(SCI_BEGINUNDOACTION);
-                sci->send(SCI_SETTARGETRANGE, selStart, selEnd);
-                SciUtil::replaceTarget(sci, result);
-                sci->send(SCI_ENDUNDOACTION);
-                sci->send(SCI_SETSEL, selStart, selStart + result.size());
             }
         } else if (tool.has(Tools::IsFilter) && target && !target->isUntitled()) {
             // The tool changed the file: reload it (unless there are unsaved edits).

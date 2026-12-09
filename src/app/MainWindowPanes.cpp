@@ -283,20 +283,10 @@ void MainWindow::runScript(const Scripts::Script &script)
     if (!m_scriptRunner)
         m_scriptRunner = new Scripts::Runner(this);
     // Input: the selection (the whole document if nothing is selected).
-    sptr_t from = 0, to = 0;
-    QByteArray input;
-    if (e) {
-        ScintillaEditBase *sci = e->editor();
-        from = sci->send(SCI_GETSELECTIONSTART);
-        to = sci->send(SCI_GETSELECTIONEND);
-        if (script.input == QLatin1String("document") || from == to) {
-            from = 0;
-            to = sci->send(SCI_GETLENGTH);
-        }
-        if (script.input != QLatin1String("none"))
-            input = QByteArray(SciUtil::range(sci, from, to));
-    }
-    const QByteArray before = e ? EditorCommands::text(e->editor()) : QByteArray();
+    EditorCommands::FilterInput filter;
+    if (e)
+        filter = EditorCommands::filterInput(e->editor(), script.input == QLatin1String("document"));
+    const QByteArray input = script.input != QLatin1String("none") ? filter.text : QByteArray();
     QString error;
     const QString dir = e && !e->isUntitled() ? QFileInfo(e->filePath()).absolutePath() : QDir::homePath();
     // One script at a time: said here, before the handler below is connected
@@ -306,7 +296,7 @@ void MainWindow::runScript(const Scripts::Script &script)
         return;
     }
     connect(m_scriptRunner, &Scripts::Runner::finished, this,
-            [this, script, doc = QPointer<EditorChild>(e), from, to, before, input](int code, const QByteArray &out, const QByteArray &err) {
+            [this, script, doc = QPointer<EditorChild>(e), filter, input](int code, const QByteArray &out, const QByteArray &err) {
                 m_scriptRunner->disconnect(this);
                 if (!err.isEmpty() || code != 0) {
                     OutputView *view = outputPane()->view();
@@ -324,7 +314,7 @@ void MainWindow::runScript(const Scripts::Script &script)
                 QByteArray result = out;
                 // `sort`, `tr` & co. add a final newline the selection did not have.
                 if (!input.isEmpty() && !input.endsWith('\n') && result.endsWith('\n'))
-                    result.chop(result.endsWith("\r\n") ? 2 : 1);
+                    result.chop(result.endsWith("\r\n") ? 2 : 1);   // (for "new"; applyFilterResult does it too)
                 const QString mode = script.output;
                 if (mode == QLatin1String("none"))
                     return;
@@ -343,29 +333,11 @@ void MainWindow::runScript(const Scripts::Script &script)
                     statusBar()->showMessage(tr("The document of script \"%1\" was closed").arg(script.name), 5000);
                     return;
                 }
-                ScintillaEditBase *sci = doc->editor();
-                if (EditorCommands::text(sci) != before) {
+                if (!EditorCommands::applyFilterResult(doc->editor(), filter, result, mode == QLatin1String("insert"))) {
                     statusBar()->showMessage(tr("The document changed while \"%1\" ran; its output was not applied")
                                                  .arg(script.name), 6000);
                     return;
                 }
-                // Keep the document's line endings.
-                const int eolMode = int(sci->send(SCI_GETEOLMODE));
-                const QByteArray eol = eolMode == SC_EOL_CRLF ? "\r\n" : eolMode == SC_EOL_CR ? "\r" : "\n";
-                result.replace("\r\n", "\n");
-                if (eol != "\n")
-                    result.replace("\n", eol);
-                sci->send(SCI_BEGINUNDOACTION);
-                if (mode == QLatin1String("insert")) {
-                    const sptr_t pos = sci->send(SCI_GETCURRENTPOS);
-                    SciUtil::insertText(sci, pos, result);
-                    sci->send(SCI_GOTOPOS, pos + result.size());
-                } else {
-                    sci->send(SCI_SETTARGETRANGE, from, to);
-                    SciUtil::replaceTarget(sci, result);
-                    sci->send(SCI_SETSEL, from, from + result.size());
-                }
-                sci->send(SCI_ENDUNDOACTION);
                 statusBar()->showMessage(tr("Ran \"%1\"").arg(script.name), 3000);
             });
     if (!m_scriptRunner->start(script, input, dir, &error)) {

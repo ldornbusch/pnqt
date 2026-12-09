@@ -7,6 +7,7 @@
 #include <Scintilla.h>
 
 #include <QClipboard>
+#include <QCryptographicHash>
 #include <QGuiApplication>
 #include <QRegularExpression>
 #include <QSet>
@@ -675,6 +676,53 @@ void gotoLine(ScintillaEditBase *sci, int line)
     sci->send(SCI_ENSUREVISIBLEENFORCEPOLICY, l);
     sci->send(SCI_GOTOLINE, l);
     sci->send(SCI_VERTICALCENTRECARET);
+}
+
+namespace {
+QByteArray documentFingerprint(ScintillaEditBase *sci)
+{
+    return QCryptographicHash::hash(SciUtil::text(sci), QCryptographicHash::Sha1);
+}
+} // namespace
+
+FilterInput filterInput(ScintillaEditBase *sci, bool wholeDocument)
+{
+    FilterInput in;
+    in.from = sci->send(SCI_GETSELECTIONSTART);
+    in.to = sci->send(SCI_GETSELECTIONEND);
+    if (wholeDocument || in.from == in.to) {
+        in.from = 0;
+        in.to = sci->send(SCI_GETLENGTH);
+    }
+    in.text = SciUtil::range(sci, in.from, in.to);
+    in.fingerprint = documentFingerprint(sci);
+    return in;
+}
+
+bool applyFilterResult(ScintillaEditBase *sci, const FilterInput &in, QByteArray result, bool insertAtCaret)
+{
+    if (documentFingerprint(sci) != in.fingerprint)
+        return false;
+    if (!in.text.isEmpty() && !in.text.endsWith('\n') && result.endsWith('\n'))
+        result.chop(result.endsWith("\r\n") ? 2 : 1);
+    const QByteArray eol = SciUtil::eolBytes(sci->send(SCI_GETEOLMODE) == SC_EOL_CRLF ? TextFile::Eol::CrLf
+                                             : sci->send(SCI_GETEOLMODE) == SC_EOL_CR ? TextFile::Eol::Cr
+                                                                                      : TextFile::Eol::Lf);
+    result.replace("\r\n", "\n");
+    if (eol != "\n")
+        result.replace("\n", eol);
+    sci->send(SCI_BEGINUNDOACTION);
+    if (insertAtCaret) {
+        const sptr_t pos = sci->send(SCI_GETCURRENTPOS);
+        SciUtil::insertText(sci, pos, result);
+        sci->send(SCI_GOTOPOS, pos + result.size());
+    } else {
+        sci->send(SCI_SETTARGETRANGE, uptr_t(in.from), in.to);
+        SciUtil::replaceTarget(sci, result);
+        sci->send(SCI_SETSEL, in.from, in.from + result.size());
+    }
+    sci->send(SCI_ENDUNDOACTION);
+    return true;
 }
 
 } // namespace EditorCommands
