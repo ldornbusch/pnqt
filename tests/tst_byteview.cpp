@@ -19,6 +19,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QClipboard>
+#include <QDateTime>
 #include <QJsonObject>
 #include <QKeyEvent>
 #include <QLabel>
@@ -656,6 +657,40 @@ private slots:
         QVERIFY(e.load(p, &error));
         QVERIFY(!sci->send(SCI_GETUNDOCOLLECTION));
         sci->send(SCI_SETUNDOCOLLECTION, 1);
+    }
+
+    // Changed on disk: another size without reading the file, the same size
+    // and time unchanged, otherwise the checksums.
+    void changedOnDiskRule()
+    {
+        const QString p = file("disk.txt", "abc\n");
+        auto setTime = [&p](int secs) {
+            QFile f(p);
+            QVERIFY(f.open(QIODevice::ReadWrite));
+            f.setFileTime(QDateTime::currentDateTime().addSecs(secs), QFileDevice::FileModificationTime);
+        };
+        auto write = [&p](const QByteArray &bytes) {
+            QFile f(p);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(bytes);
+        };
+        setTime(-100);
+        const EditorChild::DiskState base = EditorChild::diskStateOf(p);
+        QVERIFY(!EditorChild::changedOnDisk(p, base));
+        setTime(10);                                  // only touched
+        QVERIFY(!EditorChild::changedOnDisk(p, base));
+        write("abd\n");                               // same size, other text
+        setTime(20);
+        QVERIFY(EditorChild::changedOnDisk(p, base));
+        write("abcd\n");                              // another size
+        QVERIFY(EditorChild::changedOnDisk(p, base));
+        write("abc\n");
+        setTime(30);
+        EditorChild::DiskState noSum = base;
+        noSum.sha1.clear();
+        QVERIFY(EditorChild::changedOnDisk(p, noSum));   // can't tell: changed
+        QVERIFY(QFile::remove(p));
+        QVERIFY(EditorChild::changedOnDisk(p, base));
     }
 
     // A file opened with a chosen encoding keeps it when it is read again

@@ -176,6 +176,10 @@ public:
     DiskState diskState() const { return m_diskState; }
     void setDiskState(const DiskState &state) { m_diskState = state; }
     static DiskState diskStateOf(const QString &path);   // the file as it is now
+    // Whether the file's text differs from `base`: another size is another
+    // text (no need to read it), the same size and time is the same text;
+    // otherwise the checksums decide (no checksum in `base`: changed).
+    static bool changedOnDisk(const QString &path, const DiskState &base);
     // Files above `large` bytes open without syntax highlighting, files
     // above `max` are refused (32 MB and 1 GB; the tests set small ones).
     static void setFileSizeLimits(qint64 large, qint64 max);

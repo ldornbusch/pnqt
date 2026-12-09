@@ -1870,6 +1870,16 @@ EditorChild::DiskState EditorChild::diskStateOf(const QString &path)
             QCryptographicHash::hash(raw, QCryptographicHash::Sha1).toHex()};
 }
 
+bool EditorChild::changedOnDisk(const QString &path, const DiskState &base)
+{
+    const QFileInfo fi(path);
+    if (!fi.exists() || fi.size() != base.size)
+        return true;
+    if (fi.lastModified().toMSecsSinceEpoch() == base.mtime)
+        return false;
+    return base.sha1.isEmpty() || diskStateOf(path).sha1 != base.sha1;
+}
+
 void EditorChild::restoreUnsavedText(const QByteArray &utf8)
 {
     ScintillaEditBase *sci = m_views.first();
@@ -2014,10 +2024,14 @@ void EditorChild::checkDisk()
     m_diskWritable = writable;
     if (fi.size() == m_diskState.size && fi.lastModified().toMSecsSinceEpoch() == m_diskState.mtime)
         return;
-    const DiskState now = diskStateOf(m_path);
+    // Another size is another text: the file is read for its checksum only
+    // when the size stayed (a growing log would be read on every check).
+    const DiskState now = fi.size() != m_diskState.size
+                              ? DiskState{fi.size(), fi.lastModified().toMSecsSinceEpoch(), {}}
+                              : diskStateOf(m_path);
     if (!now.isValid())
         return;
-    const bool sameText = now.sha1 == m_diskState.sha1;
+    const bool sameText = !now.sha1.isEmpty() && now.sha1 == m_diskState.sha1;
     const DiskState before = m_diskState;
     m_diskState = now;   // asked once per change
     if (sameText)        // only touched

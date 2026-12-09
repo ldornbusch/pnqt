@@ -649,7 +649,7 @@ EditorChild *SessionManager::restoreDocument(const QJsonObject &j)
             e->setDiskState(base);
         if (e->isModified())
             ++m_restoredUnsaved;
-        if (onDisk && base.isValid() && EditorChild::diskStateOf(path).sha1 != base.sha1 && e->isModified())
+        if (onDisk && base.isValid() && e->isModified() && EditorChild::changedOnDisk(path, base))
             offerConflict(e);
         else if (!onDisk && !path.isEmpty())
             e->showInfoBar(tr("%1 no longer exists on disk. Your unsaved text is kept; saving writes the file again.")
