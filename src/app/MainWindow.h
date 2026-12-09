@@ -136,6 +136,19 @@ public:
     TagsPane *tagsPane();                 // created on first use
     ScriptsPane *scriptsPane();           // created on first use
     ProjectsPane *projectsPane();         // created on first use
+    // The panes, in one table: the dock's object name, the command that
+    // shows and hides it, where it goes the first time (size: width or
+    // height in pixels, 0 = a quarter of the window's height) and its
+    // getter, which creates it. Read by the getters, the start-up and
+    // Show Me How.
+    struct Pane {
+        QString dock;
+        QString command;
+        Qt::DockWidgetArea area;
+        int size;
+        QDockWidget *(*get)(MainWindow *);
+    };
+    static const QList<Pane> &panes();
     // Scripts (tools/Scripts.h): filters run in the background; macros replay.
     void runScript(const Scripts::Script &script);
     void runMacro(const Scripts::Macro &macro);

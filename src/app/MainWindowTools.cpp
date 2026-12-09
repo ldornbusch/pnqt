@@ -131,7 +131,7 @@ OutputPane *MainWindow::outputPane()
 {
     if (!m_output) {
         m_output = new OutputPane(this);
-        MainWindowParts::placeDock(this, m_output, Qt::BottomDockWidgetArea, height() / 4);
+        MainWindowParts::placePane(this, m_output);
         QAction *toggle = command(QStringLiteral("view.output"));
         connect(m_output, &QDockWidget::visibilityChanged, toggle,
                 [this, toggle] { toggle->setChecked(m_output->isVisible()); });

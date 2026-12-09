@@ -439,22 +439,9 @@ MainWindow::MainWindow(QWidget *parent)
 
 void MainWindow::createPanes(const QStringList &docks)
 {
-    if (docks.contains(QStringLiteral("dock.textClips")))
-        clipsPane();
-    if (docks.contains(QStringLiteral("dock.projects")))
-        projectsPane();
-    if (docks.contains(QStringLiteral("dock.output")))
-        outputPane();
-    if (docks.contains(QStringLiteral("dock.findResults")))
-        findResultsPane();
-    if (docks.contains(QStringLiteral("dock.openFiles")))
-        openFilesPane();
-    if (docks.contains(QStringLiteral("dock.fileBrowser")))
-        fileBrowserPane();
-    if (docks.contains(QStringLiteral("dock.tags")))
-        tagsPane();
-    if (docks.contains(QStringLiteral("dock.scripts")))
-        scriptsPane();
+    for (const Pane &p : panes())
+        if (docks.contains(p.dock))
+            p.get(this);
 }
 
 MainWindow::~MainWindow()

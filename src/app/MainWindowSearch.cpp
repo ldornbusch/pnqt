@@ -151,7 +151,7 @@ FindResultsPane *MainWindow::findResultsPane()
     // Created on first use (startup budget); placed where it was last time.
     if (!m_findResults) {
         m_findResults = new FindResultsPane(this);
-        MainWindowParts::placeDock(this, m_findResults, Qt::BottomDockWidgetArea, height() / 4);
+        MainWindowParts::placePane(this, m_findResults);
         QAction *toggle = command(QStringLiteral("view.windows.findResults"));
         connect(m_findResults, &QDockWidget::visibilityChanged, toggle, [this, toggle] {
             toggle->setChecked(m_findResults->isVisible());

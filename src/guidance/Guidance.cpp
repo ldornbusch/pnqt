@@ -37,17 +37,11 @@ QString plain(QString s)
 }
 
 // The toggle command of a pane (docks are created on first use).
-const QList<QPair<QString, QString>> &paneCommands()
+QList<QPair<QString, QString>> paneCommands()
 {
-    static const QList<QPair<QString, QString>> list{
-        {QStringLiteral("dock.projects"), QStringLiteral("view.windows.project")},
-        {QStringLiteral("dock.textClips"), QStringLiteral("view.windows.textClips")},
-        {QStringLiteral("dock.findResults"), QStringLiteral("view.windows.findResults")},
-        {QStringLiteral("dock.tags"), QStringLiteral("view.windows.tags")},
-        {QStringLiteral("dock.scripts"), QStringLiteral("view.windows.scripts")},
-        {QStringLiteral("dock.fileBrowser"), QStringLiteral("view.windows.fileBrowser")},
-        {QStringLiteral("dock.openFiles"), QStringLiteral("view.windows.openFiles")},
-        {QStringLiteral("dock.output"), QStringLiteral("view.output")}};
+    QList<QPair<QString, QString>> list;
+    for (const MainWindow::Pane &p : MainWindow::panes())
+        list.append({p.dock, p.command});
     return list;
 }
 

@@ -3089,6 +3089,23 @@ private slots:
 
     // A large file opens without syntax highlighting (and says so); a file
     // above the limit is refused with a message instead of opening empty.
+    // One pane table: every row's getter makes the dock it names, and its
+    // command exists; every dock of the window is in the table.
+    void paneTable()
+    {
+        QStringList names;
+        for (const MainWindow::Pane &p : MainWindow::panes()) {
+            QDockWidget *d = p.get(w);
+            QVERIFY2(d && d->objectName() == p.dock, qPrintable(p.dock));
+            QVERIFY2(w->command(p.command), qPrintable(p.command));
+            names << p.dock;
+        }
+        QCOMPARE(names.size(), 8);
+        for (QDockWidget *d : w->findChildren<QDockWidget *>(Qt::FindDirectChildrenOnly))
+            if (d->objectName().startsWith("dock."))
+                QVERIFY2(names.contains(d->objectName()), qPrintable(d->objectName()));
+    }
+
     // A window closed while a question about it is open (an MCP client can
     // do that): answering must not touch it.
     void windowClosedDuringDialog()

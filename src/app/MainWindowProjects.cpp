@@ -130,7 +130,7 @@ ProjectsPane *MainWindow::projectsPane()
 {
     if (!m_projects) {
         m_projects = new ProjectsPane(m_workspace, this);
-        MainWindowParts::placeDock(this, m_projects, Qt::LeftDockWidgetArea, 260);
+        MainWindowParts::placePane(this, m_projects);
         QAction *toggle = command(QStringLiteral("view.windows.project"));
         connect(m_projects, &QDockWidget::visibilityChanged, toggle,
                 [this, toggle] { toggle->setChecked(m_projects->isVisible()); });

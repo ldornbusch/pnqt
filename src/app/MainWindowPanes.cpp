@@ -149,12 +149,46 @@ void placeDock(QMainWindow *mw, QDockWidget *dock, Qt::DockWidgetArea area, int 
         mw->resizeDocks({dock}, {size}, area == Qt::BottomDockWidgetArea || area == Qt::TopDockWidgetArea
                                              ? Qt::Vertical : Qt::Horizontal);
 }
+
+void placePane(QMainWindow *mw, QDockWidget *dock)
+{
+    for (const MainWindow::Pane &p : MainWindow::panes())
+        if (p.dock == dock->objectName()) {
+            placeDock(mw, dock, p.area, p.size > 0 ? p.size : mw->height() / 4);
+            return;
+        }
+    Q_ASSERT_X(false, "placePane", "a pane missing from MainWindow::panes()");
+}
 }   // namespace MainWindowParts
+
+const QList<MainWindow::Pane> &MainWindow::panes()
+{
+    // (Lambdas in a member function: they may call the private getters.)
+    static const QList<Pane> table{
+        {QStringLiteral("dock.projects"), QStringLiteral("view.windows.project"), Qt::LeftDockWidgetArea, 260,
+         [](MainWindow *w) -> QDockWidget * { return w->projectsPane(); }},
+        {QStringLiteral("dock.textClips"), QStringLiteral("view.windows.textClips"), Qt::LeftDockWidgetArea, 260,
+         [](MainWindow *w) -> QDockWidget * { return w->clipsPane(); }},
+        {QStringLiteral("dock.findResults"), QStringLiteral("view.windows.findResults"), Qt::BottomDockWidgetArea, 0,
+         [](MainWindow *w) -> QDockWidget * { return w->findResultsPane(); }},
+        {QStringLiteral("dock.tags"), QStringLiteral("view.windows.tags"), Qt::LeftDockWidgetArea, 240,
+         [](MainWindow *w) -> QDockWidget * { return w->tagsPane(); }},
+        {QStringLiteral("dock.scripts"), QStringLiteral("view.windows.scripts"), Qt::RightDockWidgetArea, 240,
+         [](MainWindow *w) -> QDockWidget * { return w->scriptsPane(); }},
+        {QStringLiteral("dock.fileBrowser"), QStringLiteral("view.windows.fileBrowser"), Qt::LeftDockWidgetArea, 260,
+         [](MainWindow *w) -> QDockWidget * { return w->fileBrowserPane(); }},
+        {QStringLiteral("dock.openFiles"), QStringLiteral("view.windows.openFiles"), Qt::RightDockWidgetArea, 200,
+         [](MainWindow *w) -> QDockWidget * { return w->openFilesPane(); }},
+        {QStringLiteral("dock.output"), QStringLiteral("view.output"), Qt::BottomDockWidgetArea, 0,
+         [](MainWindow *w) -> QDockWidget * { return w->outputPane(); }}};
+    return table;
+}
+
 ClipsPane *MainWindow::clipsPane()
 {
     if (!m_clips) {
         m_clips = new ClipsPane(this);
-        MainWindowParts::placeDock(this, m_clips, Qt::LeftDockWidgetArea, 260);
+        MainWindowParts::placePane(this, m_clips);
         QAction *toggle = command(QStringLiteral("view.windows.textClips"));
         connect(m_clips, &QDockWidget::visibilityChanged, toggle, [this, toggle] { toggle->setChecked(m_clips->isVisible()); });
         connect(m_clips, &ClipsPane::clipActivated, this, [this](const TextClips::Clip &clip) {
@@ -175,7 +209,7 @@ OpenFilesPane *MainWindow::openFilesPane()
 {
     if (!m_openFiles) {
         m_openFiles = new OpenFilesPane(m_mdi, this);
-        MainWindowParts::placeDock(this, m_openFiles, Qt::RightDockWidgetArea, 200);
+        MainWindowParts::placePane(this, m_openFiles);
         QAction *toggle = command(QStringLiteral("view.windows.openFiles"));
         connect(m_openFiles, &QDockWidget::visibilityChanged, toggle,
                 [this, toggle] { toggle->setChecked(m_openFiles->isVisible()); });
@@ -191,7 +225,7 @@ FileBrowserPane *MainWindow::fileBrowserPane()
 {
     if (!m_fileBrowser) {
         m_fileBrowser = new FileBrowserPane(this);
-        MainWindowParts::placeDock(this, m_fileBrowser, Qt::LeftDockWidgetArea, 260);
+        MainWindowParts::placePane(this, m_fileBrowser);
         QAction *toggle = command(QStringLiteral("view.windows.fileBrowser"));
         connect(m_fileBrowser, &QDockWidget::visibilityChanged, toggle,
                 [this, toggle] { toggle->setChecked(m_fileBrowser->isVisible()); });
@@ -211,7 +245,7 @@ ScriptsPane *MainWindow::scriptsPane()
 {
     if (!m_scriptsPane) {
         m_scriptsPane = new ScriptsPane(this);
-        MainWindowParts::placeDock(this, m_scriptsPane, Qt::RightDockWidgetArea, 240);
+        MainWindowParts::placePane(this, m_scriptsPane);
         QAction *toggle = command(QStringLiteral("view.windows.scripts"));
         connect(m_scriptsPane, &QDockWidget::visibilityChanged, toggle,
                 [this, toggle] { toggle->setChecked(m_scriptsPane->isVisible()); });
@@ -535,7 +569,7 @@ TagsPane *MainWindow::tagsPane()
 {
     if (!m_tagsPane) {
         m_tagsPane = new TagsPane(this);
-        MainWindowParts::placeDock(this, m_tagsPane, Qt::LeftDockWidgetArea, 240);
+        MainWindowParts::placePane(this, m_tagsPane);
         QAction *toggle = command(QStringLiteral("view.windows.tags"));
         connect(m_tagsPane, &QDockWidget::visibilityChanged, toggle, [this, toggle](bool visible) {
             toggle->setChecked(m_tagsPane->isVisible());
