@@ -13,10 +13,11 @@ With another, *Cascade*, they fell like a staircase of scrolls.
 
 ## II. The Great Simplification
 
-But at the turn of the millennium the **Lesser Beings** were seduced by the
-glittering **Web Browsers**, where every page stood alone and nothing ever
-overlapped. And the masses craved simplicity, as the masses always have.
-"Too mighty," they whispered of the many windows. "Give us *one at a time*."
+But at the turn of the millennium the **Tabbed Folk**, who liked to keep tabs
+on everything, were seduced by the glittering **Web Browsers**, where every
+page stood alone and nothing ever overlapped. And the masses craved
+simplicity, as the masses always have. "Too mighty," they whispered of the
+many windows. "Give us *one at a time*."
 
 So the windows were flattened into tabs, and in later ages the tabs into a
 hamburger menu `≡`, and the *Window menu* was struck from the scrolls.
