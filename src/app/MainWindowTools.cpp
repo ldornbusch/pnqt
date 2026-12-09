@@ -424,7 +424,7 @@ ToolRun *MainWindow::runTool(const Tools::Tool &tool)
     if (!ToolRun::prepare(tool, toolContext(), &spec, &unknown))
         return nullptr;   // %? cancelled
     if (!unknown.isEmpty())
-        statusBar()->showMessage(tr("Unknown constant: $(%1).").arg(unknown.first()), 8000);
+        statusBar()->showMessage(tr("Unknown constant: $(%1).").arg(unknown.first()), kStatusWarning);
 
     // Where the output goes.
     const bool filter = tool.has(Tools::IsTextFilter);
@@ -521,5 +521,5 @@ void MainWindow::openOutputError(const Output::ErrorRef &ref)
     }
     statusBar()->showMessage(tr("Could not locate %1. If the file exists, see help under \"Output\" to fix this.")
                                  .arg(ref.file),
-                             10000);
+                             kStatusError);
 }

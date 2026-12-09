@@ -224,6 +224,12 @@ protected:
     void dropEvent(QDropEvent *event) override;
 
 private:
+    // How long status bar messages stay (ms), by what they say.
+    static constexpr int kStatusBrief = 3000;     // done, as asked
+    static constexpr int kStatusNote = 5000;      // why nothing happened
+    static constexpr int kStatusWarning = 8000;   // something was refused or left unchanged
+    static constexpr int kStatusError = 10000;    // an error to read
+
     using Fn = std::function<void()>;
     using EditorFn = std::function<void(EditorChild *)>;
     using SciFn = std::function<void(ScintillaEditBase *)>;

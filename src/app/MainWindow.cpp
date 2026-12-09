@@ -123,6 +123,17 @@
 
 namespace {
 
+// Timings (ms).
+constexpr int kReloadNoteMs = 20000;        // "Reloaded: n changes" stays in the status bar
+constexpr int kMcpStartDelayMs = 200;       // MCP starts after the first paint
+constexpr int kBackgroundDelayMs = 60;      // MDI background redrawn after resizing stops
+constexpr int kTagsWhileTypingMs = 1200;    // Tags pane refreshed after typing stops
+constexpr int kCtagsCheckDelayMs = 1500;    // whether ctags exists, asked once the window is up
+constexpr int kDiskWatchSyncMs = 200;       // watched files brought up to date after opening/closing
+constexpr int kDiskChangeMs = 150;          // changes on disk gathered before asking
+constexpr int kMcpFlashMs = 1500;           // the MCP label lights up on a call
+constexpr qint64 kArrangeAgainMs = 60000;   // Arrange pressed again: the next layout
+
 // The mouse's back and forward buttons, anywhere in the main window.
 class NavMouseButtons : public QObject {
 public:
@@ -250,7 +261,7 @@ MainWindow::MainWindow(QWidget *parent)
     statusBar()->addPermanentWidget(m_reloadLabel);
     m_reloadTimer = new QTimer(this);
     m_reloadTimer->setSingleShot(true);
-    m_reloadTimer->setInterval(20000);
+    m_reloadTimer->setInterval(kReloadNoteMs);
     connect(m_reloadTimer, &QTimer::timeout, m_reloadLabel, &QWidget::hide);
     connect(m_reloadLabel, &QLabel::linkActivated, this, [this] {
         if (!m_reloadEditor)
@@ -310,12 +321,12 @@ MainWindow::MainWindow(QWidget *parent)
     m_mdi->setActivationOrder(Prefs::flag(QStringLiteral("general.tabOrderRecent")) ? QMdiArea::ActivationHistoryOrder
                                                                                   : QMdiArea::CreationOrder);
     // MCP server: after the first paint (startup budget).
-    QTimer::singleShot(200, this, &MainWindow::updateMcp);
+    QTimer::singleShot(kMcpStartDelayMs, this, &MainWindow::updateMcp);
 
     // The background picture follows the MDI area's size (debounced).
     m_backgroundTimer = new QTimer(this);
     m_backgroundTimer->setSingleShot(true);
-    m_backgroundTimer->setInterval(60);
+    m_backgroundTimer->setInterval(kBackgroundDelayMs);
     connect(m_backgroundTimer, &QTimer::timeout, this, &MainWindow::updateMdiBackground);
     m_mdi->viewport()->installEventFilter(this);
 
@@ -323,7 +334,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_tagsManager = new Tags::Manager(this);
     m_tagsTimer = new QTimer(this);
     m_tagsTimer->setSingleShot(true);
-    m_tagsTimer->setInterval(1200);
+    m_tagsTimer->setInterval(kTagsWhileTypingMs);
     connect(m_tagsTimer, &QTimer::timeout, this, [this] {
         if (EditorChild *e = activeEditor())
             refreshTags(e);
@@ -356,7 +367,7 @@ MainWindow::MainWindow(QWidget *parent)
     });
     // Whether ctags exists is checked once the window is up (it runs a
     // process, in the background); the answer arrives later.
-    QTimer::singleShot(1500, this, [this] {
+    QTimer::singleShot(kCtagsCheckDelayMs, this, [this] {
         m_tagsUnavailable = Tags::unavailableReason();
         updateCommandStates();
     });
@@ -510,7 +521,7 @@ void MainWindow::syncDiskWatch()
         m_diskWatcher = new QFileSystemWatcher(this);
         m_diskWatchSync = new QTimer(this);
         m_diskWatchSync->setSingleShot(true);
-        m_diskWatchSync->setInterval(200);
+        m_diskWatchSync->setInterval(kDiskWatchSyncMs);
         connect(m_diskWatchSync, &QTimer::timeout, this, [this] {
             QSet<QString> paths;
             for (EditorChild *e : editors())
@@ -527,7 +538,7 @@ void MainWindow::syncDiskWatch()
         // Programs write in pieces: wait until the file has been quiet a moment.
         m_diskChanged = new QTimer(this);
         m_diskChanged->setSingleShot(true);
-        m_diskChanged->setInterval(150);
+        m_diskChanged->setInterval(kDiskChangeMs);
         connect(m_diskWatcher, &QFileSystemWatcher::fileChanged, this, [this](const QString &path) {
             m_changedPaths.insert(path);
             m_diskChanged->start();
@@ -630,7 +641,7 @@ EditorChild *MainWindow::addChild(EditorChild *child)
             }
         return false;
     });
-    connect(child, &EditorChild::statusMessage, this, [this](const QString &text) { statusBar()->showMessage(text, 10000); });
+    connect(child, &EditorChild::statusMessage, this, [this](const QString &text) { statusBar()->showMessage(text, kStatusError); });
     connect(child, &EditorChild::reloaded, this,
             [this, child](const QByteArray &before, int changes, int added, int removed) {
                 m_reloadEditor = child;
@@ -687,7 +698,7 @@ EditorChild *MainWindow::addChild(EditorChild *child)
                 a->setEnabled(!project->missing);
                 connect(a, &QAction::triggered, this, [this, project, file = child->filePath()] {
                     projectsPane()->addFiles(project, {file});
-                    statusBar()->showMessage(tr("Added %1 to %2").arg(QFileInfo(file).fileName(), project->displayName()), 3000);
+                    statusBar()->showMessage(tr("Added %1 to %2").arg(QFileInfo(file).fileName(), project->displayName()), kStatusBrief);
                 });
             }
             addToAction = m_editorMenu->insertMenu(command(QStringLiteral("file.properties")), &addTo);
@@ -804,7 +815,7 @@ void MainWindow::openRequested(const QVector<CommandLine::Open> &files)
             if (SchemeRegistry::instance().scheme(o.scheme))
                 e->setScheme(o.scheme);
             else
-                statusBar()->showMessage(tr("Unknown scheme \"%1\"").arg(o.scheme), 5000);
+                statusBar()->showMessage(tr("Unknown scheme \"%1\"").arg(o.scheme), kStatusNote);
         }
         if (o.readOnly)
             e->setReadOnly(true);
@@ -1116,13 +1127,13 @@ void MainWindow::switchHeader(EditorChild *e)
                 openFiles({base + variant});
                 return;
             }
-    statusBar()->showMessage(tr("No matching header or source file for %1").arg(fi.fileName()), 3000);
+    statusBar()->showMessage(tr("No matching header or source file for %1").arg(fi.fileName()), kStatusBrief);
 }
 
 void MainWindow::commentCommand(EditorChild *e, bool (*fn)(ScintillaEditBase *, const Scheme &))
 {
     if (!fn(e->editor(), *e->scheme()))
-        statusBar()->showMessage(tr("The %1 scheme has no suitable comment markers").arg(e->scheme()->title), 3000);
+        statusBar()->showMessage(tr("The %1 scheme has no suitable comment markers").arg(e->scheme()->title), kStatusBrief);
 }
 
 void MainWindow::setViewOption(bool EditorChild::ViewOptions::*member, bool on)
@@ -1187,7 +1198,7 @@ void MainWindow::arrangeNaturally()
 {
     // Pressed again within a minute, with the same windows where it put
     // them: the next algorithm.
-    if (m_arrange.timer.isValid() && m_arrange.timer.elapsed() < 60000 && m_arrange.variants.size() > 1) {
+    if (m_arrange.timer.isValid() && m_arrange.timer.elapsed() < kArrangeAgainMs && m_arrange.variants.size() > 1) {
         QList<QMdiSubWindow *> now;
         for (QMdiSubWindow *w : m_mdi->subWindowList())
             if (w->isVisible() && !w->isMinimized())
@@ -1279,7 +1290,7 @@ void MainWindow::applyArrangement()
                                              .arg(m_arrange.index + 1)
                                              .arg(count)
                                        : tr("Arrange Naturally: %1").arg(v.name),
-                             8000);
+                             kStatusWarning);
 }
 
 void MainWindow::closeAllOther()
@@ -1710,7 +1721,7 @@ void MainWindow::printDocument(EditorChild *e)
     if (pages < 0)
         QMessageBox::warning(this, tr("Print"), tr("Could not start printing on %1.").arg(printer.printerName()));
     else
-        statusBar()->showMessage(tr("Printed %n page(s).", nullptr, pages), 5000);
+        statusBar()->showMessage(tr("Printed %n page(s).", nullptr, pages), kStatusNote);
 }
 
 void MainWindow::exportDocument(EditorChild *e, bool html)
@@ -1733,7 +1744,7 @@ void MainWindow::exportDocument(EditorChild *e, bool html)
     if (!TextFile::writeAtomic(path, bytes, &error))
         QMessageBox::warning(this, html ? tr("Export As HTML") : tr("Export As RTF"), error);
     else
-        statusBar()->showMessage(tr("Exported to %1").arg(QDir::toNativeSeparators(path)), 5000);
+        statusBar()->showMessage(tr("Exported to %1").arg(QDir::toNativeSeparators(path)), kStatusNote);
 }
 
 void MainWindow::copyAsRtf(EditorChild *e)
@@ -1760,7 +1771,7 @@ void MainWindow::copyAsRtf(EditorChild *e)
     plain.truncate(int(end - start));
     mime->setText(QString::fromUtf8(plain));
     QGuiApplication::clipboard()->setMimeData(mime);
-    statusBar()->showMessage(all ? tr("Copied the whole document as RTF (nothing was selected).") : tr("Copied as RTF."), 5000);
+    statusBar()->showMessage(all ? tr("Copied the whole document as RTF (nothing was selected).") : tr("Copied as RTF."), kStatusNote);
 }
 
 void MainWindow::exportPatch(DiffWindow *d)
@@ -2055,7 +2066,7 @@ void MainWindow::updateMcp()
         statusBar()->addPermanentWidget(m_mcpLabel);
         auto *flash = new QTimer(this);
         flash->setSingleShot(true);
-        flash->setInterval(1500);
+        flash->setInterval(kMcpFlashMs);
         connect(flash, &QTimer::timeout, this, [this] { m_mcpLabel->setStyleSheet(QString()); });
         connect(m_mcp, &Mcp::Server::toolCalled, this, [this, flash](const QString &name, bool ok) {
             // A short highlight on every tool call, so the user sees the AI at work.
@@ -2074,7 +2085,7 @@ void MainWindow::updateMcp()
             m_mcpError = tr("MCP server: port %1 is not available (%2). Choose another port in Tools > Options > MCP Server.")
                              .arg(port)
                              .arg(error);
-            statusBar()->showMessage(m_mcpError, 10000);
+            statusBar()->showMessage(m_mcpError, kStatusError);
         }
     }
     m_mcpLabel->setText(m_mcpError.isEmpty() ? QStringLiteral(" MCP ") : QStringLiteral(" MCP ⚠ "));

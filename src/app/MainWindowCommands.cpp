@@ -420,7 +420,7 @@ void MainWindow::createCommands()
     sciCmd(QStringLiteral("edit.openUrl"), tr("Open URL in Default Browser"), {}, [this](ScintillaEditBase *sci) {
         const QString url = EditorCommands::urlAtCaret(sci);
         if (url.isEmpty())
-            statusBar()->showMessage(tr("There is no URL at the caret"), 3000);
+            statusBar()->showMessage(tr("There is no URL at the caret"), kStatusBrief);
         else
             QDesktopServices::openUrl(QUrl(url));   // web and mail addresses only (urlAtCaret)
     });
@@ -538,7 +538,7 @@ void MainWindow::createCommands()
         sciCmd(QStringLiteral("view.bookmarks.jump%1").arg(n), tr("Jump to Bookmark %1").arg(n),
                K{QKeySequence(C | Qt::Key_Q, digit)}, [this, n](ScintillaEditBase *s) {
                    if (!EditorCommands::jumpToNumberedBookmark(s, n))
-                       statusBar()->showMessage(tr("Bookmark %1 is not set").arg(n), 3000);
+                       statusBar()->showMessage(tr("Bookmark %1 is not set").arg(n), kStatusBrief);
                });
     }
     // PN: Ctrl+NumPad+ / Ctrl+NumPad- (as well as the standard keys).
@@ -612,7 +612,7 @@ void MainWindow::createCommands()
             statusBar()->showMessage(!error.isEmpty() ? error
                                      : n == 0       ? nothingToFix.arg(EncodingFixes::fixName(fix))
                                                     : tr("Fixed %n character(s)", nullptr, n),
-                                     10000);
+                                     kStatusError);
         })->setProperty("pnqtDescription", description);
     };
     fixCmd("tools.fix.spaces", tr("Replace Unusual &Spaces"), EncodingFixes::Fix::Spaces,
@@ -633,7 +633,7 @@ void MainWindow::createCommands()
         statusBar()->showMessage(!error.isEmpty() ? error
                                  : n == 0       ? tr("All line endings are already %1").arg(TextFile::eolName(e->eol()))
                                                 : tr("Changed %n line ending(s) to %1", nullptr, n).arg(TextFile::eolName(e->eol())),
-                                 10000);
+                                 kStatusError);
     })->setProperty("pnqtDescription", tr("Make every line ending the document's line ending (Tools > Line Endings)"));
     // File > Encoding > Reinterpret As: the same bytes read as another encoding.
     const struct {
@@ -651,7 +651,7 @@ void MainWindow::createCommands()
         docCmd(QString::fromLatin1(r.id), r.text, {}, [this, to](EditorChild *e) {
             QString error;
             if (!EncodingFixes::reinterpretAs(e, to, &error))
-                statusBar()->showMessage(error, 10000);
+                statusBar()->showMessage(error, kStatusError);
         })->setProperty("pnqtDescription", tr("Read the file's bytes again as %1, e.g. to fix text that shows \u00C3\u00A9 "
                                               "instead of \u00E9").arg(TextFile::encodingName(to)));
     }
@@ -679,7 +679,7 @@ void MainWindow::createCommands()
                 m_recordingEditor->setRecording(false);
             m_macro = {};
             updateRecordingState();
-            statusBar()->showMessage(tr("Recording discarded"), 4000);
+            statusBar()->showMessage(tr("Recording discarded"), kStatusNote);
         }
     })->setProperty("pnqtDescription", tr("Stop recording and save the macro"));
     docCmd(QStringLiteral("tools.commandMode"), tr("Command &Mode"), K{keys(A | Qt::Key_X)},
@@ -1580,7 +1580,7 @@ void MainWindow::updateMdiBackground()
     m_mdi->setBackground(QBrush(px));   // for anything that reads it
     static_cast<MdiBackground::Area *>(m_mdi)->setPicture(px, tiled);
     if (!error.isEmpty() && error != m_backgroundError)
-        statusBar()->showMessage(error, 8000);
+        statusBar()->showMessage(error, kStatusWarning);
     m_backgroundError = error;
 }
 

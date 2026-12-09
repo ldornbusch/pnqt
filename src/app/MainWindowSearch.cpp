@@ -166,7 +166,7 @@ FindResultsPane *MainWindow::findResultsPane()
             m_replaceWithoutPreview = false;
         });
         connect(m_findResults, &FindResultsPane::message, this, [this](const QString &text) {
-            statusBar()->showMessage(text, 10000);
+            statusBar()->showMessage(text, kStatusError);
         });
     }
     return m_findResults;
@@ -347,7 +347,7 @@ void MainWindow::replaceSelected(bool confirm)
     if (!o.skipped.isEmpty())
         text += QLatin1Char(' ') + tr("Skipped: %1 (hover for details).").arg(o.skipped.size());
     pane->showReplaceOutcome(text, o.skipped);
-    statusBar()->showMessage(text, 10000);
+    statusBar()->showMessage(text, kStatusError);
     updateCommandStates();
 }
 
@@ -360,7 +360,7 @@ void MainWindow::undoReplaceInFiles()
     if (!u.skipped.isEmpty())
         text += QLatin1Char(' ') + tr("Not restored because they changed since: %1 (hover for details).").arg(u.skipped.size());
     findResultsPane()->showReplaceOutcome(text, u.skipped);
-    statusBar()->showMessage(text, 10000);
+    statusBar()->showMessage(text, kStatusError);
     updateCommandStates();
 }
 
@@ -499,7 +499,7 @@ void MainWindow::reportFind(Search::Result r, const QString &text)
     if (msg.isEmpty())
         statusBar()->clearMessage();
     else
-        statusBar()->showMessage(msg, 4000);
+        statusBar()->showMessage(msg, kStatusNote);
     if (m_findDialog && m_findDialog->isVisible())
         m_findDialog->setStatus(msg, error);
     if (r == Search::Result::NotFound && Prefs::flag(QStringLiteral("classic.findMessageBox"))) {
@@ -541,7 +541,7 @@ void MainWindow::dialogMarkAll()
         total += n;
     }
     const QString msg = tr("Marked %n occurrence(s)", nullptr, total);
-    statusBar()->showMessage(msg, 4000);
+    statusBar()->showMessage(msg, kStatusNote);
     m_findDialog->setStatus(msg, total == 0);
 }
 
@@ -574,7 +574,7 @@ void MainWindow::dialogReplaceAll()
     const QString msg = targets.size() > 1
                             ? tr("Replaced %n occurrence(s)", nullptr, total) + tr(" in %n document(s)", nullptr, docs)
                             : tr("Replaced %n occurrence(s)", nullptr, total);
-    statusBar()->showMessage(msg, 4000);
+    statusBar()->showMessage(msg, kStatusNote);
     m_findDialog->setStatus(msg, total == 0);
 }
 
@@ -639,7 +639,7 @@ void MainWindow::quickFind(bool backwards, bool incremental)
                             : r == Search::Result::NotFound    ? tr("Not found")
                                                                : QString());
     if (r == Search::Result::FoundAfterWrap)
-        statusBar()->showMessage(tr("Passed the end of the document"), 3000);
+        statusBar()->showMessage(tr("Passed the end of the document"), kStatusBrief);
     m_lastSearch = opt;
     m_lastSearch.searchUp = false;
     m_lastSearchAllDocs = false;

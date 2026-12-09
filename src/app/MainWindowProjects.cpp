@@ -267,7 +267,7 @@ void MainWindow::newProjectGroup()
     m_workspace->name = tr("New Project Group");
     projectsPane()->show();
     projectsPane()->raise();
-    statusBar()->showMessage(tr("New project group: add projects with File > New > Project or File > Open Project(s)"), 6000);
+    statusBar()->showMessage(tr("New project group: add projects with File > New > Project or File > Open Project(s)"), kStatusWarning);
 }
 
 void MainWindow::openProjectDialog(bool workspaceOnly)
@@ -446,7 +446,7 @@ void MainWindow::saveSessionAs()
     if (!m_session->saveAs(name, &error))
         QMessageBox::warning(this, tr("Save Session As"), error);
     else
-        statusBar()->showMessage(tr("Session saved as \"%1\"").arg(name), 5000);
+        statusBar()->showMessage(tr("Session saved as \"%1\"").arg(name), kStatusNote);
     updateStatus();
 }
 

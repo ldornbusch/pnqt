@@ -125,6 +125,13 @@
 #include <algorithm>
 #include <vector>
 
+namespace {
+// How long we wait for ctags (ms): the tags of one document (Jump To,
+// MCP list_symbols), and of each document for Go to Definition.
+constexpr int kTagsWaitMs = 5000;
+constexpr int kDefinitionTagsWaitMs = 3000;
+} // namespace
+
 namespace MainWindowParts {
 void placeDock(QMainWindow *mw, QDockWidget *dock, Qt::DockWidgetArea area, int size)
 {
@@ -196,7 +203,7 @@ ClipsPane *MainWindow::clipsPane()
                 e->insertClip(clip);
                 e->editor()->setFocus();
             } else {
-                statusBar()->showMessage(tr("Open a document to insert a clip into"), 4000);
+                statusBar()->showMessage(tr("Open a document to insert a clip into"), kStatusNote);
             }
         });
         if (EditorChild *e = activeEditor())
@@ -235,7 +242,7 @@ FileBrowserPane *MainWindow::fileBrowserPane()
             if (EditorChild *e = activeEditor(); e && !e->filePath().isEmpty())
                 m_fileBrowser->reveal(e->filePath());
             else
-                statusBar()->showMessage(tr("The active document has not been saved to a file yet"), 4000);
+                statusBar()->showMessage(tr("The active document has not been saved to a file yet"), kStatusNote);
         });
     }
     return m_fileBrowser;
@@ -277,7 +284,7 @@ void MainWindow::runScript(const Scripts::Script &script)
     }
     if (!e && script.input != QLatin1String("none") && script.output != QLatin1String("new")
         && script.output != QLatin1String("output")) {
-        statusBar()->showMessage(tr("Open a document to run \"%1\" on").arg(script.name), 4000);
+        statusBar()->showMessage(tr("Open a document to run \"%1\" on").arg(script.name), kStatusNote);
         return;
     }
     if (!m_scriptRunner)
@@ -292,7 +299,7 @@ void MainWindow::runScript(const Scripts::Script &script)
     // One script at a time: said here, before the handler below is connected
     // (it would otherwise take the running script's result away).
     if (m_scriptRunner->isRunning()) {
-        statusBar()->showMessage(tr("Cannot run \"%1\": %2").arg(script.name, tr("another script is still running")), 6000);
+        statusBar()->showMessage(tr("Cannot run \"%1\": %2").arg(script.name, tr("another script is still running")), kStatusWarning);
         return;
     }
     connect(m_scriptRunner, &Scripts::Runner::finished, this,
@@ -308,7 +315,7 @@ void MainWindow::runScript(const Scripts::Script &script)
                 }
                 if (code != 0) {
                     statusBar()->showMessage(tr("Script \"%1\" failed (exit code %2); the document is unchanged")
-                                                 .arg(script.name).arg(code), 6000);
+                                                 .arg(script.name).arg(code), kStatusWarning);
                     return;
                 }
                 QByteArray result = out;
@@ -330,26 +337,26 @@ void MainWindow::runScript(const Scripts::Script &script)
                     return;
                 }
                 if (!doc) {
-                    statusBar()->showMessage(tr("The document of script \"%1\" was closed").arg(script.name), 5000);
+                    statusBar()->showMessage(tr("The document of script \"%1\" was closed").arg(script.name), kStatusNote);
                     return;
                 }
                 if (!EditorCommands::applyFilterResult(doc->editor(), filter, result, mode == QLatin1String("insert"))) {
                     statusBar()->showMessage(tr("The document changed while \"%1\" ran; its output was not applied")
-                                                 .arg(script.name), 6000);
+                                                 .arg(script.name), kStatusWarning);
                     return;
                 }
-                statusBar()->showMessage(tr("Ran \"%1\"").arg(script.name), 3000);
+                statusBar()->showMessage(tr("Ran \"%1\"").arg(script.name), kStatusBrief);
             });
     if (!m_scriptRunner->start(script, input, dir, &error)) {
         m_scriptRunner->disconnect(this);
-        statusBar()->showMessage(tr("Cannot run \"%1\": %2").arg(script.name, error), 6000);
+        statusBar()->showMessage(tr("Cannot run \"%1\": %2").arg(script.name, error), kStatusWarning);
     }
 }
 
 void MainWindow::runMacro(const Scripts::Macro &macro)
 {
     if (m_recording) {
-        statusBar()->showMessage(tr("Stop recording before running a macro"), 4000);
+        statusBar()->showMessage(tr("Stop recording before running a macro"), kStatusNote);
         return;
     }
     EditorChild *start = activeEditor();
@@ -387,7 +394,7 @@ void MainWindow::runMacro(const Scripts::Macro &macro)
         start->editor()->send(SCI_ENDUNDOACTION);
     statusBar()->showMessage(skipped ? tr("Ran \"%1\" (%2 steps skipped: command unknown or disabled)").arg(macro.name).arg(skipped)
                                      : tr("Ran \"%1\"").arg(macro.name),
-                             4000);
+                             kStatusNote);
 }
 
 void MainWindow::recordInto(EditorChild *e)
@@ -418,7 +425,7 @@ void MainWindow::startRecording()
     m_recording = true;
     recordInto(activeEditor());
     updateRecordingState();
-    statusBar()->showMessage(tr("Recording: type and use commands, then Tools > Stop Recording"), 5000);
+    statusBar()->showMessage(tr("Recording: type and use commands, then Tools > Stop Recording"), kStatusNote);
 }
 
 void MainWindow::updateRecordingState()
@@ -449,7 +456,7 @@ QString MainWindow::finishRecording(const QString &name)
         return {};
     }
     f.close();
-    statusBar()->showMessage(tr("Saved macro \"%1\" (%2 steps) in the Scripts pane").arg(name).arg(m_macro.steps.size()), 5000);
+    statusBar()->showMessage(tr("Saved macro \"%1\" (%2 steps) in the Scripts pane").arg(name).arg(m_macro.steps.size()), kStatusNote);
     m_macro = {};
     updateRecordingState();
     if (m_scriptsPane)
@@ -483,9 +490,9 @@ QString MainWindow::useAsScript(EditorChild *e, const QString &name)
     QString why;
     QStringList args;
     if (Scripts::program(path, &args, &why).isEmpty())
-        statusBar()->showMessage(tr("Saved as script, but: %1").arg(why), 8000);
+        statusBar()->showMessage(tr("Saved as script, but: %1").arg(why), kStatusWarning);
     else
-        statusBar()->showMessage(tr("Saved as script \"%1\" (Scripts pane, Tools > Scripts)").arg(name), 5000);
+        statusBar()->showMessage(tr("Saved as script \"%1\" (Scripts pane, Tools > Scripts)").arg(name), kStatusNote);
     if (m_scriptsPane)
         m_scriptsPane->refresh();
     return path;
@@ -628,7 +635,7 @@ void MainWindow::refreshTags(EditorChild *e, bool force)
 QVector<Tags::Tag> MainWindow::currentTags(EditorChild *e)
 {
     refreshTags(e);
-    m_tagsManager->waitFor(e, 5000);
+    m_tagsManager->waitFor(e, kTagsWaitMs);
     return m_tagsManager->tags(e);
 }
 
@@ -666,7 +673,7 @@ void MainWindow::gotoDefinition(EditorChild *e)
 {
     const QString word = Search::wordAtCaret(e->editor()).trimmed();
     if (word.isEmpty()) {
-        statusBar()->showMessage(tr("Put the caret on a name first"), 4000);
+        statusBar()->showMessage(tr("Put the caret on a name first"), kStatusNote);
         return;
     }
     // The active document first, then the other open documents.
@@ -678,7 +685,7 @@ void MainWindow::gotoDefinition(EditorChild *e)
     for (EditorChild *d : std::as_const(docs))
         refreshTags(d);
     for (EditorChild *d : std::as_const(docs)) {
-        m_tagsManager->waitFor(d, 3000);
+        m_tagsManager->waitFor(d, kDefinitionTagsWaitMs);
         for (const Tags::Tag &t : m_tagsManager->tags(d))
             if (t.name == word)
                 hits.append({d, t});
@@ -687,7 +694,7 @@ void MainWindow::gotoDefinition(EditorChild *e)
         statusBar()->showMessage(m_tagsUnavailable.isEmpty()
                                      ? tr("No definition of \"%1\" in the open documents").arg(word)
                                      : tr("Tags %1").arg(m_tagsUnavailable),
-                                 5000);
+                                 kStatusNote);
         return;
     }
     // Definitions before declarations (prototypes, extern variables).
@@ -724,7 +731,7 @@ void MainWindow::jumpToDialog(EditorChild *e)
     if (tags.isEmpty()) {
         statusBar()->showMessage(m_tagsUnavailable.isEmpty() ? tr("No tags in this document")
                                                              : tr("Tags %1").arg(m_tagsUnavailable),
-                                 5000);
+                                 kStatusNote);
         return;
     }
     auto *dlg = new JumpToDialog(tags, this);
