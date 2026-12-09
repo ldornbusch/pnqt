@@ -1,5 +1,9 @@
 #pragma once
 
+#include <cstddef>
+#include <utility>
+#include <vector>
+
 class ScintillaEditBase;
 
 // Keeps a view's horizontal scroll range at the width of its longest line.
@@ -20,5 +24,13 @@ void schedule(ScintillaEditBase *sci);
 
 // Rescans now and sets the width; returns it in pixels.
 int update(ScintillaEditBase *sci);
+
+// The `count` lines with the most display columns as (columns, line),
+// fewest first. Tabs go to the next
+// tab stop, UTF-8 continuation bytes don't count, and CR LF, LF and a lone
+// CR end a line, as in Scintilla. Fast: line ends through memchr and the
+// characters counted eight bytes at a time.
+std::vector<std::pair<std::ptrdiff_t, std::ptrdiff_t>> widestLines(const char *text, std::ptrdiff_t length,
+                                                                   int tab, std::size_t count);
 
 } // namespace ScrollWidth

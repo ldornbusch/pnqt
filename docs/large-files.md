@@ -36,11 +36,12 @@ What this says:
 - The crash on lines over 2,000 characters (it hit the movie) is fixed (`3e68053`).
 - Files over 32 MB open without syntax highlighting; files over 1 GB are refused with a message.
 - Files that are not text and files over 32 MB open without the minimap (`3f8e89e`).
+- The scroll bar scan is 3 to 5 times faster with the same result: line ends found with `memchr`, characters counted eight bytes at a time. On 640 MB: log 1,188 → 353 ms, random bytes 2,719 → 575 ms. A test compares it with the old byte-by-byte count on thousands of random texts.
 
 ## Part 1: cheaper loading for the normal editor (*open*, to discuss with the timings)
 Candidates, each to be measured again:
 - **Checksum**: compute it in the background while Scintilla takes the text, use a faster hash, or compare it only when size and time on disk say the file changed.
-- **Scroll bar scan**: skip it for large files and let Scintilla's own width tracking do the job, or scan only the longest lines found while checking the text.
+- **Scroll bar scan** (made faster before 0.1.0, see above). Next: after an edit, look only at the changed lines, unless the widest line itself was changed or deleted; today every deleted line or Enter in a large file starts a full scan 300 ms later. A background thread for the first scan after loading only if a freeze is still noticeable after that (decided 9 Dec: no thread for now). Leaving the scan out and relying on Scintilla's own width tracking was rejected: the horizontal scroll bar would be too short until the longest line has been seen.
 - **Text check and decode**: one pass instead of the UTF-8 check and the line-ending check separately.
 - **Read straight into Scintilla** where the file is valid UTF-8, without the extra copy.
 

@@ -18,6 +18,9 @@
 #include <QTemporaryDir>
 #include <QTest>
 
+#include <algorithm>
+#include <iterator>
+
 class TstMinimap : public QObject {
     Q_OBJECT
 private slots:
@@ -99,6 +102,65 @@ private slots:
         QTRY_COMPARE(view->send(SCI_GETSCROLLWIDTH), full);
         view->send(SCI_SETSAVEPOINT);
         delete e;
+    }
+
+    // The fast scan finds the same lines as the plain byte-by-byte count it
+    // replaced, on texts of every kind of line end, tabs and UTF-8.
+    void widestLinesAsByteByByte()
+    {
+        auto reference = [](const QByteArray &text, int tab, size_t count) {
+            std::vector<std::pair<std::ptrdiff_t, std::ptrdiff_t>> best;
+            std::ptrdiff_t line = 0, col = 0;
+            auto endLine = [&] {
+                if (best.size() < count || col > best.front().first) {
+                    best.emplace_back(col, line);
+                    std::sort(best.begin(), best.end());
+                    if (best.size() > count)
+                        best.erase(best.begin());
+                }
+                ++line;
+                col = 0;
+            };
+            for (qsizetype i = 0; i < text.size(); ++i) {
+                const unsigned char c = static_cast<unsigned char>(text[i]);
+                if (c == '\n') {
+                    endLine();
+                } else if (c == '\r') {
+                    if (i + 1 < text.size() && text[i + 1] == '\n')
+                        ++i;
+                    endLine();
+                } else if (c == '\t') {
+                    col = (col / tab + 1) * tab;
+                } else if ((c & 0xC0) != 0x80) {
+                    ++col;
+                }
+            }
+            endLine();
+            return best;
+        };
+        const QByteArray pieces[] = {"a", "xyz", "\t", "\n", "\r", "\r\n", "\xC3\xA4", "\xE2\x82\xAC",
+                                     "\xF0\x9F\x98\x80", "\xFF", "\x80", "        ", QByteArray(1, '\0')};
+        quint32 seed = 12345;
+        auto next = [&seed] { seed = seed * 1664525u + 1013904223u; return seed >> 8; };
+        for (int round = 0; round < 3000; ++round) {
+            QByteArray text;
+            const int n = int(next() % 60);
+            for (int i = 0; i < n; ++i) {
+                const QByteArray &piece = pieces[next() % std::size(pieces)];
+                text += next() % 20 == 0 ? piece.repeated(int(next() % 300)) : piece;
+            }
+            const int tab = int(next() % 8) + 1;
+            const size_t count = next() % 10 + 1;
+            const auto fast = ScrollWidth::widestLines(text.constData(), text.size(), tab, count);
+            if (fast != reference(text, tab, count))
+                QFAIL(qPrintable(QStringLiteral("differs for tab %1, count %2: %3")
+                                     .arg(tab).arg(count).arg(QString::fromLatin1(text.toHex()))));
+        }
+        // One very long line far down, in a CR LF file.
+        QByteArray text = QByteArray("short\r\n").repeated(10000) + QByteArray(65537, 'x') + "\r\nend";
+        const auto best = ScrollWidth::widestLines(text.constData(), text.size(), 4, 8);
+        QCOMPARE(best.back(), (std::pair<std::ptrdiff_t, std::ptrdiff_t>(65537, 10000)));
+        QCOMPARE(best, reference(text, 4, 8));
     }
 
     // The scan is fast enough to run after every pause in typing.
