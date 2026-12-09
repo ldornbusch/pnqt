@@ -22,7 +22,7 @@ translate in that file; the build compiles it into the program.
    On the left are the contexts, usually one per window or dialog
    (`MainWindow` holds the menus, `Prefs` the options). Each text shows where
    it is used. Type the translation, then press Ctrl+Enter to mark it done and
-   move on. Texts left unfinished stay English in the program.
+   move on. Unfinished drafts are used too, until you confirm or correct them.
 
 3. Build and try it: `cmake --build build`, then choose the language in
    **Tools > Options > General > Interface > Language** and restart PN-Qt.
@@ -35,13 +35,14 @@ it:
 PNQT_TRANSLATION=/tmp/pnqt_de.qm ./build/pnqt
 ```
 
-## The German draft
+## The German translation
 
-Every text in `pnqt_de.ts` already has a machine-made German draft, marked
-unfinished (a question mark in Linguist). Drafts are used by the program
-like finished texts, so the interface is German as soon as you pick the
-language. Go through them in Linguist: correct what reads wrong and press
-Ctrl+Enter to confirm. **Ctrl+J** jumps to the next unfinished text.
+All German texts are reviewed (December 2026). New interface texts get a
+machine-made German draft, marked unfinished (a question mark in Linguist);
+drafts are used by the program like finished texts, so nothing shows in
+English in the meantime. Go through them in Linguist: correct what reads
+wrong and press Ctrl+Enter to confirm. **Ctrl+J** jumps to the next
+unfinished text.
 
 ## Things to keep
 
