@@ -11,11 +11,12 @@
 
 QuickFindBar::QuickFindBar(QWidget *parent) : QWidget(parent)
 {
-    setObjectName(QStringLiteral("quickfind"));
+    setObjectName(QStringLiteral("quickFind"));
     auto *layout = new QHBoxLayout(this);
     layout->setContentsMargins(6, 2, 6, 2);
 
     auto *close = new QToolButton(this);
+    close->setObjectName(QStringLiteral("quickFind.close"));
     close->setIcon(style()->standardIcon(QStyle::SP_TitleBarCloseButton));
     close->setAutoRaise(true);
     close->setToolTip(tr("Close (Esc)"));
@@ -23,7 +24,7 @@ QuickFindBar::QuickFindBar(QWidget *parent) : QWidget(parent)
 
     auto *label = new QLabel(tr("&Quick Find:"), this);
     m_edit = new QLineEdit(this);
-    m_edit->setObjectName(QStringLiteral("quickfind.text"));
+    m_edit->setObjectName(QStringLiteral("quickFind.text"));
     m_edit->setClearButtonEnabled(true);
     m_edit->setMaximumWidth(320);
     label->setBuddy(m_edit);
@@ -31,16 +32,20 @@ QuickFindBar::QuickFindBar(QWidget *parent) : QWidget(parent)
     connect(m_edit, &QLineEdit::textEdited, this, [this] { emit findRequested(false, true); });
 
     auto *next = new QToolButton(this);
+    next->setObjectName(QStringLiteral("quickFind.next"));
     next->setText(tr("&Next"));
     next->setToolTip(tr("Find Next (Enter)"));
     connect(next, &QToolButton::clicked, this, [this] { emit findRequested(false, false); });
     auto *prev = new QToolButton(this);
+    prev->setObjectName(QStringLiteral("quickFind.previous"));
     prev->setText(tr("&Previous"));
     prev->setToolTip(tr("Find Previous (Shift+Enter)"));
     connect(prev, &QToolButton::clicked, this, [this] { emit findRequested(true, false); });
 
     m_matchCase = new QCheckBox(tr("Match &case"), this);
     m_wholeWord = new QCheckBox(tr("&Whole word"), this);
+    m_matchCase->setObjectName(QStringLiteral("quickFind.matchCase"));
+    m_wholeWord->setObjectName(QStringLiteral("quickFind.wholeWord"));
 
     layout->addWidget(close);
     layout->addWidget(label);

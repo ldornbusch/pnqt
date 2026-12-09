@@ -23,6 +23,7 @@
 #include <ScintillaEditBase.h>
 
 #include <QDialog>
+#include <QAbstractButton>
 #include <QAbstractScrollArea>
 #include <QAbstractSpinBox>
 #include <QAbstractSlider>
@@ -565,6 +566,16 @@ private slots:
             if (c->objectName().startsWith("find.") && c->objectName() != "find.tabs" && !index.entry(c->objectName()))
                 missing << c->objectName() + " (Find dialog)";
         find->hide();
+        // The Quick Find bar: every part F1 can land on.
+        auto *quick = w->findChild<QWidget *>("quickFind");
+        QVERIFY(quick);
+        QCOMPARE(quick->findChildren<QAbstractButton *>(QString(), Qt::FindDirectChildrenOnly).size(), 5);
+        for (QWidget *c : quick->findChildren<QWidget *>(QString(), Qt::FindDirectChildrenOnly)) {
+            if (qobject_cast<QAbstractButton *>(c) || qobject_cast<QLineEdit *>(c))
+                QVERIFY2(c->objectName().startsWith("quickFind."), qPrintable(c->metaObject()->className()));
+            if (c->objectName().startsWith("quickFind.") && !index.entry(c->objectName()))
+                missing << c->objectName() + " (Quick Find)";
+        }
         // Every pane, options page and dialog has a page.
         QStringList pages;
         for (QDockWidget *d : w->findChildren<QDockWidget *>())
