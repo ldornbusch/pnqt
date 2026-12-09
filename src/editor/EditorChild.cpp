@@ -1259,6 +1259,10 @@ bool EditorChild::load(const QString &path, QString *error, std::optional<TextFi
     const bool large = raw.size() > s_largeFileBytes && !d.binary;
     if (large)
         m_viewOptions.highlighting = false;
+    // The minimap pictures text: for a file that is not text it shows noise,
+    // and for a large one gray blocks. View > Minimap switches it on again.
+    if ((large || d.binary) && m_minimap)
+        setMinimapVisible(false);
     setScheme(SchemeRegistry::instance().schemeForFile(m_path)->name);
     m_smartStart = false;
     // PN: files without a known type get one from their first line (a

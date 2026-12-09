@@ -21,7 +21,7 @@ The View menu decides what you see: which bars and panes are shown, how the acti
 
 <!-- id: view.eolMarkers, view.lineNumbers, view.whitespace, view.syntaxHighlighting, view.wordWrap, view.minimap, view.zoomIn, view.zoomOut -->
 ### How the document is shown
-**Line Numbers** shows the numbers on the left, **Mark WhiteSpace** makes spaces and tabs visible as dots and arrows, and **Line End Markers** shows the line ends as small CR, LF or CRLF labels. **Syntax Highlighting** turns the colors of the document's scheme on or off (files over 32 MB open with it off), and **Word Wrap** wraps long lines at the window edge instead of scrolling sideways. **Minimap** adds a small overview of the whole file at the right edge, with the visible part shaded; click or drag in it to scroll. **Zoom In** (Ctrl++) and **Zoom Out** (Ctrl+-) make the text bigger or smaller.
+**Line Numbers** shows the numbers on the left, **Mark WhiteSpace** makes spaces and tabs visible as dots and arrows, and **Line End Markers** shows the line ends as small CR, LF or CRLF labels. **Syntax Highlighting** turns the colors of the document's scheme on or off (files over 32 MB open with it off), and **Word Wrap** wraps long lines at the window edge instead of scrolling sideways. **Minimap** adds a small overview of the whole file at the right edge, with the visible part shaded; click or drag in it to scroll (files over 32 MB and files that are not text open without it). **Zoom In** (Ctrl++) and **Zoom Out** (Ctrl+-) make the text bigger or smaller.
 
 <!-- id: view.follow -->
 ### Follow File

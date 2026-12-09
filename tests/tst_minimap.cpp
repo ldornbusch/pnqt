@@ -254,6 +254,45 @@ private slots:
         QVERIFY(static_cast<EditorView *>(e.editor())->minimap());
         Settings::ini().setValue("view/minimap", false);
     }
+
+    // Files that are not text and large files open without the minimap
+    // (noise or gray blocks); View > Minimap switches it on again.
+    void offForBinaryAndLargeFiles()
+    {
+        QTemporaryDir dir;
+        auto write = [&dir](const QString &name, const QByteArray &bytes) {
+            QFile f(dir.filePath(name));
+            f.open(QIODevice::WriteOnly);
+            f.write(bytes);
+            return f.fileName();
+        };
+        QByteArray binary;
+        for (int i = 0; i < 256; ++i)
+            binary += char(i);
+        const QByteArray text = QByteArray("line\n").repeated(200);
+        struct Limits {
+            ~Limits() { EditorChild::setFileSizeLimits(32ll * 1024 * 1024, 1024ll * 1024 * 1024); }
+        } restore;
+        EditorChild::setFileSizeLimits(text.size() - 1, 1024ll * 1024 * 1024);
+        Settings::ini().setValue("view/minimap", true);
+        auto minimapAfterLoading = [](const QString &path) {
+            EditorChild e;
+            QString error;
+            if (!e.load(path, &error))
+                return -1;
+            const bool on = e.minimapVisible();
+            if (!on) {   // View > Minimap still works
+                e.setMinimapVisible(true);
+                if (!static_cast<EditorView *>(e.editor())->minimap())
+                    return -2;
+            }
+            return int(on);
+        };
+        QCOMPARE(minimapAfterLoading(write("data.bin", binary)), 0);
+        QCOMPARE(minimapAfterLoading(write("large.txt", text)), 0);
+        QCOMPARE(minimapAfterLoading(write("small.txt", "small\n")), 1);
+        Settings::ini().setValue("view/minimap", false);
+    }
 };
 
 QTEST_MAIN(TstMinimap)
