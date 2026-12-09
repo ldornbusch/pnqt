@@ -229,7 +229,7 @@ void EditorChild::autoIndent(ScintillaEditBase *sci, int ch)
             || (last == QLatin1Char('(') && rest.startsWith(QLatin1Char(')')))
             || (last == QLatin1Char('[') && rest.startsWith(QLatin1Char(']'))))) {
         static const char *const eols[] = {"\r\n", "\r", "\n"};
-        sci->send(SCI_INSERTTEXT, caret, reinterpret_cast<sptr_t>(eols[eol]));
+        SciUtil::insertText(sci, caret, eols[eol]);
         sci->send(SCI_SETLINEINDENTATION, line + 1, indent - width);
         caret = sci->send(SCI_GETLINEINDENTPOSITION, line);
     }
@@ -246,7 +246,7 @@ bool EditorChild::smartStartScan()
         return false;
     ScintillaEditBase *sci = editor();
     const sptr_t n = qMin<sptr_t>(sci->send(SCI_GETLENGTH), FileAssoc::smartStartLongest());
-    const QByteArray start(reinterpret_cast<const char *>(sci->send(SCI_GETRANGEPOINTER, 0, n)), int(n));
+    const QByteArray start = SciUtil::range(sci, 0, n);
     const QString found = FileAssoc::smartStartScheme(start);
     const Scheme *s = found.isEmpty() ? nullptr : SchemeRegistry::instance().scheme(found);
     if (!s || s->name == name)
@@ -274,8 +274,7 @@ void EditorChild::charAdded(ScintillaEditBase *sci, int ch)
         if (lexer == QLatin1String("hypertext") || lexer == QLatin1String("xml") || lexer == QLatin1String("phpscript")) {
             const sptr_t pos = sci->send(SCI_GETCURRENTPOS);
             const sptr_t from = std::max<sptr_t>(0, pos - 512);
-            const QByteArray before = QByteArray(reinterpret_cast<const char *>(sci->send(SCI_GETRANGEPOINTER, from, pos - from)),
-                                                 int(pos - from));
+            const QByteArray before = QByteArray(SciUtil::range(sci, from, pos));
             static const QRegularExpression open(QStringLiteral("<([A-Za-z_][\\w:.-]*)(?:\\s[^<>]*)?>$"));
             const QRegularExpressionMatch m = open.match(QString::fromUtf8(before));
             static const QStringList voids{"area", "base", "br", "col", "embed", "hr", "img", "input",
@@ -283,7 +282,7 @@ void EditorChild::charAdded(ScintillaEditBase *sci, int ch)
             if (m.hasMatch() && !before.endsWith("/>")
                 && !(lexer == QLatin1String("hypertext") && voids.contains(m.captured(1).toLower()))) {
                 const QByteArray close = "</" + m.captured(1).toUtf8() + ">";
-                sci->send(SCI_INSERTTEXT, pos, reinterpret_cast<sptr_t>(close.constData()));
+                SciUtil::insertText(sci, pos, close);
             }
         }
         return;
@@ -610,10 +609,10 @@ ClipContext EditorChild::clipContext() const
         const sptr_t line = sci->send(SCI_LINEFROMPOSITION, sci->send(SCI_GETCURRENTPOS));
         const sptr_t a = sci->send(SCI_POSITIONFROMLINE, line);
         const sptr_t b = sci->send(SCI_GETLINEENDPOSITION, line);
-        ctx.lineText = QString::fromUtf8(reinterpret_cast<const char *>(sci->send(SCI_GETRANGEPOINTER, a, b - a)), int(b - a));
+        ctx.lineText = QString::fromUtf8(SciUtil::range(sci, a, b));
         const sptr_t s = sci->send(SCI_GETSELECTIONSTART), e = sci->send(SCI_GETSELECTIONEND);
         if (e > s)
-            ctx.selectedText = QString::fromUtf8(reinterpret_cast<const char *>(sci->send(SCI_GETRANGEPOINTER, s, e - s)), int(e - s));
+            ctx.selectedText = QString::fromUtf8(SciUtil::range(sci, s, e));
         ctx.useTabs = sci->send(SCI_GETUSETABS);
         ctx.tabSize = int(sci->send(SCI_GETTABWIDTH));
     }
@@ -647,7 +646,7 @@ bool EditorChild::expandClipAtCaret()
     const sptr_t end = sci->send(SCI_WORDENDPOSITION, pos, 1);
     if (start == end || end > pos)   // not at the end of a word
         return false;
-    const QString word = QString::fromUtf8(reinterpret_cast<const char *>(sci->send(SCI_GETRANGEPOINTER, start, end - start)), int(end - start));
+    const QString word = QString::fromUtf8(SciUtil::range(sci, start, end));
     const TextClips::Clip *clip = TextClips::Library::instance().findShortcut(m_schemeName, word);
     if (!clip)
         return false;
@@ -1248,7 +1247,7 @@ bool EditorChild::load(const QString &path, QString *error, std::optional<TextFi
         v->send(SCI_SETEOLMODE, toSciEol(m_eol));
     sci->send(SCI_SETREADONLY, 0);
     sci->send(SCI_CLEARALL);
-    sci->send(SCI_ADDTEXT, d.utf8.size(), reinterpret_cast<sptr_t>(d.utf8.constData()));
+    SciUtil::addText(sci, d.utf8);
     sci->send(SCI_SETREADONLY, ro);
     sci->send(SCI_EMPTYUNDOBUFFER);
     sci->send(SCI_SETSAVEPOINT);
@@ -1865,7 +1864,7 @@ void EditorChild::restoreUnsavedText(const QByteArray &utf8)
     // Byte-exact (NUL bytes too), one undo step back to what was loaded.
     sci->send(SCI_BEGINUNDOACTION);
     sci->send(SCI_CLEARALL);
-    sci->send(SCI_ADDTEXT, utf8.size(), reinterpret_cast<sptr_t>(utf8.constData()));
+    SciUtil::addText(sci, utf8);
     sci->send(SCI_ENDUNDOACTION);
     sci->send(SCI_SETREADONLY, ro);
     for (ScintillaEditBase *v : m_views)

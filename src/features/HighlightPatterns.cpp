@@ -92,8 +92,7 @@ void apply(ScintillaEditBase *sci, const QList<Pattern> &patterns, int firstLine
         const sptr_t le = sci->send(SCI_GETLINEENDPOSITION, line);
         if (le <= ls)
             continue;
-        const QString text = QString::fromUtf8(reinterpret_cast<const char *>(sci->send(SCI_GETRANGEPOINTER, ls, le - ls)),
-                                               le - ls);
+        const QString text = QString::fromUtf8(SciUtil::range(sci, ls, le));
         for (const auto &[re, value] : res)
             if (re.match(text).hasMatch()) {
                 sci->send(SCI_SETINDICATORVALUE, value);

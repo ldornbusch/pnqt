@@ -261,8 +261,7 @@ QList<QByteArray> splitLines(const QByteArray &text)
 Changes replaceText(const QList<ScintillaEditBase *> &views, const QByteArray &utf8, bool highlight)
 {
     ScintillaEditBase *sci = views.first();
-    const QByteArray old(reinterpret_cast<const char *>(sci->send(SCI_GETCHARACTERPOINTER)),
-                         sci->send(SCI_GETLENGTH));
+    const QByteArray old = SciUtil::text(sci);
     const QList<QByteArray> a = splitLines(old);
     const QList<QByteArray> b = splitLines(utf8);
     const std::vector<LineDiff::Row> rows = LineDiff::align(a, b);
@@ -310,7 +309,7 @@ Changes replaceText(const QList<ScintillaEditBase *> &views, const QByteArray &u
         const sptr_t end = it->aEnd >= lineCount ? sci->send(SCI_GETLENGTH) : sci->send(SCI_POSITIONFROMLINE, it->aEnd);
         const QByteArray text = utf8.mid(offset.at(it->bStart), offset.at(it->bEnd) - offset.at(it->bStart));
         sci->send(SCI_SETTARGETRANGE, start, end);
-        sci->send(SCI_REPLACETARGET, text.size(), reinterpret_cast<sptr_t>(text.constData()));
+        SciUtil::replaceTarget(sci, text);
         c.added += it->bEnd - it->bStart;
         c.removed += it->aEnd - it->aStart;
     }

@@ -111,7 +111,7 @@ void Map::ensure()
         return;
     m_dirty = false;
     const qint64 length = m_sci->send(SCI_GETLENGTH);
-    const QByteArray utf8(reinterpret_cast<const char *>(m_sci->send(SCI_GETCHARACTERPOINTER)), length);
+    const QByteArray utf8 = SciUtil::text(m_sci);
     m_positions.clear();
     m_codePoints.clear();
     m_offsets.clear();
@@ -174,7 +174,7 @@ QByteArray Map::bytes(qint64 offset, qint64 length)
     if (length <= 0)
         return out;
     if (direct()) {
-        const char *p = reinterpret_cast<const char *>(m_sci->send(SCI_GETRANGEPOINTER, uptr_t(offset - bom), length));
+        const char *p = SciUtil::rangePointer(m_sci, offset - bom, length);
         out.append(p, length);
     } else {
         out += m_encoded.mid(offset - bom, length);
@@ -221,7 +221,7 @@ QVector<Unit> Map::units(qint64 from, qint64 to)
         // starts before it or ends after it is read whole.
         const qint64 winStart = std::max<qint64>(0, docFrom - 3);
         const qint64 winEnd = std::min(docLength, docTo + 3);
-        const char *win = reinterpret_cast<const char *>(m_sci->send(SCI_GETRANGEPOINTER, uptr_t(winStart), winEnd - winStart));
+        const char *win = SciUtil::rangePointer(m_sci, winStart, winEnd - winStart);
         const char *doc = win - winStart;   // indexed by document position, only within the window
         qint64 start = docFrom;
         for (int k = 1; k <= 3 && docFrom - k >= winStart; ++k) {
@@ -780,7 +780,7 @@ bool ByteView::overwrite(qint64 offset, const QByteArray &input, QString *error)
     }
     sci->send(SCI_BEGINUNDOACTION);
     sci->send(SCI_SETTARGETRANGE, uptr_t(docStart), docEnd);
-    sci->send(SCI_REPLACETARGET, uptr_t(utf8.size()), reinterpret_cast<sptr_t>(utf8.constData()));
+    SciUtil::replaceTarget(sci, utf8);
     sci->send(SCI_ENDUNDOACTION);
     m_map.invalidate();
     m_message.clear();

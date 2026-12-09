@@ -190,7 +190,7 @@ Info at(EditorChild *e, Sci_Position pos)
         return info;
     }
     const qint64 n = std::min<qint64>(4, length - pos);
-    const char *p = reinterpret_cast<const char *>(sci->send(SCI_GETRANGEPOINTER, uptr_t(pos), n));
+    const char *p = SciUtil::rangePointer(sci, pos, n);
     const auto [cp, l] = Bytes::decodeUtf8(p, n);
     info.codePoint = cp;
     const QByteArray utf8(p, l);
@@ -323,7 +323,7 @@ void update(ScintillaEditBase *sci)
     const Sci_Position end = sci->send(SCI_GETLINEENDPOSITION, std::max(0, last));
     if (end <= start)
         return;
-    const char *text = reinterpret_cast<const char *>(sci->send(SCI_GETRANGEPOINTER, uptr_t(start), end - start));
+    const char *text = SciUtil::rangePointer(sci, start, end - start);
     sci->send(SCI_SETINDICATORCURRENT, kIndicator);
     sci->send(SCI_INDICATORCLEARRANGE, uptr_t(start), end - start);
     int prev = 0;

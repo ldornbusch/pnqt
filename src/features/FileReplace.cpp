@@ -111,7 +111,7 @@ Outcome apply(const FileSearch::Request &request, const QVector<Selection> &sele
             for (int i = int(hits.size()) - 1; i >= 0; --i) {
                 const QByteArray r = hits.at(i).replacement.toUtf8();
                 sci->send(SCI_SETTARGETRANGE, bytes.at(i).first, bytes.at(i).second);
-                sci->send(SCI_REPLACETARGET, r.size(), reinterpret_cast<sptr_t>(r.constData()));
+                SciUtil::replaceTarget(sci, r);
             }
             sci->send(SCI_ENDUNDOACTION);
             out.replaced += int(hits.size());

@@ -264,7 +264,7 @@ void FollowSession::insertAtEnd(const QByteArray &utf8)
 {
     ScintillaEditBase *sci = m_editor->views().first();
     sci->send(SCI_SETREADONLY, 0);
-    sci->send(SCI_APPENDTEXT, utf8.size(), reinterpret_cast<sptr_t>(utf8.constData()));
+    SciUtil::appendText(sci, utf8);
     sci->send(SCI_SETREADONLY, 1);
     sci->send(SCI_SETSAVEPOINT);
 }
@@ -300,8 +300,7 @@ void FollowSession::append(const QByteArray &utf8, bool note)
     // An unfinished last line is counted again once it is complete.
     if (!m_filter.isEmpty()) {
         const sptr_t ls = sci->send(SCI_POSITIONFROMLINE, firstLine);
-        const QString partial = QString::fromUtf8(reinterpret_cast<const char *>(sci->send(SCI_GETRANGEPOINTER, ls, oldLength - ls)),
-                                                  oldLength - ls);
+        const QString partial = QString::fromUtf8(SciUtil::range(sci, ls, oldLength));
         if (oldLength > ls && lineMatches(partial) && !isNote(firstLine))
             --m_shownLines;
     }
@@ -445,7 +444,7 @@ void FollowSession::capLines()
         sci->send(SCI_MARKERADD, first, SciNumbers::FollowNoteMarker);
     // The note in the first line says why the top is missing.
     sci->send(SCI_SETTARGETRANGE, 0, m_hasNote ? sci->send(SCI_POSITIONFROMLINE, 1) : 0);
-    sci->send(SCI_REPLACETARGET, note.size(), reinterpret_cast<sptr_t>(note.constData()));
+    SciUtil::replaceTarget(sci, note);
     if (!isNote(0))
         sci->send(SCI_MARKERADD, 0, SciNumbers::FollowNoteMarker);
     m_hasNote = true;
@@ -550,8 +549,7 @@ int FollowSession::applyFilter(int firstLine)
         const sptr_t le = sci->send(SCI_GETLINEENDPOSITION, line);
         if (line == lines - 1 && le == ls)
             break;   // the empty line after the last line end
-        const QString text = QString::fromUtf8(reinterpret_cast<const char *>(sci->send(SCI_GETRANGEPOINTER, ls, le - ls)),
-                                               le - ls);
+        const QString text = QString::fromUtf8(SciUtil::range(sci, ls, le));
         const bool note = isNote(line);   // separators and notes always show
         if (note || lineMatches(text)) {
             flush(line);

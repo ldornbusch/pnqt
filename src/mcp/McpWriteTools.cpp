@@ -4,6 +4,7 @@
 // window and project files. Every edit is one undo step in the editor.
 
 #include "mcp/McpTools.h"
+#include "editor/SciUtil.h"
 
 #include "app/CommandLine.h"
 #include "app/MainWindow.h"
@@ -92,7 +93,7 @@ QJsonObject replaceRange(MainWindow *w, EditorChild *e, sptr_t start, sptr_t end
     ScintillaEditBase *sci = e->editor();
     sci->send(SCI_BEGINUNDOACTION);
     sci->send(SCI_SETTARGETRANGE, uptr_t(start), end);
-    sci->send(SCI_REPLACETARGET, uptr_t(bytes.size()), reinterpret_cast<sptr_t>(bytes.constData()));
+    SciUtil::replaceTarget(sci, bytes);
     sci->send(SCI_ENDUNDOACTION);
     const sptr_t newEnd = start + bytes.size();
     if (fade)
@@ -690,7 +691,7 @@ Tool replaceTextTool(const Context &c)
                         rep.replace(QLatin1Char('\n'), eol);
                     const QByteArray bytes = rep.toUtf8();
                     sci->send(SCI_SETTARGETRANGE, uptr_t(start), end);
-                    sci->send(SCI_REPLACETARGET, uptr_t(bytes.size()), reinterpret_cast<sptr_t>(bytes.constData()));
+                    SciUtil::replaceTarget(sci, bytes);
                     Fade::range(sci, start, start + bytes.size());
                     if (i == int(hits.size()) - 1)
                         lastEnd = start + bytes.size();

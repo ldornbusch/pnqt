@@ -294,7 +294,7 @@ void MainWindow::runScript(const Scripts::Script &script)
             to = sci->send(SCI_GETLENGTH);
         }
         if (script.input != QLatin1String("none"))
-            input = QByteArray(reinterpret_cast<const char *>(sci->send(SCI_GETRANGEPOINTER, from, to - from)), int(to - from));
+            input = QByteArray(SciUtil::range(sci, from, to));
     }
     const QByteArray before = e ? EditorCommands::text(e->editor()) : QByteArray();
     QString error;
@@ -358,11 +358,11 @@ void MainWindow::runScript(const Scripts::Script &script)
                 sci->send(SCI_BEGINUNDOACTION);
                 if (mode == QLatin1String("insert")) {
                     const sptr_t pos = sci->send(SCI_GETCURRENTPOS);
-                    sci->send(SCI_INSERTTEXT, pos, reinterpret_cast<sptr_t>(result.constData()));
+                    SciUtil::insertText(sci, pos, result);
                     sci->send(SCI_GOTOPOS, pos + result.size());
                 } else {
                     sci->send(SCI_SETTARGETRANGE, from, to);
-                    sci->send(SCI_REPLACETARGET, result.size(), reinterpret_cast<sptr_t>(result.constData()));
+                    SciUtil::replaceTarget(sci, result);
                     sci->send(SCI_SETSEL, from, from + result.size());
                 }
                 sci->send(SCI_ENDUNDOACTION);
@@ -673,7 +673,7 @@ void MainWindow::jumpToTag(EditorChild *e, const Tags::Tag &tag)
     const sptr_t start = sci->send(SCI_POSITIONFROMLINE, line);
     const sptr_t end = sci->send(SCI_GETLINEENDPOSITION, line);
     // Select the name on its line (the caret goes to the line start otherwise).
-    const QByteArray text(reinterpret_cast<const char *>(sci->send(SCI_GETRANGEPOINTER, start, end - start)), int(end - start));
+    const QByteArray text(SciUtil::range(sci, start, end));
     const QByteArray name = tag.name.toUtf8();
     int at = -1;
     for (int from = 0; (at = text.indexOf(name, from)) >= 0; from = at + 1) {

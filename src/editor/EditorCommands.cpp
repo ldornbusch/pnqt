@@ -96,7 +96,7 @@ void writeLines(ScintillaEditBase *sci, const LineRange &r, const std::vector<Li
     if (range(sci, start, end) == out)
         return;
     sci->send(SCI_SETTARGETRANGE, start, end);
-    sci->send(SCI_REPLACETARGET, out.size(), reinterpret_cast<sptr_t>(out.constData()));
+    SciUtil::replaceTarget(sci, out);
 }
 
 void transformLines(ScintillaEditBase *sci, bool wholeDocument,
@@ -219,7 +219,7 @@ void ensureFinalNewline(ScintillaEditBase *sci)
         return;
     const int mode = int(sci->send(SCI_GETEOLMODE));
     const char *eol = mode == SC_EOL_CRLF ? "\r\n" : mode == SC_EOL_CR ? "\r" : "\n";
-    sci->send(SCI_APPENDTEXT, sptr_t(strlen(eol)), reinterpret_cast<sptr_t>(eol));
+    SciUtil::appendText(sci, eol);
 }
 
 void clearWordHighlight(ScintillaEditBase *sci)
@@ -324,8 +324,8 @@ bool commentStream(ScintillaEditBase *sci, const Scheme &scheme)
     const sptr_t start = sci->send(SCI_GETSELECTIONSTART);
     const sptr_t end = sci->send(SCI_GETSELECTIONEND);
     UndoGroup undo(sci);
-    sci->send(SCI_INSERTTEXT, end, reinterpret_cast<sptr_t>(close.constData()));
-    sci->send(SCI_INSERTTEXT, start, reinterpret_cast<sptr_t>(open.constData()));
+    SciUtil::insertText(sci, end, close);
+    SciUtil::insertText(sci, start, open);
     sci->send(SCI_SETSEL, start, end + open.size() + close.size());
     return true;
 }
@@ -384,7 +384,7 @@ bool uncomment(ScintillaEditBase *sci, const Scheme &scheme)
             const QByteArray out = sel.left(lead) + inner + sel.mid(lead + trimmed.size());
             UndoGroup undo(sci);
             sci->send(SCI_SETTARGETRANGE, start, end);
-            sci->send(SCI_REPLACETARGET, out.size(), reinterpret_cast<sptr_t>(out.constData()));
+            SciUtil::replaceTarget(sci, out);
             sci->send(SCI_SETSEL, start, start + out.size());
             return true;
         }
@@ -561,7 +561,7 @@ void clipboardSwap(ScintillaEditBase *sci)
     cb->setText(QString::fromUtf8(range(sci, start, end)));
     UndoGroup undo(sci);
     sci->send(SCI_SETTARGETRANGE, start, end);
-    sci->send(SCI_REPLACETARGET, incoming.size(), reinterpret_cast<sptr_t>(incoming.constData()));
+    SciUtil::replaceTarget(sci, incoming);
     sci->send(SCI_SETSEL, start, start + incoming.size());
 }
 

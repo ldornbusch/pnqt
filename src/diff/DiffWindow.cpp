@@ -86,7 +86,7 @@ void replaceRange(ScintillaEditBase *sci, sptr_t start, sptr_t end, const QByteA
 {
     sci->send(SCI_BEGINUNDOACTION);
     sci->send(SCI_SETTARGETRANGE, start, end);
-    sci->send(SCI_REPLACETARGET, text.size(), reinterpret_cast<sptr_t>(text.constData()));
+    SciUtil::replaceTarget(sci, text);
     sci->send(SCI_ENDUNDOACTION);
 }
 

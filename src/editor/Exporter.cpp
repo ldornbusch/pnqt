@@ -45,7 +45,7 @@ QList<Run> runs(ScintillaEditBase *sci, qint64 start, qint64 end)
     QList<Run> out;
     const sptr_t length = sci->send(SCI_GETLENGTH);
     end = qMin<qint64>(end, length);
-    const char *text = reinterpret_cast<const char *>(sci->send(SCI_GETCHARACTERPOINTER));
+    const char *text = SciUtil::characters(sci);
     for (qint64 pos = start; pos < end;) {
         const int style = int(sci->send(SCI_GETSTYLEINDEXAT, pos));
         qint64 next = pos + 1;

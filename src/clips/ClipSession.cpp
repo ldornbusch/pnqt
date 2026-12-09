@@ -129,7 +129,7 @@ ClipSession *ClipSession::insert(ScintillaEditBase *sci, const TextClips::Clip &
 
     sci->send(SCI_BEGINUNDOACTION);
     sci->send(SCI_SETTARGETRANGE, start, end);
-    sci->send(SCI_REPLACETARGET, utf8.size(), reinterpret_cast<sptr_t>(utf8.constData()));
+    SciUtil::replaceTarget(sci, utf8);
     sci->send(SCI_ENDUNDOACTION);
 
     std::vector<Field> fields;
@@ -331,7 +331,7 @@ void ClipSession::syncMirrors()
         const sptr_t before = f.start < m_fields[size_t(masterIndex)].start ? text.size() - (f.end - f.start) : 0;
         m_growing = i;
         m_sci->send(SCI_SETTARGETRANGE, f.start, f.end);
-        m_sci->send(SCI_REPLACETARGET, text.size(), reinterpret_cast<sptr_t>(text.constData()));
+        SciUtil::replaceTarget(m_sci, text);
         m_growing = masterIndex;
         m_sci->send(SCI_SETSEL, anchor + before, caret + before);
     }

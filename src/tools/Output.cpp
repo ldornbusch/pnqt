@@ -168,7 +168,7 @@ void OutputView::append(const QString &text, const QString &pattern, const QStri
     normalised.replace(QLatin1Char('\r'), QLatin1Char('\n'));
     const QByteArray utf8 = normalised.toUtf8();
     send(SCI_SETREADONLY, 0);
-    send(SCI_APPENDTEXT, utf8.size(), reinterpret_cast<sptr_t>(utf8.constData()));
+    SciUtil::appendText(this, utf8);
     send(SCI_SETREADONLY, 1);
     styleNewLines(pattern, baseDir);
     if (follow) {
@@ -197,7 +197,7 @@ void OutputView::styleNewLines(const QString &pattern, const QString &baseDir)
         const sptr_t start = send(SCI_POSITIONFROMLINE, l);
         const sptr_t end = send(SCI_GETLINEENDPOSITION, l);
         const QString text = QString::fromUtf8(
-            reinterpret_cast<const char *>(send(SCI_GETRANGEPOINTER, start, end - start)), int(end - start));
+            SciUtil::range(this, start, end));
         int style = 0;
         if (text.startsWith(QLatin1String("> "))) {
             style = kInfoStyle;
@@ -223,8 +223,7 @@ void OutputView::clear()
 
 QString OutputView::text() const
 {
-    const sptr_t len = send(SCI_GETLENGTH);
-    return QString::fromUtf8(reinterpret_cast<const char *>(send(SCI_GETRANGEPOINTER, 0, len)), int(len));
+    return QString::fromUtf8(SciUtil::text(this));
 }
 
 std::optional<Output::ErrorRef> OutputView::errorAt(int line) const

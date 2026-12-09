@@ -130,13 +130,12 @@ int transform(EditorChild *e, const std::function<Result(const QByteArray &)> &f
             Fade::replaceText(e->views(), r.text);
         return r.count;
     }
-    const QByteArray text(reinterpret_cast<const char *>(sci->send(SCI_GETRANGEPOINTER, uptr_t(start), end - start)),
-                          int(end - start));
+    const QByteArray text(SciUtil::range(sci, start, end));
     const Result r = f(text);
     if (r.count > 0) {
         sci->send(SCI_BEGINUNDOACTION);
         sci->send(SCI_SETTARGETRANGE, uptr_t(start), end);
-        sci->send(SCI_REPLACETARGET, uptr_t(r.text.size()), reinterpret_cast<sptr_t>(r.text.constData()));
+        SciUtil::replaceTarget(sci, r.text);
         sci->send(SCI_ENDUNDOACTION);
         sci->send(SCI_SETSEL, uptr_t(start), start + r.text.size());
         Fade::range(sci, start, start + r.text.size());

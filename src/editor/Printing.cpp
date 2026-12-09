@@ -1,4 +1,5 @@
 #include "editor/Printing.h"
+#include "editor/SciUtil.h"
 
 #include "editor/EditorChild.h"
 #include "schemes/Scheme.h"
@@ -124,9 +125,7 @@ std::unique_ptr<ScintillaEditBase> styledCopy(EditorChild *child, bool lineNumbe
     auto copy = std::make_unique<ScintillaEditBase>();
     copy->setAttribute(Qt::WA_DontShowOnScreen);
     copy->send(SCI_SETCODEPAGE, SC_CP_UTF8);
-    const sptr_t length = src->send(SCI_GETLENGTH);
-    const char *text = reinterpret_cast<const char *>(src->send(SCI_GETCHARACTERPOINTER));
-    copy->send(SCI_APPENDTEXT, length, reinterpret_cast<sptr_t>(text));
+    SciUtil::appendText(copy.get(), SciUtil::text(src));
     copy->send(SCI_SETTABWIDTH, src->send(SCI_GETTABWIDTH));
     copy->send(SCI_SETUSETABS, src->send(SCI_GETUSETABS));
 

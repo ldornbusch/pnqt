@@ -23,12 +23,12 @@ inline QColor fromBgr(sptr_t c)
 }
 
 // The whole document / the bytes of [start, end).
-inline QByteArray text(ScintillaEditBase *sci)
+inline QByteArray text(const ScintillaEditBase *sci)
 {
     return QByteArray(reinterpret_cast<const char *>(sci->send(SCI_GETCHARACTERPOINTER)), int(sci->send(SCI_GETLENGTH)));
 }
 
-inline QByteArray range(ScintillaEditBase *sci, sptr_t start, sptr_t end)
+inline QByteArray range(const ScintillaEditBase *sci, sptr_t start, sptr_t end)
 {
     // Never past the text: a position remembered a moment ago (the caret,
     // while Scintilla reports a deletion before it has moved it) may lie
@@ -42,20 +42,55 @@ inline QByteArray range(ScintillaEditBase *sci, sptr_t start, sptr_t end)
                       int(end - start));
 }
 
+// Scintilla's own buffer, without a copy, for loops over much text. Valid
+// only until the text changes; lengths are the caller's to keep right.
+inline const char *characters(const ScintillaEditBase *sci)
+{
+    return reinterpret_cast<const char *>(sci->send(SCI_GETCHARACTERPOINTER));
+}
+
+inline const char *rangePointer(const ScintillaEditBase *sci, sptr_t start, sptr_t length)
+{
+    return reinterpret_cast<const char *>(sci->send(SCI_GETRANGEPOINTER, uptr_t(start), length));
+}
+
+// Text into the document, by length (NUL bytes included).
+inline sptr_t replaceTarget(ScintillaEditBase *sci, const QByteArray &utf8)
+{
+    return sci->send(SCI_REPLACETARGET, uptr_t(utf8.size()), reinterpret_cast<sptr_t>(utf8.constData()));
+}
+
+inline void insertText(ScintillaEditBase *sci, sptr_t pos, const QByteArray &utf8)
+{
+    // SCI_INSERTTEXT stops at a NUL byte: insert by length via the target.
+    sci->send(SCI_SETTARGETRANGE, uptr_t(pos), pos);
+    replaceTarget(sci, utf8);
+}
+
+inline void appendText(ScintillaEditBase *sci, const QByteArray &utf8)
+{
+    sci->send(SCI_APPENDTEXT, uptr_t(utf8.size()), reinterpret_cast<sptr_t>(utf8.constData()));
+}
+
+inline void addText(ScintillaEditBase *sci, const QByteArray &utf8)
+{
+    sci->send(SCI_ADDTEXT, uptr_t(utf8.size()), reinterpret_cast<sptr_t>(utf8.constData()));
+}
+
 // Replaces the whole document (one undo step, caret at the start). Unlike
 // SCI_SETTEXT this takes a length, so NUL bytes do not cut the text short.
 inline void setText(ScintillaEditBase *sci, const QByteArray &utf8)
 {
     sci->send(SCI_BEGINUNDOACTION);
     sci->send(SCI_CLEARALL);
-    sci->send(SCI_ADDTEXT, utf8.size(), reinterpret_cast<sptr_t>(utf8.constData()));
+    addText(sci, utf8);
     sci->send(SCI_ENDUNDOACTION);
     sci->send(SCI_SETEMPTYSELECTION, 0);
 }
 
 // The font name of a style, whatever its length (Scintilla copies the whole
 // name, so a buffer of a fixed size is not safe).
-inline QByteArray styleFont(ScintillaEditBase *sci, int style)
+inline QByteArray styleFont(const ScintillaEditBase *sci, int style)
 {
     const sptr_t n = sci->send(SCI_STYLEGETFONT, style, 0);
     if (n <= 0)

@@ -487,7 +487,7 @@ ToolRun *MainWindow::runTool(const Tools::Tool &tool)
                 const QByteArray result = run->standardOutput();
                 sci->send(SCI_BEGINUNDOACTION);
                 sci->send(SCI_SETTARGETRANGE, selStart, selEnd);
-                sci->send(SCI_REPLACETARGET, result.size(), reinterpret_cast<sptr_t>(result.constData()));
+                SciUtil::replaceTarget(sci, result);
                 sci->send(SCI_ENDUNDOACTION);
                 sci->send(SCI_SETSEL, selStart, selStart + result.size());
             }

@@ -1,4 +1,5 @@
 #include "editor/ScrollWidth.h"
+#include "editor/SciUtil.h"
 
 #include <ScintillaEditBase.h>
 #include <Scintilla.h>
@@ -33,7 +34,7 @@ int update(ScintillaEditBase *sci)
     // pointer is Scintilla's own buffer, gap closed). Tabs go to the next
     // tab stop; UTF-8 continuation bytes don't count.
     const sptr_t length = sci->send(SCI_GETLENGTH);
-    const char *text = reinterpret_cast<const char *>(sci->send(SCI_GETCHARACTERPOINTER));
+    const char *text = SciUtil::characters(sci);
     const int tab = std::max(1, int(sci->send(SCI_GETTABWIDTH)));
     std::vector<std::pair<sptr_t, sptr_t>> best;   // (columns, line), smallest first
     best.reserve(kCandidates + 1);

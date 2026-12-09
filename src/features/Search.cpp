@@ -1,4 +1,5 @@
 #include "features/Search.h"
+#include "editor/SciUtil.h"
 
 #include <ScintillaEditBase.h>
 #include <Scintilla.h>
@@ -63,7 +64,7 @@ struct DocText {
     explicit DocText(ScintillaEditBase *sci)
     {
         const sptr_t len = sci->send(SCI_GETLENGTH);
-        const char *p = reinterpret_cast<const char *>(sci->send(SCI_GETCHARACTERPOINTER));
+        const char *p = SciUtil::characters(sci);
         if (TextFile::isValidUtf8(QByteArray::fromRawData(p, qsizetype(len)))) {
             text = QString::fromUtf8(p, qsizetype(len));
             return;
@@ -234,7 +235,7 @@ void selectRange(ScintillaEditBase *sci, sptr_t s, sptr_t e)
 
 sptr_t replaceTarget(ScintillaEditBase *sci, const Pattern &p)
 {
-    return sci->send(SCI_REPLACETARGET, p.replace.size(), reinterpret_cast<sptr_t>(p.replace.constData()));
+    return SciUtil::replaceTarget(sci, p.replace);
 }
 
 } // namespace
@@ -334,7 +335,7 @@ Result replace(ScintillaEditBase *sci, const Options &opt)
         if (selEnd > selStart && m.hasMatch() && m.capturedEnd() == e) {
             const QByteArray rep = Regex::expand(m, p.replaceTemplate).toUtf8();
             sci->send(SCI_SETTARGETRANGE, selStart, selEnd);
-            sci->send(SCI_REPLACETARGET, rep.size(), reinterpret_cast<sptr_t>(rep.constData()));
+            SciUtil::replaceTarget(sci, rep);
             const sptr_t at = opt.searchUp ? selStart : selStart + rep.size();
             sci->send(SCI_SETSEL, at, at);
         }
@@ -380,7 +381,7 @@ int replaceAll(ScintillaEditBase *sci, const Options &opt)
         for (auto h = hits.rbegin(); h != hits.rend(); ++h) {
             const QByteArray rep = Regex::expand(h->match, p.replaceTemplate).toUtf8();
             sci->send(SCI_SETTARGETRANGE, h->start, h->end);
-            sci->send(SCI_REPLACETARGET, rep.size(), reinterpret_cast<sptr_t>(rep.constData()));
+            SciUtil::replaceTarget(sci, rep);
             delta += rep.size() - (h->end - h->start);
         }
         sci->send(SCI_ENDUNDOACTION);
@@ -478,8 +479,7 @@ QString wordAtCaret(ScintillaEditBase *sci)
     }
     if (sci->send(SCI_LINEFROMPOSITION, start) != sci->send(SCI_LINEFROMPOSITION, end))
         return {};
-    const char *p = reinterpret_cast<const char *>(sci->send(SCI_GETRANGEPOINTER, start, end - start));
-    return QString::fromUtf8(p, int(end - start));
+    return QString::fromUtf8(SciUtil::range(sci, start, end));
 }
 
 } // namespace Search

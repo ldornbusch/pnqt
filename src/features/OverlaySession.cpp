@@ -34,8 +34,7 @@ QList<QByteArray> documentLines(ScintillaEditBase *sci)
     for (sptr_t l = 0; l < count; ++l) {
         const sptr_t start = sci->send(SCI_POSITIONFROMLINE, l);
         const sptr_t end = sci->send(SCI_GETLINEENDPOSITION, l);
-        lines << QByteArray(reinterpret_cast<const char *>(sci->send(SCI_GETRANGEPOINTER, start, end - start)),
-                            int(end - start));
+        lines << QByteArray(SciUtil::range(sci, start, end));
     }
     return lines;
 }
