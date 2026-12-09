@@ -526,7 +526,7 @@ QString DiffWindow::summary() const
 {
     if (m_hunks.empty())
         return tr("The documents are identical");
-    const QString changes = m_hunks.size() == 1 ? tr("1 change") : tr("%1 changes").arg(m_hunks.size());
+    const QString changes = tr("%n change(s)", nullptr, int(m_hunks.size()));
     return QStringLiteral("%1: +%2 −%3").arg(changes).arg(m_added).arg(m_removed);
 }
 

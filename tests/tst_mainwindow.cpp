@@ -2328,9 +2328,9 @@ private slots:
         };
         answer(QMessageBox::No);
         replaceButton->click();
-        QVERIFY(question.contains("Replace 2 changes in 2 files?"));
-        QVERIFY(question.contains("1 file will be written to disk"));
-        QVERIFY(question.contains("1 open document will be changed in the editor"));
+        QVERIFY(question.contains("Replace 2 change(s) in 2 file(s)?"));
+        QVERIFY(question.contains("1 file(s) will be written to disk"));
+        QVERIFY(question.contains("1 open document(s) will be changed in the editor"));
         QCOMPARE(read("a.txt"), QByteArray("foo 1\r\nfoo 2\r\n"));
         answer(QMessageBox::Yes);
         replaceButton->click();
@@ -2338,7 +2338,7 @@ private slots:
         QCOMPARE(read("a.txt"), QByteArray("bar 1\r\nfoo 2\r\n"));   // disk, CRLF kept
         QCOMPARE(EditorCommands::text(b->editor()), QByteArray("bar\n"));   // open: in the editor
         QCOMPARE(read("b.txt"), QByteArray("foo\n"));                      // ...not saved
-        QVERIFY(pane->statusText().contains("Replaced 2 matches"));
+        QVERIFY(pane->statusText().contains("Replaced 2 match(es)"));
 
         // Undo Replace in Files restores both.
         QVERIFY(w->command("search.undoReplaceInFiles")->isEnabled());
@@ -2355,7 +2355,7 @@ private slots:
             box->button(QMessageBox::Yes)->click();
         });
         dlg->findChild<QPushButton *>("find.replaceAll")->click();
-        QTRY_VERIFY(pane->statusText().contains("Replaced 3 matches"));
+        QTRY_VERIFY(pane->statusText().contains("Replaced 3 match(es)"));
         QCOMPARE(read("a.txt"), QByteArray("bar 1\r\nbar 2\r\n"));
         b->editor()->send(SCI_SETSAVEPOINT);
         b->close();
@@ -2408,7 +2408,7 @@ private slots:
         auto *d = qobject_cast<DiffWindow *>(w->findChild<QMdiArea *>()->currentSubWindow());
         QVERIFY(d);
         QCOMPARE(d->windowTitle(), QString("Diff: old.txt \u21C4 new.txt"));
-        QCOMPARE(d->summary(), QString("2 changes: +2 \u22121"));
+        QCOMPARE(d->summary(), QString("2 change(s): +2 \u22121"));
         QVERIFY(w->findChild<QTabBar *>("documentTabs")->tabText(0).startsWith("Diff:"));
         // The window's own toolbar carries the commands.
         QVERIFY(d->toolBar()->actions().contains(w->command("diff.copyToLeft")));

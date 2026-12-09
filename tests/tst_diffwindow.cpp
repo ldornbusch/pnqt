@@ -44,7 +44,7 @@ private slots:
         DiffWindow w(DiffWindow::fromText("old", "one\ntwo\nthree\nfour\n"),
                      DiffWindow::fromText("new", "one\n2\nthree\nfour\nfive\n"));
         QCOMPARE(w.changeCount(), 2);
-        QCOMPARE(w.summary(), QString("2 changes: +2 −1"));
+        QCOMPARE(w.summary(), QString("2 change(s): +2 −1"));
         EditorView *l = w.view(DiffWindow::Left), *r = w.view(DiffWindow::Right);
         QVERIFY(hasMarker(l, 1, 22) && hasMarker(r, 1, 22));   // changed: both sides
         QVERIFY(hasMarker(r, 4, 20));                          // added: right

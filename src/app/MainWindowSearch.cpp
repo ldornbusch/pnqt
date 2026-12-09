@@ -308,14 +308,11 @@ void MainWindow::replaceSelected(bool confirm)
         }
         QString where;
         if (disk > 0)
-            where += QLatin1Char('\n') + (disk == 1 ? tr("1 file will be written to disk.")
-                                                     : tr("%1 files will be written to disk.").arg(disk));
+            where += QLatin1Char('\n') + tr("%n file(s) will be written to disk.", nullptr, disk);
         if (open > 0)
-            where += QLatin1Char('\n') + (open == 1 ? tr("1 open document will be changed in the editor (not saved).")
-                                                     : tr("%1 open documents will be changed in the editor (not saved).").arg(open));
-        const QString what = (changes == 1 ? tr("Replace 1 change") : tr("Replace %1 changes").arg(changes))
-                             + QLatin1Char(' ')
-                             + (selections.size() == 1 ? tr("in 1 file?") : tr("in %1 files?").arg(selections.size()));
+            where += QLatin1Char('\n') + tr("%n open document(s) will be changed in the editor (not saved).", nullptr, open);
+        const QString what = tr("Replace %n change(s)", nullptr, changes) + QLatin1Char(' ')
+                             + tr("in %n file(s)?", nullptr, int(selections.size()));
         const auto answer = QMessageBox::question(this, tr("Replace in Files"),
                                                   what + QLatin1Char('\n') + where + QLatin1Char('\n') + QLatin1Char('\n')
                                                       + tr("Search > Undo Replace in Files can restore them."));
@@ -337,13 +334,11 @@ void MainWindow::replaceSelected(bool confirm)
     progress.reset();
     if (!o.batch.isEmpty())
         m_lastReplace = o.batch;
-    QString text = (o.cancelled ? tr("Cancelled.") + QLatin1Char(' ') : QString()) + (o.replaced == 1 ? tr("Replaced 1 match") : tr("Replaced %1 matches").arg(o.replaced))
-                   + QLatin1Char(' ') + (o.files == 1 ? tr("in 1 file.") : tr("in %1 files.").arg(o.files));
+    QString text = (o.cancelled ? tr("Cancelled.") + QLatin1Char(' ') : QString()) + tr("Replaced %n match(es)", nullptr, o.replaced)
+                   + QLatin1Char(' ') + tr("in %n file(s).", nullptr, o.files);
     if (o.openDocuments > 0)
         text += QLatin1Char(' ')
-                + (o.openDocuments == 1 ? tr("1 open document was changed in the editor; save it to keep the change.")
-                                        : tr("%1 open documents were changed in the editor; save them to keep the changes.")
-                                              .arg(o.openDocuments));
+                + tr("%n open document(s) changed in the editor; save to keep the changes.", nullptr, o.openDocuments);
     if (!o.skipped.isEmpty())
         text += QLatin1Char(' ') + tr("Skipped: %1 (hover for details).").arg(o.skipped.size());
     pane->showReplaceOutcome(text, o.skipped);
@@ -355,8 +350,7 @@ void MainWindow::undoReplaceInFiles()
 {
     const FileReplace::UndoOutcome u = FileReplace::undo(m_lastReplace);
     m_lastReplace = {};
-    QString text = u.restored == 1 ? tr("Undo Replace in Files: 1 file restored.")
-                                   : tr("Undo Replace in Files: %1 files restored.").arg(u.restored);
+    QString text = tr("Undo Replace in Files: %n file(s) restored.", nullptr, u.restored);
     if (!u.skipped.isEmpty())
         text += QLatin1Char(' ') + tr("Not restored because they changed since: %1 (hover for details).").arg(u.skipped.size());
     findResultsPane()->showReplaceOutcome(text, u.skipped);

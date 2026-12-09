@@ -621,17 +621,7 @@ Eine Datei namens &quot;portable&quot; neben dem Programm legt die Einstellungen
         <translation type="unfinished">Die Dokumente sind identisch</translation>
     </message>
     <message>
-        <location line="-269"/>
-        <source>1 change</source>
-        <translation type="unfinished">1 Änderung</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>%1 changes</source>
-        <translation type="unfinished">%1 Änderungen</translation>
-    </message>
-    <message>
-        <location line="+14"/>
+        <location line="-255"/>
         <source>(on top)</source>
         <translation type="unfinished">(oben)</translation>
     </message>
@@ -655,8 +645,16 @@ Eine Datei namens &quot;portable&quot; neben dem Programm legt die Einstellungen
         <source>Transparency of the top side%1</source>
         <translation type="unfinished">Transparenz der oberen Seite%1</translation>
     </message>
+    <message numerus="yes">
+        <location line="+106"/>
+        <source>%n change(s)</source>
+        <translation type="unfinished">
+            <numerusform>%n Änderung</numerusform>
+            <numerusform>%n Änderungen</numerusform>
+        </translation>
+    </message>
     <message>
-        <location line="+376"/>
+        <location line="+270"/>
         <source>Put the caret in a change first (Next Difference%1 goes to the next one)</source>
         <translation type="unfinished">Zuerst die Einfügemarke in eine Änderung setzen (Nächster Unterschied%1 springt zur nächsten)</translation>
     </message>
@@ -2123,7 +2121,7 @@ Es gibt keine Ergebnisse</translation>
         <location line="+8"/>
         <location line="+953"/>
         <location line="+141"/>
-        <location filename="../src/app/MainWindowSearch.cpp" line="+507"/>
+        <location filename="../src/app/MainWindowSearch.cpp" line="+501"/>
         <source>Programmer&apos;s Notepad</source>
         <translation>Cute Programmer&apos;s Notepad</translation>
     </message>
@@ -4319,7 +4317,7 @@ Trotzdem in ANSI umwandeln?</translation>
         <translation type="unfinished">Keine Tags in diesem Dokument</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowSearch.cpp" line="-315"/>
+        <location filename="../src/app/MainWindowSearch.cpp" line="-309"/>
         <source>There is no current file</source>
         <translation type="unfinished">Es gibt keine aktuelle Datei</translation>
     </message>
@@ -4340,13 +4338,13 @@ Trotzdem in ANSI umwandeln?</translation>
     </message>
     <message>
         <location line="+41"/>
-        <location line="+53"/>
+        <location line="+50"/>
         <location line="+10"/>
         <source>Replace in Files</source>
         <translation type="unfinished">In Dateien ersetzen</translation>
     </message>
     <message>
-        <location line="-62"/>
+        <location line="-59"/>
         <source>Replace every match of &quot;%1&quot; with &quot;%2&quot; without a preview?
 
 Open documents are changed in the editor; other files are written to disk. Search &gt; Undo Replace in Files can restore them.</source>
@@ -4355,47 +4353,7 @@ Open documents are changed in the editor; other files are written to disk. Searc
 Geöffnete Dokumente werden im Editor geändert, andere Dateien auf die Festplatte geschrieben. Suchen &gt; Ersetzen in Dateien rückgängig kann sie wiederherstellen.</translation>
     </message>
     <message>
-        <location line="+44"/>
-        <source>1 file will be written to disk.</source>
-        <translation type="unfinished">1 Datei wird auf die Festplatte geschrieben.</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>%1 files will be written to disk.</source>
-        <translation type="unfinished">%1 Dateien werden auf die Festplatte geschrieben.</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>1 open document will be changed in the editor (not saved).</source>
-        <translation type="unfinished">1 geöffnetes Dokument wird im Editor geändert (nicht gespeichert).</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>%1 open documents will be changed in the editor (not saved).</source>
-        <translation type="unfinished">%1 geöffnete Dokumente werden im Editor geändert (nicht gespeichert).</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Replace 1 change</source>
-        <translation type="unfinished">1 Änderung ersetzen</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Replace %1 changes</source>
-        <translation type="unfinished">%1 Änderungen ersetzen</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>in 1 file?</source>
-        <translation type="unfinished">in 1 Datei?</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>in %1 files?</source>
-        <translation type="unfinished">in %1 Dateien?</translation>
-    </message>
-    <message>
-        <location line="+3"/>
+        <location line="+51"/>
         <source>Search &gt; Undo Replace in Files can restore them.</source>
         <translation type="unfinished">Suchen &gt; Ersetzen in Dateien rückgängig kann sie wiederherstellen.</translation>
     </message>
@@ -4411,53 +4369,77 @@ Geöffnete Dokumente werden im Editor geändert, andere Dateien auf die Festplat
     </message>
     <message>
         <location line="+13"/>
-        <source>Replaced 1 match</source>
-        <translation type="unfinished">1 Treffer ersetzt</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Replaced %1 matches</source>
-        <translation type="unfinished">%1 Treffer ersetzt</translation>
-    </message>
-    <message>
-        <location line="+0"/>
         <source>Cancelled.</source>
         <translation type="unfinished">Abgebrochen.</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>in 1 file.</source>
-        <translation type="unfinished">in 1 Datei.</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>in %1 files.</source>
-        <translation type="unfinished">in %1 Dateien.</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>1 open document was changed in the editor; save it to keep the change.</source>
-        <translation type="unfinished">1 geöffnetes Dokument wurde im Editor geändert; speichern Sie es, um die Änderung zu behalten.</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>%1 open documents were changed in the editor; save them to keep the changes.</source>
-        <translation type="unfinished">%1 geöffnete Dokumente wurden im Editor geändert; speichern Sie sie, um die Änderungen zu behalten.</translation>
-    </message>
-    <message>
-        <location line="+3"/>
+        <location line="+6"/>
         <source>Skipped: %1 (hover for details).</source>
         <translation type="unfinished">Übersprungen: %1 (Details beim Überfahren mit der Maus).</translation>
     </message>
-    <message>
-        <location line="+10"/>
-        <source>Undo Replace in Files: 1 file restored.</source>
-        <translation type="unfinished">Ersetzen in Dateien rückgängig: 1 Datei wiederhergestellt.</translation>
+    <message numerus="yes">
+        <location line="-32"/>
+        <source>%n file(s) will be written to disk.</source>
+        <translation type="unfinished">
+            <numerusform>%n Datei wird auf die Festplatte geschrieben.</numerusform>
+            <numerusform>%n Dateien werden auf die Festplatte geschrieben.</numerusform>
+        </translation>
     </message>
-    <message>
+    <message numerus="yes">
+        <location line="+2"/>
+        <source>%n open document(s) will be changed in the editor (not saved).</source>
+        <translation type="unfinished">
+            <numerusform>%n offenes Dokument wird im Editor geändert (nicht gespeichert).</numerusform>
+            <numerusform>%n offene Dokumente werden im Editor geändert (nicht gespeichert).</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <location line="+1"/>
-        <source>Undo Replace in Files: %1 files restored.</source>
-        <translation type="unfinished">Ersetzen in Dateien rückgängig: %1 Dateien wiederhergestellt.</translation>
+        <source>Replace %n change(s)</source>
+        <translation type="unfinished">
+            <numerusform>%n Änderung ersetzen</numerusform>
+            <numerusform>%n Änderungen ersetzen</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+1"/>
+        <source>in %n file(s)?</source>
+        <translation type="unfinished">
+            <numerusform>in %n Datei?</numerusform>
+            <numerusform>in %n Dateien?</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+22"/>
+        <source>Replaced %n match(es)</source>
+        <translation type="unfinished">
+            <numerusform>%n Treffer ersetzt</numerusform>
+            <numerusform>%n Treffer ersetzt</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+1"/>
+        <source>in %n file(s).</source>
+        <translation type="unfinished">
+            <numerusform>in %n Datei.</numerusform>
+            <numerusform>in %n Dateien.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+3"/>
+        <source>%n open document(s) changed in the editor; save to keep the changes.</source>
+        <translation type="unfinished">
+            <numerusform>%n offenes Dokument im Editor geändert; speichern, um die Änderungen zu behalten.</numerusform>
+            <numerusform>%n offene Dokumente im Editor geändert; speichern, um die Änderungen zu behalten.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+12"/>
+        <source>Undo Replace in Files: %n file(s) restored.</source>
+        <translation type="unfinished">
+            <numerusform>Ersetzen in Dateien rückgängig: %n Datei wiederhergestellt.</numerusform>
+            <numerusform>Ersetzen in Dateien rückgängig: %n Dateien wiederhergestellt.</numerusform>
+        </translation>
     </message>
     <message>
         <location line="+2"/>
