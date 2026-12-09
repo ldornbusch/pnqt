@@ -20,11 +20,6 @@ QString tr(const char *text)
     return QCoreApplication::translate("EncodingFixes", text);
 }
 
-bool latinLetter(int cp)
-{
-    return (cp >= 'a' && cp <= 'z') || (cp >= 'A' && cp <= 'Z');
-}
-
 } // namespace
 
 Result apply(Fix fix, const QByteArray &utf8)
@@ -49,7 +44,7 @@ Result apply(Fix fix, const QByteArray &utf8)
             else if (fix == Fix::InvalidAnsi)
                 out = TextFile::decodeAs(QByteArray(1, p[i]), TextFile::Encoding::Ansi, TextFile::Eol::Lf).utf8, changed = true;
         } else {
-            const bool mixed = CharInfo::isCyrillicOrGreekLookAlike(cp) && (latinLetter(prev) || latinLetter(next));
+            const bool mixed = CharInfo::inMixedScript(cp, prev, next);
             const QString ascii = CharInfo::asciiFor(cp, mixed);
             const Bytes::Kind kind = Bytes::classify(cp, l);
             switch (fix) {

@@ -26,6 +26,9 @@ QString name(int codePoint);
 // (`mixedScript`).
 QString asciiFor(int codePoint, bool mixedScript = true);
 bool isCyrillicOrGreekLookAlike(int codePoint);
+// A Cyrillic or Greek look-alike next to a Latin letter (prev/next: the
+// code points around it, -1 at the ends): a word in mixed scripts.
+bool inMixedScript(int codePoint, int prev, int next);
 
 // Why the character deserves a look, or empty. -1 is an invalid byte.
 QString warning(int codePoint, bool mixedScript = true);

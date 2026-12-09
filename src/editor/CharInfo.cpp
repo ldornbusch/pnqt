@@ -234,6 +234,12 @@ QString summary(const Info &info)
 
 // ---------------------------------------------------------------- marks
 
+bool inMixedScript(int cp, int prev, int next)
+{
+    auto latinLetter = [](int c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'); };
+    return isCyrillicOrGreekLookAlike(cp) && (latinLetter(prev) || latinLetter(next));
+}
+
 namespace Marks {
 
 namespace {
@@ -255,11 +261,6 @@ QByteArray utf8Of(int cp)
     return QString::fromUcs4(&c, 1).toUtf8();
 }
 
-bool latinLetter(int cp)
-{
-    return (cp >= 'a' && cp <= 'z') || (cp >= 'A' && cp <= 'Z');
-}
-
 } // namespace
 
 bool marked(const QString &mode, int cp, int prev, int next)
@@ -271,7 +272,7 @@ bool marked(const QString &mode, int cp, int prev, int next)
     if (cp < 0x80 && cp >= 0x20 && cp != 0x7F)
         return false;
     if (isCyrillicOrGreekLookAlike(cp))
-        return latinLetter(prev) || latinLetter(next);
+        return inMixedScript(cp, prev, next);
     return !warning(cp, false).isEmpty();
 }
 
