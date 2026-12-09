@@ -1,4 +1,5 @@
 #include "diff/DiffWindow.h"
+#include "app/Icons.h"
 #include "editor/EditorStyle.h"
 #include "editor/SciNumbers.h"
 
@@ -290,7 +291,7 @@ DiffWindow::DiffWindow(const Source &left, const Source &right, QWidget *parent)
     layout->addLayout(middle, 1);
     layout->addWidget(m_status);
     setWidget(body);
-    setWindowIcon(QIcon::fromTheme(QStringLiteral("edit-copy")));
+    setWindowIcon(Icons::themed("edit-copy"));
 
     m_rediffTimer.setSingleShot(true);
     m_rediffTimer.setInterval(300);

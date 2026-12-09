@@ -3,6 +3,7 @@
 // the menus and toolbars built from it, and the menus that change.
 
 #include "app/MainWindow.h"
+#include "app/Icons.h"
 #include "app/MainWindowParts.h"
 
 #include "app/FileDialogs.h"
@@ -132,16 +133,6 @@ const char kOriginalPnUrl[] = "https://github.com/simonsteele/pn";
 
 QKeySequence keys(int k) { return QKeySequence(k); }
 
-QIcon themedIcon(const char *name, QStyle::StandardPixmap fallback)
-{
-    return QIcon::fromTheme(QString::fromLatin1(name), QApplication::style()->standardIcon(fallback));
-}
-
-QIcon themedIcon(const char *name)
-{
-    return QIcon::fromTheme(QString::fromLatin1(name));
-}
-
 // Navigate Backward / Forward: an arrow leaving a place (the dot). Drawn
 // here: the theme's plain arrows are already Copy Change to Left / Right.
 QIcon navIcon(bool forward)
@@ -240,19 +231,19 @@ void MainWindow::createCommands()
 
     // ---- File
     cmd(QStringLiteral("file.new"), tr("&Default"), K{keys(C | Qt::Key_N)}, [this] { newDocument(); })
-        ->setIcon(themedIcon("document-new", QStyle::SP_FileIcon));
+        ->setIcon(Icons::themed("document-new", QStyle::SP_FileIcon));
     cmd(QStringLiteral("file.new.project"), tr("&Project"), {}, [this] { newProjectDialog(); })
         ->setProperty("pnqtDescription", tr("Create a new project"));
     cmd(QStringLiteral("file.new.projectGroup"), tr("Project &Group"), {}, [this] { newProjectGroup(); })
         ->setProperty("pnqtDescription", tr("Start a new, empty project group"));
     cmd(QStringLiteral("file.open"), tr("&Open..."), K{keys(C | Qt::Key_O)}, [this] { openDialog(); })
-        ->setIcon(themedIcon("document-open", QStyle::SP_DialogOpenButton));
+        ->setIcon(Icons::themed("document-open", QStyle::SP_DialogOpenButton));
     cmd(QStringLiteral("file.openProject"), tr("Open Pro&ject(s)..."), {}, [this] { openProjectDialog(false); })
         ->setProperty("pnqtDescription", tr("Open projects or a project group"));
     cmd(QStringLiteral("file.openWorkspace"), tr("Open Wor&kspace..."), {}, [this] { openProjectDialog(true); })
         ->setProperty("pnqtDescription", tr("Open a project group (.ppg), replacing the current one"));
     docCmd(QStringLiteral("file.revert"), tr("Re&vert"), {}, [this](EditorChild *e) { revert(e); })
-        ->setIcon(themedIcon("document-revert"));
+        ->setIcon(Icons::themed("document-revert"));
     // In a Diff window, Save saves its changed side (diff.save).
     QAction *save = cmd(QStringLiteral("file.save"), tr("&Save"), K{keys(C | Qt::Key_S)}, [this] {
         if (activeDiff())
@@ -260,12 +251,12 @@ void MainWindow::createCommands()
         else if (EditorChild *e = activeEditor())
             e->save();
     });
-    save->setIcon(themedIcon("document-save", QStyle::SP_DialogSaveButton));
+    save->setIcon(Icons::themed("document-save", QStyle::SP_DialogSaveButton));
     m_docActions << save;
     docCmd(QStringLiteral("file.saveAs"), tr("Save &As..."), {}, [](EditorChild *e) { e->saveAs(); })
-        ->setIcon(themedIcon("document-save-as"));
+        ->setIcon(Icons::themed("document-save-as"));
     docCmd(QStringLiteral("file.saveAll"), tr("Save A&ll"), K{keys(C | S | Qt::Key_S)}, [this](EditorChild *) { saveAll(); })
-        ->setIcon(themedIcon("document-save-all", QStyle::SP_DialogSaveAllButton));
+        ->setIcon(Icons::themed("document-save-all", QStyle::SP_DialogSaveAllButton));
     cmd(QStringLiteral("file.saveWorkspaceAs"), tr("Save &Workspace As..."), {}, [this] { saveWorkspaceAs(); })
         ->setProperty("pnqtDescription", tr("Save the open projects as a project group (.ppg)"));
 
@@ -299,7 +290,7 @@ void MainWindow::createCommands()
            [this](EditorChild *e) { showProperties(e); });
     docCmd(QStringLiteral("file.close"), tr("&Close"), K{keys(C | Qt::Key_W), keys(C | Qt::Key_F4)},
            [](EditorChild *e) { e->close(); })
-        ->setIcon(themedIcon("document-close", QStyle::SP_DialogCloseButton));
+        ->setIcon(Icons::themed("document-close", QStyle::SP_DialogCloseButton));
     cmd(QStringLiteral("file.closeProject"), tr("Close P&roject(s)"), {}, [this] { closeProjects(); })
         ->setProperty("pnqtDescription", tr("Close all open projects"));
     docCmd(QStringLiteral("file.closeAll"), tr("Close All"), {}, [this](EditorChild *) {
@@ -310,7 +301,7 @@ void MainWindow::createCommands()
             e->setSkipSavePrompt(false);
     });
     docCmd(QStringLiteral("file.print"), tr("&Print..."), K{keys(C | Qt::Key_P)}, [this](EditorChild *e) { printDocument(e); })
-        ->setIcon(themedIcon("document-print"));
+        ->setIcon(Icons::themed("document-print"));
     cmd(QStringLiteral("file.printSetup"), tr("Print Set&up..."), {}, [this] { pageSetup(); })
         ->setProperty("pnqtDescription", tr("Paper, margins, header and footer for printing"));
     cmd(QStringLiteral("file.exit"), tr("E&xit"), K{keys(A | Qt::Key_F4)}, [this] { close(); });
@@ -351,16 +342,16 @@ void MainWindow::createCommands()
 
     // ---- Edit
     sciMsg(QStringLiteral("edit.undo"), tr("&Undo"), K{keys(C | Qt::Key_Z), keys(A | Qt::Key_Backspace)}, SCI_UNDO)
-        ->setIcon(themedIcon("edit-undo"));
-    sciMsg(QStringLiteral("edit.redo"), tr("&Redo"), K{keys(C | Qt::Key_Y)}, SCI_REDO)->setIcon(themedIcon("edit-redo"));
+        ->setIcon(Icons::themed("edit-undo"));
+    sciMsg(QStringLiteral("edit.redo"), tr("&Redo"), K{keys(C | Qt::Key_Y)}, SCI_REDO)->setIcon(Icons::themed("edit-redo"));
     sciMsg(QStringLiteral("edit.cut"), tr("Cu&t"), K{keys(C | Qt::Key_X), keys(C | S | Qt::Key_X), keys(S | Qt::Key_Delete)}, SCI_CUT)
-        ->setIcon(themedIcon("edit-cut"));
+        ->setIcon(Icons::themed("edit-cut"));
     sciMsg(QStringLiteral("edit.copy"), tr("&Copy"), K{keys(C | Qt::Key_C), keys(C | Qt::Key_Insert)}, SCI_COPY)
-        ->setIcon(themedIcon("edit-copy"));
+        ->setIcon(Icons::themed("edit-copy"));
     docCmd(QStringLiteral("edit.copyRtf"), tr("Copy as RTF"), K{keys(C | A | Qt::Key_C)}, [this](EditorChild *e) { copyAsRtf(e); })
         ->setProperty("pnqtDescription", tr("Copy the selection with its colours (RTF and HTML), e.g. for a word processor"));
     sciMsg(QStringLiteral("edit.paste"), tr("&Paste"), K{keys(C | Qt::Key_V), keys(C | S | Qt::Key_V), keys(S | Qt::Key_Insert)}, SCI_PASTE)
-        ->setIcon(themedIcon("edit-paste"));
+        ->setIcon(Icons::themed("edit-paste"));
     sciCmd(QStringLiteral("edit.clipboardSwap"), tr("Clip&board Swap"), K{keys(C | S | Qt::Key_C)}, EditorCommands::clipboardSwap);
     sciMsg(QStringLiteral("edit.delete"), tr("&Delete"), {}, SCI_CLEAR);
     sciMsg(QStringLiteral("edit.line.cut"), tr("Cu&t Line"), K{keys(C | Qt::Key_L)}, SCI_LINECUT);
@@ -437,7 +428,7 @@ void MainWindow::createCommands()
     // ---- Search
     docCmd(QStringLiteral("search.find"), tr("&Find"), K{keys(C | Qt::Key_F)},
            [this](EditorChild *) { showFind(FindDialog::Mode::Find); })
-        ->setIcon(themedIcon("edit-find"));
+        ->setIcon(Icons::themed("edit-find"));
     docCmd(QStringLiteral("search.findNext"), tr("Find &Next"), K{keys(Qt::Key_F3)}, [this](EditorChild *) { findAgain(false); });
     docCmd(QStringLiteral("search.findNextCurrentWord"), tr("Find Next Current &Word"), K{keys(C | Qt::Key_F3)},
            [this](EditorChild *) { findCurrentWord(false); });
@@ -446,15 +437,15 @@ void MainWindow::createCommands()
     docCmd(QStringLiteral("search.findPrevious"), tr("Find Pre&vious"), K{keys(S | Qt::Key_F3)}, [this](EditorChild *) { findAgain(true); });
     cmd(QStringLiteral("search.findInFiles"), tr("F&ind in Files"), K{keys(C | S | Qt::Key_F)},
         [this] { showFind(FindDialog::Mode::FindInFiles); })
-        ->setIcon(themedIcon("system-search"));
+        ->setIcon(Icons::themed("system-search"));
     cmd(QStringLiteral("search.replaceInFiles"), tr("Replace in Fi&les"), K{keys(C | S | Qt::Key_R)},
         [this] { showFind(FindDialog::Mode::ReplaceInFiles); })
-        ->setIcon(themedIcon("edit-find-replace"));
+        ->setIcon(Icons::themed("edit-find-replace"));
     cmd(QStringLiteral("search.undoReplaceInFiles"), tr("&Undo Replace in Files"), {}, [this] { undoReplaceInFiles(); })
         ->setProperty("pnqtDescription", tr("Restore the files changed by the last Replace in Files"));
     docCmd(QStringLiteral("search.replace"), tr("R&eplace"), K{keys(C | Qt::Key_R), keys(C | Qt::Key_H)},
            [this](EditorChild *) { showFind(FindDialog::Mode::Replace); })
-        ->setIcon(themedIcon("edit-find-replace"));
+        ->setIcon(Icons::themed("edit-find-replace"));
     docCmd(QStringLiteral("search.quickFind"), tr("&Quick Find"), K{keys(C | Qt::Key_Slash)}, [this](EditorChild *e) {
         // Seed with the selection (single line only), like PN.
         const bool empty = e->editor()->send(SCI_GETSELECTIONEMPTY) != 0;
@@ -552,9 +543,9 @@ void MainWindow::createCommands()
     }
     // PN: Ctrl+NumPad+ / Ctrl+NumPad- (as well as the standard keys).
     sciMsg(QStringLiteral("view.zoomIn"), tr("&Zoom In"),
-           K{QKeySequence(QKeySequence::ZoomIn), QKeySequence(QKeyCombination(Qt::ControlModifier | Qt::KeypadModifier, Qt::Key_Plus))}, SCI_ZOOMIN)->setIcon(themedIcon("zoom-in"));
+           K{QKeySequence(QKeySequence::ZoomIn), QKeySequence(QKeyCombination(Qt::ControlModifier | Qt::KeypadModifier, Qt::Key_Plus))}, SCI_ZOOMIN)->setIcon(Icons::themed("zoom-in"));
     sciMsg(QStringLiteral("view.zoomOut"), tr("Zoom O&ut"),
-           K{QKeySequence(QKeySequence::ZoomOut), QKeySequence(QKeyCombination(Qt::ControlModifier | Qt::KeypadModifier, Qt::Key_Minus))}, SCI_ZOOMOUT)->setIcon(themedIcon("zoom-out"));
+           K{QKeySequence(QKeySequence::ZoomOut), QKeySequence(QKeyCombination(Qt::ControlModifier | Qt::KeypadModifier, Qt::Key_Minus))}, SCI_ZOOMOUT)->setIcon(Icons::themed("zoom-out"));
     sciCmd(QStringLiteral("view.folding.toggle"), tr("Toggle Fold"),
            K{keys(C | Qt::Key_Asterisk), keys(C | Qt::KeypadModifier | Qt::Key_Asterisk)}, EditorCommands::toggleFoldAtCaret);
     sciCmd(QStringLiteral("view.folding.collapseAll"), tr("Collapse All Folds"),
@@ -723,7 +714,7 @@ void MainWindow::createCommands()
     docCmd(QStringLiteral("window.splitVertical"), tr("Split V&ertical"), {}, [](EditorChild *e) { e->split(Qt::Vertical); });
     docCmd(QStringLiteral("window.closeView"), tr("Close Vie&w"), {}, [](EditorChild *e) { e->closeView(); });
     docCmd(QStringLiteral("window.stopOverlay"), tr("Stop Overla&y"), {}, [](EditorChild *e) { e->stopOverlay(); })
-        ->setIcon(themedIcon("window-close", QStyle::SP_DialogCloseButton));
+        ->setIcon(Icons::themed("window-close", QStyle::SP_DialogCloseButton));
     auto overlayCmd = [this](const char *id, const QString &text, const QList<QKeySequence> &k,
                              std::function<void(OverlaySession *)> fn) {
         return docCmd(QString::fromLatin1(id), text, k, [fn](EditorChild *e) {
@@ -732,7 +723,7 @@ void MainWindow::createCommands()
         });
     };
     overlayCmd("window.overlay.swap", tr("Swap Over&lay Windows"), {}, [](OverlaySession *s) { s->swap(); })
-        ->setIcon(themedIcon("object-flip-vertical", QStyle::SP_BrowserReload));
+        ->setIcon(Icons::themed("object-flip-vertical", QStyle::SP_BrowserReload));
     // Next/previous difference: in the Diff window or the window overlay.
     auto difference = [this](bool next) {
         if (DiffWindow *d = activeDiff())
@@ -741,10 +732,10 @@ void MainWindow::createCommands()
             next ? e->overlaySession()->nextDifference() : e->overlaySession()->previousDifference();
     };
     cmd(QStringLiteral("diff.next"), tr("&Next Difference"), K{keys(Qt::Key_F7)}, [difference] { difference(true); })
-        ->setIcon(themedIcon("go-down", QStyle::SP_ArrowDown));
+        ->setIcon(Icons::themed("go-down", QStyle::SP_ArrowDown));
     cmd(QStringLiteral("diff.previous"), tr("&Previous Difference"), K{keys(S | Qt::Key_F7)},
         [difference] { difference(false); })
-        ->setIcon(themedIcon("go-up", QStyle::SP_ArrowUp));
+        ->setIcon(Icons::themed("go-up", QStyle::SP_ArrowUp));
     QAction *colours = checkable(overlayCmd("window.overlay.diffColours", tr("&Diff Colours"), {},
                                             [](OverlaySession *s) { s->setDiffColours(!s->diffColours()); }));
     colours->setProperty("pnqtDescription", tr("Colour the differences: green = only in your file, red = only in the other"));
@@ -785,10 +776,10 @@ void MainWindow::createCommands()
     };
     diffCmd("diff.copyToLeft", tr("Copy Change to &Left"), K{keys(A | Qt::Key_Left)},
             [](DiffWindow *d) { d->copyChangeTo(DiffWindow::Left); })
-        ->setIcon(themedIcon("go-previous", QStyle::SP_ArrowLeft));
+        ->setIcon(Icons::themed("go-previous", QStyle::SP_ArrowLeft));
     diffCmd("diff.copyToRight", tr("Copy Change to &Right"), K{keys(A | Qt::Key_Right)},
             [](DiffWindow *d) { d->copyChangeTo(DiffWindow::Right); })
-        ->setIcon(themedIcon("go-next", QStyle::SP_ArrowRight));
+        ->setIcon(Icons::themed("go-next", QStyle::SP_ArrowRight));
     diffCmd("diff.copyAllToLeft", tr("Copy All to Left"), {}, [](DiffWindow *d) { d->copyAllTo(DiffWindow::Left); });
     diffCmd("diff.copyAllToRight", tr("Copy All to Right"), {}, [](DiffWindow *d) { d->copyAllTo(DiffWindow::Right); });
     checkable(diffCmd("diff.ignoreWhitespace", tr("&Ignore Whitespace"), {},
@@ -799,16 +790,16 @@ void MainWindow::createCommands()
     checkable(diffCmd("diff.viewOverlay", tr("&Overlay View"), {}, [](DiffWindow *d) {
         d->setViewMode(d->viewMode() == DiffWindow::ViewMode::Overlay ? DiffWindow::ViewMode::SideBySide
                                                                      : DiffWindow::ViewMode::Overlay);
-    }))->setIcon(themedIcon("view-dual", QStyle::SP_TitleBarNormalButton));
+    }))->setIcon(Icons::themed("view-dual", QStyle::SP_TitleBarNormalButton));
     command(QStringLiteral("diff.viewOverlay"))
         ->setProperty("pnqtDescription", tr("Overlay view: lay the two sides on top of each other (off: side by side)"));
     diffCmd("diff.overlayFlip", tr("&Flip Overlay"), {}, [](DiffWindow *d) { d->flipOverlay(); })
-        ->setIcon(themedIcon("object-flip-vertical", QStyle::SP_BrowserReload));
+        ->setIcon(Icons::themed("object-flip-vertical", QStyle::SP_BrowserReload));
     command(QStringLiteral("diff.overlayFlip"))->setProperty("pnqtDescription", tr("Put the other side on top"));
     diffCmd("diff.swap", tr("S&wap Sides"), {}, [](DiffWindow *d) { d->swapSides(); })
-        ->setIcon(themedIcon("object-flip-horizontal", QStyle::SP_BrowserReload));
+        ->setIcon(Icons::themed("object-flip-horizontal", QStyle::SP_BrowserReload));
     diffCmd("diff.exportPatch", tr("&Export Unified Diff..."), {}, [this](DiffWindow *d) { exportPatch(d); })
-        ->setIcon(themedIcon("document-save-as", QStyle::SP_DialogSaveButton));
+        ->setIcon(Icons::themed("document-save-as", QStyle::SP_DialogSaveButton));
     command(QStringLiteral("diff.exportPatch"))->setProperty("pnqtDescription", tr("Save the differences as a unified diff (.patch)"));
     diffCmd("diff.copyPatch", tr("Copy as Unified Diff"), {},
             [](DiffWindow *d) { QApplication::clipboard()->setText(QString::fromUtf8(d->unifiedDiff())); });
@@ -816,7 +807,7 @@ void MainWindow::createCommands()
         QString error;
         if (!d->save(d->saveTarget(), &error))
             QMessageBox::warning(this, tr("Save"), error);
-    })->setIcon(themedIcon("document-save", QStyle::SP_DialogSaveButton));
+    })->setIcon(Icons::themed("document-save", QStyle::SP_DialogSaveButton));
     command(QStringLiteral("diff.save"))->setProperty("pnqtDescription", tr("Save the changed side back to its file (the side with the caret first)"));
     for (const char *id : {"window.cascade", "window.tileHorizontal", "window.tileVertical", "window.arrangeIcons",
                            "window.arrangeNaturally", "window.next", "window.previous"})
@@ -1123,7 +1114,7 @@ void MainWindow::createToolbar()
     connect(m_findCombo->lineEdit(), &QLineEdit::returnPressed, this, &MainWindow::toolbarFind);
     widgetAction(QStringLiteral("toolbar.find"), m_findCombo, tr("Find Box"));
     QAction *findGo = cmd(QStringLiteral("toolbar.findGo"), tr("Find"), {}, [this] { toolbarFind(); });
-    findGo->setIcon(themedIcon("edit-find", QStyle::SP_ArrowRight));
+    findGo->setIcon(Icons::themed("edit-find", QStyle::SP_ArrowRight));
     findGo->setProperty("pnqtDescription", tr("Find the text in the box; the arrow searches the web"));
     m_docActions << findGo;
     // PN's drop-down on the find button: search the web for the text.

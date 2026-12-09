@@ -28,6 +28,7 @@ add_subdirectory(third_party)
 # Core library: everything except main(), so tests can link it.
 add_library(pnqt_core STATIC
     src/app/MainWindow.cpp          src/app/MainWindow.h            src/app/MainWindowParts.h
+    src/app/Icons.h
     src/app/MainWindowCommands.cpp
     src/app/MainWindowPanes.cpp
     src/app/MainWindowSearch.cpp

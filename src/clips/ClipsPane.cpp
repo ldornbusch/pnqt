@@ -1,4 +1,5 @@
 #include "clips/ClipsPane.h"
+#include "app/Icons.h"
 
 #include "editor/SciUtil.h"
 #include "prefs/Registry.h"
@@ -130,18 +131,15 @@ ClipsPane::ClipsPane(QWidget *parent) : QDockWidget(tr("Text Clips"), parent)
     auto *bar = new QToolBar;
     bar->setObjectName(QStringLiteral("clips.toolbar"));
     bar->setIconSize(QSize(16, 16));
-    auto icon = [](const char *name, QStyle::StandardPixmap fallback, QWidget *w) {
-        return QIcon::fromTheme(QString::fromLatin1(name), w->style()->standardIcon(fallback));
-    };
-    m_add = bar->addAction(icon("list-add", QStyle::SP_FileIcon, this), tr("Add Clip"), this, &ClipsPane::addClip);
-    m_edit = bar->addAction(icon("document-edit", QStyle::SP_FileDialogDetailedView, this), tr("Edit Clip"), this,
+    m_add = bar->addAction(Icons::themed("list-add", QStyle::SP_FileIcon), tr("Add Clip"), this, &ClipsPane::addClip);
+    m_edit = bar->addAction(Icons::themed("document-edit", QStyle::SP_FileDialogDetailedView), tr("Edit Clip"), this,
                             &ClipsPane::editClip);
-    m_remove = bar->addAction(icon("list-remove", QStyle::SP_TrashIcon, this), tr("Remove Clip"), this,
+    m_remove = bar->addAction(Icons::themed("list-remove", QStyle::SP_TrashIcon), tr("Remove Clip"), this,
                               &ClipsPane::removeClip);
     bar->addSeparator();
-    m_addSet = bar->addAction(icon("folder-new", QStyle::SP_FileDialogNewFolder, this), tr("Add Clip Set"), this,
+    m_addSet = bar->addAction(Icons::themed("folder-new", QStyle::SP_FileDialogNewFolder), tr("Add Clip Set"), this,
                               &ClipsPane::addClipSet);
-    m_removeSet = bar->addAction(icon("edit-delete", QStyle::SP_DialogDiscardButton, this), tr("Remove Clip Set"),
+    m_removeSet = bar->addAction(Icons::themed("edit-delete", QStyle::SP_DialogDiscardButton), tr("Remove Clip Set"),
                                  this, &ClipsPane::removeClipSet);
     m_add->setObjectName(QStringLiteral("clips.add"));
     m_edit->setObjectName(QStringLiteral("clips.edit"));

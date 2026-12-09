@@ -1,4 +1,5 @@
 #include "app/OpenFilesPane.h"
+#include "app/Icons.h"
 
 #include "editor/EditorChild.h"
 
@@ -11,11 +12,6 @@
 namespace {
 
 constexpr int kWindowRole = Qt::UserRole;
-
-QIcon stateIcon(QStyle *style, const char *name, QStyle::StandardPixmap fallback)
-{
-    return QIcon::fromTheme(QString::fromLatin1(name), style->standardIcon(fallback));
-}
 
 } // namespace
 
@@ -84,16 +80,16 @@ void OpenFilesPane::update(QMdiSubWindow *w)
     QString title = w->windowTitle();
     title.remove(QStringLiteral("[*]"));
     QString tip = title;
-    QIcon icon = stateIcon(style(), "text-x-generic", QStyle::SP_FileIcon);
+    QIcon icon = Icons::themed("text-x-generic", QStyle::SP_FileIcon);
     if (auto *e = qobject_cast<EditorChild *>(w)) {
         title = e->filePath().isEmpty() ? title : QFileInfo(e->filePath()).fileName();
         if (!e->filePath().isEmpty())
             tip = QDir::toNativeSeparators(e->filePath());
         if (e->isReadOnly()) {
-            icon = stateIcon(style(), "object-locked", QStyle::SP_MessageBoxWarning);
+            icon = Icons::themed("object-locked", QStyle::SP_MessageBoxWarning);
             tip += tr("\nRead-only");
         } else if (e->isModified()) {
-            icon = stateIcon(style(), "document-save", QStyle::SP_DialogSaveButton);
+            icon = Icons::themed("document-save", QStyle::SP_DialogSaveButton);
             title += QLatin1Char('*');
             tip += tr("\nModified");
         }

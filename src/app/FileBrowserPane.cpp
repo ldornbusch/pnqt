@@ -1,4 +1,5 @@
 #include "app/FileBrowserPane.h"
+#include "app/Icons.h"
 
 #include "settings/Settings.h"
 
@@ -37,11 +38,11 @@ FileBrowserPane::FileBrowserPane(QWidget *parent)
     m_root->setMinimumContentsLength(8);
     m_root->setToolTip(tr("Folder shown below: pick one or type a path and press Enter"));
     m_up->setObjectName(QStringLiteral("fileBrowser.up"));
-    m_up->setIcon(QIcon::fromTheme(QStringLiteral("go-up"), style()->standardIcon(QStyle::SP_FileDialogToParent)));
+    m_up->setIcon(Icons::themed("go-up", QStyle::SP_FileDialogToParent));
     m_up->setToolTip(tr("Parent folder"));
     m_up->setAutoRaise(true);
     m_current->setObjectName(QStringLiteral("fileBrowser.current"));
-    m_current->setIcon(QIcon::fromTheme(QStringLiteral("go-jump"), style()->standardIcon(QStyle::SP_FileLinkIcon)));
+    m_current->setIcon(Icons::themed("go-jump", QStyle::SP_FileLinkIcon));
     m_current->setToolTip(tr("Show the folder of the active document"));
     m_current->setAutoRaise(true);
     bar->addWidget(m_root, 1);
@@ -91,7 +92,7 @@ void FileBrowserPane::fillRoots()
 {
     const QSignalBlocker block(m_root);
     m_root->clear();
-    m_root->addItem(QIcon::fromTheme(QStringLiteral("user-home"), style()->standardIcon(QStyle::SP_DirHomeIcon)),
+    m_root->addItem(Icons::themed("user-home", QStyle::SP_DirHomeIcon),
                     tr("Home"), QDir::homePath());
     for (const QStorageInfo &v : QStorageInfo::mountedVolumes()) {
         if (!v.isValid() || !v.isReady())

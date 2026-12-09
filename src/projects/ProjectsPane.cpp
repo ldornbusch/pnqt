@@ -1,4 +1,5 @@
 #include "projects/ProjectsPane.h"
+#include "app/Icons.h"
 
 #include "help/HelpContext.h"
 
@@ -86,7 +87,7 @@ NewProjectDialog::NewProjectDialog(const QString &folder, QWidget *parent) : QDi
     m_template->setResizeMode(QListView::Adjust);
     m_template->setWordWrap(true);
     m_template->setMinimumHeight(150);
-    const QIcon projectIcon = QIcon::fromTheme(QStringLiteral("folder-new"), style()->standardIcon(QStyle::SP_DirIcon));
+    const QIcon projectIcon = Icons::themed("folder-new", QStyle::SP_DirIcon);
     auto *empty = new QListWidgetItem(projectIcon, tr("Empty Project"), m_template);
     empty->setData(Qt::UserRole, QString());
     empty->setToolTip(tr("A project without template settings"));
@@ -615,9 +616,9 @@ QIcon ProjectsPane::iconFor(const Node *n) const
     case Node::ProjectNode:
         return static_cast<const Project *>(n)->missing
                    ? s->standardIcon(QStyle::SP_MessageBoxWarning)
-                   : QIcon::fromTheme(QStringLiteral("folder-development"), s->standardIcon(QStyle::SP_DirHomeIcon));
+                   : Icons::themed("folder-development", QStyle::SP_DirHomeIcon);
     case Node::MagicFolderNode:
-        return QIcon::fromTheme(QStringLiteral("folder-remote"), s->standardIcon(QStyle::SP_DirLinkIcon));
+        return Icons::themed("folder-remote", QStyle::SP_DirLinkIcon);
     case Node::FolderNode:
         return s->standardIcon(QStyle::SP_DirIcon);
     case Node::FileNode:
@@ -728,7 +729,7 @@ void ProjectsPane::rebuild()
     if (m_ws && !m_ws->isEmpty()) {
         m_root = new QTreeWidgetItem(m_tree);
         m_root->setText(0, m_ws->name.isEmpty() ? tr("Project Group") : m_ws->name);
-        m_root->setIcon(0, QIcon::fromTheme(QStringLiteral("folder-documents"), style()->standardIcon(QStyle::SP_DirOpenIcon)));
+        m_root->setIcon(0, Icons::themed("folder-documents", QStyle::SP_DirOpenIcon));
         m_root->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsEditable);
         m_root->setToolTip(0, m_ws->fileName.isEmpty() ? tr("Project group (not saved: File > Save Workspace As)")
                                                         : QDir::toNativeSeparators(m_ws->fileName));

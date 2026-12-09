@@ -1,4 +1,5 @@
 #include "tools/ScriptsPane.h"
+#include "app/Icons.h"
 
 #include <QDesktopServices>
 #include <QDir>
@@ -78,8 +79,8 @@ void ScriptsPane::refresh()
         auto *item = new QTreeWidgetItem(g, {s.name});
         item->setData(0, kScriptRole, i);
         const bool macro = s.kind == Scripts::Script::Kind::Macro;
-        item->setIcon(0, QIcon::fromTheme(macro ? QStringLiteral("media-record") : QStringLiteral("text-x-script"),
-                                          style()->standardIcon(macro ? QStyle::SP_MediaPlay : QStyle::SP_FileIcon)));
+        item->setIcon(0, macro ? Icons::themed("media-record", QStyle::SP_MediaPlay)
+                               : Icons::themed("text-x-script", QStyle::SP_FileIcon));
         item->setToolTip(0, macro ? tr("Recorded macro\n%1").arg(QDir::toNativeSeparators(s.path))
                                   : tr("Input: %1, output: %2\n%3")
                                         .arg(s.input, s.output, QDir::toNativeSeparators(s.path)));

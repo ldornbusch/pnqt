@@ -1,4 +1,5 @@
 #include "features/FindResultsPane.h"
+#include "app/Icons.h"
 
 #include <QAction>
 #include <QColor>
@@ -530,20 +531,20 @@ FindResultsPane::FindResultsPane(QWidget *parent) : QDockWidget(tr("Find Results
     m_status->setTextInteractionFlags(Qt::TextSelectableByMouse);
     m_stop = new QToolButton(body);
     m_stop->setObjectName(QStringLiteral("findResults.stop"));
-    m_stop->setIcon(QIcon::fromTheme(QStringLiteral("process-stop"), style()->standardIcon(QStyle::SP_BrowserStop)));
+    m_stop->setIcon(Icons::themed("process-stop", QStyle::SP_BrowserStop));
     m_stop->setAutoRaise(true);
     m_stop->setEnabled(false);
     m_stop->setToolTip(tr("Stop the search\nNo search is running"));
     m_clear = new QToolButton(body);
     m_clear->setObjectName(QStringLiteral("findResults.clear"));
-    m_clear->setIcon(QIcon::fromTheme(QStringLiteral("edit-clear"), style()->standardIcon(QStyle::SP_DialogResetButton)));
+    m_clear->setIcon(Icons::themed("edit-clear", QStyle::SP_DialogResetButton));
     m_clear->setAutoRaise(true);
     m_clear->setEnabled(false);
     m_clear->setToolTip(tr("Clear the results\nThere are no results"));
     m_replace = new QToolButton(body);
     m_replace->setObjectName(QStringLiteral("findResults.replaceSelected"));
     m_replace->setText(tr("&Replace Selected"));
-    m_replace->setIcon(QIcon::fromTheme(QStringLiteral("edit-find-replace")));
+    m_replace->setIcon(Icons::themed("edit-find-replace"));
     m_replace->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     m_replace->setAutoRaise(true);
     m_replace->hide();
