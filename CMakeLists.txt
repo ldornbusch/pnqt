@@ -39,6 +39,7 @@ add_library(pnqt_core STATIC
     src/app/CommandLine.cpp         src/app/CommandLine.h
     src/app/MdiBackground.cpp       src/app/MdiBackground.h
     src/app/FocusMode.cpp           src/app/FocusMode.h
+    src/app/CommandText.cpp         src/app/CommandText.h
     src/app/WindowArranger.cpp      src/app/WindowArranger.h
     src/app/AboutDialog.cpp         src/app/AboutDialog.h
     src/session/SessionStore.cpp    src/session/SessionStore.h

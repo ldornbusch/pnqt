@@ -1,4 +1,5 @@
 #include "app/FocusMode.h"
+#include "app/CommandText.h"
 
 #include <ScintillaEditBase.h>
 #include <Scintilla.h>
@@ -112,7 +113,10 @@ FocusMode::FocusMode(QMainWindow *window) : QObject(window), m_window(window)
     m_exit = new QToolButton(window);
     m_exit->setObjectName(QStringLiteral("focus.exit"));
     m_exit->setText(QStringLiteral("✕"));
-    m_exit->setToolTip(tr("Leave focus mode (Esc, Ctrl+Shift+F11)"));
+    CommandText::keepToolTip(m_exit, [] {
+        const QString key = CommandText::shortcut(QStringLiteral("view.focusMode"));
+        return tr("Leave focus mode (%1)").arg(key.isEmpty() ? QStringLiteral("Esc") : QStringLiteral("Esc, ") + key);
+    });
     m_exit->setAutoRaise(true);
     m_exit->setFixedSize(32, 32);
     QFont f = m_exit->font();

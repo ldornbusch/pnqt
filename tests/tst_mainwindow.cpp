@@ -53,6 +53,7 @@
 #include <QMenu>
 #include "clips/TextClips.h"
 #include <QApplication>
+#include <QHelpEvent>
 #include <QLineEdit>
 #include <QPlainTextEdit>
 #include <QTreeWidget>
@@ -831,6 +832,14 @@ private slots:
         w->keymap()->setShortcuts("view.wordWrap", {QKeySequence("Ctrl+Alt+W")});
         QVERIFY(act("view.wordWrap")->toolTip().contains("Ctrl+Alt+W"));
         w->keymap()->reset("view.wordWrap");
+        // Tooltips that name a key take it from the command when they show.
+        auto *newButton = w->findChild<QToolButton *>("toolbar.new");
+        QVERIFY(newButton->toolTip().contains(QKeySequence("Ctrl+N").toString(QKeySequence::NativeText)));
+        w->keymap()->setShortcuts("file.new", {QKeySequence("Ctrl+Alt+J")});
+        QHelpEvent tip(QEvent::ToolTip, QPoint(2, 2), newButton->mapToGlobal(QPoint(2, 2)));
+        QApplication::sendEvent(newButton, &tip);
+        QVERIFY(newButton->toolTip().contains(QKeySequence("Ctrl+Alt+J").toString(QKeySequence::NativeText)));
+        w->keymap()->reset("file.new");
         if (qEnvironmentVariableIsSet("PNQT_SHOTS")) {
             a->showMaximized();
             setText(a->editor(), "int main()\n{\n    return 0;\n}\n");

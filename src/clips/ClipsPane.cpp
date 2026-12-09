@@ -1,4 +1,5 @@
 #include "clips/ClipsPane.h"
+#include "app/CommandText.h"
 #include "app/Icons.h"
 
 #include "editor/SciUtil.h"
@@ -51,7 +52,10 @@ ClipEditorDialog::ClipEditorDialog(const Clip &clip, const QString &scheme, QWid
     setObjectName(QStringLiteral("dialog.textClip"));
     m_shortcut = new QLineEdit(clip.shortcut);
     m_shortcut->setObjectName(QStringLiteral("clip.shortcut"));
-    m_shortcut->setToolTip(tr("Type this word and press Tab (or Ctrl+Alt+Space) to insert the clip"));
+    CommandText::keepToolTip(m_shortcut, [] {
+        return tr("Type this word and press Tab to insert the clip (or Edit > Insert Text Clip%1)")
+            .arg(CommandText::suffix(QStringLiteral("edit.insertClip")));
+    });
     m_hint = new QLineEdit(clip.name);
     m_hint->setObjectName(QStringLiteral("clip.hint"));
     m_hint->setToolTip(tr("The name shown in the Text Clips pane and the clip list"));

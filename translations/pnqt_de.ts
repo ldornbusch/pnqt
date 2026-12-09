@@ -52,7 +52,7 @@
 <context>
     <name>ByteView</name>
     <message>
-        <location filename="../src/editor/ByteView.cpp" line="+971"/>
+        <location filename="../src/editor/ByteView.cpp" line="+973"/>
         <source>&amp;Copy as Hex</source>
         <translation type="unfinished">Als Hex &amp;kopieren</translation>
     </message>
@@ -77,13 +77,13 @@
         <translation type="unfinished">Ungültiges Byte: Teil keines UTF-8-Zeichens</translation>
     </message>
     <message>
-        <location line="-363"/>
-        <location line="+366"/>
+        <location line="-364"/>
+        <location line="+367"/>
         <source>Byte order mark (%1)</source>
         <translation type="unfinished">Byte-Order-Mark (%1)</translation>
     </message>
     <message>
-        <location line="-629"/>
+        <location line="-630"/>
         <source>The character at the caret of the byte view: code point, name, bytes</source>
         <translation type="unfinished">Das Zeichen am Cursor der Byte-Ansicht: Codepunkt, Name, Bytes</translation>
     </message>
@@ -122,11 +122,11 @@
     </message>
     <message>
         <location line="+13"/>
-        <source>The bytes are no longer valid %1 (shown in red); Ctrl+Z undoes it</source>
-        <translation type="unfinished">Die Bytes sind kein gültiges %1 mehr (rot dargestellt); Strg+Z macht es rückgängig</translation>
+        <source>The bytes are no longer valid %1 (shown in red); Edit &gt; Undo%2 undoes it</source>
+        <translation type="unfinished">Die Bytes sind kein gültiges %1 mehr (rot dargestellt); Bearbeiten &gt; Rückgängig%2 macht es rückgängig</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+4"/>
         <source>The overwrite changed the characters around it</source>
         <translation type="unfinished">Das Überschreiben hat die Zeichen drumherum verändert</translation>
     </message>
@@ -252,17 +252,17 @@
 <context>
     <name>ClipEditorDialog</name>
     <message>
-        <location filename="../src/clips/ClipsPane.cpp" line="+50"/>
+        <location filename="../src/clips/ClipsPane.cpp" line="+51"/>
         <source>Text Clip Editor</source>
         <translation type="unfinished">Textbaustein-Editor</translation>
     </message>
     <message>
-        <location line="+4"/>
-        <source>Type this word and press Tab (or Ctrl+Alt+Space) to insert the clip</source>
-        <translation type="unfinished">Dieses Wort eingeben und Tab (oder Strg+Alt+Leertaste) drücken, um den Clip einzufügen</translation>
+        <location line="+5"/>
+        <source>Type this word and press Tab to insert the clip (or Edit &gt; Insert Text Clip%1)</source>
+        <translation type="unfinished">Dieses Wort tippen und Tab drücken, um den Textbaustein einzufügen (oder Bearbeiten &gt; Textbaustein einfügen%1)</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+5"/>
         <source>The name shown in the Text Clips pane and the clip list</source>
         <translation type="unfinished">Der Name im Bereich Textbausteine und in der Clip-Liste</translation>
     </message>
@@ -426,7 +426,7 @@
 <context>
     <name>ColourPair</name>
     <message>
-        <location filename="../src/prefs/ColourPair.cpp" line="+54"/>
+        <location filename="../src/prefs/ColourPair.cpp" line="+85"/>
         <source>Copy the light %1 to night mode, adjusted for the dark background (Shift+click: copy it exactly)</source>
         <translation type="unfinished">Die helle %1 in den Nachtmodus kopieren, an den dunklen Hintergrund angepasst (Umschalt+Klick: exakt kopieren)</translation>
     </message>
@@ -439,12 +439,12 @@
 <context>
     <name>CommandBar</name>
     <message>
-        <location filename="../src/editor/CommandBar.cpp" line="+34"/>
-        <source>Command (Alt+X)</source>
-        <translation type="unfinished">Befehl (Alt+X)</translation>
+        <location filename="../src/editor/CommandBar.cpp" line="+37"/>
+        <source>Command%1</source>
+        <translation type="unfinished">Befehl%1</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>Command bar: a command name (with completion), or
 :42  go to line 42
 /text  find (regular expression), ?text  find backwards
@@ -532,7 +532,7 @@ Eine Datei namens &quot;portable&quot; neben dem Programm legt die Einstellungen
 <context>
     <name>CompareDialog</name>
     <message>
-        <location filename="../src/diff/CompareDialog.cpp" line="+21"/>
+        <location filename="../src/diff/CompareDialog.cpp" line="+22"/>
         <source>Compare Files</source>
         <translation type="unfinished">Dateien vergleichen</translation>
     </message>
@@ -600,7 +600,7 @@ Eine Datei namens &quot;portable&quot; neben dem Programm legt die Einstellungen
 <context>
     <name>DiffWindow</name>
     <message>
-        <location filename="../src/diff/DiffWindow.cpp" line="+167"/>
+        <location filename="../src/diff/DiffWindow.cpp" line="+168"/>
         <source>This file is not text: it is compared as it is and cannot be changed here</source>
         <translation type="unfinished">Diese Datei ist kein Text: Sie wird so verglichen, wie sie ist, und kann hier nicht geändert werden</translation>
     </message>
@@ -615,12 +615,7 @@ Eine Datei namens &quot;portable&quot; neben dem Programm legt die Einstellungen
         <translation type="unfinished">Dies ist die gespeicherte Datei, zum Vergleich; bearbeiten Sie stattdessen das Dokument</translation>
     </message>
     <message>
-        <location line="+225"/>
-        <source>Transparency of the top side (Ctrl+Alt+Up / Ctrl+Alt+Down)</source>
-        <translation type="unfinished">Transparenz der oberen Seite (Strg+Alt+Hoch / Strg+Alt+Herunter)</translation>
-    </message>
-    <message>
-        <location line="+103"/>
+        <location line="+331"/>
         <location line="+270"/>
         <source>The documents are identical</source>
         <translation type="unfinished">Die Dokumente sind identisch</translation>
@@ -656,12 +651,17 @@ Eine Datei namens &quot;portable&quot; neben dem Programm legt die Einstellungen
         <translation type="unfinished">%1 (links) mit %2 (rechts) vergleichen</translation>
     </message>
     <message>
-        <location line="+233"/>
-        <source>Put the caret in a change first (F7 goes to the next one)</source>
-        <translation type="unfinished">Zuerst den Cursor in eine Änderung setzen (F7 springt zur nächsten)</translation>
+        <location line="-143"/>
+        <source>Transparency of the top side%1</source>
+        <translation type="unfinished">Transparenz der oberen Seite%1</translation>
     </message>
     <message>
-        <location line="+110"/>
+        <location line="+376"/>
+        <source>Put the caret in a change first (Next Difference%1 goes to the next one)</source>
+        <translation type="unfinished">Zuerst die Einfügemarke in eine Änderung setzen (Nächster Unterschied%1 springt zur nächsten)</translation>
+    </message>
+    <message>
+        <location line="+111"/>
         <source>%1 has no file to save to</source>
         <translation type="unfinished">%1 hat keine Datei zum Speichern</translation>
     </message>
@@ -1122,32 +1122,32 @@ Die Datei wurde von einem anderen Programm geändert. Neu laden?</translation>
 <context>
     <name>FindDialog</name>
     <message>
-        <location filename="../src/features/FindDialog.cpp" line="+61"/>
+        <location filename="../src/features/FindDialog.cpp" line="+63"/>
         <location line="+5"/>
-        <location line="+355"/>
+        <location line="+357"/>
         <source>Find</source>
         <translation type="unfinished">Suchen</translation>
     </message>
     <message>
-        <location line="-354"/>
-        <location line="+354"/>
+        <location line="-356"/>
+        <location line="+356"/>
         <source>Replace</source>
         <translation type="unfinished">Ersetzen</translation>
     </message>
     <message>
-        <location line="-353"/>
-        <location line="+353"/>
+        <location line="-355"/>
+        <location line="+355"/>
         <source>Find in Files</source>
         <translation type="unfinished">In Dateien suchen</translation>
     </message>
     <message>
-        <location line="-352"/>
-        <location line="+352"/>
+        <location line="-354"/>
+        <location line="+354"/>
         <source>Replace in Files</source>
         <translation type="unfinished">In Dateien ersetzen</translation>
     </message>
     <message>
-        <location line="-337"/>
+        <location line="-339"/>
         <source>Fi&amp;nd what:</source>
         <translation type="unfinished">Suchen &amp;nach:</translation>
     </message>
@@ -1295,12 +1295,12 @@ Ersetzen durch: \1 oder $1, ${name}, $&amp; (ganzer Treffer), \n \t, \U...\E / \
     </message>
     <message>
         <location line="+14"/>
-        <location line="+246"/>
+        <location line="+248"/>
         <source>&amp;Find Next</source>
         <translation type="unfinished">&amp;Weitersuchen</translation>
     </message>
     <message>
-        <location line="-245"/>
+        <location line="-247"/>
         <source>&amp;Mark All</source>
         <translation type="unfinished">Alle &amp;markieren</translation>
     </message>
@@ -1320,12 +1320,12 @@ Ersetzen durch: \1 oder $1, ${name}, $&amp; (ganzer Treffer), \n \t, \U...\E / \
         <translation type="unfinished">Schließen</translation>
     </message>
     <message>
-        <location line="+30"/>
-        <source>Close the dialog (Esc); the search stays for F3</source>
-        <translation type="unfinished">Den Dialog schließen (Esc); die Suche bleibt für F3 erhalten</translation>
+        <location line="+31"/>
+        <source>Close the dialog (Esc); Find Next%1 searches again</source>
+        <translation type="unfinished">Dialog schließen (Esc); Weitersuchen%1 sucht erneut</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>Help</source>
         <translation type="unfinished">Hilfe</translation>
     </message>
@@ -1373,7 +1373,7 @@ Ersetzen durch: \1 oder $1, ${name}, $&amp; (ganzer Treffer), \n \t, \U...\E / \
 <context>
     <name>FindResultsModel</name>
     <message>
-        <location filename="../src/features/FindResultsPane.cpp" line="+85"/>
+        <location filename="../src/features/FindResultsPane.cpp" line="+86"/>
         <source>File</source>
         <translation type="unfinished">Datei</translation>
     </message>
@@ -1474,8 +1474,8 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="-70"/>
-        <source>Search &gt; Find in Files (Ctrl+Shift+F) lists its results here.</source>
-        <translation type="unfinished">Suchen &gt; In Dateien suchen (Strg+Umschalt+F) listet seine Ergebnisse hier auf.</translation>
+        <source>Search &gt; Find in Files%1 lists its results here.</source>
+        <translation type="unfinished">Suchen &gt; In Dateien suchen%1 listet seine Ergebnisse hier auf.</translation>
     </message>
     <message>
         <location line="+38"/>
@@ -1561,15 +1561,15 @@ Es gibt keine Ergebnisse</translation>
 <context>
     <name>FocusMode</name>
     <message>
-        <location filename="../src/app/FocusMode.cpp" line="+115"/>
-        <source>Leave focus mode (Esc, Ctrl+Shift+F11)</source>
-        <translation type="unfinished">Fokusmodus verlassen (Esc, Strg+Umschalt+F11)</translation>
+        <location filename="../src/app/FocusMode.cpp" line="+118"/>
+        <source>Leave focus mode (%1)</source>
+        <translation type="unfinished">Fokusmodus verlassen (%1)</translation>
     </message>
 </context>
 <context>
     <name>FocusPanel</name>
     <message>
-        <location line="-74"/>
+        <location line="-76"/>
         <source>Drag to move</source>
         <translation type="unfinished">Ziehen zum Verschieben</translation>
     </message>
@@ -1587,7 +1587,7 @@ Es gibt keine Ergebnisse</translation>
 <context>
     <name>FollowSession</name>
     <message>
-        <location filename="../src/features/Follow.cpp" line="+79"/>
+        <location filename="../src/features/Follow.cpp" line="+80"/>
         <source>Filter lines</source>
         <translation type="unfinished">Zeilen filtern</translation>
     </message>
@@ -2118,23 +2118,23 @@ Es gibt keine Ergebnisse</translation>
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/app/MainWindow.cpp" line="+166"/>
-        <location line="+683"/>
+        <location filename="../src/app/MainWindow.cpp" line="+178"/>
+        <location line="+694"/>
         <location line="+8"/>
-        <location line="+968"/>
+        <location line="+953"/>
         <location line="+141"/>
         <location filename="../src/app/MainWindowSearch.cpp" line="+507"/>
         <source>Programmer&apos;s Notepad</source>
         <translation>Cute Programmer&apos;s Notepad</translation>
     </message>
     <message>
-        <location line="-1757"/>
-        <location line="+1667"/>
+        <location line="-1753"/>
+        <location line="+1663"/>
         <source>The character at the caret. Double-click: Byte View</source>
         <translation type="unfinished">Das Zeichen am Cursor. Doppelklick: Byte-Ansicht</translation>
     </message>
     <message>
-        <location line="-1657"/>
+        <location line="-1653"/>
         <source>[line:column] : lines. Double-click: Go to Line</source>
         <translation>[line:column] : Zeilen. Doppelklick: springe zur Zeile</translation>
     </message>
@@ -2170,17 +2170,17 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+1604"/>
+        <location line="+1600"/>
         <source>Modified</source>
         <translation type="unfinished">Geändert</translation>
     </message>
     <message>
-        <location line="-1599"/>
+        <location line="-1595"/>
         <source>● REC</source>
         <translation type="unfinished">● REC</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+2"/>
         <source>Recording a macro: Tools &gt; Stop Recording saves it</source>
         <translation type="unfinished">Makro wird aufgezeichnet: Extras &gt; Aufzeichnung beenden speichert es</translation>
     </message>
@@ -2206,7 +2206,7 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">Keine Tags: %1</translation>
     </message>
     <message>
-        <location line="+38"/>
+        <location line="+40"/>
         <source>Schemes reloaded</source>
         <translation type="unfinished">Schemata neu geladen</translation>
     </message>
@@ -2216,7 +2216,7 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">Fehler im Schema: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowCommands.cpp" line="+233"/>
+        <location filename="../src/app/MainWindowCommands.cpp" line="+234"/>
         <source>&amp;Default</source>
         <translation type="unfinished">&amp;Standard</translation>
     </message>
@@ -2694,7 +2694,7 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+4"/>
-        <location filename="../src/app/MainWindowPanes.cpp" line="+500"/>
+        <location filename="../src/app/MainWindowPanes.cpp" line="+479"/>
         <location line="+5"/>
         <source>Use As Script</source>
         <translation type="unfinished">Als Skript verwenden</translation>
@@ -2715,7 +2715,7 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">URL im Standardbrowser öffnen</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindow.cpp" line="+1139"/>
+        <location filename="../src/app/MainWindow.cpp" line="+1149"/>
         <location filename="../src/app/MainWindowCommands.cpp" line="+3"/>
         <source>There is no URL at the caret</source>
         <translation type="unfinished">Am Cursor steht keine URL</translation>
@@ -3348,12 +3348,24 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">Zwei Dateien oder geöffnete Fenster nebeneinander vergleichen</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowPanes.cpp" line="-170"/>
+        <location line="+328"/>
+        <source>New document%1
+The arrow picks the scheme</source>
+        <translation type="unfinished">Neues Dokument%1
+Der Pfeil wählt das Schema</translation>
+    </message>
+    <message>
+        <location line="+195"/>
+        <source>Transparency of the top window%1</source>
+        <translation type="unfinished">Transparenz des oberen Fensters%1</translation>
+    </message>
+    <message>
+        <location filename="../src/app/MainWindowPanes.cpp" line="-152"/>
         <source>another script is still running</source>
         <translation type="unfinished">ein anderes Skript läuft noch</translation>
     </message>
     <message>
-        <location line="+233"/>
+        <location line="+215"/>
         <source>A script belongs into the scripts folder %1.</source>
         <translation type="unfinished">Ein Skript gehört in den Skriptordner %1.</translation>
     </message>
@@ -3384,7 +3396,7 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">Vergleichen</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowCommands.cpp" line="+3"/>
+        <location filename="../src/app/MainWindowCommands.cpp" line="-520"/>
         <source>What did I change? Compare the document with its file on disk</source>
         <translation type="unfinished">Was habe ich geändert? Das Dokument mit seiner Datei auf der Festplatte vergleichen</translation>
     </message>
@@ -3720,12 +3732,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+5"/>
-        <location line="+447"/>
+        <location line="+453"/>
         <source>Com&amp;ments</source>
         <translation type="unfinished">Ko&amp;mmentare</translation>
     </message>
     <message>
-        <location line="-440"/>
+        <location line="-446"/>
         <source>&amp;Search</source>
         <translation type="unfinished">&amp;Suchen</translation>
     </message>
@@ -3810,14 +3822,7 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">Standard</translation>
     </message>
     <message>
-        <location line="+18"/>
-        <source>New document (Ctrl+N)
-The arrow picks the scheme</source>
-        <translation type="unfinished">Neues Dokument (Strg+N)
-Der Pfeil wählt das Schema</translation>
-    </message>
-    <message>
-        <location line="+2"/>
+        <location line="+22"/>
         <source>New (with the scheme menu)</source>
         <translation type="unfinished">Neu (mit Schema-Menü)</translation>
     </message>
@@ -3878,13 +3883,7 @@ Der Pfeil wählt das Schema</translation>
         <translation type="unfinished">Transparenz</translation>
     </message>
     <message>
-        <location line="+2"/>
-        <location line="+7"/>
-        <source>Transparency of the top window (Ctrl+Alt+Up / Ctrl+Alt+Down)</source>
-        <translation type="unfinished">Transparenz des oberen Fensters (Strg+Alt+Hoch / Strg+Alt+Herunter)</translation>
-    </message>
-    <message>
-        <location line="+16"/>
+        <location line="+29"/>
         <source>Number of blocks of differing lines</source>
         <translation type="unfinished">Anzahl der Blöcke unterschiedlicher Zeilen</translation>
     </message>
@@ -3947,8 +3946,8 @@ Geänderte Zeilen sind auf beiden Seiten gefärbt und gehen in Gelb/Orange über
         <translation type="unfinished">%1 existiert nicht mehr und wurde aus der Liste entfernt.</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindow.cpp" line="-898"/>
-        <location filename="../src/app/MainWindowCommands.cpp" line="-987"/>
+        <location filename="../src/app/MainWindow.cpp" line="-908"/>
+        <location filename="../src/app/MainWindowCommands.cpp" line="-993"/>
         <source>Follow File</source>
         <translation type="unfinished">Datei verfolgen</translation>
     </message>
@@ -3958,7 +3957,7 @@ Geänderte Zeilen sind auf beiden Seiten gefärbt und gehen in Gelb/Orange über
         <translation type="unfinished">Datei verfolgen zeigt %1 so, wie die Datei auf der Festplatte ist. Ihre ungespeicherten Änderungen verwerfen?</translation>
     </message>
     <message numerus="yes">
-        <location line="+89"/>
+        <location line="+82"/>
         <source>Reloaded: %n change(s) (+%1 −%2)</source>
         <translation type="unfinished">
             <numerusform>Neu geladen: %n Änderung (+%1 −%2)</numerusform>
@@ -3976,7 +3975,7 @@ Geänderte Zeilen sind auf beiden Seiten gefärbt und gehen in Gelb/Orange über
         <translation type="unfinished">%1 zu %2 hinzugefügt</translation>
     </message>
     <message>
-        <location line="+100"/>
+        <location line="+117"/>
         <source>Unknown scheme &quot;%1&quot;</source>
         <translation type="unfinished">Unbekanntes Schema „%1“</translation>
     </message>
@@ -4163,7 +4162,7 @@ Trotzdem in ANSI umwandeln?</translation>
         <translation type="unfinished">Das Schema %1 hat keine passenden Kommentarzeichen</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowPanes.cpp" line="-339"/>
+        <location filename="../src/app/MainWindowPanes.cpp" line="-311"/>
         <source>Open a document to insert a clip into</source>
         <translation type="unfinished">Öffnen Sie ein Dokument, in das der Textbaustein eingefügt werden soll</translation>
     </message>
@@ -4188,7 +4187,7 @@ Trotzdem in ANSI umwandeln?</translation>
         <translation type="unfinished">Öffnen Sie ein Dokument, auf dem „%1“ laufen soll</translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location line="+24"/>
         <location line="+19"/>
         <source>&gt; %1</source>
         <translation type="unfinished">&gt; %1</translation>
@@ -4209,19 +4208,19 @@ Trotzdem in ANSI umwandeln?</translation>
         <translation type="unfinished">Das Dokument des Skripts „%1“ wurde geschlossen</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+4"/>
         <source>The document changed while &quot;%1&quot; ran; its output was not applied</source>
         <translation type="unfinished">Das Dokument hat sich geändert, während „%1“ lief; seine Ausgabe wurde nicht übernommen</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="+4"/>
         <location line="+48"/>
         <source>Ran &quot;%1&quot;</source>
         <translation type="unfinished">„%1“ ausgeführt</translation>
     </message>
     <message>
-        <location line="-112"/>
-        <location line="+68"/>
+        <location line="-94"/>
+        <location line="+50"/>
         <source>Cannot run &quot;%1&quot;: %2</source>
         <translation type="unfinished">„%1“ kann nicht ausgeführt werden: %2</translation>
     </message>
@@ -4771,8 +4770,8 @@ Geöffnete Dokumente werden im Editor geändert, andere Dateien auf die Festplat
     </message>
     <message>
         <location line="+1"/>
-        <source>Edit &gt; Switch Header/Source (Ctrl+Shift+H) opens the file with the same name and an extension from the other list. Lists: extensions with dots, separated by semicolons.</source>
-        <translation type="unfinished">Bearbeiten &gt; Header/Quelltext wechseln (Strg+Umschalt+H) öffnet die Datei mit gleichem Namen und einer Endung aus der anderen Liste. Listen: Endungen mit Punkt, durch Semikolons getrennt.</translation>
+        <source>Edit &gt; Switch Header/Source opens the file with the same name and an extension from the other list. Lists: extensions with dots, separated by semicolons.</source>
+        <translation type="unfinished">Bearbeiten &gt; Header/Quelltext wechseln öffnet die Datei mit demselben Namen und einer Endung aus der anderen Liste. Listen: Endungen mit Punkt, durch Semikolon getrennt.</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -4894,7 +4893,7 @@ Möchten Sie diese Endungen jetzt mit PN-Qt verknüpfen?</translation>
         <translation type="unfinished">Unbekannte Konstante: $(%1).</translation>
     </message>
     <message>
-        <location line="+50"/>
+        <location line="+39"/>
         <source>%1 failed (exit code %2): the text was not changed</source>
         <translation type="unfinished">%1 ist fehlgeschlagen (Exit-Code %2): der Text wurde nicht geändert</translation>
     </message>
@@ -4904,7 +4903,7 @@ Möchten Sie diese Endungen jetzt mit PN-Qt verknüpfen?</translation>
         <translation type="unfinished">%1: das Dokument hat sich während der Ausführung geändert; das Ergebnis wurde nicht eingefügt</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+9"/>
         <source>%1 has unsaved changes and was not reloaded</source>
         <translation type="unfinished">%1 hat nicht gespeicherte Änderungen und wurde nicht neu geladen</translation>
     </message>
@@ -4914,7 +4913,7 @@ Möchten Sie diese Endungen jetzt mit PN-Qt verknüpfen?</translation>
         <translation type="unfinished">%1 wurde nicht gefunden. Wenn die Datei existiert, finden Sie in der Hilfe unter „Ausgabe“, wie Sie das beheben.</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindow.cpp" line="+85"/>
+        <location filename="../src/app/MainWindow.cpp" line="+70"/>
         <source>Compare Files</source>
         <translation type="unfinished">Dateien vergleichen</translation>
     </message>
@@ -7432,7 +7431,7 @@ Geändert</translation>
         <translation type="unfinished">Erweiterungen</translation>
     </message>
     <message>
-        <location filename="../src/app/IntegrationPage.cpp" line="+46"/>
+        <location filename="../src/app/IntegrationPage.cpp" line="+47"/>
         <source>Extensions</source>
         <comment>file name extensions</comment>
         <translation type="unfinished">Endungen</translation>
@@ -7654,12 +7653,7 @@ Geändert</translation>
         <translation type="unfinished">&amp;Reihenfolge der Registerkarten nach letzter Verwendung</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>Ctrl+Tab / Ctrl+F6 go to the most recently used window first; off: the order the windows were opened</source>
-        <translation type="unfinished">Strg+Tab / Strg+F6 wechseln zuerst zum zuletzt verwendeten Fenster; aus: in der Reihenfolge, in der die Fenster geöffnet wurden</translation>
-    </message>
-    <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>ctrl+tab</source>
         <translation type="unfinished">ctrl+tab</translation>
     </message>
@@ -8081,7 +8075,12 @@ Geändert</translation>
         <translation type="unfinished">Am u&amp;nteren Rand des Hauptfensters</translation>
     </message>
     <message>
-        <location line="+58"/>
+        <location line="-30"/>
+        <source>Ctrl+Tab and Window &gt; Next Window go to the most recently used window first; off: the order the windows were opened</source>
+        <translation type="unfinished">Strg+Tab und Fenster &gt; Nächstes Fenster gehen zuerst zum zuletzt benutzten Fenster; aus: in der Reihenfolge, in der die Fenster geöffnet wurden</translation>
+    </message>
+    <message>
+        <location line="+88"/>
         <source>Visible Line En&amp;dings</source>
         <translation type="unfinished">Zeilenen&amp;den sichtbar</translation>
     </message>
@@ -9070,12 +9069,7 @@ Geändert</translation>
         <translation type="unfinished">Befehlszeile aktivieren</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>A command box at the bottom of each document window: command names with completion, :42, /find, s/old/new/g, w, q (Alt+X focuses it, also when this is off)</source>
-        <translation type="unfinished">Ein Befehlsfeld unten in jedem Dokumentfenster: Befehlsnamen mit Vervollständigung, :42, /find, s/old/new/g, w, q (Alt+X setzt den Fokus hinein, auch wenn dies aus ist)</translation>
-    </message>
-    <message>
-        <location line="+2"/>
+        <location line="+3"/>
         <source>command bar</source>
         <translation type="unfinished">Befehlszeile</translation>
     </message>
@@ -9314,11 +9308,6 @@ Geändert</translation>
     </message>
     <message>
         <location line="+0"/>
-        <source>Edit &gt; Autocomplete (Ctrl+Space)</source>
-        <translation type="unfinished">Bearbeiten &gt; Autovervollständigung (Strg+Leertaste)</translation>
-    </message>
-    <message>
-        <location line="+0"/>
         <location line="+2"/>
         <location line="+3"/>
         <location line="+6"/>
@@ -9329,6 +9318,11 @@ Geändert</translation>
         <location line="-11"/>
         <source>intellisense</source>
         <translation type="unfinished">IntelliSense</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Edit &gt; Autocomplete</source>
+        <translation type="unfinished">Bearbeiten &gt; Autovervollständigen</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -9714,7 +9708,12 @@ Geändert</translation>
         <translation type="unfinished">Abdunkeln:</translation>
     </message>
     <message>
-        <location line="+80"/>
+        <location line="+27"/>
+        <source>The scheme of File &gt; New &gt; Default</source>
+        <translation type="unfinished">Das Schema von Datei &gt; Neu &gt; Standard</translation>
+    </message>
+    <message>
+        <location line="+53"/>
         <source>Read only: the open documents, and any file you can read (search, compare)</source>
         <translation type="unfinished">Nur lesen: die geöffneten Dokumente und jede Datei, die Sie lesen können (Suche, Vergleich)</translation>
     </message>
@@ -9863,11 +9862,6 @@ Geändert</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>The scheme of File &gt; New &gt; Default (Ctrl+N)</source>
-        <translation type="unfinished">Das Schema von Datei &gt; Neu &gt; Standard (Strg+N)</translation>
-    </message>
-    <message>
-        <location line="+0"/>
         <source>syntax</source>
         <translation type="unfinished">Syntax</translation>
     </message>
@@ -10102,7 +10096,12 @@ Geändert</translation>
         <translation type="unfinished">aktualisieren</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="-256"/>
+        <source>A command box at the bottom of each document window: command names with completion, :42, /find, s/old/new/g, w, q (Tools &gt; Command Mode focuses it, also when this is off)</source>
+        <translation type="unfinished">Ein Befehlsfeld unten in jedem Dokumentfenster: Befehlsnamen mit Vervollständigung, :42, /find, s/old/new/g, w, q (Extras &gt; Befehlsmodus setzt den Fokus hinein, auch wenn dies aus ist)</translation>
+    </message>
+    <message>
+        <location line="+260"/>
         <source>MCP Server</source>
         <translation type="unfinished">MCP-Server</translation>
     </message>
@@ -10498,7 +10497,7 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
         <translation type="unfinished">Nacht</translation>
     </message>
     <message>
-        <location line="+174"/>
+        <location line="+165"/>
         <source>from the theme</source>
         <translation type="unfinished">aus dem Design</translation>
     </message>
@@ -10508,7 +10507,7 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
         <translation type="unfinished">Eine Farbe auswählen</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+10"/>
         <source>Choose a Colour</source>
         <translation type="unfinished">Farbe auswählen</translation>
     </message>
@@ -10655,13 +10654,13 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
     </message>
     <message>
         <location line="+6"/>
-        <location line="+429"/>
+        <location line="+422"/>
         <location line="+4"/>
         <source>Select a style first</source>
         <translation type="unfinished">Zuerst einen Stil auswählen</translation>
     </message>
     <message>
-        <location line="-429"/>
+        <location line="-422"/>
         <source>(automatic: %1)</source>
         <translation type="unfinished">(automatisch: %1)</translation>
     </message>
@@ -10697,12 +10696,12 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
     </message>
     <message>
         <location line="+29"/>
-        <location line="+429"/>
+        <location line="+420"/>
         <source>Override indentation</source>
         <translation type="unfinished">Einrückung überschreiben</translation>
     </message>
     <message>
-        <location line="-427"/>
+        <location line="-418"/>
         <source>&amp;Use the defaults (Options &gt; Defaults)</source>
         <translation type="unfinished">Standardwerte &amp;verwenden (Optionen &gt; Standardwerte)</translation>
     </message>
@@ -10818,7 +10817,7 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
         <translation type="unfinished">Das Schema konnte nicht gespeichert werden: %1</translation>
     </message>
     <message>
-        <location line="+153"/>
+        <location line="+146"/>
         <source>Give this style its own light and night colours in this language only; off: the colours of its role (Styles page)</source>
         <translation type="unfinished">Diesem Stil nur in dieser Sprache eigene helle und Nacht-Farben geben; aus: die Farben seiner Rolle (Seite Stile)</translation>
     </message>
@@ -10828,7 +10827,7 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
         <translation type="unfinished">&quot;Eigene Farben für diese Sprache&quot; ankreuzen, um die Farben hier zu ändern</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+13"/>
         <source>Choose the background colour</source>
         <translation type="unfinished">Die Hintergrundfarbe auswählen</translation>
     </message>
@@ -10866,7 +10865,7 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
 <context>
     <name>Prefs::StylesPage</name>
     <message>
-        <location filename="../src/prefs/StylesPage.cpp" line="+174"/>
+        <location filename="../src/prefs/StylesPage.cpp" line="+172"/>
         <source>night</source>
         <translation type="unfinished">Nacht</translation>
     </message>
@@ -11034,12 +11033,12 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
     <message>
         <location line="+6"/>
         <location line="+2"/>
-        <location line="+530"/>
+        <location line="+528"/>
         <source>Load Theme</source>
         <translation type="unfinished">Design laden</translation>
     </message>
     <message>
-        <location line="-532"/>
+        <location line="-530"/>
         <source>Themes (*.toml)</source>
         <translation type="unfinished">Designs (*.toml)</translation>
     </message>
@@ -11050,12 +11049,12 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
     </message>
     <message>
         <location line="+59"/>
-        <location line="+536"/>
+        <location line="+534"/>
         <source>Styles</source>
         <translation type="unfinished">Stile</translation>
     </message>
     <message>
-        <location line="-535"/>
+        <location line="-533"/>
         <source>Delete your changes to the theme &quot;%1&quot;?</source>
         <translation type="unfinished">Ihre Änderungen am Design „%1“ löschen?</translation>
     </message>
@@ -11228,7 +11227,7 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
         <translation type="unfinished">Hintergrundfarbe</translation>
     </message>
     <message>
-        <location line="+112"/>
+        <location line="+110"/>
         <source>Replace your theme &quot;%1&quot;?</source>
         <translation type="unfinished">Ihr Design „%1“ ersetzen?</translation>
     </message>
@@ -11826,7 +11825,7 @@ Endgültig löschen?</translation>
         <translation type="unfinished">Zuerst einen Eintrag in der Liste auswählen</translation>
     </message>
     <message>
-        <location filename="../src/prefs/StylesPage.cpp" line="-761"/>
+        <location filename="../src/prefs/StylesPage.cpp" line="-759"/>
         <source>inherited</source>
         <translation type="unfinished">geerbt</translation>
     </message>
@@ -11889,7 +11888,7 @@ Endgültig löschen?</translation>
 <context>
     <name>QuickFindBar</name>
     <message>
-        <location filename="../src/features/QuickFindBar.cpp" line="+20"/>
+        <location filename="../src/features/QuickFindBar.cpp" line="+21"/>
         <source>Close (Esc)</source>
         <translation type="unfinished">Schließen (Esc)</translation>
     </message>
@@ -12545,7 +12544,7 @@ Skripte sind Dateien in %1 (Unterordner sind Gruppen)</translation>
 <context>
     <name>ToolEditorDialog</name>
     <message>
-        <location filename="../src/tools/ToolDialogs.cpp" line="+59"/>
+        <location filename="../src/tools/ToolDialogs.cpp" line="+60"/>
         <source>New Tool</source>
         <translation type="unfinished">Neues Werkzeug</translation>
     </message>

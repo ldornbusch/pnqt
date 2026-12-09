@@ -1,4 +1,5 @@
 #include "diff/DiffWindow.h"
+#include "app/CommandText.h"
 #include "app/Icons.h"
 #include "editor/EditorStyle.h"
 #include "editor/SciNumbers.h"
@@ -418,7 +419,10 @@ void DiffWindow::addTransparencyControl()
     m_slider->setPageStep(10);
     m_slider->setFixedWidth(120);
     m_slider->setValue(m_transparency);
-    m_slider->setToolTip(tr("Transparency of the top side (Ctrl+Alt+Up / Ctrl+Alt+Down)"));
+    CommandText::keepToolTip(m_slider, [] {
+        return tr("Transparency of the top side%1")
+            .arg(CommandText::suffix({QStringLiteral("window.overlay.lessTransparent"), QStringLiteral("window.overlay.moreTransparent")}));
+    });
     connect(m_slider, &QSlider::valueChanged, this, &DiffWindow::setTransparency);
     m_sliderAction = m_toolbar->addWidget(m_slider);
     m_sliderAction->setVisible(m_mode == ViewMode::Overlay);
@@ -792,7 +796,8 @@ bool DiffWindow::canCopyTo(int side, QString *reason) const
     if (currentChange() < 0) {
         if (reason)
             *reason = m_hunks.empty() ? tr("The documents are identical")
-                                      : tr("Put the caret in a change first (F7 goes to the next one)");
+                                      : tr("Put the caret in a change first (Next Difference%1 goes to the next one)")
+                                            .arg(CommandText::suffix(QStringLiteral("diff.next")));
         return false;
     }
     return true;

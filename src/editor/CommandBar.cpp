@@ -1,4 +1,5 @@
 #include "editor/CommandBar.h"
+#include "app/CommandText.h"
 #include "schemes/StyleApplier.h"
 
 #include "settings/Settings.h"
@@ -32,7 +33,9 @@ CommandBar::CommandBar(QWidget *parent)
     layout->setContentsMargins(2, 1, 2, 1);
     layout->setSpacing(6);
     m_edit->setObjectName(QStringLiteral("commandBar.edit"));
-    m_edit->setPlaceholderText(tr("Command (Alt+X)"));
+    CommandText::keepUpdated(m_edit, [this] {
+        m_edit->setPlaceholderText(tr("Command%1").arg(CommandText::suffix(QStringLiteral("tools.commandMode"))));
+    });
     m_edit->setToolTip(tr("Command bar: a command name (with completion), or\n"
                           ":42  go to line 42\n"
                           "/text  find (regular expression), ?text  find backwards\n"

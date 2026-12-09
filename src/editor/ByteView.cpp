@@ -1,4 +1,5 @@
 #include "editor/ByteView.h"
+#include "app/CommandText.h"
 
 #include "editor/SciUtil.h"
 #include "editor/CharInfo.h"
@@ -787,8 +788,9 @@ bool ByteView::overwrite(qint64 offset, const QByteArray &input, QString *error)
     const QVector<Bytes::Unit> after = m_map.units(first.offset, last.end());
     const bool invalid = std::any_of(after.begin(), after.end(), [](const Bytes::Unit &u) { return u.kind == Bytes::Kind::Invalid; });
     if (invalid)
-        m_message = tr("The bytes are no longer valid %1 (shown in red); Ctrl+Z undoes it")
-                        .arg(m_map.direct() ? QStringLiteral("UTF-8") : TextFile::encodingName(m_map.encoding()));
+        m_message = tr("The bytes are no longer valid %1 (shown in red); Edit > Undo%2 undoes it")
+                        .arg(m_map.direct() ? QStringLiteral("UTF-8") : TextFile::encodingName(m_map.encoding()),
+                             CommandText::suffix(QStringLiteral("edit.undo")));
     else if (split)
         m_message = tr("The overwrite changed the characters around it");
     m_caret = m_anchor = std::min(end, size);

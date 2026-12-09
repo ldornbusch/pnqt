@@ -107,7 +107,7 @@ void declareOptions(Registry &r)
                 {tr("startup")});
         d.check(QStringLiteral("general.tabOrderRecent"), QStringLiteral("app/tab_order_recent"), true,
                 tr("Tab &order controlled by recent use"),
-                tr("Ctrl+Tab / Ctrl+F6 go to the most recently used window first; off: the order the windows were opened"),
+                tr("Ctrl+Tab and Window > Next Window go to the most recently used window first; off: the order the windows were opened"),
                 {tr("ctrl+tab"), tr("ctrl+f6"), tr("next window"), tr("window order")});
         d.check(QStringLiteral("general.checkUpdates"), QStringLiteral("app/check_updates"), false,
                 tr("Check for &updates"))
@@ -412,7 +412,7 @@ void declareOptions(Registry &r)
         d.check(QStringLiteral("interface.commandBar"), QStringLiteral("interface/command_bar"), false,
                 tr("Enable Command Bar"),
                 tr("A command box at the bottom of each document window: command names with completion, "
-                   ":42, /find, s/old/new/g, w, q (Alt+X focuses it, also when this is off)"),
+                   ":42, /find, s/old/new/g, w, q (Tools > Command Mode focuses it, also when this is off)"),
                 {tr("command bar"), tr("command mode"), tr("palette"), tr("vi"), tr("ex")});
     }
 
@@ -456,7 +456,7 @@ void declareOptions(Registry &r)
     {
         Decl d{r, QStringLiteral("editor.autocomplete"), tr("Autocomplete Settings")};
         d.check(QStringLiteral("autocomplete.enabled"), QStringLiteral("autocomplete/enabled"), true,
-                tr("Enable Autocomplete"), tr("Edit > Autocomplete (Ctrl+Space)"), {tr("completion"), tr("intellisense")});
+                tr("Enable Autocomplete"), tr("Edit > Autocomplete"), {tr("completion"), tr("intellisense")});
         d.check(QStringLiteral("autocomplete.keywords"), QStringLiteral("autocomplete/keywords"), true,
                 tr("Include Scheme Keywords"), tr("Off: only words from the document"), {tr("completion")})
             .enabledBy = QStringLiteral("autocomplete.enabled");
@@ -626,7 +626,7 @@ void declareOptions(Registry &r)
         Decl d{r, QStringLiteral("files.newFiles"), tr("New File")};
         Option &s = d.choice(QStringLiteral("files.defaultScheme"), QStringLiteral("files/default_scheme"),
                              QStringLiteral("text"), tr("Scheme:"), {},
-                             tr("The scheme of File > New > Default (Ctrl+N)"), {tr("language"), tr("syntax")});
+                             tr("The scheme of File > New > Default"), {tr("language"), tr("syntax")});
         s.dynamicChoices = schemeChoices;
         d.group = tr("SmartStart");
         d.check(QStringLiteral("files.smartStart"), QStringLiteral("editor/smart_start"), true, tr("Enable SmartStart"),

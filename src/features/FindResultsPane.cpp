@@ -1,4 +1,5 @@
 #include "features/FindResultsPane.h"
+#include "app/CommandText.h"
 #include "app/Icons.h"
 
 #include <QAction>
@@ -638,7 +639,7 @@ QString FindResultsPane::statusText() const
 
 void FindResultsPane::setStatus(const QString &text)
 {
-    m_status->setText(text.isEmpty() ? tr("Search > Find in Files (Ctrl+Shift+F) lists its results here.") : text);
+    m_status->setText(text.isEmpty() ? tr("Search > Find in Files%1 lists its results here.").arg(CommandText::suffix(QStringLiteral("search.findInFiles"))) : text);
 }
 
 void FindResultsPane::start(const FileSearch::Request &request)

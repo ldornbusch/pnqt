@@ -3,6 +3,7 @@
 // the menus and toolbars built from it, and the menus that change.
 
 #include "app/MainWindow.h"
+#include "app/CommandText.h"
 #include "app/Icons.h"
 #include "app/MainWindowParts.h"
 
@@ -1087,7 +1088,9 @@ void MainWindow::createToolbar()
     newButton->setDefaultAction(command(QStringLiteral("file.new")));
     newButton->setMenu(m_newMenu);
     newButton->setPopupMode(QToolButton::MenuButtonPopup);
-    newButton->setToolTip(tr("New document (Ctrl+N)\nThe arrow picks the scheme"));
+    CommandText::keepToolTip(newButton, [] {
+        return tr("New document%1\nThe arrow picks the scheme").arg(CommandText::suffix(QStringLiteral("file.new")));
+    });
     newButton->setAutoRaise(true);
     widgetAction(QStringLiteral("file.new"), newButton, tr("New (with the scheme menu)"));
 
@@ -1280,14 +1283,18 @@ void MainWindow::createOverlayToolbar()
     m_overlayBar->addSeparator();
     auto *label = new QLabel(tr("Transparency"), m_overlayBar);
     label->setContentsMargins(4, 0, 4, 0);
-    label->setToolTip(tr("Transparency of the top window (Ctrl+Alt+Up / Ctrl+Alt+Down)"));
+    auto transparencyTip = [] {
+        return tr("Transparency of the top window%1")
+            .arg(CommandText::suffix({QStringLiteral("window.overlay.lessTransparent"), QStringLiteral("window.overlay.moreTransparent")}));
+    };
+    CommandText::keepToolTip(label, transparencyTip);
     m_overlayBar->addWidget(label);
     m_overlaySlider = new QSlider(Qt::Horizontal, m_overlayBar);
     m_overlaySlider->setObjectName(QStringLiteral("overlay.transparency"));
     m_overlaySlider->setRange(0, 90);
     m_overlaySlider->setPageStep(10);
     m_overlaySlider->setFixedWidth(140);
-    m_overlaySlider->setToolTip(tr("Transparency of the top window (Ctrl+Alt+Up / Ctrl+Alt+Down)"));
+    CommandText::keepToolTip(m_overlaySlider, transparencyTip);
     m_overlayBar->addWidget(m_overlaySlider);
     m_overlayValue = new QLabel(m_overlayBar);
     m_overlayValue->setToolTip(label->toolTip());

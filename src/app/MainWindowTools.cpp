@@ -228,7 +228,7 @@ void MainWindow::registerOptionPages()
     Prefs::PreferencesDialog::setCustomPage(
         QStringLiteral("files.alternate"),
         Prefs::pairListPage({QStringLiteral("prefs.alternateFiles"), tr("Alternate Files"),
-                             tr("Edit > Switch Header/Source (Ctrl+Shift+H) opens the file "
+                             tr("Edit > Switch Header/Source opens the file "
                                 "with the same name and an extension from the other list. Lists: extensions with "
                                 "dots, separated by semicolons."),
                              tr("Files"), tr("Alternates"), tr("&Files:"), tr("&Alternates:"), false,

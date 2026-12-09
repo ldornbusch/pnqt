@@ -1,4 +1,5 @@
 #include "features/FindDialog.h"
+#include "app/CommandText.h"
 #include "schemes/StyleApplier.h"
 #include "prefs/Registry.h"
 
@@ -215,7 +216,9 @@ FindDialog::FindDialog(QWidget *parent) : QDialog(parent)
             emit replaceAllRequested();
     });
     connect(close, &QPushButton::clicked, this, &QDialog::hide);
-    close->setToolTip(tr("Close the dialog (Esc); the search stays for F3"));
+    CommandText::keepToolTip(close, [] {
+        return tr("Close the dialog (Esc); Find Next%1 searches again").arg(CommandText::suffix(QStringLiteral("search.findNext")));
+    });
     auto *help = new QPushButton(tr("Help"), this);
     help->setObjectName(QStringLiteral("dialog.help"));
     help->setToolTip(tr("Help for this dialog (F1)"));
