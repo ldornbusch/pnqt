@@ -29,4 +29,4 @@ Adding or editing a tool opens its own dialog with two pages, **Properties** and
 
 <!-- id: tool.customParser, tool.pattern, tool.test, tool.testResult -->
 ### Finding errors in the output
-**Use the built-in error parser.** recognises the messages of common compilers and interpreters, so that a click on an error goes to its line. For other tools, **Look for a custom pattern** and write a **Pattern** in which `%f` stands for the file name, `%l` for the line and `%c` for the column, for example `%f:%l: `; the rest is a regular expression. Paste a line of real output into **Testing** to see what the pattern finds in it, or why it doesn't match.
+**Use the built-in error parser.** recognizes the messages of common compilers and interpreters, so that a click on an error goes to its line. For other tools, **Look for a custom pattern** and write a **Pattern** in which `%f` stands for the file name, `%l` for the line and `%c` for the column, for example `%f:%l: `; the rest is a regular expression. Paste a line of real output into **Testing** to see what the pattern finds in it, or why it doesn't match.

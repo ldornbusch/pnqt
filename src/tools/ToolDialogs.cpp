@@ -165,7 +165,7 @@ ToolEditorDialog::ToolEditorDialog(const Tool &tool, bool isNew,
     auto *parsing = new QGroupBox(tr("Output Parsing:"));
     auto *parsingLayout = new QVBoxLayout(parsing);
     m_builtin = new QRadioButton(tr("Use the built-in error parser."));
-    m_builtin->setToolTip(tr("Recognises GCC/Clang, Microsoft, Borland, lcc, Perl, Python and rustc messages"));
+    m_builtin->setToolTip(tr("Recognizes GCC/Clang, Microsoft, Borland, lcc, Perl, Python and rustc messages"));
     m_custom = new QRadioButton(tr("Look for a custom pattern:"));
     m_custom->setObjectName(QStringLiteral("tool.customParser"));
     (tool.has(CustomParser) ? m_custom : m_builtin)->setChecked(true);

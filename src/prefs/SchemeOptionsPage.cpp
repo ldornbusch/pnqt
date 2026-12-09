@@ -1,6 +1,6 @@
 #include "prefs/SchemeOptionsPage.h"
 
-#include "prefs/ColourPair.h"
+#include "prefs/ColorPair.h"
 
 #include "schemes/Scheme.h"
 #include "schemes/SchemeRegistry.h"
@@ -129,8 +129,8 @@ SchemeOptionsPage::SchemeOptionsPage(QWidget *parent) : QWidget(parent)
     // Styles: lexer style -> role.
     auto *stylesPage = new QWidget;
     auto *sv = new QVBoxLayout(stylesPage);
-    auto *stylesNote = new QLabel(tr("Each style of the scheme's lexer shows in the colours of a style role "
-                                     "(Styles page). Choose a different role for a style here, or give it own colours "
+    auto *stylesNote = new QLabel(tr("Each style of the scheme's lexer shows in the colors of a style role "
+                                     "(Styles page). Choose a different role for a style here, or give it own colors "
                                      "in this language."), stylesPage);
     stylesNote->setWordWrap(true);
     sv->addWidget(stylesNote);
@@ -149,23 +149,23 @@ SchemeOptionsPage::SchemeOptionsPage(QWidget *parent) : QWidget(parent)
     roleRow->addWidget(roleLabel);
     roleRow->addWidget(role, 1);
     sv->addLayout(roleRow);
-    // PN: colours per scheme. Over the role, for this language only.
-    m_ownColours = new QCheckBox(tr("&Own colours for this language"), stylesPage);
-    m_ownColours->setObjectName(QStringLiteral("advanced.ownColours"));
-    sv->addWidget(m_ownColours);
+    // PN: colors per scheme. Over the role, for this language only.
+    m_ownColors = new QCheckBox(tr("&Own colors for this language"), stylesPage);
+    m_ownColors->setObjectName(QStringLiteral("advanced.ownColors"));
+    sv->addWidget(m_ownColors);
     auto *cg = new QGridLayout;
     cg->setColumnStretch(1, 1);
     cg->setColumnStretch(3, 1);
     for (int col : {1, 3}) {
         auto *h = new QLabel(QStringLiteral("<b>%1</b>").arg(col == 1 ? tr("Light") : tr("Night")), stylesPage);
         cg->addWidget(h, 0, col);
-        m_colourWidgets << h;
+        m_colorWidgets << h;
     }
     for (int bg = 0; bg < 2; ++bg) {
         const QString field = bg ? QStringLiteral("bg") : QStringLiteral("fg");
-        auto *label = new QLabel(bg ? tr("Background:") : tr("Text colour:"), stylesPage);
+        auto *label = new QLabel(bg ? tr("Background:") : tr("Text color:"), stylesPage);
         cg->addWidget(label, bg + 1, 0);
-        m_colourWidgets << label;
+        m_colorWidgets << label;
         for (int night = 0; night < 2; ++night) {
             auto *b = new QPushButton(stylesPage);
             b->setAutoDefault(false);
@@ -174,40 +174,40 @@ SchemeOptionsPage::SchemeOptionsPage(QWidget *parent) : QWidget(parent)
                 QTreeWidgetItem *item = m_styles->currentItem();
                 if (!item)
                     return;
-                const QColor c = QColorDialog::getColor(b->property("pnqtColour").value<QColor>(), this,
-                                                        field == QLatin1String("fg") ? tr("Text Colour") : tr("Background Colour"));
+                const QColor c = QColorDialog::getColor(b->property("pnqtColor").value<QColor>(), this,
+                                                        field == QLatin1String("fg") ? tr("Text Color") : tr("Background Color"));
                 if (c.isValid())
-                    setStyleColour(item->data(0, Qt::UserRole).toInt(), night, field, c);
+                    setStyleColor(item->data(0, Qt::UserRole).toInt(), night, field, c);
             });
-            m_colour[night][bg] = b;
-            m_colourWidgets << b;
+            m_color[night][bg] = b;
+            m_colorWidgets << b;
             cg->addWidget(b, bg + 1, night ? 3 : 1);
         }
         auto *arrows = new QHBoxLayout;
         arrows->setSpacing(0);
         for (bool toNight : {true, false}) {
-            QToolButton *a = ColourPair::copyButton(toNight, bg ? tr("background colour") : tr("text colour"), stylesPage);
+            QToolButton *a = ColorPair::copyButton(toNight, bg ? tr("background color") : tr("text color"), stylesPage);
             a->setObjectName(QStringLiteral("advanced.copy.%1.%2").arg(field, toNight ? QStringLiteral("toNight")
                                                                                    : QStringLiteral("toLight")));
             connect(a, &QToolButton::clicked, this, [this, field, toNight] {
                 if (QTreeWidgetItem *item = m_styles->currentItem())
-                    copyStyleColour(item->data(0, Qt::UserRole).toInt(), field, toNight,
+                    copyStyleColor(item->data(0, Qt::UserRole).toInt(), field, toNight,
                                     QGuiApplication::keyboardModifiers() & Qt::ShiftModifier);
             });
             a->setProperty("pnqtTip", a->toolTip());
             arrows->addWidget(a);
-            m_colourWidgets << a;
+            m_colorWidgets << a;
         }
         cg->addLayout(arrows, bg + 1, 2);
     }
     sv->addLayout(cg);
-    connect(m_ownColours, &QCheckBox::toggled, this, [this](bool on) {
+    connect(m_ownColors, &QCheckBox::toggled, this, [this](bool on) {
         if (m_updating)
             return;
         if (QTreeWidgetItem *item = m_styles->currentItem())
-            setOwnColours(item->data(0, Qt::UserRole).toInt(), on);
+            setOwnColors(item->data(0, Qt::UserRole).toInt(), on);
     });
-    connect(m_styles, &QTreeWidget::currentItemChanged, this, [this] { updateColourControls(); });
+    connect(m_styles, &QTreeWidget::currentItemChanged, this, [this] { updateColorControls(); });
     m_tabs->addTab(stylesPage, tr("Styles"));
     connect(m_styles, &QTreeWidget::currentItemChanged, this, [this, role](QTreeWidgetItem *item) {
         const QSignalBlocker block(role);
@@ -428,7 +428,7 @@ void SchemeOptionsPage::fillStyles()
         item->setToolTip(1, info.styleTags.value(i));
         if (theme) {
             RoleStyle rs = theme->resolve(role);
-            if (const auto own = s->colours[theme->dark ? 1 : 0].constFind(i); own != s->colours[theme->dark ? 1 : 0].cend()) {
+            if (const auto own = s->colors[theme->dark ? 1 : 0].constFind(i); own != s->colors[theme->dark ? 1 : 0].cend()) {
                 RoleStyle mine = *own;
                 mine.inheritFrom(rs);
                 rs = mine;
@@ -484,7 +484,7 @@ bool SchemeOptionsPage::write(const std::function<void(void *)> &edit)
     edit(&root);
     std::ostringstream out;
     out << "# Your copy of the scheme \"" << m_name.toStdString()
-        << "\" (Tools > Options > Fonts and Colours > Advanced).\n"
+        << "\" (Tools > Options > Fonts and Colors > Advanced).\n"
         << "# Delete this file (or Reset Scheme) to use the built-in scheme again.\n\n"
         << root << '\n';
     const std::string text = out.str();
@@ -537,7 +537,7 @@ void SchemeOptionsPage::setStyleRole(int style, const QString &role)
 
 namespace {
 
-using ColourPair::modeTheme;
+using ColorPair::modeTheme;
 
 QString roleOfStyle(const Scheme *s, int style)
 {
@@ -548,10 +548,10 @@ QString roleOfStyle(const Scheme *s, int style)
     return roleFromLexerTags(info.styleTags.value(style));
 }
 
-// The colour a style shows in a mode: own colour, else the role's.
-QColor effectiveColour(const Scheme *s, int style, bool night, bool bg)
+// The color a style shows in a mode: own color, else the role's.
+QColor effectiveColor(const Scheme *s, int style, bool night, bool bg)
 {
-    const auto &own = s->colours[night ? 1 : 0];
+    const auto &own = s->colors[night ? 1 : 0];
     if (const auto it = own.constFind(style); it != own.cend()) {
         const std::optional<QColor> &c = bg ? it->bg : it->fg;
         if (c)
@@ -566,7 +566,7 @@ QColor effectiveColour(const Scheme *s, int style, bool night, bool bg)
 
 } // namespace
 
-void SchemeOptionsPage::setOwnColours(int style, bool on)
+void SchemeOptionsPage::setOwnColors(int style, bool on)
 {
     const Scheme *s = SchemeRegistry::instance().scheme(m_name);
     if (!s)
@@ -575,11 +575,11 @@ void SchemeOptionsPage::setOwnColours(int style, bool on)
     QColor start[2][2];
     for (int night = 0; night < 2; ++night)
         for (int bg = 0; bg < 2; ++bg)
-            start[night][bg] = effectiveColour(s, style, night, bg);
+            start[night][bg] = effectiveColor(s, style, night, bg);
     write([style, on, start](void *p) {
-        toml::table *colours = subTable(static_cast<toml::table *>(p), "colours");
+        toml::table *colors = subTable(static_cast<toml::table *>(p), "colors");
         for (int night = 0; night < 2; ++night) {
-            toml::table *mode = subTable(colours, night ? "night" : "light");
+            toml::table *mode = subTable(colors, night ? "night" : "light");
             const std::string key = std::to_string(style);
             if (!on) {
                 mode->erase(key);
@@ -591,70 +591,70 @@ void SchemeOptionsPage::setOwnColours(int style, bool on)
             t.insert_or_assign("bg", start[night][1].name().toStdString());
             mode->insert_or_assign(key, std::move(t));
         }
-        if ((*colours)["light"].as_table()->empty() && (*colours)["night"].as_table()->empty())
-            static_cast<toml::table *>(p)->erase("colours");
+        if ((*colors)["light"].as_table()->empty() && (*colors)["night"].as_table()->empty())
+            static_cast<toml::table *>(p)->erase("colors");
     });
 }
 
-void SchemeOptionsPage::setStyleColour(int style, bool night, const QString &field, const QColor &colour)
+void SchemeOptionsPage::setStyleColor(int style, bool night, const QString &field, const QColor &color)
 {
     const Scheme *s = SchemeRegistry::instance().scheme(m_name);
     if (!s)
         return;
-    const bool had = s->colours[0].contains(style) || s->colours[1].contains(style);
+    const bool had = s->colors[0].contains(style) || s->colors[1].contains(style);
     if (!had)
-        setOwnColours(style, true);
-    write([style, night, field, colour](void *p) {
-        toml::table *mode = subTable(subTable(static_cast<toml::table *>(p), "colours"), night ? "night" : "light");
+        setOwnColors(style, true);
+    write([style, night, field, color](void *p) {
+        toml::table *mode = subTable(subTable(static_cast<toml::table *>(p), "colors"), night ? "night" : "light");
         const std::string key = std::to_string(style);
         if (!mode->get(key)) {
             toml::table t;
             t.is_inline(true);
             mode->insert_or_assign(key, std::move(t));
         }
-        mode->get(key)->as_table()->insert_or_assign(field.toStdString(), colour.name().toStdString());
+        mode->get(key)->as_table()->insert_or_assign(field.toStdString(), color.name().toStdString());
     });
 }
 
-void SchemeOptionsPage::copyStyleColour(int style, const QString &field, bool toNight, bool exact)
+void SchemeOptionsPage::copyStyleColor(int style, const QString &field, bool toNight, bool exact)
 {
     const Scheme *s = SchemeRegistry::instance().scheme(m_name);
     if (!s)
         return;
     const bool bg = field == QLatin1String("bg");
-    const QColor c = effectiveColour(s, style, !toNight, bg);
+    const QColor c = effectiveColor(s, style, !toNight, bg);
     if (c.isValid())
-        setStyleColour(style, toNight, field, ColourPair::copyAcross(c, !bg, toNight, exact));
+        setStyleColor(style, toNight, field, ColorPair::copyAcross(c, !bg, toNight, exact));
 }
 
-void SchemeOptionsPage::updateColourControls()
+void SchemeOptionsPage::updateColorControls()
 {
     const Scheme *s = SchemeRegistry::instance().scheme(m_name);
     QTreeWidgetItem *item = m_styles->currentItem();
     const int style = item ? item->data(0, Qt::UserRole).toInt() : -1;
-    const bool own = s && item && (s->colours[0].contains(style) || s->colours[1].contains(style));
+    const bool own = s && item && (s->colors[0].contains(style) || s->colors[1].contains(style));
     m_updating = true;
-    m_ownColours->setEnabled(s && item);
-    m_ownColours->setChecked(own);
-    m_ownColours->setToolTip(!item ? tr("Select a style first")
-                                   : tr("Give this style its own light and night colours in this language only; "
-                                        "off: the colours of its role (Styles page)"));
+    m_ownColors->setEnabled(s && item);
+    m_ownColors->setChecked(own);
+    m_ownColors->setToolTip(!item ? tr("Select a style first")
+                                   : tr("Give this style its own light and night colors in this language only; "
+                                        "off: the colors of its role (Styles page)"));
     m_updating = false;
     const QString why = !item ? tr("Select a style first")
-                              : tr("Check \"Own colours for this language\" to change the colours here");
-    for (QWidget *w : std::as_const(m_colourWidgets)) {
+                              : tr("Check \"Own colors for this language\" to change the colors here");
+    for (QWidget *w : std::as_const(m_colorWidgets)) {
         w->setEnabled(own);
         if (auto *a = qobject_cast<QToolButton *>(w))
             a->setToolTip(own ? a->property("pnqtTip").toString() : why);
     }
     for (int night = 0; night < 2; ++night)
         for (int bg = 0; bg < 2; ++bg) {
-            QPushButton *b = m_colour[night][bg];
-            const QColor c = s && item ? effectiveColour(s, style, night, bg) : QColor();
-            b->setIcon(ColourPair::swatch(c));
+            QPushButton *b = m_color[night][bg];
+            const QColor c = s && item ? effectiveColor(s, style, night, bg) : QColor();
+            b->setIcon(ColorPair::swatch(c));
             b->setText(c.isValid() ? c.name() : QString());
-            b->setProperty("pnqtColour", c);
-            b->setToolTip(own ? (bg ? tr("Choose the background colour") : tr("Choose the text colour")) : why);
+            b->setProperty("pnqtColor", c);
+            b->setToolTip(own ? (bg ? tr("Choose the background color") : tr("Choose the text color")) : why);
         }
 }
 
@@ -701,7 +701,7 @@ CustomPage SchemeOptionsPage::customPage()
             {{}, QStringLiteral("advanced.keywords"), tr("Keywords of a scheme"),
              tr("keywords keyword sets reserved words per scheme language sort")},
             {{}, QStringLiteral("advanced.styles"), tr("Styles of a scheme"),
-             tr("scheme styles lexer style role per scheme language colours")},
+             tr("scheme styles lexer style role per scheme language colors")},
             {{}, QStringLiteral("advanced.indent.tabs"), tr("Override indentation"),
              tr("override indentation tabs spaces tab width per scheme language")}};
     };

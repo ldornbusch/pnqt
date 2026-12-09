@@ -8,7 +8,7 @@ The Edit menu changes the text of the active document: the clipboard and undo, w
 
 <!-- id: edit.undo, edit.redo, edit.cut, edit.copy, edit.paste, edit.copyRtf, edit.clipboardSwap -->
 ### Undo and the clipboard
-**Undo** (Ctrl+Z) takes back the last change and **Redo** (Ctrl+Y) does it again. **Cut** (Ctrl+X) and **Copy** (Ctrl+C) put the selection on the clipboard, and **Paste** (Ctrl+V) inserts it at the caret, replacing the selection. **Copy as RTF** (Ctrl+Alt+C) copies the selection with its colours and fonts, so the highlighting survives when you paste it into a word processor or an e-mail. **Clipboard Swap** (Ctrl+Shift+C) exchanges the selection with the clipboard: the selection goes to the clipboard and the clipboard's text takes its place.
+**Undo** (Ctrl+Z) takes back the last change and **Redo** (Ctrl+Y) does it again. **Cut** (Ctrl+X) and **Copy** (Ctrl+C) put the selection on the clipboard, and **Paste** (Ctrl+V) inserts it at the caret, replacing the selection. **Copy as RTF** (Ctrl+Alt+C) copies the selection with its colors and fonts, so the highlighting survives when you paste it into a word processor or an e-mail. **Clipboard Swap** (Ctrl+Shift+C) exchanges the selection with the clipboard: the selection goes to the clipboard and the clipboard's text takes its place.
 
 <!-- ui: menu.edit.line -->
 <!-- id: edit.line.cut, edit.line.copy, edit.line.delete, edit.line.duplicate, edit.line.transpose, edit.line.moveUp, edit.line.moveDown -->
@@ -27,7 +27,7 @@ The **Selection** commands tidy up the selected lines, or the whole document whe
 <!-- ui: menu.edit.comments -->
 <!-- id: edit.comments.line, edit.comments.stream, edit.comments.block, edit.comments.uncomment -->
 ### Comments
-The comment marks come from the document's scheme, for C++ `//` and `/* */`; with a scheme that has none, these commands are greyed out. **Comments > Line** (Ctrl+.) puts a line comment in front of each selected line, **Stream** wraps the selection in a block comment such as `/* ... */`, even inside a line, and **Block** wraps whole lines with the marks on lines of their own. **Uncomment** (Ctrl+,) removes line or block comment marks from the selection.
+The comment marks come from the document's scheme, for C++ `//` and `/* */`; with a scheme that has none, these commands are grayed out. **Comments > Line** (Ctrl+.) puts a line comment in front of each selected line, **Stream** wraps the selection in a block comment such as `/* ... */`, even inside a line, and **Block** wraps whole lines with the marks on lines of their own. **Uncomment** (Ctrl+,) removes line or block comment marks from the selection.
 
 <!-- id: edit.tabsToSpaces, edit.spacesToTabs -->
 ### Tabs and spaces

@@ -166,7 +166,7 @@ private slots:
         QCOMPARE(summary.lines, 5);
         QCOMPARE(summary.files, 4);
         QCOMPARE(summary.skipped.size(), 1);   // bin.cpp
-        QVERIFY(!summary.cancelled);
+        QVERIFY(!summary.canceled);
 
         // Hidden folders on request; no subfolders.
         r.includeHidden = true;

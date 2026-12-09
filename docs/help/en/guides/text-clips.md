@@ -1,7 +1,7 @@
 <!-- order: 6 -->
 # Text clips
 
-A **text clip** is a piece of text you insert often: a file header, a `for` loop, an HTML table, a licence block. Instead of typing it each time you type a short word and press Tab, or double-click the clip in the [Text Clips pane](../panes/text-clips.md) (**View > Windows > Text Clips**, Alt+F7). PN-Qt comes with clips for C/C++, C#, HTML, Java, Perl, Python, XML and plain text, and you can add your own for any language.
+A **text clip** is a piece of text you insert often: a file header, a `for` loop, an HTML table, a license block. Instead of typing it each time you type a short word and press Tab, or double-click the clip in the [Text Clips pane](../panes/text-clips.md) (**View > Windows > Text Clips**, Alt+F7). PN-Qt comes with clips for C/C++, C#, HTML, Java, Perl, Python, XML and plain text, and you can add your own for any language.
 
 ## Clips and clip sets
 

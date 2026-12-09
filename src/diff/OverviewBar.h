@@ -6,7 +6,7 @@
 #include <vector>
 
 // A narrow strip showing where marks are in a whole document (or in the
-// aligned rows of a Diff window): one coloured tick per range, the visible
+// aligned rows of a Diff window): one colored tick per range, the visible
 // part shaded. Click or drag to scroll there.
 class OverviewBar : public QWidget {
     Q_OBJECT
@@ -14,7 +14,7 @@ public:
     struct Mark {
         int first = 0;    // row
         int count = 1;    // rows
-        QColor colour;
+        QColor color;
     };
 
     explicit OverviewBar(QWidget *parent = nullptr);

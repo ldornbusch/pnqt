@@ -874,7 +874,7 @@ Tool findInFilesTool(const Context &c)
                         *searching = nullptr;
                         searcher->cancel();
                         searcher->deleteLater();
-                        reply({}, tr("Cancelled: the client went away."));
+                        reply({}, tr("Canceled: the client went away."));
                     });
                 auto out = std::make_shared<QJsonArray>();
                 auto total = std::make_shared<int>(0);

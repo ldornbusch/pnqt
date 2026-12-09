@@ -79,10 +79,10 @@ class TstI18n : public QObject {
     static bool isData(const QString &t)
     {
         static const QRegularExpression letters(QStringLiteral("[A-Za-z]{2}"));
-        // Colours, sizes, dates (formatted by the locale) and file extensions.
-        static const QRegularExpression sizeOrColour(QStringLiteral(
+        // Colors, sizes, dates (formatted by the locale) and file extensions.
+        static const QRegularExpression sizeOrColor(QStringLiteral(
             "^(#[0-9a-fA-F]{6}|[0-9.,]+ (bytes|KiB|MiB|GiB|KB|MB)|.*\\b[0-9]{4}\\b.*[0-9]{1,2}:[0-9]{2}.*|[a-z]{1,4})$"));
-        if (sizeOrColour.match(t).hasMatch())
+        if (sizeOrColor.match(t).hasMatch())
             return true;
         if (!t.contains(letters))
             return true;

@@ -13,10 +13,10 @@ namespace Prefs {
 
 struct StylesColumn;
 
-// Options > Fonts and Colours > Styles (PN's Styles page, for themes): the
-// editor font, and per style role its text/background colour, bold, italic,
+// Options > Fonts and Colors > Styles (PN's Styles page, for themes): the
+// editor font, and per style role its text/background color, bold, italic,
 // underline, fill-to-end-of-line and font. Light and night theme side by
-// side; the arrow buttons between them copy a colour across (adjusted for
+// side; the arrow buttons between them copy a color across (adjusted for
 // the other background, Shift+click exactly). Unset values inherit from the
 // parent role ("comment.doc" from "comment", everything from "default").
 //
@@ -46,14 +46,14 @@ public:
     QString selectedRole() const;
     QTreeWidget *roles() const { return m_roles; }
     void setFont(const QString &family, int size);   // family empty: the system's fixed font
-    // Field: "fg", "bg" (colour or invalid = inherit), "bold", "italic",
+    // Field: "fg", "bg" (color or invalid = inherit), "bold", "italic",
     // "underline", "eol_filled" (bool, or invalid = inherit).
     void setRoleValue(const QString &field, const QVariant &value);
     // PN's per-style font: family empty = inherit (and the size with it).
     void setRoleFont(const QString &family, double size);
     // The arrow buttons: the selected role's "fg"/"bg" from one mode to the
     // other (inherited stays inherited); `exact` = no adjustment.
-    void copyColour(const QString &field, bool toNight, bool exact);
+    void copyColor(const QString &field, bool toNight, bool exact);
     // PN's presets: the current theme saved under a new name; a theme file
     // copied into the user themes. Return the new theme's name ("" = failed).
     QString saveThemeAs(const QString &title);
@@ -71,7 +71,7 @@ private:
     void updateRoleControls();
     void updateRoleControls(Mode m);
     void updateItems();
-    void pickColour(Mode m, const QString &field);
+    void pickColor(Mode m, const QString &field);
 
     std::unique_ptr<StylesColumn> m_cols[2];
     Mode m_cur = Light;

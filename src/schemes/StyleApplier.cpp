@@ -30,7 +30,7 @@ sptr_t rgba(const QColor &c)
     return rgb(c) | (sptr_t(c.alpha()) << 24);
 }
 
-// Mix of two colours, used for derived chrome colours the theme doesn't set.
+// Mix of two colors, used for derived chrome colors the theme doesn't set.
 QColor blend(const QColor &a, const QColor &b, double t)
 {
     return QColor::fromRgbF(float(a.redF() * (1 - t) + b.redF() * t),
@@ -61,40 +61,40 @@ void applyChrome(ScintillaEditBase *sci, const Theme &theme)
     // Margins (line numbers, bookmarks, folding)
     const RoleStyle lineNo = theme.resolve(QStringLiteral("line_number"));
     RoleStyle ln = lineNo;
-    ln.fg = editorColour(theme, "line_number_fg", blend(bg, fg, 0.5));
-    ln.bg = editorColour(theme, "line_number_bg", blend(bg, fg, 0.06));
+    ln.fg = editorColor(theme, "line_number_fg", blend(bg, fg, 0.5));
+    ln.bg = editorColor(theme, "line_number_bg", blend(bg, fg, 0.06));
     setStyle(sci, STYLE_LINENUMBER, ln);
     const QColor marginBg = *ln.bg;
     for (int m = 0; m < 3; ++m)
         sci->send(SCI_SETMARGINBACKN, m, rgb(marginBg));
-    const QColor foldBg = editorColour(theme, "fold_margin", marginBg);
+    const QColor foldBg = editorColor(theme, "fold_margin", marginBg);
     sci->send(SCI_SETFOLDMARGINCOLOUR, 1, rgb(foldBg));
     sci->send(SCI_SETFOLDMARGINHICOLOUR, 1, rgb(foldBg));
 
-    const QColor markerFg = editorColour(theme, "fold_marker_fg", marginBg);
-    const QColor markerBg = editorColour(theme, "fold_marker_bg", blend(bg, fg, 0.45));
+    const QColor markerFg = editorColor(theme, "fold_marker_fg", marginBg);
+    const QColor markerBg = editorColor(theme, "fold_marker_bg", blend(bg, fg, 0.45));
     for (int marker = SC_MARKNUM_FOLDEREND; marker <= SC_MARKNUM_FOLDEROPEN; ++marker) {
         sci->send(SCI_MARKERSETFORE, marker, rgb(markerFg));
         sci->send(SCI_MARKERSETBACK, marker, rgb(markerBg));
-        sci->send(SCI_MARKERSETBACKSELECTED, marker, rgb(editorColour(theme, "fold_marker_active", markerBg)));
+        sci->send(SCI_MARKERSETBACKSELECTED, marker, rgb(editorColor(theme, "fold_marker_active", markerBg)));
     }
 
     // Caret, current line, selection
-    sci->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_CARET, rgba(editorColour(theme, "caret", fg)));
+    sci->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_CARET, rgba(editorColor(theme, "caret", fg)));
     sci->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_CARET_ADDITIONAL,
-              rgba(editorColour(theme, "caret", fg)));
+              rgba(editorColor(theme, "caret", fg)));
     sci->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_CARET_LINE_BACK,
-              rgba(editorColour(theme, "current_line", blend(bg, fg, 0.06))));
+              rgba(editorColor(theme, "current_line", blend(bg, fg, 0.06))));
 
-    const QColor selBg = editorColour(theme, "selection_bg", blend(bg, QColor(0x33, 0x66, 0xcc), 0.4));
+    const QColor selBg = editorColor(theme, "selection_bg", blend(bg, QColor(0x33, 0x66, 0xcc), 0.4));
     sci->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_SELECTION_BACK, rgba(selBg));
     sci->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_SELECTION_ADDITIONAL_BACK, rgba(selBg));
     sci->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_SELECTION_SECONDARY_BACK, rgba(selBg));
     sci->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_SELECTION_INACTIVE_BACK,
-              rgba(editorColour(theme, "selection_inactive_bg", blend(bg, selBg, 0.6))));
+              rgba(editorColor(theme, "selection_inactive_bg", blend(bg, selBg, 0.6))));
     if (theme.editor.contains(QStringLiteral("selection_fg"))
         || !Prefs::text(QStringLiteral("colors.%1.selection_fg").arg(theme.dark ? QStringLiteral("night") : QStringLiteral("light"))).isEmpty()) {
-        const QColor selFg = editorColour(theme, "selection_fg", fg);
+        const QColor selFg = editorColor(theme, "selection_fg", fg);
         sci->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_SELECTION_TEXT, rgba(selFg));
         sci->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_SELECTION_ADDITIONAL_TEXT, rgba(selFg));
     } else {
@@ -104,11 +104,11 @@ void applyChrome(ScintillaEditBase *sci, const Theme &theme)
 
     // Whitespace, indent guides, long-line edge
     sci->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_WHITE_SPACE,
-              rgba(editorColour(theme, "whitespace", blend(bg, fg, 0.35))));
+              rgba(editorColor(theme, "whitespace", blend(bg, fg, 0.35))));
     RoleStyle guide = def;
-    guide.fg = editorColour(theme, "indent_guide", blend(bg, fg, 0.2));
+    guide.fg = editorColor(theme, "indent_guide", blend(bg, fg, 0.2));
     setStyle(sci, STYLE_INDENTGUIDE, guide);
-    sci->send(SCI_SETEDGECOLOUR, rgb(editorColour(theme, "edge", blend(bg, fg, 0.2))));
+    sci->send(SCI_SETEDGECOLOUR, rgb(editorColor(theme, "edge", blend(bg, fg, 0.2))));
 
     // Brace matching
     RoleStyle braceOk = theme.resolve(QStringLiteral("brace.match"));
@@ -126,20 +126,20 @@ void applyChrome(ScintillaEditBase *sci, const Theme &theme)
     setStyle(sci, STYLE_CONTROLCHAR, theme.resolve(QStringLiteral("control_char")));
 
     // Mark All highlights.
-    const QColor mark = editorColour(theme, "find_mark", theme.dark ? QColor(0x80, 0x70, 0x20) : QColor(0xff, 0xd0, 0x40));
+    const QColor mark = editorColor(theme, "find_mark", theme.dark ? QColor(0x80, 0x70, 0x20) : QColor(0xff, 0xd0, 0x40));
     sci->send(SCI_INDICSETSTYLE, SciNumbers::FindIndicator, INDIC_ROUNDBOX);
     sci->send(SCI_INDICSETFORE, SciNumbers::FindIndicator, rgb(mark));
     sci->send(SCI_INDICSETALPHA, SciNumbers::FindIndicator, 160);
     sci->send(SCI_INDICSETOUTLINEALPHA, SciNumbers::FindIndicator, 255);
     sci->send(SCI_INDICSETUNDER, SciNumbers::FindIndicator, 1);
     // Selected-word highlight.
-    const QColor word = editorColour(theme, "selected_word", theme.dark ? QColor(0x50, 0x60, 0x80) : QColor(0xb0, 0xd0, 0xff));
+    const QColor word = editorColor(theme, "selected_word", theme.dark ? QColor(0x50, 0x60, 0x80) : QColor(0xb0, 0xd0, 0xff));
     sci->send(SCI_INDICSETSTYLE, SciNumbers::WordIndicator, INDIC_ROUNDBOX);
     sci->send(SCI_INDICSETFORE, SciNumbers::WordIndicator, rgb(word));
     sci->send(SCI_INDICSETALPHA, SciNumbers::WordIndicator, 110);
     sci->send(SCI_INDICSETOUTLINEALPHA, SciNumbers::WordIndicator, 200);
     sci->send(SCI_INDICSETUNDER, SciNumbers::WordIndicator, 1);
-    const QColor bookmark = editorColour(theme, "bookmark", QColor(0x30, 0x70, 0xd0));
+    const QColor bookmark = editorColor(theme, "bookmark", QColor(0x30, 0x70, 0xd0));
     for (int m = 1; m <= 11; ++m) {   // EditorCommands bookmark markers
         sci->send(SCI_MARKERSETBACK, m, rgb(bookmark));
         sci->send(SCI_MARKERSETFORE, m, rgb(m == 1 ? bookmark : QColor(Qt::white)));
@@ -156,7 +156,7 @@ QString roleForStyle(const Scheme &scheme, int style, const QString &lexerTags)
     return roleFromLexerTags(lexerTags);
 }
 
-void applyEditorColours(ScintillaEditBase *sci, const Theme &theme)
+void applyEditorColors(ScintillaEditBase *sci, const Theme &theme)
 {
     applyChrome(sci, theme);
 }
@@ -199,9 +199,9 @@ void apply(ScintillaEditBase *sci, const Scheme &scheme, const Theme &theme)
             continue;
         const QString tags = style < named ? QString::fromUtf8(lexer->TagsOfStyle(style)) : QString();
         RoleStyle rs = theme.resolve(roleForStyle(scheme, style, tags));
-        // The language's own colours (Fonts and Colours > Advanced) over the role.
-        if (const auto own = scheme.colours[theme.dark ? 1 : 0].constFind(style);
-            own != scheme.colours[theme.dark ? 1 : 0].cend()) {
+        // The language's own colors (Fonts and Colors > Advanced) over the role.
+        if (const auto own = scheme.colors[theme.dark ? 1 : 0].constFind(style);
+            own != scheme.colors[theme.dark ? 1 : 0].cend()) {
             RoleStyle mine = *own;
             mine.inheritFrom(rs);
             rs = mine;
@@ -214,11 +214,11 @@ void apply(ScintillaEditBase *sci, const Scheme &scheme, const Theme &theme)
     ScrollWidth::schedule(sci);   // other fonts, other line widths
 }
 
-const QList<ColourKey> &userColourKeys()
+const QList<ColorKey> &userColorKeys()
 {
-    // PN's "Base Style Settings" (Fonts and Colours) and Visual Help colours.
-    static const QList<ColourKey> keys{
-        {"caret", QT_TRANSLATE_NOOP("StyleApplier", "Cursor colour:")},
+    // PN's "Base Style Settings" (Fonts and Colors) and Visual Help colors.
+    static const QList<ColorKey> keys{
+        {"caret", QT_TRANSLATE_NOOP("StyleApplier", "Cursor color:")},
         {"selection_bg", QT_TRANSLATE_NOOP("StyleApplier", "Selection background:")},
         {"selection_fg", QT_TRANSLATE_NOOP("StyleApplier", "Selection foreground:")},
         {"indent_guide", QT_TRANSLATE_NOOP("StyleApplier", "Indentation guides:")},
@@ -233,7 +233,7 @@ const QList<ColourKey> &userColourKeys()
     return keys;
 }
 
-QColor editorColour(const Theme &theme, const char *key, const QColor &fallback)
+QColor editorColor(const Theme &theme, const char *key, const QColor &fallback)
 {
     const QString id = QStringLiteral("colors.%1.%2")
                            .arg(theme.dark ? QStringLiteral("night") : QStringLiteral("light"), QLatin1String(key));
@@ -245,28 +245,28 @@ QColor editorColour(const Theme &theme, const char *key, const QColor &fallback)
     return theme.editorColor(key, fallback);
 }
 
-QColor editorColour(const char *key, const QColor &fallback)
+QColor editorColor(const char *key, const QColor &fallback)
 {
     const Theme *t = ThemeManager::instance().currentTheme();
-    return t ? editorColour(*t, key, fallback) : fallback;
+    return t ? editorColor(*t, key, fallback) : fallback;
 }
 
-QColor messageColour(Message m)
+QColor messageColor(Message m)
 {
     const bool night = ThemeManager::instance().isNight();
     switch (m) {
-    case Message::Error: return editorColour("message_error", night ? QColor(0xff, 0x6b, 0x6b) : QColor(0xc6, 0x28, 0x28));
-    case Message::Warning: return editorColour("message_warning", night ? QColor(0xe8, 0xa0, 0x40) : QColor(0xb0, 0x60, 0x00));
+    case Message::Error: return editorColor("message_error", night ? QColor(0xff, 0x6b, 0x6b) : QColor(0xc6, 0x28, 0x28));
+    case Message::Warning: return editorColor("message_warning", night ? QColor(0xe8, 0xa0, 0x40) : QColor(0xb0, 0x60, 0x00));
     case Message::ErrorBackground: break;
     }
-    return editorColour("message_error_bg", night ? QColor(0xa0, 0x30, 0x30) : QColor(0xc8, 0x40, 0x40));
+    return editorColor("message_error_bg", night ? QColor(0xa0, 0x30, 0x30) : QColor(0xc8, 0x40, 0x40));
 }
 
 QString messageStyle(Message m)
 {
     if (m == Message::ErrorBackground)
-        return QStringLiteral("color: white; background: %1;").arg(messageColour(m).name());
-    return QStringLiteral("color: %1;").arg(messageColour(m).name());
+        return QStringLiteral("color: white; background: %1;").arg(messageColor(m).name());
+    return QStringLiteral("color: %1;").arg(messageColor(m).name());
 }
 
 } // namespace StyleApplier

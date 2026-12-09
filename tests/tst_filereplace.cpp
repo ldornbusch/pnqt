@@ -133,7 +133,7 @@ private slots:
         };
         const FileReplace::Outcome o = FileReplace::apply(r, sels, opt);
         QCOMPARE(seen, (QVector<int>{0, 1, 2}));
-        QVERIFY(o.cancelled);
+        QVERIFY(o.canceled);
         QCOMPARE(o.files, 2);
         QCOMPARE(readAll(files.at(0)), QByteArray("new\n"));
         QCOMPARE(readAll(files.at(1)), QByteArray("new\n"));

@@ -53,7 +53,7 @@ constexpr int kIndicator = SciNumbers::CharMarkIndicator;
 void setupView(ScintillaEditBase *sci);
 void update(ScintillaEditBase *sci);
 // Whether the character at [p, p+available) is marked in this mode
-// ("suspicious" or "nonAscii"); `prev`/`next` are the neighbouring code points.
+// ("suspicious" or "nonAscii"); `prev`/`next` are the neighboring code points.
 bool marked(const QString &mode, int codePoint, int prev, int next);
 } // namespace Marks
 

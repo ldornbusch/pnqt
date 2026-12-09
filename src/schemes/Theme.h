@@ -21,13 +21,13 @@ struct RoleStyle {
     void inheritFrom(const RoleStyle &parent);
 };
 
-// A colour theme, loaded from data/themes/<name>.toml. Maps semantic roles
+// A color theme, loaded from data/themes/<name>.toml. Maps semantic roles
 // ("keyword", "comment.doc", "diff.added", ...) to styles, so every scheme
 // works with every theme.
 //
 //   [theme]   name, title, dark = true|false
 //   [font]    family, size
-//   [editor]  caret, selection_bg, current_line, line_number_fg, ... (colours)
+//   [editor]  caret, selection_bg, current_line, line_number_fg, ... (colors)
 //   [roles]   default = { fg = "#rrggbb", bg = "...", bold = true, italic = true, ... }
 //   [palette] optional Qt palette for the window chrome (window, base, text, ...)
 //
@@ -48,7 +48,7 @@ struct Theme {
     // Fully resolved style for a role: every field set.
     RoleStyle resolve(const QString &role) const;
 
-    // Colour from [editor], or fallback if the theme doesn't set it.
+    // Color from [editor], or fallback if the theme doesn't set it.
     QColor editorColor(const char *key, const QColor &fallback) const;
 
     static bool parse(const QByteArray &toml, const QString &fallbackName, Theme *out,

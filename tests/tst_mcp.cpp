@@ -822,7 +822,7 @@ private slots:
             {"replace_in_files", {{"pattern", "a"}, {"replacement", "b"}, {"files", "a.txt"}}, "\"files\" must be an array, not a string"},
             {"replace_in_files", {{"pattern", "a"}, {"replacement", "b"}, {"files", QJsonArray{"a.txt", 3}}}, "\"files[1]\" must be a string"},
             {"highlight_changes", {{"ranges", QJsonArray{QJsonObject{{"startLine", 1}}, QJsonObject{{"endLine", 2}}}}}, "needs the argument \"ranges[1].startLine\""},
-            {"highlight_changes", {{"ranges", QJsonArray{QJsonObject{{"startLine", 1}, {"colour", "red"}}}}}, "no argument \"ranges[0].colour\""},
+            {"highlight_changes", {{"ranges", QJsonArray{QJsonObject{{"startLine", 1}, {"color", "red"}}}}}, "no argument \"ranges[0].color\""},
             {"set_window_geometry", {{"state", "huge"}}, "\"state\" must be one of: normal, maximized, minimized"},
         };
         for (const auto &c : wrong) {

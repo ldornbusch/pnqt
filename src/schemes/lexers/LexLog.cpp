@@ -1,6 +1,6 @@
 // Log files (Follow File, *.log, /var/log): Lexilla has no lexer for them.
 //
-// Line by line, no state between lines. Recognised anywhere in a line:
+// Line by line, no state between lines. Recognized anywhere in a line:
 //   timestamps   2026-12-05T10:00:00.123Z, 2026-12-05 10:00:00,123,
 //                Dec  5 10:00:00 (syslog, at the start), [05/Dec/2026:10:00:00 +0100]
 //                (Apache/nginx), 10:00:00.123
@@ -357,7 +357,7 @@ std::vector<Span> lexLine(const std::string &s, WordList *lists[])
     return spans;
 }
 
-void colourise(Sci_PositionU startPos, Sci_Position length, int, WordList *lists[], Accessor &styler)
+void colorize(Sci_PositionU startPos, Sci_Position length, int, WordList *lists[], Accessor &styler)
 {
     // Always whole lines.
     const Sci_Position firstLine = styler.GetLine(startPos);
@@ -390,7 +390,7 @@ void colourise(Sci_PositionU startPos, Sci_Position length, int, WordList *lists
     styler.Flush();
 }
 
-const LexerModule lmLog(SCLEX_AUTOMATIC, colourise, "log", nullptr, kWordLists, kClasses,
+const LexerModule lmLog(SCLEX_AUTOMATIC, colorize, "log", nullptr, kWordLists, kClasses,
                         sizeof kClasses / sizeof kClasses[0]);
 
 } // namespace

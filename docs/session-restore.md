@@ -2,9 +2,9 @@
 
 ## Status
 - Stage 1 done: `src/session/` (SessionStore: files, atomic writes, .bak, lock; SessionManager: capture/restore), `EditorChild::sessionState()`. Main window geometry and panes, MDI geometry/state/z-order/tab order/active window, splits, per-document scheme, encoding, line endings, read-only, view options, minimap, transparency, individual output, caret/selections (multiple, rectangular), first line, horizontal scroll, zoom, folds, bookmarks; Diff Result windows (recomputed); projects. Migrates the old pnqt.ini lists.
-- Stage 2 done: unsaved and untitled text in `buffers/<id>.txt` (byte-exact editor text; encoding and line endings in session.json), base file fingerprint, optional undo history (`<id>.undo`, Scintilla's undo serialisation), quit without prompts, File > Exit and Discard Unsaved, unused buffer files deleted on each save. Options > General > Session: Restore previous session on start, Keep unsaved changes on exit without asking, Store undo history.
+- Stage 2 done: unsaved and untitled text in `buffers/<id>.txt` (byte-exact editor text; encoding and line endings in session.json), base file fingerprint, optional undo history (`<id>.undo`, Scintilla's undo serialization), quit without prompts, File > Exit and Discard Unsaved, unused buffer files deleted on each save. Options > General > Session: Restore previous session on start, Keep unsaved changes on exit without asking, Store undo history.
 - Stage 3 done: autosave every N seconds (Options > General > Session, default 30, 0 = only on quit) in a background thread, only when something changed and only the buffers whose text changed (`EditorChild::contentVersion()`); documents above the size limit (default 50 MB) are kept only on quit, with a status-bar note. `session.lock` (pid + host): left behind -> crash detected, the last autosave is restored and the status bar says "Recovered N unsaved documents after an unexpected exit"; held by a running PN-Qt -> this one runs without a session.
-- Stage 4 done: a dirty buffer whose file changed on disk since the edits started comes back with a warning icon on its tab and an info bar "File changed on disk since your edits" (Compare = Diff Result of your text vs the disk, Keep Mine, Load Disk Version = one undo step, so Undo brings your text back). A missing file with unsaved text comes back with its text and a bar (Save / Save As...). A missing clean file becomes a greyed placeholder "[not found]" with Locate... / Close, keeps its saved state, and loads when activated once the path exists again (unreachable mounts); Options > General > Session can leave missing files out instead. The fading reload highlights wait for follow mode.
+- Stage 4 done: a dirty buffer whose file changed on disk since the edits started comes back with a warning icon on its tab and an info bar "File changed on disk since your edits" (Compare = Diff Result of your text vs the disk, Keep Mine, Load Disk Version = one undo step, so Undo brings your text back). A missing file with unsaved text comes back with its text and a bar (Save / Save As...). A missing clean file becomes a grayed placeholder "[not found]" with Locate... / Close, keeps its saved state, and loads when activated once the path exists again (unreachable mounts); Options > General > Session can leave missing files out instead. The fading reload highlights wait for follow mode.
 - Stage 5 done: File > Sessions (Save Session As..., Open Session..., Close Session, recent sessions; ids `file.session.save_as`, `file.session.open`, `file.session.close`); command line `--session NAME` (own window), `--no-session` (nothing restored or saved), `--new-session` (starts empty, saves over the session on quit; the old one stays as `session.json.bak`); MCP `get_session`, `save_session`, `open_session`; option Restore Find Results (off, up to 5000 matches). Lazy loading: clean documents are restored without their text, which loads when the window is shown or used (status updates are coalesced so showing the main window loads only the active one); 50 documents take about 0.7 s to first paint instead of 6 s. Close Session continues without a session, so nothing overwrites the session files.
 - Find history, File Browser folder and night mode were already kept in pnqt.ini/options and stay there (they are per user, not per session).
 
@@ -59,7 +59,7 @@ Large buffers: dirty buffers above a size limit (default 50 MB) are saved only o
 - **File changed on disk since quit**:
   - Clean buffer → just load the new content; if the restore fingerprint differs, show the *fading reload* highlights (follow-mode.md §2, if implemented) so the user sees what changed.
   - Dirty buffer whose base file changed → restore the user's text, mark the tab with a warning icon and show an info bar: "File changed on disk since your edits — Compare / Keep mine / Load disk version". Compare opens the Diff Result window.
-- **File missing** → restore buffer if it had unsaved text (as dirty, path kept); otherwise keep a greyed tab "File not found — Locate… / Close" (option: drop silently).
+- **File missing** → restore buffer if it had unsaved text (as dirty, path kept); otherwise keep a grayed tab "File not found — Locate… / Close" (option: drop silently).
 - **Unreachable mount** (network/FUSE) → same placeholder, retried on activation.
 - **Crash detected** (lock file `session.lock` left behind) → restore from the last autosave and show "Recovered N unsaved documents after an unexpected exit".
 - Command-line files are opened **in addition** to the session (`pnqt file.c`), unless `--no-session`.
@@ -70,7 +70,7 @@ Large buffers: dirty buffers above a size limit (default 50 MB) are saved only o
 
 ## Commands and UI
 - File → **Sessions** submenu: Save Session As…, Open Session…, recent sessions, Close Session (closes all, starts empty, keeps session files).
-- File → Exit keeps the hot-exit behaviour; **File → Exit and Discard Unsaved** (`file.exit.discard`) asks once and quits without storing dirty buffers.
+- File → Exit keeps the hot-exit behavior; **File → Exit and Discard Unsaved** (`file.exit.discard`) asks once and quits without storing dirty buffers.
 - Close of a single dirty window still asks Save/Don't save/Cancel as in PN (hot exit only applies to quitting).
 - Command line: `--no-session`, `--session <name>`, `--new-session`.
 - Command ids: `file.session.save_as`, `file.session.open`, `file.session.close`, `file.exit.discard` (registered via `MainWindow::cmd`, with tooltips per the tooltip rule).
@@ -78,7 +78,7 @@ Large buffers: dirty buffers above a size limit (default 50 MB) are saved only o
 ## Settings
 Declared in the settings registry → Preferences → General → General → group "Session" (quick search: "session", "restore", "hot exit", "remember", "autosave", "crash"):
 - Restore previous session on start (on) — replaces *remember open files/projects*; migrate the old value.
-- Keep unsaved changes on exit without asking (on). Off = PN behaviour (ask per file).
+- Keep unsaved changes on exit without asking (on). Off = PN behavior (ask per file).
 - Autosave session every N seconds (30; 0 = only on quit).
 - Store undo history (off — costs disk space).
 - Max size of an unsaved buffer stored periodically (50 MB).

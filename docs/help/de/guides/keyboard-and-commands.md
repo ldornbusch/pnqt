@@ -29,7 +29,7 @@ Die Befehlszeile ist ein einzeiliges Feld am unteren Rand des Dokumentfensters, 
 | `duplizieren` | Zeigt beim Tippen passende Befehle; Enter führt den gewählten aus |
 | `:42`, `:$` | Springt zu Zeile 42 oder zur letzten Zeile |
 | `/FIXME`, `?FIXME` | Sucht das nächste oder vorherige `FIXME` (ein [regulärer Ausdruck](regular-expressions.md)) |
-| `s/colour/color/g` | Ersetzt jedes `colour` durch `color` in der Auswahl oder, wenn nichts ausgewählt ist, im ganzen Dokument. Ohne `g` nur das nächste; mit `i` ohne Rücksicht auf Groß- und Kleinschreibung |
+| `s/color/color/g` | Ersetzt jedes `color` durch `color` in der Auswahl oder, wenn nichts ausgewählt ist, im ganzen Dokument. Ohne `g` nur das nächste; mit `i` ohne Rücksicht auf Groß- und Kleinschreibung |
 | `w`, `q`, `wq` | Speichert, schließt oder speichert und schließt das Dokument |
 | `e notes.txt` | Öffnet eine Datei, relativ zum Ordner des aktuellen Dokuments |
 

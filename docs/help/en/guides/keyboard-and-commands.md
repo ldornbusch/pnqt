@@ -29,7 +29,7 @@ The command bar is a one-line box at the bottom of the document window where you
 | `duplicate` | Shows matching commands as you type; Enter runs the one you pick |
 | `:42`, `:$` | Goes to line 42, or to the last line |
 | `/FIXME`, `?FIXME` | Finds the next or previous `FIXME` (a [regular expression](regular-expressions.md)) |
-| `s/colour/color/g` | Replaces every `colour` with `color` in the selection, or in the whole document if nothing is selected. Without `g` only the next one; add `i` to ignore case |
+| `s/color/color/g` | Replaces every `color` with `color` in the selection, or in the whole document if nothing is selected. Without `g` only the next one; add `i` to ignore case |
 | `w`, `q`, `wq` | Saves, closes, or saves and closes the document |
 | `e notes.txt` | Opens a file, relative to the current document's folder |
 

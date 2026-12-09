@@ -5,6 +5,6 @@
 
 Sie können in beiden Fenstern weiter bearbeiten, und der Vergleich folgt; wechseln Sie zum anderen Fenster, etwa über seine Registerkarte, kommt es nach oben. Auswahlen sind während der Überlagerung ausgeblendet und kehren zurück, wenn sie endet.
 
-<!-- id: overlay.title, overlay.transparency, overlay.diffColours -->
+<!-- id: overlay.title, overlay.transparency, overlay.diffColors -->
 ### Die Überlagerungsleiste
 Solange das aktive Fenster Teil einer Überlagerung ist, zeigt eine Symbolleiste die Namen der beiden Fenster in ihren Farben, das obere zuerst. Der Schieberegler stellt ein, wie durchsichtig das obere Fenster ist (Strg+Alt+Hoch und Strg+Alt+Herunter), **Vorheriger Unterschied** und **Nächster Unterschied** (Umschalt+F7 und F7) springen zwischen den Blöcken geänderter Zeilen, mit einer Zählung daneben, und **Diff-Farben** schaltet die Färbung ab, während die Zeilen ausgerichtet bleiben. **Tauschen** holt das andere Fenster nach oben, und **Überlagerung stoppen** beendet die Überlagerung und schiebt die Fenster ein Stück auseinander.

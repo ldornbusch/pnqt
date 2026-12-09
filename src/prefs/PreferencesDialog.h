@@ -36,7 +36,7 @@ struct CustomPage {
     std::function<QList<SearchEntry>()> entries;   // may be empty
     // Optional: select the entry `target` once the page exists.
     std::function<void(QWidget *page, const QString &target)> reveal;
-    // Optional: the dialog was cancelled after the page had been created;
+    // Optional: the dialog was canceled after the page had been created;
     // put back what the page changed (pages that store at once).
     std::function<void()> cancel;
 };
@@ -83,7 +83,7 @@ private:
     QWidget *createControl(const Option &o, QWidget *parent, QLabel **label);
     void updateControl(const QString &optionId);
     QList<QToolButton *> m_twinArrows;
-    // The arrows between a light and a night colour.
+    // The arrows between a light and a night color.
     void copyTwin(const QString &from, const QString &to, bool text, bool toNight, bool exact);
     void updateEnabled();
     QString disabledReason(const Option *o, int depth = 0) const;

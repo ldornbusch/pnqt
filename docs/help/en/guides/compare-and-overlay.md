@@ -5,7 +5,7 @@
 
 | | What you see | Best for |
 |---|---|---|
-| **Diff Result window** | The two texts side by side, lines lined up, changes coloured | Reading changes in detail, copying changes from one side to the other, saving a patch |
+| **Diff Result window** | The two texts side by side, lines lined up, changes colored | Reading changes in detail, copying changes from one side to the other, saving a patch |
 | **Window overlay** | One document window laid transparently over another | A quick visual check of two open windows, without leaving them |
 
 ## Starting a comparison
@@ -29,7 +29,7 @@ The strip at the right edge shows where the changes are in the whole file; click
 | **Save Changed Side** | Writes your edits back to the file |
 | **Export Unified Diff...**, **Copy as Unified Diff** | A `.patch` file or text for mails, reviews and `git apply` |
 
-You can edit both sides (except a saved version, which is only there for comparison), and the colours follow as you type.
+You can edit both sides (except a saved version, which is only there for comparison), and the colors follow as you type.
 
 ### Tutorial: what did I change?
 
@@ -41,17 +41,17 @@ You can edit both sides (except a saved version, which is only there for compari
 
 ## The window overlay
 
-The overlay puts one document window exactly on top of another, the top one see-through. Size, scrolling and zoom move together, and the lines are lined up so that the same line is always on the same row. Green lines exist only in your window (the one on top), red lines only in the other, and changed lines show both colours blending to yellow or orange.
+The overlay puts one document window exactly on top of another, the top one see-through. Size, scrolling and zoom move together, and the lines are lined up so that the same line is always on the same row. Green lines exist only in your window (the one on top), red lines only in the other, and changed lines show both colors blending to yellow or orange.
 
 ### Tutorial: overlay two windows
 
 1. Open both files, for example `settings-old.json` and `settings.json`, and click into the one you consider *yours*.
 2. Choose **Window > Overlay on** and pick the other window. It moves under yours and the **Overlay** toolbar appears.
 3. Drag the **Transparency** slider (or press Ctrl+Alt+Up / Ctrl+Alt+Down) until you can read both.
-4. Press F7 and Shift+F7 to go from difference to difference. **Swap Overlay Windows** puts the other window on top; **Diff colours** turns the colouring off.
+4. Press F7 and Shift+F7 to go from difference to difference. **Swap Overlay Windows** puts the other window on top; **Diff colors** turns the coloring off.
 5. **Stop Overlay** moves the windows apart again.
 
-While the overlay is on, selections are hidden so they don't confuse the picture; they come back afterwards. You can keep typing in the top window, and the colours update.
+While the overlay is on, selections are hidden so they don't confuse the picture; they come back afterwards. You can keep typing in the top window, and the colors update.
 
 ## Good to know
 

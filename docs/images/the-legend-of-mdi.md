@@ -53,13 +53,13 @@ Seven milestones were sworn, and at the first the words were spoken:
 
     QMdiArea *m_mdi = new QMdiArea(this);
 
-And lo, the child windows rose again: tiled, cascaded, maximised at will.
+And lo, the child windows rose again: tiled, cascaded, maximized at will.
 
 ## V. Prophecy
 
 - The *Find in Files* shall be followed by the *Replace in Files*.
 - The tongues of many more peoples shall be understood, and each shall shine
-  in its own colours.
+  in its own colors.
 - A **Minimap** shall watch over the right edge of every scroll.
 - When night falls, the scrolls shall darken, and their glow shall be balm
   to the sore eyes of the night owls who code past midnight.

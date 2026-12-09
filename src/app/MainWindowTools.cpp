@@ -422,7 +422,7 @@ ToolRun *MainWindow::runTool(const Tools::Tool &tool)
     ToolRun::Spec spec;
     QStringList unknown;
     if (!ToolRun::prepare(tool, toolContext(), &spec, &unknown))
-        return nullptr;   // %? cancelled
+        return nullptr;   // %? canceled
     if (!unknown.isEmpty())
         statusBar()->showMessage(tr("Unknown constant: $(%1).").arg(unknown.first()), kStatusWarning);
 

@@ -52,7 +52,7 @@ public:
     }
 };
 
-// Small glyphs drawn in the palette's text colour, so they suit night mode.
+// Small glyphs drawn in the palette's text color, so they suit night mode.
 // Drawn on a 16-unit grid, scaled to `size` pixels.
 QIcon glyph(const QString &id, const QColor &fg, bool night, qreal dpr, int size = 14)
 {

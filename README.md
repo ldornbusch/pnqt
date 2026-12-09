@@ -12,7 +12,7 @@ Programmer's Notepad 2.4 is a fast Windows-only editor built on Win32/WTL. It ha
 |---|---|
 | ![PN-Qt in light mode: MainWindow.cpp, CMakeLists.txt with its minimap and a build log tiled, with an ancient legend floating semi-transparently above them](docs/images/screenshot-light.png) | ![PN-Qt in night mode: the same windows with dark editor and window chrome](docs/images/screenshot-night.png) |
 
-*PN-Qt editing its own source: C++ on the left, CMake (with the minimap) and the build log on the right, and an ancient legend floating see-through above them, because real MDI windows can overlap. Night mode switches the editor colours and the window chrome.*
+*PN-Qt editing its own source: C++ on the left, CMake (with the minimap) and the build log on the right, and an ancient legend floating see-through above them, because real MDI windows can overlap. Night mode switches the editor colors and the window chrome.*
 
 ---
 
@@ -47,13 +47,13 @@ To build it yourself, see [`docs/development.md`](docs/development.md).
 ## Features
 
 ### Programmer's Notepad, brought into the 2020s
-Almost everything PN 2.4 had is still there, in the same place: the menus, toolbars, shortcuts, docking panes, the options tree, projects (`.pnproj`), text clips, tools and the Output pane (what is missing is under [Known limits](#known-limits)). It is still a small, fast editor for people who read and write code all day: no plugins to install, no Electron, no account. What changed is under the hood: Qt 6 instead of Win32, current Scintilla and Lexilla with 54 languages, colours from shared light and dark themes, settings as plain files, and the same program on Linux and Windows.
+Almost everything PN 2.4 had is still there, in the same place: the menus, toolbars, shortcuts, docking panes, the options tree, projects (`.pnproj`), text clips, tools and the Output pane (what is missing is under [Known limits](#known-limits)). It is still a small, fast editor for people who read and write code all day: no plugins to install, no Electron, no account. What changed is under the hood: Qt 6 instead of Win32, current Scintilla and Lexilla with 54 languages, colors from shared light and dark themes, settings as plain files, and the same program on Linux and Windows.
 
 ### New
 | Feature | Summary |
 |---|---|
 | **Replace in Files** | A fourth tab of the Find dialog. Preview every match in Find Results and tick the ones to replace; keeps each file's encoding and line endings, can write backups, and undoes the whole batch in one step. |
-| **Compare and overlay** | *Tools → Compare Files…* shows two files (or windows, the saved version, the clipboard) side by side with changes highlighted. *Window → Overlay on* lays one window see-through over another, with changed lines coloured. |
+| **Compare and overlay** | *Tools → Compare Files…* shows two files (or windows, the saved version, the clipboard) side by side with changes highlighted. *Window → Overlay on* lays one window see-through over another, with changed lines colored. |
 | **Follow Mode** | *View → Follow File* shows a growing log file live, like `tail -f`, with pause, filter and highlight patterns. Changed lines light up and fade after a reload or an AI edit. |
 | **Minimap** | An overview of the whole file at the right edge of each window; click or drag to scroll. |
 | **MCP server** | Lets an AI assistant read, search and edit your documents as undoable steps, read only or with full control, and point at the real menus and buttons to show you how something is done. Off by default. See [`docs/mcp.md`](docs/mcp.md). |
@@ -89,4 +89,4 @@ For reference, menus and dialogs of the original PN are in `pnwtl/pn.rc` of [sim
 
 PN-Qt is under the BSD 3-Clause License ([`LICENSE`](LICENSE)), like the original Programmer's Notepad. It is an independent rewrite and is not affiliated with the original author.
 
-The built-in schemes, colours and text clips are derived from Programmer's Notepad 2 by Simon Steele. PN-Qt contains Scintilla, Lexilla and toml++ and the Unicode character names, and uses Qt 6 under the LGPL 3. Their notices are in [`THIRD-PARTY-NOTICES.txt`](THIRD-PARTY-NOTICES.txt), in every package, and in the program under *Help → About → Licences*.
+The built-in schemes, colors and text clips are derived from Programmer's Notepad 2 by Simon Steele. PN-Qt contains Scintilla, Lexilla and toml++ and the Unicode character names, and uses Qt 6 under the LGPL 3. Their notices are in [`THIRD-PARTY-NOTICES.txt`](THIRD-PARTY-NOTICES.txt), in every package, and in the program under *Help → About → Licenses*.

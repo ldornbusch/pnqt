@@ -104,7 +104,7 @@ bool Theme::parse(const QByteArray &toml, const QString &fallbackName, Theme *ou
         for (const auto &[key, value] : *ed) {
             QColor c;
             if (!TomlUtil::color(value, &c))
-                return fail(QStringLiteral("[editor] %1: expected a colour like \"#rrggbb\"")
+                return fail(QStringLiteral("[editor] %1: expected a color like \"#rrggbb\"")
                                 .arg(QString::fromStdString(std::string(key.str()))));
             t.editor.insert(QString::fromStdString(std::string(key.str())), c);
         }
@@ -119,7 +119,7 @@ bool Theme::parse(const QByteArray &toml, const QString &fallbackName, Theme *ou
             RoleStyle rs;
             QString field;
             if (!TomlUtil::roleStyle(*def, &rs, &field))
-                return fail(QStringLiteral("[roles] %1.%2: bad colour").arg(name, field));
+                return fail(QStringLiteral("[roles] %1.%2: bad color").arg(name, field));
             t.roles.insert(name, rs);
         }
     }
@@ -130,14 +130,14 @@ bool Theme::parse(const QByteArray &toml, const QString &fallbackName, Theme *ou
             QColor c;
             if (const toml::node *n = pal->get(k.key)) {
                 if (!TomlUtil::color(*n, &c))
-                    return fail(QStringLiteral("[palette] %1: bad colour").arg(QLatin1String(k.key)));
+                    return fail(QStringLiteral("[palette] %1: bad color").arg(QLatin1String(k.key)));
                 p.setColor(k.group, k.role, c);
             }
         }
         t.palette = p;
         if (const toml::node *n = pal->get("separator")) {
             if (!TomlUtil::color(*n, &t.separator))
-                return fail(QStringLiteral("[palette] separator: bad colour"));
+                return fail(QStringLiteral("[palette] separator: bad color"));
         }
     }
 

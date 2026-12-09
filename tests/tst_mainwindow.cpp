@@ -344,8 +344,8 @@ private slots:
         s->close();
     }
 
-    // Base style colours over the theme, blended current line.
-    void colourOverrides()
+    // Base style colors over the theme, blended current line.
+    void colorOverrides()
     {
         auto &reg = Prefs::Registry::instance();
         EditorChild *e = w->newDocument();
@@ -516,7 +516,7 @@ private slots:
     void contextMenuAndClassicMenus()
     {
         auto &reg = Prefs::Registry::instance();
-        // The context menu offers "Add to Project"; Open URL greyed without a URL.
+        // The context menu offers "Add to Project"; Open URL grayed without a URL.
         const QString projFile = writeFile(QStringLiteral("ctx.pnproj"),
                                            "<?xml version=\"1.0\"?>\n<Project name=\"Ctx\"></Project>\n");
         QVERIFY(w->openProjectFile(projFile));
@@ -1473,7 +1473,7 @@ private slots:
         QCOMPARE(img.pixelColor(190, 50), QColor(Qt::blue));
         s.dim = 50;
         img = render(s, size).toImage();
-        QVERIFY(qAbs(img.pixelColor(10, 50).red() - (255 + 128) / 2) <= 2);   // half way to the base grey
+        QVERIFY(qAbs(img.pixelColor(10, 50).red() - (255 + 128) / 2) <= 2);   // half way to the base gray
         s.dim = 0;
         s.imageMode = "center";
         img = render(s, size).toImage();
@@ -2029,7 +2029,7 @@ private slots:
         OverlaySession *s = OverlaySession::start(mine, other);
         QVERIFY(s);
         // Hidden during the overlay: collapsed, transparent, on the layer where
-        // Scintilla honours transparency (on the base layer it draws black).
+        // Scintilla honors transparency (on the base layer it draws black).
         QVERIFY(other->editor()->send(SCI_GETSELECTIONEMPTY));
         QCOMPARE(int(other->editor()->send(SCI_GETSELECTIONLAYER)), SC_LAYER_UNDER_TEXT);
         QCOMPARE(int(other->editor()->send(SCI_GETELEMENTCOLOUR, SC_ELEMENT_SELECTION_INACTIVE_BACK)), 0);
@@ -2055,7 +2055,7 @@ private slots:
         QCOMPARE(s->differenceCount(), 3);
         auto *bar = w->findChild<QToolBar *>("toolbar.overlay");
         QVERIFY(bar && bar->isVisibleTo(w));
-        // The slider really repaints: the screen colour of a changed row
+        // The slider really repaints: the screen color of a changed row
         // follows the transparency (regression: it used to stay at 50 %).
         auto *slider = w->findChild<QSlider *>("overlay.transparency");
         QVERIFY(slider);
@@ -2075,7 +2075,7 @@ private slots:
         slider->setValue(50);
         // Same margin widths, so the columns line up.
         QCOMPARE(mine->editor()->send(SCI_GETMARGINWIDTHN, 0), other->editor()->send(SCI_GETMARGINWIDTHN, 0));
-        // Colours: green in mine (added + changed), red in the other (changed + removed).
+        // Colors: green in mine (added + changed), red in the other (changed + removed).
         const int added = 1 << 20, removed = 1 << 21;
         QVERIFY(mine->editor()->send(SCI_MARKERGET, 0) & added);    // "new A"
         QVERIFY(mine->editor()->send(SCI_MARKERGET, 12) & added);   // "line ten"
@@ -2102,14 +2102,14 @@ private slots:
         QVERIFY(title->text().indexOf(otherName) < title->text().indexOf(mineName));
         w->command("window.overlay.swap")->trigger();
         QCOMPARE(s->top(), mine);
-        // Diff colours off: no green/red, alignment kept.
-        auto *colours = bar->findChild<QCheckBox *>("overlay.diffColours");
-        QVERIFY(colours && colours->isChecked());
-        colours->setChecked(false);
+        // Diff colors off: no green/red, alignment kept.
+        auto *colors = bar->findChild<QCheckBox *>("overlay.diffColors");
+        QVERIFY(colors && colors->isChecked());
+        colors->setChecked(false);
         QVERIFY(!(mine->editor()->send(SCI_MARKERGET, 0) & added));
         QVERIFY(!(other->editor()->send(SCI_MARKERGET, 10) & removed));
         QCOMPARE(int(other->editor()->send(SCI_GETFIRSTVISIBLELINE)), 48);
-        colours->setChecked(true);
+        colors->setChecked(true);
         QVERIFY(mine->editor()->send(SCI_MARKERGET, 0) & added);
         // Edits are re-diffed.
         mine->editor()->send(SCI_DOCUMENTEND);
@@ -2123,11 +2123,11 @@ private slots:
         QVERIFY(mine->geometry() != other->geometry());
         QVERIFY(!(other->editor()->send(SCI_MARKERGET, 10) & removed));
         QTRY_VERIFY(!bar->isVisibleTo(w));
-        // ...and back afterwards, with its colours.
+        // ...and back afterwards, with its colors.
         QCOMPARE(int(other->editor()->send(SCI_GETSELECTIONSTART)), 7);
         QCOMPARE(int(other->editor()->send(SCI_GETSELECTIONEND)), 40);
         QCOMPARE(int(other->editor()->send(SCI_GETCURRENTPOS)), 40);
-        // All selection colours exactly as in a window that was never overlaid
+        // All selection colors exactly as in a window that was never overlaid
         // (regression: the inactive ones stayed black).
         EditorChild *fresh = w->newDocument();
         for (int element : {SC_ELEMENT_SELECTION_BACK, SC_ELEMENT_SELECTION_ADDITIONAL_BACK,
@@ -2983,7 +2983,7 @@ private slots:
         page.addKey(ctrlD);
         QVERIFY(w->command("edit.selection.duplicate")->shortcuts().contains(ctrlD));
         QVERIFY(dup->shortcuts().isEmpty());
-        QVERIFY(km->isCustomised("edit.line.duplicate"));
+        QVERIFY(km->isCustomized("edit.line.duplicate"));
         auto *current = page.findChild<QListWidget *>("keyboard.current");
         QVERIFY(current && current->count() == 2);
         current->item(1)->setSelected(true);   // Ctrl+D, added last
@@ -3079,7 +3079,7 @@ private slots:
         QCOMPARE(sci->send(SCI_GETSTYLEAT, 0), sptr_t(marker));   // not lexed again
         r.setValue(QStringLiteral("editor.blockCaret"), block);
 
-        // The caret line colour comes back after switching the highlight off and on.
+        // The caret line color comes back after switching the highlight off and on.
         const bool line = Prefs::flag(QStringLiteral("editor.highlightLine"));
         r.setValue(QStringLiteral("editor.highlightLine"), false);
         QCOMPARE(sci->send(SCI_GETELEMENTISSET, SC_ELEMENT_CARET_LINE_BACK), sptr_t(0));

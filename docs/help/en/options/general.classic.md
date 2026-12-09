@@ -9,7 +9,7 @@
 
 <!-- id: classic.flatSchemeMenus, classic.hideEmptyRecent, classic.hideOpenUrl -->
 ### Menus
-**List the schemes flat in File > New and View > Change Scheme** lists all schemes in one long menu, where PN-Qt normally groups them by their first letter. **Hide Recent Projects while the list is empty** hides **File > Recent Projects** until you have opened a project, and **Editor context menu: leave out "Open URL" when there is no URL** leaves **Open URL** out of the editor's right-click menu when there is no link at the caret. PN-Qt normally shows both greyed out with the reason.
+**List the schemes flat in File > New and View > Change Scheme** lists all schemes in one long menu, where PN-Qt normally groups them by their first letter. **Hide Recent Projects while the list is empty** hides **File > Recent Projects** until you have opened a project, and **Editor context menu: leave out "Open URL" when there is no URL** leaves **Open URL** out of the editor's right-click menu when there is no link at the caret. PN-Qt normally shows both grayed out with the reason.
 
 <!-- id: classic.tagsAllFiles, classic.clipsToolbarBottom -->
 ### Panes

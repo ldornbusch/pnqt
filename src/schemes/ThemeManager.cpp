@@ -110,7 +110,7 @@ void ThemeManager::init()
     m_originalStyle = QApplication::style()->name();
     m_originalPalette = QApplication::palette();
     m_systemDark = detectSystemDark();
-    m_initialised = true;
+    m_initialized = true;
     startSystemWatch();
 
     connect(&SchemeRegistry::instance(), &SchemeRegistry::reloaded, this, [this] {
@@ -190,7 +190,7 @@ void ThemeManager::setSystemPrefersDark(bool dark)
 namespace {
 
 // Fusion with separators that can be seen on a dark palette: Fusion mixes
-// them from 90 % window colour, which nearly vanishes at night. Only the
+// them from 90 % window color, which nearly vanishes at night. Only the
 // separator lines change; everything else is Fusion.
 class ChromeStyle : public QProxyStyle {
 public:
@@ -207,11 +207,11 @@ public:
         const auto *item = qstyleoption_cast<const QStyleOptionMenuItem *>(option);
         if (element == CE_MenuItem && item && item->menuItemType == QStyleOptionMenuItem::Separator
             && item->text.isEmpty()) {
-            // Over Fusion's own line (same place: 5 px margins, centre row).
+            // Over Fusion's own line (same place: 5 px margins, center row).
             const int margin = 5;
             const QRect r = item->rect;
             painter->save();
-            painter->setPen(colour(option));
+            painter->setPen(color(option));
             painter->drawLine(r.left() + margin, r.center().y(), r.right() - margin, r.center().y());
             painter->restore();
         }
@@ -226,7 +226,7 @@ public:
         const int margin = 6;
         const QRect r = option->rect;
         painter->save();
-        painter->setPen(colour(option));
+        painter->setPen(color(option));
         if (option->state & State_Horizontal) {
             const int x = r.left() + r.width() / 2;
             painter->drawLine(x, r.top() + margin, x, r.bottom() - margin);
@@ -238,11 +238,11 @@ public:
     }
 
 private:
-    QColor colour(const QStyleOption *option) const
+    QColor color(const QStyleOption *option) const
     {
         if (m_separator.isValid())
             return m_separator;
-        // No colour in the theme: a third of the way from window to text.
+        // No color in the theme: a third of the way from window to text.
         const QColor w = option->palette.color(QPalette::Window);
         const QColor t = option->palette.color(QPalette::WindowText);
         return QColor((w.red() * 2 + t.red()) / 3, (w.green() * 2 + t.green()) / 3, (w.blue() * 2 + t.blue()) / 3);
@@ -255,7 +255,7 @@ private:
 
 void ThemeManager::applyChrome()
 {
-    if (!m_initialised)
+    if (!m_initialized)
         return;
     const Theme *theme = currentTheme();
     if (theme->palette) {

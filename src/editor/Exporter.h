@@ -6,7 +6,7 @@
 class ScintillaEditBase;
 
 // File > Export > As RTF / As HTML and Edit > Copy as RTF (PN: exporters/).
-// Both read the styles (font, size, colours, bold, italic, underline) of a
+// Both read the styles (font, size, colors, bold, italic, underline) of a
 // styled Scintilla view, normally Printing::styledCopy (light theme), and
 // write [start, end) of its text.
 namespace Exporter {

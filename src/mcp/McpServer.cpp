@@ -247,7 +247,7 @@ void Server::handle(const QJsonObject &message, const std::function<void(const Q
     const QJsonValue id = message.value(QStringLiteral("id"));
     const QJsonObject params = message.value(QStringLiteral("params")).toObject();
     if (!isRequest)
-        return;   // notifications (initialized, cancelled) and responses need no answer
+        return;   // notifications (initialized, canceled) and responses need no answer
     if (method.isEmpty()) {
         respond(errorResponse(id, Error::InvalidRequest, QStringLiteral("Invalid request")));
         return;

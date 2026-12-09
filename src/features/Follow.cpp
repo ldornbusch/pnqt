@@ -101,7 +101,7 @@ FollowSession::FollowSession(EditorChild *editor)
     highlights->setObjectName(QStringLiteral("follow.highlights"));
     highlights->setAutoRaise(true);
     highlights->setText(tr("Highlights..."));
-    highlights->setToolTip(tr("Colour the lines that match patterns, e.g. error|exception (saved for this file)"));
+    highlights->setToolTip(tr("Color the lines that match patterns, e.g. error|exception (saved for this file)"));
     connect(highlights, &QToolButton::clicked, this, &FollowSession::editPatterns);
     layout->addWidget(highlights);
     m_pause = new QToolButton(bar);

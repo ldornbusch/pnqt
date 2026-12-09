@@ -120,7 +120,7 @@ QPixmap render(const Settings &s, const QSize &size, bool *tiled, QString *error
             return out;
         }
     }
-    // Gradients: own colours, or from the theme: the base colour, slightly
+    // Gradients: own colors, or from the theme: the base color, slightly
     // lighter at the start and tinted toward the accent at the end.
     QColor c1 = s.color1, c2 = s.color2;
     if (s.mode != QLatin1String("gradient") || !c1.isValid())

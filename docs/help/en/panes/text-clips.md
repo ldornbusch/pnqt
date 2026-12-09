@@ -1,7 +1,7 @@
 <!-- ui: dock.textClips -->
 # Text Clips pane
 
-**View > Windows > Text Clips** (Alt+F7) lists ready-made pieces of text for the language of the active document: code templates, HTML tags, licence headers. Double-click a clip to insert it at the caret, or type a clip's shortcut in the editor and press Tab. How clips and their fields work is explained in [Text clips](../guides/text-clips.md).
+**View > Windows > Text Clips** (Alt+F7) lists ready-made pieces of text for the language of the active document: code templates, HTML tags, license headers. Double-click a clip to insert it at the caret, or type a clip's shortcut in the editor and press Tab. How clips and their fields work is explained in [Text clips](../guides/text-clips.md).
 
 <!-- id: clips.scheme, clips.tree -->
 ### Choosing a clip

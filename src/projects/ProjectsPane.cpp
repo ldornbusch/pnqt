@@ -908,7 +908,7 @@ bool ProjectsPane::deleteNode(Node *node, QString *error)
         box.setObjectName(QStringLiteral("dialog.deletePermanently"));
         box.setDefaultButton(QMessageBox::No);
         if (box.exec() != QMessageBox::Yes) {
-            error->clear();   // cancelled: nothing to report
+            error->clear();   // canceled: nothing to report
             return false;
         }
         // A link is removed itself, never what it points to.

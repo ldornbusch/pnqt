@@ -57,13 +57,13 @@ About · Input box · Options · Tool editor (+ console I/O page) · SmartStart 
 **Editor**
 - *Defaults*: line numbers · word wrap · use tabs · tab width · line endings · encoding · visible line endings · visible whitespace · multi-byte support for ANSI
 - *Editing*: strict auto-scroll · block caret · multiple selections · typing into multiple carets · virtual space · auto-scroll limits (horizontal px, vertical lines)
-- *Visual Help*: indentation guides · folding · highlight all instances of selected word · highlight current line + colour/blend · long-line help (none / line at edge / highlight beyond) + column · line padding top/bottom
+- *Visual Help*: indentation guides · folding · highlight all instances of selected word · highlight current line + color/blend · long-line help (none / line at edge / highlight beyond) + column · line padding top/bottom
 - *AutoComplete*: enable · scheme keywords · tags · only when asked · after N characters · auto-close HTML/XML tags
 
-**Fonts and Colours**
-- *Base style settings*: font, size, colours, bold/italic/underline · selection fg/bg · cursor · indentation guides · selected-word highlight · mark-all highlight · template field
-- *Styles* (style classes): per class font/size/colours/bold/italic/underline/fill to EOL · preview · presets load/save
-- *Advanced* (schemes): per scheme → Styles tab (font, size, colours, fill EOL, reset/reset all) · Keywords tab (edit, sort, reset) · Misc tab (selection/cursor/indent-guide colours, indentation override: tabs/spaces)
+**Fonts and Colors**
+- *Base style settings*: font, size, colors, bold/italic/underline · selection fg/bg · cursor · indentation guides · selected-word highlight · mark-all highlight · template field
+- *Styles* (style classes): per class font/size/colors/bold/italic/underline/fill to EOL · preview · presets load/save
+- *Advanced* (schemes): per scheme → Styles tab (font, size, colors, fill EOL, reset/reset all) · Keywords tab (edit, sort, reset) · Misc tab (selection/cursor/indent-guide colors, indentation override: tabs/spaces)
 
 **Files**
 - *New Files*: default scheme · SmartStart (enable + rules)
@@ -75,4 +75,4 @@ About · Input box · Options · Tool editor (+ console I/O page) · SmartStart 
 
 **Extensions**: installed extensions (Name | Version | Enabled) · link to more
 
-(PN tree: General > Defaults, Editing, Visual Help, Confirmations, Interface, Keyboard, Autocomplete · Fonts and Colours > Styles, Advanced · Files > New Files, Alternate Files · Integration · Tools > Project Tools · Extensions. The Code Templates page exists in PN's source but is never added to the dialog.)
+(PN tree: General > Defaults, Editing, Visual Help, Confirmations, Interface, Keyboard, Autocomplete · Fonts and Colors > Styles, Advanced · Files > New Files, Alternate Files · Integration · Tools > Project Tools · Extensions. The Code Templates page exists in PN's source but is never added to the dialog.)

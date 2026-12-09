@@ -169,13 +169,13 @@ void KeyboardPage::updateItem(const QString &id)
     item->setText(1, keysText(a->shortcuts()));
     const QString tip = QStringLiteral("%1\n%2").arg(describe(a), id);
     item->setToolTip(0, tip);
-    item->setToolTip(1, m_keymap->isCustomised(id)
+    item->setToolTip(1, m_keymap->isCustomized(id)
                             ? tr("Changed; default: %1").arg(keysText(m_keymap->defaults(id)).isEmpty()
                                                                  ? tr("none")
                                                                  : keysText(m_keymap->defaults(id)))
                             : tip);
     QFont f = item->font(0);
-    f.setBold(m_keymap->isCustomised(id));
+    f.setBold(m_keymap->isCustomized(id));
     item->setFont(0, f);
     item->setFont(1, f);
 }
@@ -220,7 +220,7 @@ void KeyboardPage::updateDetails()
                          : m_current->count() == 0      ? tr("The command has no shortcuts")
                          : m_remove->isEnabled()        ? tr("Remove the selected shortcuts from the command")
                                                         : tr("Select a shortcut in the list first"));
-    m_reset->setEnabled(have && m_keymap->isCustomised(id));
+    m_reset->setEnabled(have && m_keymap->isCustomized(id));
     m_reset->setToolTip(!have ? tr("Select a command first")
                         : m_reset->isEnabled() ? tr("Give the command its default shortcuts: %1")
                                                      .arg(keysText(m_keymap->defaults(id)).isEmpty()

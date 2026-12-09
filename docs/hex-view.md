@@ -12,7 +12,7 @@ Many encoding problems (BOMs, CRLF vs LF, UTF-8 read as Windows-1252, non-breaki
 - Traditional layout: offset · hex bytes · characters. 16 bytes per row (8/32 selectable).
 - Opened per window: View → Byte View, as a split below/beside the text or as a toggle.
 - **Linked**: caret and selection are synced in both directions. Clicking `é` in the text selects `C3 A9`; selecting bytes selects the characters they belong to.
-- Multi-byte characters are visually grouped; invalid bytes, BOM, CR/LF, NBSP, zero-width and other invisible characters get distinct colours (from the theme, night mode included).
+- Multi-byte characters are visually grouped; invalid bytes, BOM, CR/LF, NBSP, zero-width and other invisible characters get distinct colors (from the theme, night mode included).
 - Files that can't be decoded as text (NUL bytes, mostly invalid) still open here, read-only by default.
 
 ## Character info

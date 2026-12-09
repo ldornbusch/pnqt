@@ -124,7 +124,7 @@ add_library(pnqt_core STATIC
     src/prefs/Keymap.cpp            src/prefs/Keymap.h
     src/prefs/KeyboardPage.cpp      src/prefs/KeyboardPage.h
     src/prefs/StylesPage.cpp        src/prefs/StylesPage.h
-    src/prefs/ColourPair.cpp        src/prefs/ColourPair.h
+    src/prefs/ColorPair.cpp        src/prefs/ColorPair.h
     src/help/HelpIndex.cpp          src/help/HelpIndex.h
     src/help/HelpWindow.cpp         src/help/HelpWindow.h
     src/help/HelpContext.cpp        src/help/HelpContext.h
@@ -143,8 +143,8 @@ qt_add_resources(pnqt_core pnqt_data PREFIX / BASE ${CMAKE_CURRENT_SOURCE_DIR}/d
 # Help > About: the legend on the scroll (:/about/the-legend-of-mdi.md).
 qt_add_resources(pnqt_core pnqt_about PREFIX /about BASE ${CMAKE_CURRENT_SOURCE_DIR}/docs/images
     FILES docs/images/the-legend-of-mdi.md)
-# Help > About > Licences: our licence, the notices of what is built in or
-# shipped along, and the licence texts Qt asks for (:/licenses/...).
+# Help > About > Licenses: our license, the notices of what is built in or
+# shipped along, and the license texts Qt asks for (:/licenses/...).
 qt_add_resources(pnqt_core pnqt_licenses PREFIX /licenses BASE ${CMAKE_CURRENT_SOURCE_DIR}
     FILES LICENSE THIRD-PARTY-NOTICES.txt licenses/LGPL-3.0.txt licenses/GPL-3.0.txt)
 # The help (Help > Contents, F1, MCP): docs/help/<language>/**/*.md as
@@ -190,7 +190,7 @@ function(pnqt_warnings target)
         target_compile_options(${target} PRIVATE /W4 /wd4127 $<$<BOOL:${PNQT_WERROR}>:/WX>)
     endif()
 endfunction()
-# -DPNQT_SANITIZE=ON: address and undefined-behaviour checks in everything
+# -DPNQT_SANITIZE=ON: address and undefined-behavior checks in everything
 # (GCC and Clang), for the test run of the CI.
 option(PNQT_SANITIZE "Build with AddressSanitizer and UBSan" OFF)
 if(PNQT_SANITIZE AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")

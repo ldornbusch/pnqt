@@ -28,11 +28,11 @@ Most fixes change the length of the text, so they are made in the text, not in t
 
 An [AI assistant](ai-assistant.md) connected over MCP can read the bytes and the character info too, list every suspicious character of a document, point you at bytes in the byte view and, with **Full control**, run the fixes. Ask it, for example, why a file looks wrong in another program.
 
-## What the colours mean
+## What the colors mean
 
-Characters made of several bytes have a frame around their bytes. Coloured bytes deserve a closer look; hover over one to see what it is:
+Characters made of several bytes have a frame around their bytes. Colored bytes deserve a closer look; hover over one to see what it is:
 
-| Colour | What it is |
+| Color | What it is |
 |---|---|
 | Purple | The byte order mark at the start of the file |
 | Blue | Line ends (CR, LF) and tabs |
@@ -41,10 +41,10 @@ Characters made of several bytes have a frame around their bytes. Coloured bytes
 | Red | Invalid bytes: not part of any UTF-8 character |
 | Green | Other characters of several bytes (letters such as `é`, `€`, emoji) |
 
-The colours come from the theme and fit night mode too.
+The colors come from the theme and fit night mode too.
 
 ## What a character is
 
 The line below the bytes describes the character at the byte view's caret: its offset, its code point and Unicode name, its bytes, and a warning when it deserves a look, for example `U+00A0 NO-BREAK SPACE · C2 A0 ⚠ Non-breaking space`. The status bar shows the code point of the character at the text caret; hover over it for the same description, or double-click it to open the byte view.
 
-To spot such characters without the byte view, set **Tools > Options > General > Visual Help > [Mark characters](../options/editor.visualHelp.md)** to **Suspicious ones**: non-breaking spaces, curly quotes in code, a Cyrillic `а` in a Latin word and invalid bytes get a coloured box, and invisible characters show as small labels such as **ZWSP**.
+To spot such characters without the byte view, set **Tools > Options > General > Visual Help > [Mark characters](../options/editor.visualHelp.md)** to **Suspicious ones**: non-breaking spaces, curly quotes in code, a Cyrillic `а` in a Latin word and invalid bytes get a colored box, and invisible characters show as small labels such as **ZWSP**.

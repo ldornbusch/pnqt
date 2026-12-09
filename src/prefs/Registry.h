@@ -46,11 +46,11 @@ struct Option {
     QList<Choice> allChoices() const { return dynamicChoices ? dynamicChoices() : choices; }
     QString enabledBy;        // id of a Bool option that enables this one, or
                               // "id=value|value" (enabled while a choice has one of the values)
-    QString editor;           // String: "color" (colour picker) or "image" (image file picker)
+    QString editor;           // String: "color" (color picker) or "image" (image file picker)
     QString unavailable;      // non-empty: shown disabled, this is why
     // Light/night pairs: the light option names its night twin; the page
     // shows both in one row (Light | → ← | Night) and hides the twin's own
-    // row. twinText: colours are text (kept readable when copied across).
+    // row. twinText: colors are text (kept readable when copied across).
     QString twin;
     bool twinText = false;
 
@@ -94,7 +94,7 @@ signals:
 
 private:
     Registry();
-    QVariant normalise(const Option &o, const QVariant &v) const;
+    QVariant normalize(const Option &o, const QVariant &v) const;
 
     std::vector<Page> m_pages;
     std::vector<Option> m_options;

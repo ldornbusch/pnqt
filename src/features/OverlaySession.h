@@ -15,7 +15,7 @@ class ScintillaEditBase;
 // Window overlay (PN-Qt addition, a showcase for real MDI): two editor
 // windows lie exactly on top of each other, the top one semi-transparent.
 // A line diff aligns them row for row (spacer rows where one side has
-// nothing) and colours the differences: lines only in the primary ("your")
+// nothing) and colors the differences: lines only in the primary ("your")
 // document green, lines only in the secondary red. Changed lines share a row,
 // so green over red blends to dark yellow/orange.
 //
@@ -39,8 +39,8 @@ public:
     void previousDifference();
     int differenceCount() const { return m_hunks; }
     // Green/red line backgrounds on or off (alignment stays). Remembered.
-    bool diffColours() const { return m_colours; }
-    void setDiffColours(bool on);
+    bool diffColors() const { return m_colors; }
+    void setDiffColors(bool on);
 
     // Hooks called by EditorChild.
     void viewScrolled(EditorChild *source);
@@ -58,7 +58,7 @@ signals:
 private:
     OverlaySession(EditorChild *primary, EditorChild *secondary);
     void rediff();
-    void applyDiffColours();
+    void applyDiffColors();
     void applyChrome(EditorChild *e, bool overlay);
     void activated(EditorChild *e);   // brought to the front by the user
     void keepStacked();
@@ -80,7 +80,7 @@ private:
     std::vector<int> m_rowOfSecondaryLine;
     std::vector<int> m_hunkRows;   // first row of each block of differences
     int m_transparency = 50;
-    bool m_colours = true;
+    bool m_colors = true;
     bool m_syncing = false;
     QTimer m_rediffTimer;
     // Selections hidden during the overlay, restored on stop():

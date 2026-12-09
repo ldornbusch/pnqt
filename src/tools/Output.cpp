@@ -163,10 +163,10 @@ void OutputView::append(const QString &text, const QString &pattern, const QStri
     // Follow the end if it is visible (the user did not scroll up).
     const sptr_t lastVisible = send(SCI_GETFIRSTVISIBLELINE) + send(SCI_LINESONSCREEN);
     const bool follow = send(SCI_VISIBLEFROMDOCLINE, send(SCI_GETLINECOUNT) - 1) <= lastVisible + 1;
-    QString normalised = text;
-    normalised.replace(QStringLiteral("\r\n"), QStringLiteral("\n"));
-    normalised.replace(QLatin1Char('\r'), QLatin1Char('\n'));
-    const QByteArray utf8 = normalised.toUtf8();
+    QString normalized = text;
+    normalized.replace(QStringLiteral("\r\n"), QStringLiteral("\n"));
+    normalized.replace(QLatin1Char('\r'), QLatin1Char('\n'));
+    const QByteArray utf8 = normalized.toUtf8();
     send(SCI_SETREADONLY, 0);
     SciUtil::appendText(this, utf8);
     send(SCI_SETREADONLY, 1);

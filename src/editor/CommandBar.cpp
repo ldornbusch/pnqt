@@ -87,7 +87,7 @@ void CommandBar::setMessage(const QString &text, bool error)
     m_message->setText(text);
     QPalette pal = m_message->palette();
     if (error)
-        pal.setColor(QPalette::WindowText, StyleApplier::messageColour(StyleApplier::Message::Error));
+        pal.setColor(QPalette::WindowText, StyleApplier::messageColor(StyleApplier::Message::Error));
     else
         pal.setColor(QPalette::WindowText, palette().color(QPalette::WindowText));
     m_message->setPalette(pal);

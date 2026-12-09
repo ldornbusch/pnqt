@@ -418,7 +418,7 @@ private slots:
         h.edited(at(10));
         h.edited(at(100));
         h.edited(at(200));
-        // Lines 101..199 go: the edits of line 100 and 200 are neighbours now.
+        // Lines 101..199 go: the edits of line 100 and 200 are neighbors now.
         h.textChanged(&doc, 1010, 101, 990, -99, false);
         const Nav::Location latest = h.lastEdit({});
         const Nav::Location before = h.lastEdit(latest);

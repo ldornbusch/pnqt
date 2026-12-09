@@ -10,7 +10,7 @@ PN-Qt uses the Perl-style syntax (PCRE) that most programming languages and tool
 | Pattern | Matches | Example |
 |---|---|---|
 | `.` | any one character | `c.t` finds `cat`, `cut`, `c7t` |
-| `*` `+` `?` | the item before it zero or more times, one or more times, at most once | `colou?r` finds `color` and `colour` |
+| `*` `+` `?` | the item before it zero or more times, one or more times, at most once | `colou?r` finds `color` and `color` |
 | `{2,4}` | the item before it 2 to 4 times | `\d{4}` finds a four-digit year |
 | `[abc]` `[^abc]` | one character from the set, or one not in it | `[A-F0-9]+` finds hex digits |
 | `^` `$` | start and end of a line | `^#include` |
@@ -65,7 +65,7 @@ Next to **Find what** and **Replace with** is a small **▸** button. It opens a
 
 ## Backslash expressions without a pattern
 
-If you only need a tab or a line break in an otherwise plain search, tick **Allow backslash expressions** instead: then `\t`, `\n`, `\r`, `\\` and `\x41` (a character by its hex code) work in **Find** and **Replace**, and everything else is searched literally. This box is greyed out while **Regular expression** is ticked, because patterns understand these anyway.
+If you only need a tab or a line break in an otherwise plain search, tick **Allow backslash expressions** instead: then `\t`, `\n`, `\r`, `\\` and `\x41` (a character by its hex code) work in **Find** and **Replace**, and everything else is searched literally. This box is grayed out while **Regular expression** is ticked, because patterns understand these anyway.
 
 ## Good to know
 

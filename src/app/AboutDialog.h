@@ -53,7 +53,7 @@ private:
     void wrapAround();
     // Geometry (widget coordinates, before the curve).
     struct Layout {
-        QRectF sheet;      // between the roll centres
+        QRectF sheet;      // between the roll centers
         QRectF topRoll;
         QRectF bottomRoll;
         QRect text;        // text area: from the top roll's upper edge to under the bottom roll
@@ -71,7 +71,7 @@ private:
     void paintBottomRoll(QPainter &p, const QRectF &r) const;
     // The end of a roll seen end-on; `clockwise`: the paper goes in from
     // above (bottom roll), else it comes out downwards (top roll).
-    void paintSpiral(QPainter &p, const QPointF &centre, qreal rx, qreal ry, qreal turns, bool clockwise) const;
+    void paintSpiral(QPainter &p, const QPointF &center, qreal rx, qreal ry, qreal turns, bool clockwise) const;
 
     QTextDocument m_doc;
     QString m_markdown;
@@ -95,6 +95,6 @@ public:
     LegendScroll *scroll() const { return m_scroll; }
 
 private:
-    void showLicences();
+    void showLicenses();
     LegendScroll *m_scroll;
 };

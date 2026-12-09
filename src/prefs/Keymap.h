@@ -28,7 +28,7 @@ public:
 
     Keys defaults(const QString &id) const { return m_defaults.value(id); }
     Keys shortcuts(const QString &id) const;
-    bool isCustomised(const QString &id) const;
+    bool isCustomized(const QString &id) const;
     // Sets and saves (an override, or none if it equals the default).
     void setShortcuts(const QString &id, const Keys &keys);
     void reset(const QString &id) { setShortcuts(id, defaults(id)); }
@@ -36,7 +36,7 @@ public:
     // The command using `key`, other than `except` (empty: none).
     QString commandFor(const QKeySequence &key, const QString &except = QString()) const;
 
-    // All current shortcuts by id (to undo a cancelled Options dialog).
+    // All current shortcuts by id (to undo a canceled Options dialog).
     QHash<QString, Keys> snapshot() const;
     void restore(const QHash<QString, Keys> &snapshot);
 

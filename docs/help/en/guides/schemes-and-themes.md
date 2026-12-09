@@ -6,9 +6,9 @@ Two things decide how your code looks:
 | | What it decides | Example |
 |---|---|---|
 | **Scheme** | Which language a file is, and so what counts as a keyword, a comment, a string | The *Python* scheme knows that `#` starts a comment |
-| **Theme** | Which colours and fonts those things get | In the *Light* theme comments are green, in *Night* a softer green |
+| **Theme** | Which colors and fonts those things get | In the *Light* theme comments are green, in *Night* a softer green |
 
-A scheme does not pick colours itself. It gives each piece of text a **role**, such as *comment*, *keyword*, *string* or *number*, and the theme gives each role its colour. That is why all languages look consistent, and why switching to night mode recolours every language at once.
+A scheme does not pick colors itself. It gives each piece of text a **role**, such as *comment*, *keyword*, *string* or *number*, and the theme gives each role its color. That is why all languages look consistent, and why switching to night mode recolors every language at once.
 
 PN-Qt picks the scheme from the file name; the status bar shows it. To use another one for a document, choose it in **View > Change Scheme**.
 
@@ -16,17 +16,17 @@ PN-Qt picks the scheme from the file name; the status bar shows it. To use anoth
 
 PN-Qt has a light and a night (dark) theme, and switches the whole window, menus and panes included. In **View > Night Mode** you choose **Follow System** to be light or dark as your desktop is set, which is the default, or **Light** or **Night** to always use that one. **Toggle Night Mode** (Ctrl+Alt+N) switches between the two.
 
-## Changing colours
+## Changing colors
 
-Open **Tools > Options > Fonts and Colours > [Styles](../options/styles.edit.md)**. The list holds the roles; for each one the page shows the light and the night version side by side: text colour, background, bold, italic, font. A half-ticked box or the word *inherited* means the role takes that setting from a more general role, so `comment.doc` looks like `comment` until you change it.
+Open **Tools > Options > Fonts and Colors > [Styles](../options/styles.edit.md)**. The list holds the roles; for each one the page shows the light and the night version side by side: text color, background, bold, italic, font. A half-ticked box or the word *inherited* means the role takes that setting from a more general role, so `comment.doc` looks like `comment` until you change it.
 
-The small arrows between the two columns copy a colour from one side to the other. PN-Qt adjusts it so it stays readable on the other background; Shift+click copies it exactly.
+The small arrows between the two columns copy a color from one side to the other. PN-Qt adjusts it so it stays readable on the other background; Shift+click copies it exactly.
 
-Your changes are saved as your own copy of the theme. **Reset Style** and **Reset Theme** bring back the original. **Save As...** keeps your colours as a new theme, which you can then choose on the [Fonts and Colours](../options/styles.md) page.
+Your changes are saved as your own copy of the theme. **Reset Style** and **Reset Theme** bring back the original. **Save As...** keeps your colors as a new theme, which you can then choose on the [Fonts and Colors](../options/styles.md) page.
 
-## A language's own colours
+## A language's own colors
 
-Sometimes one language should differ from the rest, say Markdown headings in blue only in Markdown. Open **Fonts and Colours > [Advanced](../options/styles.advanced.md)**, choose the scheme, pick the style, tick **Own colours for this language** and set the light and night colours. The same page lets you change which role a style uses, edit the scheme's keyword lists and set tabs or spaces just for this language.
+Sometimes one language should differ from the rest, say Markdown headings in blue only in Markdown. Open **Fonts and Colors > [Advanced](../options/styles.advanced.md)**, choose the scheme, pick the style, tick **Own colors for this language** and set the light and night colors. The same page lets you change which role a style uses, edit the scheme's keyword lists and set tabs or spaces just for this language.
 
 ## Your own scheme
 
@@ -61,7 +61,7 @@ Old PN `.scheme` files can be converted from the command line:
 pnqt --import-scheme mylang.scheme
 ```
 
-The new `.toml` file goes into your `schemes` folder, keeping PN's colours as the language's own colours (adjusted for night mode). Add `--output-dir DIR` to write it somewhere else, and `--force` to overwrite an existing file.
+The new `.toml` file goes into your `schemes` folder, keeping PN's colors as the language's own colors (adjusted for night mode). Add `--output-dir DIR` to write it somewhere else, and `--force` to overwrite an existing file.
 
 ## Font ligatures
 
@@ -71,6 +71,6 @@ There is no option to turn ligatures on or off. If you do not want them, choose 
 
 ## Good to know
 
-The editor font and size are part of the theme; change them at the top of the **Styles** page. **View > Zoom In** and **Zoom Out** change only the current window, and **View > Syntax Highlighting** turns colours off for the current document.
+The editor font and size are part of the theme; change them at the top of the **Styles** page. **View > Zoom In** and **Zoom Out** change only the current window, and **View > Syntax Highlighting** turns colors off for the current document.
 
-The background behind the document windows can be a gradient or a picture: **Fonts and Colours > [Window Background](../options/styles.background.md)**.
+The background behind the document windows can be a gradient or a picture: **Fonts and Colors > [Window Background](../options/styles.background.md)**.

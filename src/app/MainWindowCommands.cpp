@@ -282,9 +282,9 @@ void MainWindow::createCommands()
         m_encodingGroup->addAction(a);
     }
     docCmd(QStringLiteral("file.export.rtf"), tr("As &RTF..."), {}, [this](EditorChild *e) { exportDocument(e, false); })
-        ->setProperty("pnqtDescription", tr("Save the document with its colours as Rich Text (RTF)"));
+        ->setProperty("pnqtDescription", tr("Save the document with its colors as Rich Text (RTF)"));
     docCmd(QStringLiteral("file.export.html"), tr("As HTML..."), {}, [this](EditorChild *e) { exportDocument(e, true); })
-        ->setProperty("pnqtDescription", tr("Save the document with its colours as an HTML page"));
+        ->setProperty("pnqtDescription", tr("Save the document with its colors as an HTML page"));
     checkable(docCmd(QStringLiteral("file.writeProtect"), tr("Write Protect"), {},
                      [](EditorChild *e) { e->setReadOnly(!e->isReadOnly()); }));
     docCmd(QStringLiteral("file.properties"), tr("Proper&ties..."), K{keys(A | Qt::Key_Return)},
@@ -298,7 +298,7 @@ void MainWindow::createCommands()
         if (!saveModified(editors(), false))
             return;
         m_mdi->closeAllSubWindows();
-        for (EditorChild *e : editors())   // something (a diff window) cancelled
+        for (EditorChild *e : editors())   // something (a diff window) canceled
             e->setSkipSavePrompt(false);
     });
     docCmd(QStringLiteral("file.print"), tr("&Print..."), K{keys(C | Qt::Key_P)}, [this](EditorChild *e) { printDocument(e); })
@@ -315,7 +315,7 @@ void MainWindow::createCommands()
         ->setProperty("pnqtDescription", tr("Save the current session, then open a saved one"));
     cmd(QStringLiteral("file.session.close"), tr("&Close Session"), {}, [this] {
         QString error;
-        if (!m_session->close(&error) && !m_session->wasCancelled())
+        if (!m_session->close(&error) && !m_session->wasCanceled())
             QMessageBox::warning(this, tr("Close Session"), error);
         updateStatus();
     })->setProperty("pnqtDescription", tr("Save the session and close all windows; continue without a session"));
@@ -350,7 +350,7 @@ void MainWindow::createCommands()
     sciMsg(QStringLiteral("edit.copy"), tr("&Copy"), K{keys(C | Qt::Key_C), keys(C | Qt::Key_Insert)}, SCI_COPY)
         ->setIcon(Icons::themed("edit-copy"));
     docCmd(QStringLiteral("edit.copyRtf"), tr("Copy as RTF"), K{keys(C | A | Qt::Key_C)}, [this](EditorChild *e) { copyAsRtf(e); })
-        ->setProperty("pnqtDescription", tr("Copy the selection with its colours (RTF and HTML), e.g. for a word processor"));
+        ->setProperty("pnqtDescription", tr("Copy the selection with its colors (RTF and HTML), e.g. for a word processor"));
     sciMsg(QStringLiteral("edit.paste"), tr("&Paste"), K{keys(C | Qt::Key_V), keys(C | S | Qt::Key_V), keys(S | Qt::Key_Insert)}, SCI_PASTE)
         ->setIcon(Icons::themed("edit-paste"));
     sciCmd(QStringLiteral("edit.clipboardSwap"), tr("Clip&board Swap"), K{keys(C | S | Qt::Key_C)}, EditorCommands::clipboardSwap);
@@ -737,9 +737,9 @@ void MainWindow::createCommands()
     cmd(QStringLiteral("diff.previous"), tr("&Previous Difference"), K{keys(S | Qt::Key_F7)},
         [difference] { difference(false); })
         ->setIcon(Icons::themed("go-up", QStyle::SP_ArrowUp));
-    QAction *colours = checkable(overlayCmd("window.overlay.diffColours", tr("&Diff Colours"), {},
-                                            [](OverlaySession *s) { s->setDiffColours(!s->diffColours()); }));
-    colours->setProperty("pnqtDescription", tr("Colour the differences: green = only in your file, red = only in the other"));
+    QAction *colors = checkable(overlayCmd("window.overlay.diffColors", tr("&Diff Colors"), {},
+                                            [](OverlaySession *s) { s->setDiffColors(!s->diffColors()); }));
+    colors->setProperty("pnqtDescription", tr("Color the differences: green = only in your file, red = only in the other"));
     command(QStringLiteral("window.overlay.swap"))->setProperty("pnqtDescription", tr("Swap: put the other window on top"));
     command(QStringLiteral("diff.next"))->setProperty("pnqtDescription", tr("Go to the next difference"));
     command(QStringLiteral("diff.previous"))->setProperty("pnqtDescription", tr("Go to the previous difference"));
@@ -1054,7 +1054,7 @@ void MainWindow::createMenus()
             e->fillOverlayMenu(overlay);
     });
     addAll(m_windowMenu, {"window.overlay.swap", "diff.next", "diff.previous",
-                          "window.overlay.diffColours", "window.stopOverlay"});
+                          "window.overlay.diffColors", "window.stopOverlay"});
     m_windowListSeparator = m_windowMenu->addSeparator();
     connect(m_windowMenu, &QMenu::aboutToShow, this, &MainWindow::updateWindowList);
 
@@ -1313,14 +1313,14 @@ void MainWindow::createOverlayToolbar()
     m_overlayCount->setToolTip(tr("Number of blocks of differing lines"));
     m_overlayBar->addWidget(m_overlayCount);
     m_overlayBar->addSeparator();
-    m_overlayColours = new QCheckBox(tr("Diff colours"), m_overlayBar);
-    m_overlayColours->setObjectName(QStringLiteral("overlay.diffColours"));
-    m_overlayColours->setToolTip(command(QStringLiteral("window.overlay.diffColours"))->property("pnqtDescription").toString());
-    connect(m_overlayColours, &QCheckBox::toggled, this, [this](bool on) {
+    m_overlayColors = new QCheckBox(tr("Diff colors"), m_overlayBar);
+    m_overlayColors->setObjectName(QStringLiteral("overlay.diffColors"));
+    m_overlayColors->setToolTip(command(QStringLiteral("window.overlay.diffColors"))->property("pnqtDescription").toString());
+    connect(m_overlayColors, &QCheckBox::toggled, this, [this](bool on) {
         if (EditorChild *e = activeEditor(); e && e->overlaySession())
-            e->overlaySession()->setDiffColours(on);
+            e->overlaySession()->setDiffColors(on);
     });
-    m_overlayBar->addWidget(m_overlayColours);
+    m_overlayBar->addWidget(m_overlayColors);
     m_overlayBar->addSeparator();
     m_overlayBar->addAction(command(QStringLiteral("window.stopOverlay")));
     m_overlayBar->toggleViewAction()->setVisible(false);   // shown and hidden with the overlay
@@ -1341,24 +1341,24 @@ void MainWindow::updateOverlayToolbar()
     m_overlayBar->setVisible(session != nullptr);
     if (!session)
         return;
-    // Top window first (Swap changes the order); each name keeps its colour:
+    // Top window first (Swap changes the order); each name keeps its color:
     // green = your file (primary), red = the other file (secondary).
     EditorChild *top = session->top() ? session->top() : session->primary();
     EditorChild *bottom = session->partnerOf(top);
     auto name = [session](EditorChild *c) {
-        const QString colour = c == session->primary() ? QStringLiteral("#2e9a3e") : QStringLiteral("#c83c3c");
-        return QStringLiteral("<b><span style='color:%1'>%2</span></b>").arg(colour, c->displayName().toHtmlEscaped());
+        const QString color = c == session->primary() ? QStringLiteral("#2e9a3e") : QStringLiteral("#c83c3c");
+        return QStringLiteral("<b><span style='color:%1'>%2</span></b>").arg(color, c->displayName().toHtmlEscaped());
     };
     m_overlayTitle->setText(name(top) + QStringLiteral(" ⇄ ") + name(bottom));
     m_overlayTitle->setToolTip(tr("%1 lies on top of %2.\nGreen: lines only in %3 (your file). Red: lines only in %4.\n"
-                                  "Changed lines are coloured on both sides and blend to yellow/orange.")
+                                  "Changed lines are colored on both sides and blend to yellow/orange.")
                                    .arg(top->displayName(), bottom->displayName(), session->primary()->displayName(),
                                         session->secondary()->displayName()));
     {
-        const QSignalBlocker block(m_overlayColours);
-        m_overlayColours->setChecked(session->diffColours());
+        const QSignalBlocker block(m_overlayColors);
+        m_overlayColors->setChecked(session->diffColors());
     }
-    command(QStringLiteral("window.overlay.diffColours"))->setChecked(session->diffColours());
+    command(QStringLiteral("window.overlay.diffColors"))->setChecked(session->diffColors());
     {
         const QSignalBlocker block(m_overlaySlider);
         m_overlaySlider->setValue(session->transparency());
@@ -1594,7 +1594,7 @@ void MainWindow::updateMdiBackground()
 void MainWindow::updateTabBar()
 {
     // PN options (General page): show tabs, only when the windows are
-    // maximised, tabs at the bottom.
+    // maximized, tabs at the bottom.
     const bool show = Prefs::flag(QStringLiteral("general.tabs"));
     const bool onlyMaximized = Prefs::flag(QStringLiteral("general.tabsOnlyMaximized"));
     const bool bottom = Prefs::flag(QStringLiteral("general.tabsBottom"));

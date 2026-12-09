@@ -186,7 +186,7 @@ QIcon kindIcon(const QString &kind)
         return *it;
     struct Look {
         QChar letter;
-        QColor colour;
+        QColor color;
         bool round;   // functions round, types square
     };
     const QString k = kind.toLower();
@@ -219,7 +219,7 @@ QIcon kindIcon(const QString &kind)
     QPainter p(&pm);
     p.setRenderHint(QPainter::Antialiasing);
     p.setPen(Qt::NoPen);
-    p.setBrush(look.colour);
+    p.setBrush(look.color);
     const QRectF r(1.5, 1.5, 13, 13);
     if (look.round)
         p.drawEllipse(r);

@@ -6,7 +6,7 @@
 
 struct Theme;
 
-// Night mode: picks the light or night theme, follows the OS colour scheme
+// Night mode: picks the light or night theme, follows the OS color scheme
 // when asked to, and switches the Qt palette/style of the window chrome.
 class ThemeManager : public QObject {
     Q_OBJECT
@@ -28,10 +28,10 @@ public:
     const Theme *currentTheme() const;
     QString lightThemeName() const { return m_lightTheme; }
     QString nightThemeName() const { return m_nightTheme; }
-    // Options > Fonts and Colours (the settings are written by the caller).
+    // Options > Fonts and Colors (the settings are written by the caller).
     void setThemeNames(const QString &light, const QString &night);
 
-    // Called by the platform watcher when the OS colour scheme changes.
+    // Called by the platform watcher when the OS color scheme changes.
     void setSystemPrefersDark(bool dark);
 
 protected:
@@ -55,5 +55,5 @@ private:
     QString m_nightTheme = QStringLiteral("night");
     QString m_originalStyle;
     QPalette m_originalPalette;
-    bool m_initialised = false;
+    bool m_initialized = false;
 };

@@ -208,7 +208,7 @@ void History::clear()
     emit changed();
 }
 
-// Neighbours on the same place become one; the oldest entries go.
+// Neighbors on the same place become one; the oldest entries go.
 void History::tidy()
 {
     for (int i = int(m_entries.size()) - 1; i > 0; --i) {

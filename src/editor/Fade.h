@@ -16,8 +16,8 @@ class ScintillaEditBase;
 // The highlights are Scintilla indicators, so they are document data: they
 // move with edits and every view of the document (splits, minimap) shows
 // them. One hidden indicator carries a group id per range (when it started),
-// a second one paints the range with a colour per range (blended from the
-// highlight colour into the background by age), a third draws the thin mark
+// a second one paints the range with a color per range (blended from the
+// highlight color into the background by age), a third draws the thin mark
 // where lines were removed. One timer for the whole application runs while
 // anything is fading.
 //

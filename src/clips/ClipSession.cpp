@@ -155,7 +155,7 @@ ClipSession::ClipSession(ScintillaEditBase *sci, std::vector<Field> fields, Fiel
     : QObject(sci), m_sci(sci), m_fields(std::move(fields)), m_final(final), m_range(range)
 {
     sci->send(SCI_INDICSETSTYLE, kFieldIndicator, INDIC_STRAIGHTBOX);
-    const QColor field = StyleApplier::editorColour("template_field", QColor(0x30, 0x70, 0xd0));
+    const QColor field = StyleApplier::editorColor("template_field", QColor(0x30, 0x70, 0xd0));
     sci->send(SCI_INDICSETFORE, kFieldIndicator, SciUtil::bgr(field));
     sci->send(SCI_INDICSETALPHA, kFieldIndicator, 40);
     sci->send(SCI_INDICSETOUTLINEALPHA, kFieldIndicator, 160);

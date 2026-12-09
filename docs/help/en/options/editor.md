@@ -9,7 +9,7 @@
 
 <!-- id: editor.useTabs, editor.tabWidth -->
 ### Tabs and indentation
-**Use the tab character for indentation** indents with tabs instead of spaces, and **Tab Width** sets how many columns a tab takes and how far one indentation step goes. A language can have its own setting under **Fonts and Colours > [Advanced](styles.advanced.md)**.
+**Use the tab character for indentation** indents with tabs instead of spaces, and **Tab Width** sets how many columns a tab takes and how far one indentation step goes. A language can have its own setting under **Fonts and Colors > [Advanced](styles.advanced.md)**.
 
 <!-- id: editor.lineEndings, editor.encoding, editor.ansiCharset -->
 ### New files and ANSI

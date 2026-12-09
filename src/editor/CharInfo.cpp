@@ -281,7 +281,7 @@ void setupView(ScintillaEditBase *sci)
     const QString mode = Prefs::text(QStringLiteral("editor.markCharacters"));
     const bool on = mode == QLatin1String("suspicious") || mode == QLatin1String("nonAscii");
     const bool dark = ThemeManager::instance().isNight();
-    const QColor c = StyleApplier::editorColour("char_mark", dark ? QColor(0xff, 0xa0, 0x40) : QColor(0xff, 0x80, 0x00));
+    const QColor c = StyleApplier::editorColor("char_mark", dark ? QColor(0xff, 0xa0, 0x40) : QColor(0xff, 0x80, 0x00));
     sci->send(SCI_INDICSETSTYLE, kIndicator, INDIC_ROUNDBOX);
     sci->send(SCI_INDICSETFORE, kIndicator, SciUtil::bgr(c));
     sci->send(SCI_INDICSETALPHA, kIndicator, 60);

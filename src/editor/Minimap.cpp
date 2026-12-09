@@ -24,7 +24,7 @@ namespace {
 using SciUtil::fromBgr;
 
 // Text further than this from what the lexer has done is drawn in the
-// default colour instead of making the lexer catch up at once.
+// default color instead of making the lexer catch up at once.
 constexpr sptr_t kMaxLexAhead = 4 * 1024 * 1024;
 
 QRgb mix(QRgb a, QRgb b, int percentOfB)
@@ -148,15 +148,15 @@ void Minimap::sync()
         render();
         update();
     }
-    if (rect != m_shadeRect || shade != m_shadeColour) {
+    if (rect != m_shadeRect || shade != m_shadeColor) {
         update(m_shadeRect);
         m_shadeRect = rect;
-        m_shadeColour = shade;
+        m_shadeColor = shade;
         update(m_shadeRect);
     }
 }
 
-// One block for a character, in the colour of its style; a tab goes to the
+// One block for a character, in the color of its style; a tab goes to the
 // next tab stop. Only the lines and columns that fit are read.
 void Minimap::render()
 {
@@ -179,7 +179,7 @@ void Minimap::render()
         return;
     const int tab = std::max(1, int(m_editor->send(SCI_GETTABWIDTH)));
 
-    // The colours need the lexer to have been here.
+    // The colors need the lexer to have been here.
     const sptr_t rangeEnd = m_editor->send(SCI_GETLINEENDPOSITION, last - 1);
     const sptr_t styled = m_editor->send(SCI_GETENDSTYLED);
     if (styled < rangeEnd && rangeEnd - styled <= kMaxLexAhead) {
@@ -189,11 +189,11 @@ void Minimap::render()
     }
 
     const int ink = 2 * scale;                 // of the line's 3 * scale pixels
-    auto fill = [this, scale](int column, int row, int width, int height, QRgb colour) {
+    auto fill = [this, scale](int column, int row, int width, int height, QRgb color) {
         const int x0 = column * scale, x1 = std::min(m_image.width(), (column + width) * scale);
         for (int y = row; y < std::min(m_image.height(), row + height); ++y) {
             QRgb *line = reinterpret_cast<QRgb *>(m_image.scanLine(y));
-            std::fill(line + x0, line + std::max(x0, x1), colour);
+            std::fill(line + x0, line + std::max(x0, x1), color);
         }
     };
     std::vector<char> buffer;
@@ -230,20 +230,20 @@ void Minimap::render()
         }
         columnOf[size_t(length)] = column;
         // Mark All hits, the selected word, highlight patterns: a stretch in
-        // the indicator's colour, the text over it kept visible.
+        // the indicator's color, the text over it kept visible.
         for (int indicator : {Search::kFindIndicator, EditorCommands::kWordIndicator, HighlightPatterns::kIndicator}) {
-            // Highlight patterns keep each line's colour in the value.
-            const bool valueColour = m_editor->send(SCI_INDICGETFLAGS, indicator) & SC_INDICFLAG_VALUEFORE;
-            const QRgb indicatorColour = fromBgr(m_editor->send(SCI_INDICGETFORE, indicator)).rgb();
+            // Highlight patterns keep each line's color in the value.
+            const bool valueColor = m_editor->send(SCI_INDICGETFLAGS, indicator) & SC_INDICFLAG_VALUEFORE;
+            const QRgb indicatorColor = fromBgr(m_editor->send(SCI_INDICGETFORE, indicator)).rgb();
             sptr_t pos = start;
             while (pos < end) {
                 const sptr_t next = std::max(pos + 1, sptr_t(m_editor->send(SCI_INDICATOREND, indicator, pos)));
                 if (const sptr_t value = m_editor->send(SCI_INDICATORVALUEAT, indicator, pos)) {
                     const int from = columnOf[size_t(pos - start)];
                     const int to = columnOf[size_t(std::min(next, end) - start)];
-                    const QRgb colour = valueColour ? fromBgr(value & SC_INDICVALUEMASK).rgb() : indicatorColour;
+                    const QRgb color = valueColor ? fromBgr(value & SC_INDICVALUEMASK).rgb() : indicatorColor;
                     if (to > from)
-                        fill(from, y, to - from, kLineHeight * scale, mix(m_back, colour, 70));
+                        fill(from, y, to - from, kLineHeight * scale, mix(m_back, color, 70));
                 }
                 pos = next;
             }
@@ -277,9 +277,9 @@ void Minimap::paintEvent(QPaintEvent *event)
         p.drawImage(rect(), m_image);
     if (m_shadeRect.isEmpty() || !m_shadeRect.intersects(event->rect()))
         return;
-    p.fillRect(m_shadeRect, m_shadeColour);
-    QColor edge = m_shadeColour;
-    edge.setAlpha(std::min(255, m_shadeColour.alpha() * 3));
+    p.fillRect(m_shadeRect, m_shadeColor);
+    QColor edge = m_shadeColor;
+    edge.setAlpha(std::min(255, m_shadeColor.alpha() * 3));
     p.setPen(edge);
     p.drawRect(m_shadeRect.adjusted(0, 0, -1, -1));
 }

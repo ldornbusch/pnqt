@@ -81,7 +81,7 @@ private slots:
         QVERIFY(!lineValue(sci, Fade::kIdIndicator, 3));
         QVERIFY(lineValue(sci, Fade::kLineIndicator, 2) & SC_INDICVALUEBIT);
         QVERIFY(Fade::active(sci));
-        // It fades: the colour moves towards the background, then it's gone.
+        // It fades: the color moves towards the background, then it's gone.
         const int first = lineValue(sci, Fade::kLineIndicator, 2);
         QTRY_VERIFY(lineValue(sci, Fade::kLineIndicator, 2) != first);
         QTRY_VERIFY_WITH_TIMEOUT(!Fade::active(sci), 3000);

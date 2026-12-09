@@ -88,7 +88,7 @@ OverlaySession::OverlaySession(EditorChild *primary, EditorChild *secondary)
     primary->setTransparency(m_transparency);
     secondary->setTransparency(0);
 
-    m_colours = Settings::ini().value(QStringLiteral("overlay/diff_colours"), true).toBool();
+    m_colors = Settings::ini().value(QStringLiteral("overlay/diff_colors"), true).toBool();
     m_rediffTimer.setSingleShot(true);
     m_rediffTimer.setInterval(300);
     connect(&m_rediffTimer, &QTimer::timeout, this, &OverlaySession::rediff);
@@ -96,7 +96,7 @@ OverlaySession::OverlaySession(EditorChild *primary, EditorChild *secondary)
         // EditorChild has just re-applied its theme; switch the overlay look back on.
         applyChrome(m_primary, true);
         applyChrome(m_secondary, true);
-        applyDiffColours();
+        applyDiffColors();
     });
     rediff();
     setRow(0);
@@ -117,7 +117,7 @@ void OverlaySession::applyChrome(EditorChild *e, bool overlay)
         return;
     for (ScintillaEditBase *sci : e->views()) {
         if (overlay) {
-            // Only text and diff colours: no current-line band, no
+            // Only text and diff colors: no current-line band, no
             // inactive-selection tint, no Mark All highlights, no wrapping
             // or folding (both would break the row alignment).
             sci->send(SCI_RESETELEMENTCOLOUR, SC_ELEMENT_CARET_LINE_BACK);
@@ -145,7 +145,7 @@ void OverlaySession::applyChrome(EditorChild *e, bool overlay)
             sci->setAutoFillBackground(true);
         } else {
             // Back to Scintilla's defaults first: applyStyles() below sets
-            // only the selection colours the theme defines.
+            // only the selection colors the theme defines.
             sci->send(SCI_SETSELECTIONLAYER, SC_LAYER_BASE);
             for (int element : kSelectionElements)
                 sci->send(SCI_RESETELEMENTCOLOUR, element);
@@ -200,7 +200,7 @@ void OverlaySession::restoreSelections()
     m_savedSelections.clear();
 }
 
-void OverlaySession::applyDiffColours()
+void OverlaySession::applyDiffColors()
 {
     const Theme &theme = *ThemeManager::instance().currentTheme();
     const QColor added = theme.editorColor("overlay_added", theme.dark ? QColor(40, 110, 50) : QColor(120, 210, 120));
@@ -232,7 +232,7 @@ void OverlaySession::rediff()
     m_rows = LineDiff::align(documentLines(a), documentLines(b));
     m_hunks = LineDiff::hunkCount(m_rows);
 
-    applyDiffColours();
+    applyDiffColors();
     a->send(SCI_MARKERDELETEALL, kRemovedMarker);
     a->send(SCI_MARKERDELETEALL, kAddedMarker);
     b->send(SCI_MARKERDELETEALL, kRemovedMarker);
@@ -243,7 +243,7 @@ void OverlaySession::rediff()
     m_leadSecondary = layout.leadA;
     m_leadPrimary = layout.leadB;
     m_hunkRows = layout.hunkRows;
-    if (m_colours) {
+    if (m_colors) {
         for (const LineDiff::Row &r : m_rows) {
             if (r.a >= 0 && (r.kind == LineDiff::Row::Removed || r.kind == LineDiff::Row::Changed))
                 a->send(SCI_MARKERADD, r.a, kRemovedMarker);
@@ -332,12 +332,12 @@ void OverlaySession::activated(EditorChild *e)
     emit changed();
 }
 
-void OverlaySession::setDiffColours(bool on)
+void OverlaySession::setDiffColors(bool on)
 {
-    if (on == m_colours)
+    if (on == m_colors)
         return;
-    m_colours = on;
-    Settings::ini().setValue(QStringLiteral("overlay/diff_colours"), on);
+    m_colors = on;
+    Settings::ini().setValue(QStringLiteral("overlay/diff_colors"), on);
     rediff();   // emits changed()
 }
 

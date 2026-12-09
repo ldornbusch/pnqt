@@ -137,7 +137,7 @@ bool isDirective(const std::string &w, WordList *lists[])
     return lists[0]->InList(w.c_str()) || lists[2]->InList(w.c_str());
 }
 
-void colourise(Sci_PositionU startPos, Sci_Position length, int initStyle, WordList *lists[], Accessor &styler)
+void colorize(Sci_PositionU startPos, Sci_Position length, int initStyle, WordList *lists[], Accessor &styler)
 {
     StyleContext sc(startPos, length, initStyle, styler);
     State st;
@@ -305,7 +305,7 @@ void colourise(Sci_PositionU startPos, Sci_Position length, int initStyle, WordL
                 if (sc.chNext != '@' && isDirective(w, lists))
                     sc.SetState(VTL_DIRECTIVE);
                 else if (!w.empty() && styler.SafeGetCharAt(next) == '(')
-                    sc.SetState(VTL_MACRO);   // else plain text, e.g. a colour #ff0000
+                    sc.SetState(VTL_MACRO);   // else plain text, e.g. a color #ff0000
             } else if (refStarts()) {
                 startReference(VTL_DEFAULT);
             } else if (st.depth > 0) {
@@ -405,7 +405,7 @@ void fold(Sci_PositionU startPos, Sci_Position length, int initStyle, WordList *
     styler.SetLevel(line, levelPrev | flagsNext);
 }
 
-const LexerModule lmVelocity(SCLEX_AUTOMATIC, colourise, "velocity", fold, kWordLists, kClasses,
+const LexerModule lmVelocity(SCLEX_AUTOMATIC, colorize, "velocity", fold, kWordLists, kClasses,
                              sizeof kClasses / sizeof kClasses[0]);
 
 } // namespace

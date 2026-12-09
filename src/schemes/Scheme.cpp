@@ -84,9 +84,9 @@ bool Scheme::parse(const QByteArray &toml, const QString &fallbackName, Scheme *
         }
     }
 
-    if (const toml::table *colours = root["colours"].as_table()) {
+    if (const toml::table *colors = root["colors"].as_table()) {
         for (int mode = 0; mode < 2; ++mode) {
-            const toml::table *t = (*colours)[mode ? "night" : "light"].as_table();
+            const toml::table *t = (*colors)[mode ? "night" : "light"].as_table();
             if (!t)
                 continue;
             for (const auto &[key, value] : *t) {
@@ -95,7 +95,7 @@ bool Scheme::parse(const QByteArray &toml, const QString &fallbackName, Scheme *
                 const toml::table *def = value.as_table();
                 if (!ok || style < 0 || style > 255 || !def) {
                     if (error)
-                        *error = QStringLiteral("[colours.%1] needs style number = { fg = ..., ... }")
+                        *error = QStringLiteral("[colors.%1] needs style number = { fg = ..., ... }")
                                      .arg(QLatin1String(mode ? "night" : "light"));
                     return false;
                 }
@@ -103,11 +103,11 @@ bool Scheme::parse(const QByteArray &toml, const QString &fallbackName, Scheme *
                 QString field;
                 if (!TomlUtil::roleStyle(*def, &rs, &field)) {
                     if (error)
-                        *error = QStringLiteral("[colours.%1] %2.%3: bad colour")
+                        *error = QStringLiteral("[colors.%1] %2.%3: bad color")
                                      .arg(QLatin1String(mode ? "night" : "light")).arg(style).arg(field);
                     return false;
                 }
-                s.colours[mode].insert(style, rs);
+                s.colors[mode].insert(style, rs);
             }
         }
     }

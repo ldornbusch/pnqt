@@ -4,8 +4,8 @@
 <context>
     <name>AboutDialog</name>
     <message>
-        <location filename="../src/app/AboutDialog.cpp" line="+592"/>
-        <source>Licences</source>
+        <location filename="../src/app/AboutDialog.cpp" line="+593"/>
+        <source>Licenses</source>
         <translation type="unfinished">Lizenzen</translation>
     </message>
     <message>
@@ -40,12 +40,12 @@
     </message>
     <message>
         <location line="+11"/>
-        <source>&amp;Licences...</source>
+        <source>&amp;Licenses...</source>
         <translation type="unfinished">&amp;Lizenzen...</translation>
     </message>
     <message>
         <location line="+2"/>
-        <source>The licence of PN-Qt and of the parts it contains or is shipped with</source>
+        <source>The license of PN-Qt and of the parts it contains or is shipped with</source>
         <translation type="unfinished">Die Lizenz von PN-Qt und der Teile, die es enthält oder mit denen es ausgeliefert wird</translation>
     </message>
 </context>
@@ -424,9 +424,9 @@
     </message>
 </context>
 <context>
-    <name>ColourPair</name>
+    <name>ColorPair</name>
     <message>
-        <location filename="../src/prefs/ColourPair.cpp" line="+85"/>
+        <location filename="../src/prefs/ColorPair.cpp" line="+85"/>
         <source>Copy the light %1 to night mode, adjusted for the dark background (Shift+click: copy it exactly)</source>
         <translation type="unfinished">Die helle %1 in den Nachtmodus kopieren, an den dunklen Hintergrund angepasst (Umschalt+Klick: exakt kopieren)</translation>
     </message>
@@ -467,12 +467,12 @@ Hoch/Runter Historie, Esc: Zum Text zurückkehren</translation>
         <translation>%1 benötigt einen Wert</translation>
     </message>
     <message>
-        <location line="+39"/>
+        <location line="+51"/>
         <source>unknown option %1</source>
         <translation>Unbekannte Option %1</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+18"/>
         <source>Usage: pnqt [options] [file options] file ...
 
 Options:
@@ -485,7 +485,10 @@ Options:
   --startup-time      print the time to first paint and quit
   --checkassoc        check the file associations (Options &gt; Integration) now
   --mcp               MCP server on stdio for AI clients (connects to the running editor, starts it if needed)
-  --import-scheme F   convert a Programmer&apos;s Notepad .scheme file (with --output-dir, --force)
+  --mcp-port N        with --mcp: the editor&apos;s MCP port, if not the one in Options &gt; MCP Server
+  --import-scheme F   convert a Programmer&apos;s Notepad .scheme file; more files may follow
+  --output-dir DIR    with --import-scheme: where the .toml files go (default: &lt;config&gt;/schemes)
+  --force             with --import-scheme: overwrite existing files
   -h, --help          this text
   -v, --version       the version
 
@@ -512,7 +515,10 @@ Optionen:
   --startup-time      die Zeit bis zur ersten Darstellung ausgeben und beenden
   --checkassoc        die Dateizuordnungen (Optionen &gt; Integration) jetzt prüfen
   --mcp               MCP-Server über stdio für KI-Clients (verbindet sich mit dem laufenden Editor, startet ihn bei Bedarf)
-  --import-scheme F   eine .scheme-Datei von Programmer&apos;s Notepad umwandeln (mit --output-dir, --force)
+  --mcp-port N        mit --mcp: der MCP-Port des Editors, falls nicht der aus Optionen &gt; MCP-Server
+  --import-scheme F   eine .scheme-Datei von Programmer&apos;s Notepad umwandeln; weitere Dateien dürfen folgen
+  --output-dir DIR    mit --import-scheme: wohin die .toml-Dateien kommen (Standard: &lt;config&gt;/schemes)
+  --force             mit --import-scheme: vorhandene Dateien überschreiben
   -h, --help          dieser Text
   -v, --version       die Version
 
@@ -907,7 +913,7 @@ Möchten Sie unter einem anderen Namen speichern?</translation>
         <translation type="unfinished"> [schreibgeschützt]</translation>
     </message>
     <message>
-        <location line="+359"/>
+        <location line="+360"/>
         <source>Hide this message</source>
         <translation type="unfinished">Diese Meldung ausblenden</translation>
     </message>
@@ -1611,7 +1617,7 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>Colour the lines that match patterns, e.g. error|exception (saved for this file)</source>
+        <source>Color the lines that match patterns, e.g. error|exception (saved for this file)</source>
         <translation type="unfinished">Zeilen färben, die zu Mustern passen, z. B. error|exception (für diese Datei gespeichert)</translation>
     </message>
     <message>
@@ -2017,7 +2023,7 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+2"/>
-        <source>Lines of %1 that match a pattern get its colour. Patterns are regular expressions and ignore case; the first matching one counts.</source>
+        <source>Lines of %1 that match a pattern get its color. Patterns are regular expressions and ignore case; the first matching one counts.</source>
         <translation type="unfinished">Zeilen von %1, die zu einem Muster passen, erhalten seine Farbe. Muster sind reguläre Ausdrücke und beachten keine Groß-/Kleinschreibung; das erste passende zählt.</translation>
     </message>
     <message>
@@ -2027,7 +2033,7 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+0"/>
-        <source>Colour</source>
+        <source>Color</source>
         <translation type="unfinished">Farbe</translation>
     </message>
     <message>
@@ -2058,12 +2064,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+15"/>
-        <source>Choose the colour</source>
+        <source>Choose the color</source>
         <translation type="unfinished">Die Farbe wählen</translation>
     </message>
     <message>
         <location line="+8"/>
-        <source>Pattern Colour</source>
+        <source>Pattern Color</source>
         <translation type="unfinished">Farbe des Musters</translation>
     </message>
 </context>
@@ -2326,7 +2332,7 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>Save the document with its colours as Rich Text (RTF)</source>
+        <source>Save the document with its colors as Rich Text (RTF)</source>
         <translation type="unfinished">Das Dokument mit seinen Farben als Rich Text (RTF) speichern</translation>
     </message>
     <message>
@@ -2336,7 +2342,7 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>Save the document with its colours as an HTML page</source>
+        <source>Save the document with its colors as an HTML page</source>
         <translation type="unfinished">Das Dokument mit seinen Farben als HTML-Seite speichern</translation>
     </message>
     <message>
@@ -2476,7 +2482,7 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>Copy the selection with its colours (RTF and HTML), e.g. for a word processor</source>
+        <source>Copy the selection with its colors (RTF and HTML), e.g. for a word processor</source>
         <translation type="unfinished">Die Auswahl mit ihren Farben kopieren (RTF und HTML), z. B. für eine Textverarbeitung</translation>
     </message>
     <message>
@@ -3292,12 +3298,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+3"/>
-        <source>&amp;Diff Colours</source>
+        <source>&amp;Diff Colors</source>
         <translation type="unfinished">&amp;Diff-Farben</translation>
     </message>
     <message>
         <location line="+2"/>
-        <source>Colour the differences: green = only in your file, red = only in the other</source>
+        <source>Color the differences: green = only in your file, red = only in the other</source>
         <translation type="unfinished">Die Unterschiede einfärben: grün = nur in Ihrer Datei, rot = nur in der anderen</translation>
     </message>
     <message>
@@ -3887,14 +3893,14 @@ Der Pfeil wählt das Schema</translation>
     </message>
     <message>
         <location line="+3"/>
-        <source>Diff colours</source>
+        <source>Diff colors</source>
         <translation type="unfinished">Diff-Farben</translation>
     </message>
     <message>
         <location line="+37"/>
         <source>%1 lies on top of %2.
 Green: lines only in %3 (your file). Red: lines only in %4.
-Changed lines are coloured on both sides and blend to yellow/orange.</source>
+Changed lines are colored on both sides and blend to yellow/orange.</source>
         <translation type="unfinished">%1 liegt über %2.
 Grün: Zeilen nur in %3 (Ihre Datei). Rot: Zeilen nur in %4.
 Geänderte Zeilen sind auf beiden Seiten gefärbt und gehen in Gelb/Orange über.</translation>
@@ -4369,7 +4375,7 @@ Geöffnete Dokumente werden im Editor geändert, andere Dateien auf die Festplat
     </message>
     <message>
         <location line="+13"/>
-        <source>Cancelled.</source>
+        <source>Canceled.</source>
         <translation type="unfinished">Abgebrochen.</translation>
     </message>
     <message>
@@ -5799,7 +5805,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location line="+18"/>
-        <source>Cancelled: the client went away.</source>
+        <source>Canceled: the client went away.</source>
         <translation type="unfinished">Abgebrochen: Der Client hat die Verbindung beendet.</translation>
     </message>
     <message>
@@ -6361,7 +6367,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location line="+1"/>
-        <source>Moves or resizes a document window inside the window area, or maximises/minimises it. Sizes are pixels (400) or percent of the window area (&quot;30%&quot;); omitted values stay as they are.</source>
+        <source>Moves or resizes a document window inside the window area, or maximizes/minimizes it. Sizes are pixels (400) or percent of the window area (&quot;30%&quot;); omitted values stay as they are.</source>
         <translation type="unfinished">Verschiebt ein Dokumentfenster innerhalb des Fensterbereichs, ändert seine Größe oder maximiert/minimiert es. Größen sind Pixel (400) oder Prozent des Fensterbereichs (&quot;30%&quot;); weggelassene Werte bleiben unverändert.</translation>
     </message>
     <message>
@@ -6680,7 +6686,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location line="+5"/>
-        <source>%1 was not started (cancelled, or saving first failed).</source>
+        <source>%1 was not started (canceled, or saving first failed).</source>
         <translation type="unfinished">%1 wurde nicht gestartet (abgebrochen, oder das vorherige Speichern ist fehlgeschlagen).</translation>
     </message>
     <message>
@@ -8471,7 +8477,7 @@ Geändert</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>The colour: Fonts and Colours &gt; Base Style Settings &gt; Current line (else the theme&apos;s)</source>
+        <source>The color: Fonts and Colors &gt; Base Style Settings &gt; Current line (else the theme&apos;s)</source>
         <translation type="unfinished">Die Farbe: Schriftarten und Farben &gt; Basisstil-Einstellungen &gt; Aktuelle Zeile (sonst die des Designs)</translation>
     </message>
     <message>
@@ -8488,12 +8494,12 @@ Geändert</translation>
     </message>
     <message>
         <location line="-6"/>
-        <source>Blend highlight colour</source>
+        <source>Blend highlight color</source>
         <translation type="unfinished">Hervorhebungsfarbe überblenden</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>Draw the current line colour see-through over the text background</source>
+        <source>Draw the current line color see-through over the text background</source>
         <translation type="unfinished">Die Farbe der aktuellen Zeile durchscheinend über den Texthintergrund legen</translation>
     </message>
     <message>
@@ -9174,7 +9180,7 @@ Geändert</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>PN 2.4 hides the menu; PN-Qt shows it greyed out and says why</source>
+        <source>PN 2.4 hides the menu; PN-Qt shows it grayed out and says why</source>
         <translation type="unfinished">PN 2.4 blendet das Menü aus; PN-Qt zeigt es ausgegraut und sagt, warum</translation>
     </message>
     <message>
@@ -9230,7 +9236,7 @@ Geändert</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>PN 2.4 removes the entry; PN-Qt shows it greyed out with the reason</source>
+        <source>PN 2.4 removes the entry; PN-Qt shows it grayed out with the reason</source>
         <translation type="unfinished">PN 2.4 entfernt den Eintrag; PN-Qt zeigt ihn ausgegraut mit dem Grund</translation>
     </message>
     <message>
@@ -9386,7 +9392,7 @@ Geändert</translation>
     </message>
     <message>
         <location line="+5"/>
-        <source>Fonts and Colours</source>
+        <source>Fonts and Colors</source>
         <translation type="unfinished">Schriftarten und Farben</translation>
     </message>
     <message>
@@ -9408,7 +9414,7 @@ Geändert</translation>
     </message>
     <message>
         <location line="+2"/>
-        <source>Colour scheme:</source>
+        <source>Color scheme:</source>
         <translation type="unfinished">Farbschema:</translation>
     </message>
     <message>
@@ -9460,7 +9466,7 @@ Geändert</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>Theme files map style roles to colours (data/themes, &lt;config&gt;/themes)</source>
+        <source>Theme files map style roles to colors (data/themes, &lt;config&gt;/themes)</source>
         <translation type="unfinished">Designdateien ordnen Stilrollen Farben zu (data/themes, &lt;config&gt;/themes)</translation>
     </message>
     <message>
@@ -9475,24 +9481,16 @@ Geändert</translation>
     </message>
     <message>
         <location line="+10"/>
-        <source>Night mode; empty: the colour of the night theme</source>
+        <source>Night mode; empty: the color of the night theme</source>
         <translation type="unfinished">Nachtmodus; leer: die Farbe des Nacht-Designs</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>Light mode; empty: the colour of the light theme</source>
+        <source>Light mode; empty: the color of the light theme</source>
         <translation type="unfinished">Heller Modus; leer: die Farbe des hellen Designs</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+40"/>
-        <location line="+8"/>
-        <location line="+44"/>
-        <source>colour</source>
-        <translation type="unfinished">Farbe</translation>
-    </message>
-    <message>
-        <location line="-92"/>
         <location line="+92"/>
         <source>color</source>
         <translation type="unfinished">Farbe</translation>
@@ -9503,7 +9501,15 @@ Geändert</translation>
         <translation type="unfinished">Basisstil</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+0"/>
+        <location line="+40"/>
+        <location line="+8"/>
+        <location line="+44"/>
+        <source>colour</source>
+        <translation type="unfinished">Farbe</translation>
+    </message>
+    <message>
+        <location line="-80"/>
         <location line="+3"/>
         <source>Window Background</source>
         <translation type="unfinished">Fensterhintergrund</translation>
@@ -9566,7 +9572,7 @@ Geändert</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>Plain theme colour</source>
+        <source>Plain theme color</source>
         <translation type="unfinished">Einfache Designfarbe</translation>
     </message>
     <message>
@@ -9586,7 +9592,7 @@ Geändert</translation>
     </message>
     <message>
         <location line="+4"/>
-        <source>First colour:</source>
+        <source>First color:</source>
         <translation type="unfinished">Erste Farbe:</translation>
     </message>
     <message>
@@ -9596,7 +9602,7 @@ Geändert</translation>
     </message>
     <message>
         <location line="+8"/>
-        <source>Second colour:</source>
+        <source>Second color:</source>
         <translation type="unfinished">Zweite Farbe:</translation>
     </message>
     <message>
@@ -9626,7 +9632,7 @@ Geändert</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>Radial (from the centre)</source>
+        <source>Radial (from the center)</source>
         <translation type="unfinished">Radial (von der Mitte aus)</translation>
     </message>
     <message>
@@ -9671,7 +9677,7 @@ Geändert</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>Centre</source>
+        <source>Center</source>
         <translation type="unfinished">Zentriert</translation>
     </message>
     <message>
@@ -9717,7 +9723,7 @@ Geändert</translation>
     </message>
     <message>
         <location line="+0"/>
-        <source>Blends the image toward the theme&apos;s background colour so windows stand out</source>
+        <source>Blends the image toward the theme&apos;s background color so windows stand out</source>
         <translation type="unfinished">Blendet das Bild zur Hintergrundfarbe des Designs über, damit die Fenster hervortreten</translation>
     </message>
     <message>
@@ -10485,12 +10491,12 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
     </message>
     <message>
         <location line="+1"/>
-        <source>Choose a colour</source>
+        <source>Choose a color</source>
         <translation type="unfinished">Eine Farbe auswählen</translation>
     </message>
     <message>
         <location line="+10"/>
-        <source>Choose a Colour</source>
+        <source>Choose a Color</source>
         <translation type="unfinished">Farbe auswählen</translation>
     </message>
     <message>
@@ -10555,7 +10561,7 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
     </message>
     <message>
         <location line="+17"/>
-        <source>Each style of the scheme&apos;s lexer shows in the colours of a style role (Styles page). Choose a different role for a style here, or give it own colours in this language.</source>
+        <source>Each style of the scheme&apos;s lexer shows in the colors of a style role (Styles page). Choose a different role for a style here, or give it own colors in this language.</source>
         <translation type="unfinished">Jeder Stil des Lexers dieses Schemata erscheint in den Farben einer Stilrolle (Seite Stile). Hier können Sie einem Stil eine andere Rolle oder in dieser Sprache eigene Farben geben.</translation>
     </message>
     <message>
@@ -10586,7 +10592,7 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
     </message>
     <message>
         <location line="-67"/>
-        <source>&amp;Own colours for this language</source>
+        <source>&amp;Own colors for this language</source>
         <translation type="unfinished">Eigene &amp;Farben für diese Sprache</translation>
     </message>
     <message>
@@ -10606,27 +10612,27 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
     </message>
     <message>
         <location line="+0"/>
-        <source>Text colour:</source>
+        <source>Text color:</source>
         <translation type="unfinished">Textfarbe:</translation>
     </message>
     <message>
         <location line="+12"/>
-        <source>Text Colour</source>
+        <source>Text Color</source>
         <translation type="unfinished">Textfarbe</translation>
     </message>
     <message>
         <location line="+0"/>
-        <source>Background Colour</source>
+        <source>Background Color</source>
         <translation type="unfinished">Hintergrundfarbe</translation>
     </message>
     <message>
         <location line="+11"/>
-        <source>background colour</source>
+        <source>background color</source>
         <translation type="unfinished">Hintergrundfarbe</translation>
     </message>
     <message>
         <location line="+0"/>
-        <source>text colour</source>
+        <source>text color</source>
         <translation type="unfinished">Textfarbe</translation>
     </message>
     <message>
@@ -10800,22 +10806,22 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
     </message>
     <message>
         <location line="+146"/>
-        <source>Give this style its own light and night colours in this language only; off: the colours of its role (Styles page)</source>
+        <source>Give this style its own light and night colors in this language only; off: the colors of its role (Styles page)</source>
         <translation type="unfinished">Diesem Stil nur in dieser Sprache eigene helle und Nacht-Farben geben; aus: die Farben seiner Rolle (Seite Stile)</translation>
     </message>
     <message>
         <location line="+4"/>
-        <source>Check &quot;Own colours for this language&quot; to change the colours here</source>
+        <source>Check &quot;Own colors for this language&quot; to change the colors here</source>
         <translation type="unfinished">&quot;Eigene Farben für diese Sprache&quot; ankreuzen, um die Farben hier zu ändern</translation>
     </message>
     <message>
         <location line="+13"/>
-        <source>Choose the background colour</source>
+        <source>Choose the background color</source>
         <translation type="unfinished">Die Hintergrundfarbe auswählen</translation>
     </message>
     <message>
         <location line="+0"/>
-        <source>Choose the text colour</source>
+        <source>Choose the text color</source>
         <translation type="unfinished">Die Textfarbe auswählen</translation>
     </message>
     <message>
@@ -10835,7 +10841,7 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
     </message>
     <message>
         <location line="+1"/>
-        <source>scheme styles lexer style role per scheme language colours</source>
+        <source>scheme styles lexer style role per scheme language colors</source>
         <translation type="unfinished">Schema Stile Lexer Stil Rolle pro Schema Sprache Farben</translation>
     </message>
     <message>
@@ -10858,12 +10864,12 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
     </message>
     <message>
         <location line="+5"/>
-        <source>The night theme to edit (Fonts and Colours chooses which themes are used)</source>
+        <source>The night theme to edit (Fonts and Colors chooses which themes are used)</source>
         <translation type="unfinished">Das zu bearbeitende Nacht-Design (unter Schriftarten und Farben wird gewählt, welche Designs verwendet werden)</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>The light theme to edit (Fonts and Colours chooses which themes are used)</source>
+        <source>The light theme to edit (Fonts and Colors chooses which themes are used)</source>
         <translation type="unfinished">Das zu bearbeitende helle Design (unter Schriftarten und Farben wird gewählt, welche Designs verwendet werden)</translation>
     </message>
     <message>
@@ -11069,17 +11075,17 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
     </message>
     <message>
         <location line="+19"/>
-        <source>text colour</source>
+        <source>text color</source>
         <translation type="unfinished">Textfarbe</translation>
     </message>
     <message>
         <location line="+0"/>
-        <source>background colour</source>
+        <source>background color</source>
         <translation type="unfinished">Hintergrundfarbe</translation>
     </message>
     <message>
         <location line="+14"/>
-        <source>&amp;Text colour:</source>
+        <source>&amp;Text color:</source>
         <translation type="unfinished">&amp;Textfarbe:</translation>
     </message>
     <message>
@@ -11139,18 +11145,18 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
     </message>
     <message>
         <location line="+110"/>
-        <source>Choose the text colour</source>
+        <source>Choose the text color</source>
         <translation type="unfinished">Textfarbe wählen</translation>
     </message>
     <message>
         <location line="+0"/>
         <location line="+1"/>
-        <source>Inherited; click to choose an own colour</source>
+        <source>Inherited; click to choose an own color</source>
         <translation type="unfinished">Geerbt; klicken, um eine eigene Farbe zu wählen</translation>
     </message>
     <message>
         <location line="+0"/>
-        <source>Choose the background colour</source>
+        <source>Choose the background color</source>
         <translation type="unfinished">Hintergrundfarbe wählen</translation>
     </message>
     <message>
@@ -11170,12 +11176,12 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
     </message>
     <message>
         <location line="+17"/>
-        <source>The default style always has its own colours</source>
+        <source>The default style always has its own colors</source>
         <translation type="unfinished">Der Standardstil hat immer eigene Farben</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>Own text colour; off: inherited from the parent style</source>
+        <source>Own text color; off: inherited from the parent style</source>
         <translation type="unfinished">Eigene Textfarbe; aus: vom übergeordneten Stil geerbt</translation>
     </message>
     <message>
@@ -11200,12 +11206,12 @@ Up/Down: vorheriges/nächstes Ergebnis, Enter: dorthin gehen, Esc: leeren (Strg+
     </message>
     <message>
         <location line="+13"/>
-        <source>Text Colour</source>
+        <source>Text Color</source>
         <translation type="unfinished">Textfarbe</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>Background Colour</source>
+        <source>Background Color</source>
         <translation type="unfinished">Hintergrundfarbe</translation>
     </message>
     <message>
@@ -11598,12 +11604,12 @@ Endgültig löschen?</translation>
     <name>QFileDialog</name>
     <message>
         <location filename="../src/app/FileDialogs.cpp" line="+30"/>
-        <source>Back to the previous folder (greyed out until you have changed folders)</source>
+        <source>Back to the previous folder (grayed out until you have changed folders)</source>
         <translation type="unfinished">Zurück zum vorherigen Ordner (ausgegraut, bis Sie den Ordner gewechselt haben)</translation>
     </message>
     <message>
         <location line="+2"/>
-        <source>Forward again (greyed out until you have gone back)</source>
+        <source>Forward again (grayed out until you have gone back)</source>
         <translation type="unfinished">Wieder vorwärts (ausgegraut, bis Sie zurückgegangen sind)</translation>
     </message>
     <message>
@@ -11870,7 +11876,7 @@ Endgültig löschen?</translation>
 <context>
     <name>QuickFindBar</name>
     <message>
-        <location filename="../src/features/QuickFindBar.cpp" line="+21"/>
+        <location filename="../src/features/QuickFindBar.cpp" line="+22"/>
         <source>Close (Esc)</source>
         <translation type="unfinished">Schließen (Esc)</translation>
     </message>
@@ -11880,7 +11886,7 @@ Endgültig löschen?</translation>
         <translation type="unfinished">&amp;Schnellsuche:</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+11"/>
         <source>&amp;Next</source>
         <translation type="unfinished">&amp;Weiter</translation>
     </message>
@@ -11890,7 +11896,7 @@ Endgültig löschen?</translation>
         <translation type="unfinished">Weitersuchen (Enter)</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+4"/>
         <source>&amp;Previous</source>
         <translation type="unfinished">&amp;Zurück</translation>
     </message>
@@ -12133,7 +12139,7 @@ Skripte sind Dateien in %1 (Unterordner sind Gruppen)</translation>
     </message>
     <message>
         <location line="-27"/>
-        <source>Cancelled</source>
+        <source>Canceled</source>
         <translation type="unfinished">Abgebrochen</translation>
     </message>
     <message>
@@ -12249,7 +12255,7 @@ Skripte sind Dateien in %1 (Unterordner sind Gruppen)</translation>
     <name>StyleApplier</name>
     <message>
         <location filename="../src/schemes/StyleApplier.cpp" line="+221"/>
-        <source>Cursor colour:</source>
+        <source>Cursor color:</source>
         <translation type="unfinished">Cursorfarbe:</translation>
     </message>
     <message>
@@ -12724,7 +12730,7 @@ Skripte sind Dateien in %1 (Unterordner sind Gruppen)</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>Recognises GCC/Clang, Microsoft, Borland, lcc, Perl, Python and rustc messages</source>
+        <source>Recognizes GCC/Clang, Microsoft, Borland, lcc, Perl, Python and rustc messages</source>
         <translation type="unfinished">Erkennt Meldungen von GCC/Clang, Microsoft, Borland, lcc, Perl, Python und rustc</translation>
     </message>
     <message>

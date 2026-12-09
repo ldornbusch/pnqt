@@ -7,7 +7,7 @@
 ### Die Sprache wählen
 **Schema** wählt die Sprache, die Sie ändern wollen. **Schema zurücksetzen** verwirft nach einer Nachfrage alle Ihre Änderungen daran und verwendet wieder das eingebaute Schema.
 
-<!-- id: advanced.styles, advanced.role, advanced.ownColours, advanced.light.fg -->
+<!-- id: advanced.styles, advanced.role, advanced.ownColors, advanced.light.fg -->
 ### Stile und Farben
 Die Registerkarte **Stile** listet die Stile der Sprache auf, jeweils mit der Rolle, in deren Designfarben er gezeichnet wird ([Stile](styles.edit.md)). **Rolle** gibt einem Stil eine andere, zum Beispiel um Präprozessorzeilen wie Kommentare darzustellen; „automatisch“ übernimmt sie aus der Beschreibung der Sprache selbst. **Eigene Farben für diese Sprache** gibt einem Stil eigene Text- und Hintergrundfarben nur in dieser Sprache, getrennt für hellen und Nachtmodus, wenn die Farben des Designs nicht passen; die Pfeile kopieren eine Farbe in den anderen Modus, angepasst an den anderen Hintergrund (Umschalt+Klick kopiert sie unverändert).
 

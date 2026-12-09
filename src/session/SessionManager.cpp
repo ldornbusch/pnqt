@@ -53,7 +53,7 @@ QString stateName(QMdiSubWindow *w)
                                                                             : QStringLiteral("normal");
 }
 
-// Undo history as JSON (Scintilla's undo serialisation): the actions,
+// Undo history as JSON (Scintilla's undo serialization): the actions,
 // then the save point, detach, tentative and current positions.
 QByteArray saveUndo(ScintillaEditBase *sci)
 {
@@ -148,7 +148,7 @@ QJsonObject SessionManager::captureWindow(QMdiSubWindow *w)
 {
     QJsonObject j;
     j.insert(QStringLiteral("id"), windowId(w));
-    // The normal geometry also for maximised/minimised windows.
+    // The normal geometry also for maximized/minimized windows.
     // (MainWindow tracks it: QWidget::normalGeometry() is for top-level windows only.)
     const QRect normal = w->isMaximized() || w->isMinimized() ? m_window->normalGeometryOf(w) : w->geometry();
     j.insert(QStringLiteral("geometry"), rectJson(normal.isValid() ? normal : w->geometry()));
@@ -501,9 +501,9 @@ bool SessionManager::closeAllWindows(QString *error)
     // about their own unsaved changes (and can cancel).
     MainWindow *w = m_window;
     if (!w->closeProjects()) {
-        m_cancelled = true;
+        m_canceled = true;
         if (error)
-            *error = tr("Cancelled");
+            *error = tr("Canceled");
         return false;
     }
     for (QMdiSubWindow *sub : w->m_mdi->subWindowList())
@@ -522,7 +522,7 @@ bool SessionManager::closeAllWindows(QString *error)
 
 bool SessionManager::open(const QString &name, QString *error)
 {
-    m_cancelled = false;
+    m_canceled = false;
     if (!SessionStore::exists(name)) {
         if (error)
             *error = tr("There is no session \"%1\"").arg(name);
@@ -555,7 +555,7 @@ bool SessionManager::open(const QString &name, QString *error)
 
 bool SessionManager::close(QString *error)
 {
-    m_cancelled = false;
+    m_canceled = false;
     if (m_name.isEmpty()) {
         if (error)
             *error = tr("No session is open");
@@ -703,7 +703,7 @@ void SessionManager::offerConflict(EditorChild *e)
 
 EditorChild *SessionManager::restoreMissing(const QString &path, const QJsonObject &state)
 {
-    // A placeholder: no text, greyed tab; Locate... picks the file, Close
+    // A placeholder: no text, grayed tab; Locate... picks the file, Close
     // closes it. Activating the window tries the path again (network or
     // removable drives that come back).
     auto *e = new EditorChild;
@@ -881,8 +881,8 @@ int SessionManager::restore(const QJsonObject &json)
             restored << Restored{sub, j};
         }
 
-    // Geometry (normal first; maximised windows last, as the MDI area
-    // maximises every window that becomes active after a maximised one).
+    // Geometry (normal first; maximized windows last, as the MDI area
+    // maximizes every window that becomes active after a maximized one).
     QMdiSubWindow *active = nullptr;
     bool activeMaximized = false;
     for (const Restored &r : restored) {

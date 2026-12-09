@@ -17,7 +17,7 @@ The File menu is about getting documents in and out of the editor: creating, ope
 
 <!-- id: file.revert -->
 ### Revert
-**Revert** throws away your changes and reloads the document from disk, after asking. It is greyed out for a document that has never been saved.
+**Revert** throws away your changes and reloads the document from disk, after asking. It is grayed out for a document that has never been saved.
 
 <!-- id: file.save, file.saveAs, file.saveAll, file.saveWorkspaceAs -->
 ### Saving
@@ -26,7 +26,7 @@ The File menu is about getting documents in and out of the editor: creating, ope
 <!-- ui: menu.file.encoding, menu.file.export -->
 <!-- id: file.encoding.ansi, file.encoding.utf8, file.encoding.utf8NoMark, file.encoding.utf16be, file.encoding.utf16le, file.export.rtf, file.export.html -->
 ### Encoding and export
-The tick in **Encoding** shows how the active document is stored, and choosing another one changes how it is written the next time you save; the text itself stays the same, but the document counts as modified until then. **UTF-8** is the usual choice today, **UTF-8 with BOM** adds a byte order mark that some Windows programs expect, **UTF-16 Big Endian** and **UTF-16 Little Endian** store two bytes per character, and **ANSI** is the old one-byte character set, which cannot hold every character, so you are warned first. The [Encodings](../guides/encodings.md) guide explains them in detail. **Export > As RTF** and **Export > As HTML** save a copy of the document with its colours, for a word processor or a web page.
+The tick in **Encoding** shows how the active document is stored, and choosing another one changes how it is written the next time you save; the text itself stays the same, but the document counts as modified until then. **UTF-8** is the usual choice today, **UTF-8 with BOM** adds a byte order mark that some Windows programs expect, **UTF-16 Big Endian** and **UTF-16 Little Endian** store two bytes per character, and **ANSI** is the old one-byte character set, which cannot hold every character, so you are warned first. The [Encodings](../guides/encodings.md) guide explains them in detail. **Export > As RTF** and **Export > As HTML** save a copy of the document with its colors, for a word processor or a web page.
 
 <!-- id: file.reinterpret.utf8, file.reinterpret.utf16le, file.reinterpret.utf16be, file.reinterpret.ansi -->
 ### Reinterpret As
@@ -42,7 +42,7 @@ The tick in **Encoding** shows how the active document is stored, and choosing a
 
 <!-- id: file.print, file.printSetup -->
 ### Printing
-**Print** (Ctrl+P) prints the document with its colours; with text selected, you can print just the selection. **Print Setup** sets the paper, margins, header and footer ([Page Setup](../dialogs/page-setup.md)).
+**Print** (Ctrl+P) prints the document with its colors; with text selected, you can print just the selection. **Print Setup** sets the paper, margins, header and footer ([Page Setup](../dialogs/page-setup.md)).
 
 <!-- ui: menu.file.sessions -->
 <!-- id: file.session.save_as, file.session.open, file.session.close -->

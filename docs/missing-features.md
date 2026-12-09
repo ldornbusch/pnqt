@@ -9,14 +9,14 @@ PN-Qt does. `PN:` = `/tmp/pn/pnwtl/...`, otherwise paths are ours.
 
 **Classic or Modern** (Options > General > Classic or Modern, added
 2026-12-04): where PN-Qt deliberately behaves differently from PN 2.4, the PN
-behaviour can be switched back on there. Default: the PN-Qt behaviour.
+behavior can be switched back on there. Default: the PN-Qt behavior.
 
-Status keys: **missing** (nothing there), **stub** (greyed "a later version"
+Status keys: **missing** (nothing there), **stub** (grayed "a later version"
 placeholder), **partial** / **different** (exists but differs from PN).
 
 ---
 
-## A. High priority (visible every day, PN default behaviour)
+## A. High priority (visible every day, PN default behavior)
 
 1. ✅ *Done (`src/editor/MiniToolBar`).* **Mini editor toolbar per document window — missing.**
    PN shows a flat 17 px strip at the *bottom* of every document window, on by
@@ -64,13 +64,13 @@ placeholder), **partial** / **different** (exists but differs from PN).
 
 ## B. Printing and export
 
-13. ✅ *Done (`src/editor/Printing`): Scintilla draws the pages from a styled copy in the light theme (colours on white), header/footer with fields and rules as in PN, selection and page range; Qt's print dialog (native on Windows).* **Print (Ctrl+P) — stub** (`MainWindow.cpp:483`). PN: system print dialog
+13. ✅ *Done (`src/editor/Printing`): Scintilla draws the pages from a styled copy in the light theme (colors on white), header/footer with fields and rules as in PN, selection and page range; Qt's print dialog (native on Windows).* **Print (Ctrl+P) — stub** (`MainWindow.cpp:483`). PN: system print dialog
     with selection and page range, header/footer and margins from Page Setup
     (`PN: ScintillaImpl.cpp:1139-1450`). (PN has no print preview.)
 14. ✅ *Done (`src/app/PageSetupDialog`), the same dialog on every platform. Differences: PN's "Printer..." button is a Printer combo; no paper "Source" (Qt cannot set trays reliably on CUPS); margins in mm (inches in US locales).* **Page Setup — stub** (`MainWindow.cpp:484`). PN dialog: paper,
     orientation, margins, header/footer with a field menu (%f %d %D %T %c %t %u
     %p %P) and Printer... (`PN: pn.rc:915-948, 503-521`).
-15. ✅ *Done (`src/editor/Exporter`): HTML5 page with one CSS class per style, RTF with font and colour tables; light theme colours.* **Export > As RTF / As HTML — stub** (`MainWindow.cpp:471-472`).
+15. ✅ *Done (`src/editor/Exporter`): HTML5 page with one CSS class per style, RTF with font and color tables; light theme colors.* **Export > As RTF / As HTML — stub** (`MainWindow.cpp:471-472`).
 16. ✅ *Done: RTF plus an HTML fragment and plain text on the clipboard; nothing selected = the whole document.* **Copy as RTF (Ctrl+Alt+C) — stub** (`MainWindow.cpp:526`).
 
 ## C. Dialogs
@@ -88,7 +88,7 @@ placeholder), **partial** / **different** (exists but differs from PN).
     Overwrite (clears the read-only attribute); PN-Qt shows an error only.
 22. ✅ *Done: PN's columns Parent | Tag | Line, kind icons (`Tags::kindIcon`), sorted by name, our fuzzy filter; signature in the tooltip (decision 2026-12-04).* **Jump To — different.** PN: 3 columns Tag / Parent / Line; PN-Qt: one
     column with a fuzzy filter.
-23. ✅ *Done: a Scintilla editor with the clip set's scheme colours.* **Text Clip editor — partial.** PN edits the clip in a Scintilla editor;
+23. ✅ *Done: a Scintilla editor with the clip set's scheme colors.* **Text Clip editor — partial.** PN edits the clip in a Scintilla editor;
     PN-Qt uses a plain text field.
 24. ✅ *Done: templates as an icon list ("Empty Project" first).* **New Project — different.** PN: icon list of templates; PN-Qt: template
     combo.
@@ -102,17 +102,17 @@ placeholder), **partial** / **different** (exists but differs from PN).
 
 ## D. Options pages
 
-28. ✅ *Done: "Base Style Settings" groups for light and night mode (cursor, selection back/fore, indentation guides, Mark All, selected word, template field, current line, long line); empty = the theme's colour, so PN's "Don't change the foreground" = leave Selection foreground empty.* **Fonts and Colours (top page) — partial.** PN's "Base Style Settings" has
-    no UI here for: Cursor colour, Indentation Guides colour, Selection
+28. ✅ *Done: "Base Style Settings" groups for light and night mode (cursor, selection back/fore, indentation guides, Mark All, selected word, template field, current line, long line); empty = the theme's color, so PN's "Don't change the foreground" = leave Selection foreground empty.* **Fonts and Colors (top page) — partial.** PN's "Base Style Settings" has
+    no UI here for: Cursor color, Indentation Guides color, Selection
     Background, Selection Foreground + "Don't change the foreground", Mark All
     highlight, Selected Word highlight, Template Field (`PN: pn.rc:687-695`).
     The values exist in the theme TOML `[editor]` table, but only by editing files.
-29. ✅ *Done: own font + size per style (inherited by sub-roles), preview, presets = themes: Load... (a .toml theme) and Save As... (a new theme). PN's preset files (.xml) are not read.* **Fonts and Colours > Styles — partial.** Missing per-style Font and Size,
+29. ✅ *Done: own font + size per style (inherited by sub-roles), preview, presets = themes: Load... (a .toml theme) and Save As... (a new theme). PN's preset files (.xml) are not read.* **Fonts and Colors > Styles — partial.** Missing per-style Font and Size,
     the style preview, and Presets (combo + Load + Save) (`PN: pn.rc:1283-1303`).
-30. ✅ *Done, adapted to roles: scheme combo with tabs Styles (lexer style -> role), Keywords (sets, Sort, Reset) and More Options (Override indentation: defaults / tabs / spaces + tab width). Saved as the user's copy of the scheme. Per-language colours (decided 2026-12-04): "Own colours for this language" per style with Light | → ← | Night, saved as `[colours.light]`/`[colours.night]` in the user's scheme copy; the PN importer keeps PN's colours (night adjusted). All colour settings now show light and night side by side with copy arrows (Styles page, Base Style Settings, Window Background).* **Fonts and Colours > Advanced — missing page.** PN: scheme combo with tabs
-    Styles (per-scheme style tree with font/size/colours/preview), Keywords
+30. ✅ *Done, adapted to roles: scheme combo with tabs Styles (lexer style -> role), Keywords (sets, Sort, Reset) and More Options (Override indentation: defaults / tabs / spaces + tab width). Saved as the user's copy of the scheme. Per-language colors (decided 2026-12-04): "Own colors for this language" per style with Light | → ← | Night, saved as `[colors.light]`/`[colors.night]` in the user's scheme copy; the PN importer keeps PN's colors (night adjusted). All color settings now show light and night side by side with copy arrows (Styles page, Base Style Settings, Window Background).* **Fonts and Colors > Advanced — missing page.** PN: scheme combo with tabs
+    Styles (per-scheme style tree with font/size/colors/preview), Keywords
     (keyword sets in an editor, Reset, Sort) and More Options (per-scheme
-    cursor/selection/indent-guide colours, Override Indentation: none / tabs /
+    cursor/selection/indent-guide colors, Override Indentation: none / tabs /
     spaces) (`PN: pn.rc:711-753, 894-913`).
 31. ✅ *Done (`src/schemes/FileAssoc`, Files page): Match = extension, file name or wildcard.* **Files — partial.** Missing the File Types list (Match | Scheme, Add / Edit
     / Remove, editor dialog) — user extension/filename → scheme mapping
@@ -133,8 +133,8 @@ placeholder), **partial** / **different** (exists but differs from PN).
     (`PN: OptionsPages.cpp:699-720`).
 36. ✅ *Done: the Tools page now is the tools editor (applied with OK); Tools > Add Tools... still opens it as a dialog.* **Tools — different.** PN edits tools directly on the page; PN-Qt opens a
     separate Tools dialog (all controls present).
-37. ✅ *Done: current line and long line colours in Base Style Settings (see 28), "Blend highlight colour" + alpha on Visual Help.* **Visual Help — partial.** Missing current-line colour button, "Blend
-    highlight colour" + alpha slider, long-line colour button (PN-Qt takes them
+37. ✅ *Done: current line and long line colors in Base Style Settings (see 28), "Blend highlight color" + alpha on Visual Help.* **Visual Help — partial.** Missing current-line color button, "Blend
+    highlight color" + alpha slider, long-line color button (PN-Qt takes them
     from the theme) (`PN: pn.rc:871-883`).
 38. ✅ *Done: Shift-JIS, GBK, Unified Hangul, Big5 (Johab only where Qt has it; the Ubuntu build does not).* **Defaults — partial.** Multi-byte character support for ANSI files has only
     "Default" (PN: Shift-JIS, GBK, Unified Hangul, Big5, Johab).
@@ -155,7 +155,7 @@ placeholder), **partial** / **different** (exists but differs from PN).
 42. ✅ *Done in English (decided 2026-12-04, `src/help`, `docs/help`, how to write: `docs/help/README.md`).* Markdown help in `docs/help/en/{guides,menus,dialogs,panes,windows,options}` (about 70 pages: every menu command, option, dialog and pane, 10 guides), compiled in and published to the GitHub wiki by `.github/workflows/help-wiki.yml` (the wiki must be created once by hand). Every page opens with a short introduction, then (for menus and dialogs, except Find and Replace and About) a screenshot, then one paragraph per group of commands or controls. Screenshots are regenerated with `PNQT_HELP_SHOTS=docs/help/en/images tst_help screenshots`, using demo data only; the run fails if anything personal is visible. F1 everywhere, Help button in every dialog, ? on every pane, MCP help_search/help_page/help_for_ui. An id may have entries on two pages (a command and the option of the same name); F1 picks the page that fits where you are. `tst_help` checks complete coverage, ids, links, images, length, no TODO. **Next:** German help after the UI is translated (written with the German app, German screenshots); Italian, Spanish, French, maybe Chinese later. **Questions found while writing, answered 2026-12-04 and done:** (a) everywhere "UTF-8" and "UTF-8 with BOM" (ids stay `file.encoding.utf8NoMark` / `file.encoding.utf8`); (b) a new encoding marks the document modified; (c) About is "About PN-Qt"; (d) the File Changed question mentions losing changes only when there are unsaved ones; (e) Delete Project removed (we don't delete projects from disk); (f) `\xHH` and `\x{HHHH}` work in regex replacements.
 43. ✅ *Done: lists the open projects (saved documents only).* **Editor context menu "Add to Project" submenu — missing**
     (`PN: textview.cpp:740-758`).
-44. ✅ *Done: Open URL is greyed out without a URL at the caret (tooltip says why); Classic or Modern > "leave out Open URL" removes it like PN. Use As Script stays always enabled: in PN-Qt it saves the document as a script (no per-scheme script engines as in PyPN).* **Editor context menu "Open URL" — different:** PN removes it when there is
+44. ✅ *Done: Open URL is grayed out without a URL at the caret (tooltip says why); Classic or Modern > "leave out Open URL" removes it like PN. Use As Script stays always enabled: in PN-Qt it saves the document as a script (no per-scheme script engines as in PyPN).* **Editor context menu "Open URL" — different:** PN removes it when there is
     no URL; PN-Qt always shows it. "Use As Script" is always enabled in PN-Qt
     (PN: only when the scheme has scripts).
 45. ✅ *Done: the Find button has a drop-down "Search the Web (Google)" (find box text, else the word at the caret). Google Groups left out (search is gone).* **Find toolbar button drop-down (Google / Google Groups) — missing**
@@ -166,12 +166,12 @@ placeholder), **partial** / **different** (exists but differs from PN).
 47. *Kept on purpose:* the output is read-only in PN-Qt (tool output is not changed by accident); Copy and Clear exist. Say if an editable output is wanted (could be a Classic or Modern switch). **Output pane context menu "Cut" — missing** (our output is read-only).
 48. ✅ *Done: the View entry is called "Change Scheme"; Classic or Modern > "List the schemes flat" gives PN's flat lists (default: by letter).* **New / View > Schemes menus — different:** PN lists schemes flat; PN-Qt
     groups them by letter. PN's View entry is called "Change Scheme".
-49. ✅ *Done: Classic or Modern > "Hide Recent Projects while the list is empty" (default: shown greyed out with the reason).* **File > Recent Projects** shown always; PN only when the list is not empty.
+49. ✅ *Done: Classic or Modern > "Hide Recent Projects while the list is empty" (default: shown grayed out with the reason).* **File > Recent Projects** shown always; PN only when the list is not empty.
 50. ✅ *Done: Ctrl+NumPad+ / Ctrl+NumPad− as well as the standard keys.* **Zoom shortcuts — different:** PN Ctrl+NumPad+ / Ctrl+NumPad−; PN-Qt uses
     the standard ZoomIn/ZoomOut keys (keypad via Scintilla's own map, untested).
 51. *Kept on purpose.* **Extensions menu — dropped on purpose** (no plugins).
 
-## F. Panes and window behaviour
+## F. Panes and window behavior
 
 52. ✅ *Done: the active view splits again in a nested splitter; Close View folds empty splitters away; sessions keep the split tree (`splitLayout`).* **Split views — partial.** PN splits can nest without limit; PN-Qt allows
     one split per window (`src/editor/EditorChild.cpp:940-970`).

@@ -449,7 +449,7 @@ private slots:
         QVERIFY2(missing.isEmpty(), qPrintable(QStringLiteral("not in tests/uitour.h: ") + missing.join(QStringLiteral(", "))));
     }
 
-    // Every greyed-out command and control says why in its hover text.
+    // Every grayed-out command and control says why in its hover text.
     // Runs after idsExist, which opened the panes.
     void disabledHaveReasons()
     {
@@ -489,7 +489,7 @@ private slots:
             for (QWidget *c : top->findChildren<QWidget *>()) {
                 if (c->isEnabled() || !c->isVisibleTo(top))
                     continue;
-                // Only the outermost greyed-out control counts, and only real controls.
+                // Only the outermost grayed-out control counts, and only real controls.
                 if (c->parentWidget() && !c->parentWidget()->isEnabled() && c->parentWidget() != top
                     && !qobject_cast<QAbstractScrollArea *>(c->parentWidget()))
                     continue;
@@ -528,7 +528,7 @@ private slots:
             }
         });
         missing.removeDuplicates();
-        qInfo("Greyed out: %d commands and %d controls checked", commands, controls);
+        qInfo("Grayed out: %d commands and %d controls checked", commands, controls);
         QVERIFY2(missing.isEmpty(), qPrintable("\n" + missing.join('\n')));
     }
 

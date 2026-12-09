@@ -15,9 +15,9 @@ void apply(ScintillaEditBase *sci, const Scheme &scheme, const Theme &theme)
     CharInfo::Marks::setupView(sci);
 }
 
-void applyEditorColours(ScintillaEditBase *sci, const Theme &theme)
+void applyEditorColors(ScintillaEditBase *sci, const Theme &theme)
 {
-    StyleApplier::applyEditorColours(sci, theme);
+    StyleApplier::applyEditorColors(sci, theme);
     CharInfo::Marks::setupView(sci);
 }
 

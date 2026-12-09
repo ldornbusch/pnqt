@@ -16,7 +16,7 @@ class ScintillaEditBase;
 // below the text: offset, hex bytes and characters, linked to the text.
 namespace Bytes {
 
-// What a character is, for its colour and the character info.
+// What a character is, for its color and the character info.
 enum class Kind {
     Plain,          // one byte, nothing special
     MultiByte,      // a character of several bytes

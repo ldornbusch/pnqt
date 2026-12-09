@@ -111,7 +111,7 @@ Prefs::CustomPage customPage()
                     const bool ours = FileAssociations::isOurs(e);
                     item->setText(2, ours ? tr("yes") : tr("no (another program)"));
                     if (!ours)
-                        item->setForeground(2, StyleApplier::messageColour(StyleApplier::Message::Error));
+                        item->setForeground(2, StyleApplier::messageColor(StyleApplier::Message::Error));
                 }
             }
         };

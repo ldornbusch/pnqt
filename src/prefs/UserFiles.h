@@ -16,7 +16,7 @@
 namespace Prefs {
 
 // Remembers the files `paths` as they are now (a missing file too). When
-// `dialog` is cancelled, every file that differs is restored or removed
+// `dialog` is canceled, every file that differs is restored or removed
 // again, then `reload` is called once. With `folder`, the .toml files
 // made there in the meantime (Save As, Load) are removed too.
 inline void restoreFilesOnCancel(QDialog *dialog, const QStringList &paths, std::function<void()> reload,

@@ -66,7 +66,7 @@ QList<const Option *> Registry::pageOptions(const QString &pageId) const
     return list;
 }
 
-QVariant Registry::normalise(const Option &o, const QVariant &v) const
+QVariant Registry::normalize(const Option &o, const QVariant &v) const
 {
     switch (o.type) {
     case Type::Bool:
@@ -102,7 +102,7 @@ QVariant Registry::value(const QString &id) const
         return {};
     }
     const QVariant v = Settings::ini().value(o->key);
-    return v.isValid() ? normalise(*o, v) : o->def;
+    return v.isValid() ? normalize(*o, v) : o->def;
 }
 
 bool Registry::isDefault(const QString &id) const
@@ -116,7 +116,7 @@ void Registry::setValue(const QString &id, const QVariant &v)
     const Option *o = option(id);
     if (!o)
         return;
-    const QVariant n = normalise(*o, v);
+    const QVariant n = normalize(*o, v);
     const QVariant old = value(id);
     Settings::ini().setValue(o->key, n);
     if (n != old)

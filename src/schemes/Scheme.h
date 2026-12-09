@@ -47,14 +47,14 @@ struct Scheme {
     QStringList keywords;
     std::map<QString, QString> properties;
     QHash<int, QString> styles;
-    // PN's "Override indentation" (Fonts and Colours > Advanced > More
+    // PN's "Override indentation" (Fonts and Colors > Advanced > More
     // Options): [scheme] use_tabs = true|false, tab_width = n (0 = keep).
     std::optional<bool> useTabs;
     int tabWidth = 0;
-    // Own colours of this language, over the theme's roles (PN: colours per
-    // scheme): [colours.light] / [colours.night], style number =
+    // Own colors of this language, over the theme's roles (PN: colors per
+    // scheme): [colors.light] / [colors.night], style number =
     // { fg, bg, bold, italic, underline, eol_filled }. Index 0 light, 1 night.
-    QHash<int, RoleStyle> colours[2];
+    QHash<int, RoleStyle> colors[2];
     QString sourcePath;
 
     // Parses TOML text. Returns false and fills *error on failure.

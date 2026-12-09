@@ -58,7 +58,7 @@ QString qualifiedName(const Tag &t);
 // Display text, e.g. "add(int a, int b)".
 QString displayText(const Tag &t);
 
-// Small icon for a tag kind (PN's tag type images): a coloured shape with
+// Small icon for a tag kind (PN's tag type images): a colored shape with
 // the kind's letter, e.g. purple "f" for functions, orange "c" for classes.
 QIcon kindIcon(const QString &kind);
 

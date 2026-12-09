@@ -13,7 +13,7 @@ One dialog with four tabs: **Find** (Ctrl+F), **Replace** (Ctrl+R or Ctrl+H), **
 
 <!-- id: find.scope.document, find.scope.allDocuments, find.scope.project, find.scope.selection -->
 ### Where to search
-On the **Find** and **Replace** tabs, the **Search** box sets what is searched: the **Current document**, **All open documents** one after the other, or the open documents of the **Current project** (greyed out without an open project). **In selection** makes **Replace All** and **Mark All** work only inside the selection.
+On the **Find** and **Replace** tabs, the **Search** box sets what is searched: the **Current document**, **All open documents** one after the other, or the open documents of the **Current project** (grayed out without an open project). **In selection** makes **Replace All** and **Mark All** work only inside the selection.
 
 <!-- id: find.where, find.browse, find.fileTypes, find.subfolders, find.includeHidden, find.backups -->
 ### Searching in files

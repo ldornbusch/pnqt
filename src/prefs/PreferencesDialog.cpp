@@ -1,7 +1,7 @@
 #include "prefs/PreferencesDialog.h"
 
 #include "prefs/Registry.h"
-#include "prefs/ColourPair.h"
+#include "prefs/ColorPair.h"
 #include "schemes/SchemeRegistry.h"
 #include "schemes/Theme.h"
 #include "schemes/ThemeManager.h"
@@ -73,7 +73,7 @@ QString titleOf(const Option &o)
     return o.group.isEmpty() ? labels.join(QStringLiteral(" / ")) : o.group;
 }
 
-// Highlight of matching controls: bold text in the highlight colour (a
+// Highlight of matching controls: bold text in the highlight color (a
 // background would tint check boxes and make them look checked). Widgets
 // with a label get the label highlighted.
 void setHit(QWidget *w, bool on)
@@ -365,7 +365,7 @@ QWidget *PreferencesDialog::buildPage(const QString &pageId)
                 arrows->setSpacing(0);
                 const QString what = o->plainLabel().toLower();
                 for (bool toNight : {true, false}) {
-                    QToolButton *b = ColourPair::copyButton(toNight, what, box);
+                    QToolButton *b = ColorPair::copyButton(toNight, what, box);
                     b->setObjectName(o->id + (toNight ? QStringLiteral(".toNight") : QStringLiteral(".toLight")));
                     connect(b, &QToolButton::clicked, this,
                             [this, lightId = o->id, nightId = twin->id, text = o->twinText, toNight] {
@@ -411,11 +411,11 @@ QWidget *PreferencesDialog::buildPage(const QString &pageId)
 
 void PreferencesDialog::copyTwin(const QString &from, const QString &to, bool text, bool toNight, bool exact)
 {
-    // Empty (the theme's colour) stays empty.
+    // Empty (the theme's color) stays empty.
     const QColor c(Registry::instance().value(from).toString().trimmed());
     QString value;
     if (c.isValid()) {
-        value = ColourPair::copyAcross(c, text, toNight, exact).name();
+        value = ColorPair::copyAcross(c, text, toNight, exact).name();
     }
     remember(to);
     m_updating = true;
@@ -476,7 +476,7 @@ QWidget *PreferencesDialog::createControl(const Option &o, QWidget *parent, QLab
         *label = new QLabel(o.label, parent);
         if (o.editor.isEmpty())
             break;
-        // A picker next to the text: colour or image file.
+        // A picker next to the text: color or image file.
         auto *box = new QWidget(parent);
         auto *h = new QHBoxLayout(box);
         h->setContentsMargins(0, 0, 0, 0);
@@ -488,17 +488,17 @@ QWidget *PreferencesDialog::createControl(const Option &o, QWidget *parent, QLab
         box->setFocusProxy(e);
         if (o.editor == QLatin1String("color")) {
             e->setPlaceholderText(tr("from the theme"));
-            pick->setToolTip(tr("Choose a colour"));
+            pick->setToolTip(tr("Choose a color"));
             auto swatch = [pick, e] {
                 const QColor c(e->text().trimmed());
-                pick->setIcon(ColourPair::swatch(c, QSize(16, 16)));
+                pick->setIcon(ColorPair::swatch(c, QSize(16, 16)));
                 pick->setText(c.isValid() ? QString() : QStringLiteral("..."));
             };
             swatch();
             connect(e, &QLineEdit::textChanged, pick, swatch);
             connect(pick, &QToolButton::clicked, this, [this, e, changed] {
                 const QColor start(e->text().trimmed());
-                const QColor c = QColorDialog::getColor(start.isValid() ? start : Qt::gray, this, tr("Choose a Colour"));
+                const QColor c = QColorDialog::getColor(start.isValid() ? start : Qt::gray, this, tr("Choose a Color"));
                 if (!c.isValid())
                     return;
                 e->setText(c.name());
@@ -643,7 +643,7 @@ void PreferencesDialog::updateEnabled()
             label->setToolTip(tip);
         }
     }
-    // Copy arrows: only while both colours can be changed; else why not.
+    // Copy arrows: only while both colors can be changed; else why not.
     for (QToolButton *b : std::as_const(m_twinArrows)) {
         const Option *from = Registry::instance().option(b->property("pnqtFrom").toString());
         const Option *to = Registry::instance().option(b->property("pnqtTo").toString());

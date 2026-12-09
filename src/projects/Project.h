@@ -68,7 +68,7 @@ public:
     QString fileName;        // the .pnproj
     QString typeId;
     bool modified = false;
-    bool missing = false;    // could not be loaded (shown greyed out)
+    bool missing = false;    // could not be loaded (shown grayed out)
     QString loadError;
 
     bool load(const QString &file, QString *error = nullptr);

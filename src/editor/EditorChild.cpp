@@ -131,12 +131,12 @@ void EditorChild::preferenceChanged(const QString &id)
         QStringLiteral("editor.longLineColumn"), QStringLiteral("editor.highlightLineBlend"),
         QStringLiteral("editor.highlightLineAlpha"), QStringLiteral("editor.markCharacters")};
     if (id == QLatin1String("editor.folding") || id.startsWith(QLatin1String("colors."))) {
-        applyStyles();   // the lexer's fold property or the text's colours: lex again
+        applyStyles();   // the lexer's fold property or the text's colors: lex again
     } else if (live.contains(id)) {
-        // Nothing the lexer knows about: the editor's own colours and
+        // Nothing the lexer knows about: the editor's own colors and
         // settings only, the text is not lexed again.
         for (ScintillaEditBase *sci : m_views) {
-            EditorStyle::applyEditorColours(sci, *ThemeManager::instance().currentTheme());
+            EditorStyle::applyEditorColors(sci, *ThemeManager::instance().currentTheme());
             applyPreferences(sci);
         }
         updateAllMargins(true);
@@ -323,7 +323,7 @@ void EditorChild::applyPreferences(ScintillaEditBase *sci)
         sci->send(SCI_RESETELEMENTCOLOUR, SC_ELEMENT_CARET_LINE_BACK);
         sci->send(SCI_SETCARETLINEVISIBLE, 0);
     } else if (flag(QStringLiteral("editor.highlightLineBlend"))) {
-        // PN's "Blend highlight colour": see-through, drawn under the text.
+        // PN's "Blend highlight color": see-through, drawn under the text.
         const sptr_t c = sci->send(SCI_GETELEMENTCOLOUR, SC_ELEMENT_CARET_LINE_BACK) & 0xffffff;
         sci->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_CARET_LINE_BACK,
                   c | (sptr_t(number(QStringLiteral("editor.highlightLineAlpha"))) << 24));
@@ -493,7 +493,7 @@ void EditorChild::setupView(ScintillaEditBase *sci)
     EditorCommands::defineBookmarkMarkers(sci);
     sci->send(SCI_MARKERDEFINE, SciNumbers::FollowNoteMarker, SC_MARK_EMPTY);   // only a tag
 
-    // Clicking the bookmark margin toggles a bookmark (PN behaviour).
+    // Clicking the bookmark margin toggles a bookmark (PN behavior).
     connect(sci, &ScintillaEditBase::marginClicked, this,
             [sci](Scintilla::Position position, Scintilla::KeyMod, int margin) {
                 if (margin != 1)
@@ -2143,7 +2143,7 @@ void EditorChild::setMissing(bool on)
 
 void EditorChild::paintEvent(QPaintEvent *event)
 {
-    // Lazy loading: shown (not just a minimised title) -> load after this paint.
+    // Lazy loading: shown (not just a minimized title) -> load after this paint.
     if (m_pendingLoad && !isMinimized())
         QTimer::singleShot(0, this, &EditorChild::ensureLoaded);
     QMdiSubWindow::paintEvent(event);

@@ -285,10 +285,10 @@ bool fill(const QList<int> &want, const QList<int> &minimum, int length, QList<i
 
 // --- Recursive split ------------------------------------------------------
 // The region is cut in two, left|right or top|bottom; the windows keep the
-// order they have on screen (by their centres) and each side gets what its
+// order they have on screen (by their centers) and each side gets what its
 // windows need. Every cut position (and, for small groups, both
 // directions) is tried; the best-scoring tree wins.
-double slice(const QList<Item> &items, const QList<QPointF> &centre, const QList<int> &group, const QRect &region,
+double slice(const QList<Item> &items, const QList<QPointF> &center, const QList<int> &group, const QRect &region,
              QList<QRect> &out)
 {
     const int n = int(group.size());
@@ -306,7 +306,7 @@ double slice(const QList<Item> &items, const QList<QPointF> &centre, const QList
             continue;
         QList<int> order = group;
         std::stable_sort(order.begin(), order.end(), [&](int a, int b) {
-            return across ? centre[a].x() < centre[b].x() : centre[a].y() < centre[b].y();
+            return across ? center[a].x() < center[b].x() : center[a].y() < center[b].y();
         });
         const int length = across ? region.width() : region.height();
         const int depth = across ? region.height() : region.width();
@@ -352,10 +352,10 @@ double slice(const QList<Item> &items, const QList<QPointF> &centre, const QList
                 r2.setTop(region.top() + sizes[0]);
             }
             QList<QRect> trial = out;
-            const double s1 = slice(items, centre, first, r1, trial);
+            const double s1 = slice(items, center, first, r1, trial);
             if (s1 < 0)
                 continue;
-            const double s2 = slice(items, centre, second, r2, trial);
+            const double s2 = slice(items, center, second, r2, trial);
             if (s2 < 0)
                 continue;
             if (s1 + s2 > best) {
@@ -373,12 +373,12 @@ double slice(const QList<Item> &items, const QList<QPointF> &centre, const QList
 // Full-height columns of stacked windows (left to right and top to bottom
 // as they are on screen); each column as wide as its widest window needs,
 // each window as high as its text. 1 to 4 columns; the best wins.
-QList<QRect> editorColumns(const QList<Item> &items, const QList<QPointF> &centre, const QSize &area)
+QList<QRect> editorColumns(const QList<Item> &items, const QList<QPointF> &center, const QSize &area)
 {
     const int n = int(items.size());
     QList<int> order(n);
     std::iota(order.begin(), order.end(), 0);
-    std::stable_sort(order.begin(), order.end(), [&](int a, int b) { return centre[a].x() < centre[b].x(); });
+    std::stable_sort(order.begin(), order.end(), [&](int a, int b) { return center[a].x() < center[b].x(); });
     double best = -1;
     QList<QRect> bestRects;
     const auto tryColumns = [&](const QList<QList<int>> &cols) {
@@ -398,7 +398,7 @@ QList<QRect> editorColumns(const QList<Item> &items, const QList<QPointF> &centr
         int x = 0;
         for (int c = 0; c < cols.size(); ++c) {
             QList<int> stack = cols[c];
-            std::stable_sort(stack.begin(), stack.end(), [&](int a, int b) { return centre[a].y() < centre[b].y(); });
+            std::stable_sort(stack.begin(), stack.end(), [&](int a, int b) { return center[a].y() < center[b].y(); });
             QList<int> wantH, minH, heights;
             for (int i : stack) {
                 wantH << items[i].heightFor(widths[c]);
@@ -522,7 +522,7 @@ QList<QRect> treemap(const QList<Item> &items, const QSize &area)
             }
         }
         layRow(row, true);
-        // Whole pixels; neighbours share edges because they share the values.
+        // Whole pixels; neighbors share edges because they share the values.
         rects.clear();
         bool small = false;
         for (int i = 0; i < n; ++i) {
@@ -647,19 +647,19 @@ QList<Variant> variants(const QList<Item> &items, const QSize &area, const QList
 {
     const int n = int(items.size());
     // Where the windows are now (their order is kept), else item order.
-    QList<QPointF> centre;
+    QList<QPointF> center;
     for (int i = 0; i < n; ++i)
-        centre << (current.size() == n ? QPointF(current[i].center()) : QPointF(i, i));
+        center << (current.size() == n ? QPointF(current[i].center()) : QPointF(i, i));
     QList<std::pair<const char *, QList<QRect>>> layouts;
     layouts.append({QT_TRANSLATE_NOOP("WindowArranger", "Columns"), columnsLayout(items, area)});
     {
         QList<int> all(n);
         std::iota(all.begin(), all.end(), 0);
         QList<QRect> rects(n);
-        if (n > 0 && slice(items, centre, all, QRect(QPoint(0, 0), area), rects) >= 0)
+        if (n > 0 && slice(items, center, all, QRect(QPoint(0, 0), area), rects) >= 0)
             layouts.append({QT_TRANSLATE_NOOP("WindowArranger", "Recursive split"), rects});
     }
-    layouts.append({QT_TRANSLATE_NOOP("WindowArranger", "Editor columns"), editorColumns(items, centre, area)});
+    layouts.append({QT_TRANSLATE_NOOP("WindowArranger", "Editor columns"), editorColumns(items, center, area)});
     layouts.append({QT_TRANSLATE_NOOP("WindowArranger", "Treemap"), n > 0 ? treemap(items, area) : QList<QRect>()});
     QList<Variant> out;
     for (const auto &[name, rects] : std::as_const(layouts)) {

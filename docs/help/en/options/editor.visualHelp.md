@@ -9,11 +9,11 @@
 
 <!-- id: editor.highlightLine, editor.highlightLineBlend, editor.highlightLineAlpha -->
 ### Current line
-**Highlight current editor line** gives the line with the caret a background colour, set under **Fonts and Colours > Base Style Settings > Current line**. **Blend highlight colour** draws it see-through, so that a selection stays visible, and **Alpha** sets how strong it is, from 0 (invisible) to 255 (solid).
+**Highlight current editor line** gives the line with the caret a background color, set under **Fonts and Colors > Base Style Settings > Current line**. **Blend highlight color** draws it see-through, so that a selection stays visible, and **Alpha** sets how strong it is, from 0 (invisible) to 255 (solid).
 
 <!-- id: editor.markCharacters -->
 ### Mark characters
-**Mark characters** marks characters you can't tell apart from others or can't see at all: with **Suspicious ones**, non-breaking spaces, curly quotes and dashes in code, Cyrillic or Greek letters inside Latin words, control characters and invalid bytes get a coloured box, and invisible ones such as a zero-width space show as small labels (**ZWSP**). **All non-ASCII characters** marks every character beyond plain ASCII. See [Looking at the bytes](../guides/byte-view.md).
+**Mark characters** marks characters you can't tell apart from others or can't see at all: with **Suspicious ones**, non-breaking spaces, curly quotes and dashes in code, Cyrillic or Greek letters inside Latin words, control characters and invalid bytes get a colored box, and invisible ones such as a zero-width space show as small labels (**ZWSP**). **All non-ASCII characters** marks every character beyond plain ASCII. See [Looking at the bytes](../guides/byte-view.md).
 
 <!-- id: editor.paddingTop, editor.paddingBottom, editor.longLines, editor.longLineColumn -->
 ### Line padding and long lines

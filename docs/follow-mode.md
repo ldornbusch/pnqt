@@ -18,7 +18,7 @@ Two features share one fade engine:
 - Command line: `pnqt --follow /var/log/syslog`.
 - MCP: `follow_file(path, on=true)`.
 
-### Behaviour
+### Behavior
 - **Watching**: `QFileSystemWatcher` for instant notification; fallback polling (default 500 ms, configurable) for network mounts, FUSE, distrobox/container mounts and files where notifications are unreliable. Polling compares size + mtime.
 - **Incremental read**: remember the last read offset; read only new bytes; append to the buffer. Never reload the whole file while following.
 - **Partial lines**: an incomplete last line (no newline yet) is shown and completed in place when the rest arrives.
@@ -40,7 +40,7 @@ Two features share one fade engine:
 
 ### Log display
 - A **Log** scheme (TOML) with styles for timestamps, levels (TRACE/DEBUG/INFO/WARN/ERROR/FATAL), IP addresses, paths, quoted strings, and common formats (syslog, journalctl text, Apache/nginx, JSON lines). Auto-selected for `*.log`, `/var/log/*`, and files opened with `--follow`.
-- **Highlight patterns** (per document, saved per path): user regex → colour, e.g. `error|exception` red, `user=alice` yellow.
+- **Highlight patterns** (per document, saved per path): user regex → color, e.g. `error|exception` red, `user=alice` yellow.
 - **Filter** (toolbar field): show only matching lines (regex or plain); non-matching lines are hidden, not removed. Count shown as "312 / 18 040 lines". The "new lines" marker counts only matching lines.
 - Bookmarks and Find work as usual while following.
 
@@ -69,7 +69,7 @@ Rules for unsaved buffers stay as in PN (Confirmations page): if the buffer has 
 - **Settings** (Preferences → Editor → Visual Help → "Change highlights"; searchable via quick search: "fade", "tail", "follow", "log", "reload"):
   - Enable fading highlights (on)
   - Fade duration: 1–30 s (default 4 s)
-  - Highlight colour (from theme: `change.new` in light and night themes)
+  - Highlight color (from theme: `change.new` in light and night themes)
   - Starting intensity (default 60 %)
   - Follow mode: poll interval, start with last N lines, max lines, clear on truncate
   - Respect "reduce motion": if the OS/desktop asks for reduced motion, use a static highlight that disappears after the duration instead of fading.

@@ -14,13 +14,13 @@ class QTimer;
 // document on the right edge of an editor view.
 //
 // A picture, not a second editor: every character is a small block in the
-// colour of its style, drawn into an image that is made again when the text,
+// color of its style, drawn into an image that is made again when the text,
 // its styles or the scroll position change. Showing it is one copy of that
 // image, so moving, uncovering or activating a window costs nothing. (It used
 // to be a second Scintilla view at minimum zoom: each repaint laid out and
 // drew several hundred lines of real text, which made switching between
 // windows slow.) Mark All hits, the selected word and highlight patterns show
-// as coloured stretches.
+// as colored stretches.
 //
 // It never takes input: clicks and drags scroll the editor (the visible part
 // is shaded), the wheel scrolls the editor. It lives in a right viewport
@@ -35,7 +35,7 @@ public:
     static int defaultWidth();
     static constexpr int kLineHeight = 3;   // pixels a line: 2 of ink, 1 of room
 
-    // Takes the editor's colours again (after a scheme/theme change).
+    // Takes the editor's colors again (after a scheme/theme change).
     void restyle();
     // Follows the editor's scroll position and makes the picture again if
     // something changed.
@@ -76,10 +76,10 @@ private:
     bool m_dirty = true;
     int m_first = 0;         // first document line in the picture
     int m_renders = 0;
-    QRgb m_ink[256] = {};    // per style: the text colour, softened toward the background
+    QRgb m_ink[256] = {};    // per style: the text color, softened toward the background
     QRgb m_paper[256] = {};  // per style: its background
     QRgb m_back = 0;         // the default background
     QRect m_shadeRect;       // the lines the editor shows
-    QColor m_shadeColour;
+    QColor m_shadeColor;
     int m_dragOffset = -1;   // pixels between the click and the shaded top, while dragging
 };

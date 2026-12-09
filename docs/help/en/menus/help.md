@@ -16,4 +16,4 @@ These commands open a page in your web browser. **PN-Qt Home Page** is the proje
 
 <!-- id: help.about -->
 ### About
-**About PN-Qt** shows the current version and licence of the app.
+**About PN-Qt** shows the current version and license of the app.

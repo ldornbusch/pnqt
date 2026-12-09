@@ -5,6 +5,6 @@
 
 You can keep editing either window and the comparison follows; switching to the other window, for example with its tab, brings it to the top. Selections are hidden while the overlay is on and come back when it ends.
 
-<!-- id: overlay.title, overlay.transparency, overlay.diffColours -->
+<!-- id: overlay.title, overlay.transparency, overlay.diffColors -->
 ### The overlay toolbar
-While the active window is part of an overlay, a toolbar shows the names of the two windows, the top one first, in their colours. The slider sets how see-through the top window is (Ctrl+Alt+Up and Ctrl+Alt+Down), **Previous Difference** and **Next Difference** (Shift+F7 and F7) jump between the blocks of changed lines, with a count beside them, and **Diff colours** turns the colouring off while the lines stay aligned. **Swap** puts the other window on top, and **Stop Overlay** ends the overlay and moves the windows a little apart.
+While the active window is part of an overlay, a toolbar shows the names of the two windows, the top one first, in their colors. The slider sets how see-through the top window is (Ctrl+Alt+Up and Ctrl+Alt+Down), **Previous Difference** and **Next Difference** (Shift+F7 and F7) jump between the blocks of changed lines, with a count beside them, and **Diff colors** turns the coloring off while the lines stay aligned. **Swap** puts the other window on top, and **Stop Overlay** ends the overlay and moves the windows a little apart.

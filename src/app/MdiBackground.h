@@ -10,10 +10,10 @@
 #include <QSize>
 #include <QString>
 
-// The background behind the document windows (Options > Fonts and Colours >
+// The background behind the document windows (Options > Fonts and Colors >
 // Window Background), separately for light and night mode: a gradient from
-// the theme (default), the plain theme colour, an own gradient, or an image
-// (fill, stretch, centre, tile) blended toward the theme colour by `dim`.
+// the theme (default), the plain theme color, an own gradient, or an image
+// (fill, stretch, center, tile) blended toward the theme color by `dim`.
 //
 // Rendered once per size and settings into a pixmap (cached), so painting
 // the MDI area costs nothing.

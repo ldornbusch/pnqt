@@ -12,7 +12,7 @@ class ScintillaEditBase;
 // File > Print and Page Setup (PN: ScintillaImpl::PrintDocument, SPrintOptions).
 // The document is drawn by Scintilla (SCI_FORMATRANGEFULL) from a hidden,
 // styled copy in the light theme, so night mode does not print white text
-// on black; colours are printed on white. Header and footer lines as in PN:
+// on black; colors are printed on white. Header and footer lines as in PN:
 // small text above/below the page body with a rule, fields expanded by
 // expandFields().
 namespace Printing {

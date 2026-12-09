@@ -25,7 +25,7 @@ In the tool's **Command** and **Parameters** you can use placeholders that are f
 | `%p`, `$(ProjectPath)` | the active project file, its folder |
 | `%?` | asks you for extra parameters each time the tool runs |
 
-On the **Console I/O** tab you choose whether the output is captured, and where: the main **Output** pane, the window's own output, or **Replace my selection**. The built-in error parser recognises compiler messages from GCC, Clang, Microsoft and others, so double-clicking an error in the [Output pane](../panes/output.md) jumps to the file and line. For other programs, give a custom pattern such as `%f:%l:`.
+On the **Console I/O** tab you choose whether the output is captured, and where: the main **Output** pane, the window's own output, or **Replace my selection**. The built-in error parser recognizes compiler messages from GCC, Clang, Microsoft and others, so double-clicking an error in the [Output pane](../panes/output.md) jumps to the file and line. For other programs, give a custom pattern such as `%f:%l:`.
 
 ### Tutorial: a "Compile" tool for C
 

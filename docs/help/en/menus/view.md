@@ -21,7 +21,7 @@ The View menu decides what you see: which bars and panes are shown, how the acti
 
 <!-- id: view.eolMarkers, view.lineNumbers, view.whitespace, view.syntaxHighlighting, view.wordWrap, view.minimap, view.zoomIn, view.zoomOut -->
 ### How the document is shown
-**Line Numbers** shows the numbers on the left, **Mark WhiteSpace** makes spaces and tabs visible as dots and arrows, and **Line End Markers** shows the line ends as small CR, LF or CRLF labels. **Syntax Highlighting** turns the colours of the document's scheme on or off (files over 32 MB open with it off), and **Word Wrap** wraps long lines at the window edge instead of scrolling sideways. **Minimap** adds a small overview of the whole file at the right edge, with the visible part shaded; click or drag in it to scroll. **Zoom In** (Ctrl++) and **Zoom Out** (Ctrl+-) make the text bigger or smaller.
+**Line Numbers** shows the numbers on the left, **Mark WhiteSpace** makes spaces and tabs visible as dots and arrows, and **Line End Markers** shows the line ends as small CR, LF or CRLF labels. **Syntax Highlighting** turns the colors of the document's scheme on or off (files over 32 MB open with it off), and **Word Wrap** wraps long lines at the window edge instead of scrolling sideways. **Minimap** adds a small overview of the whole file at the right edge, with the visible part shaded; click or drag in it to scroll. **Zoom In** (Ctrl++) and **Zoom Out** (Ctrl+-) make the text bigger or smaller.
 
 <!-- id: view.follow -->
 ### Follow File
@@ -29,7 +29,7 @@ The View menu decides what you see: which bars and panes are shown, how the acti
 
 <!-- id: view.byteView -->
 ### Byte View
-**Byte View** shows the bytes of the file below the text, as they are stored on disk in its encoding: offset, hex bytes and characters. It follows the caret and the selection of the text and the other way round, where you can also overwrite bytes, and it colours what you can't see in the text, such as a byte order mark, non-breaking spaces, zero-width characters and invalid bytes. More in [Looking at the bytes](../guides/byte-view.md).
+**Byte View** shows the bytes of the file below the text, as they are stored on disk in its encoding: offset, hex bytes and characters. It follows the caret and the selection of the text and the other way round, where you can also overwrite bytes, and it colors what you can't see in the text, such as a byte order mark, non-breaking spaces, zero-width characters and invalid bytes. More in [Looking at the bytes](../guides/byte-view.md).
 
 <!-- id: view.bookmarks.toggle, view.bookmarks.next, view.bookmarks.previous, view.bookmarks.clear -->
 ### Bookmarks

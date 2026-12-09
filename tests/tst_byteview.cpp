@@ -499,7 +499,7 @@ private slots:
 
     // A transparent window (set before the window is shown, as when a session
     // is restored) shows its background through the byte view too, not a
-    // grey mix with black.
+    // gray mix with black.
     void transparentWindow()
     {
         QTemporaryDir dir;

@@ -302,24 +302,24 @@ bool dark()
     return ThemeManager::instance().isNight();
 }
 
-QColor kindColour(Bytes::Kind k)
+QColor kindColor(Bytes::Kind k)
 {
     const bool d = dark();
     switch (k) {
     case Bytes::Kind::Invalid:
-        return StyleApplier::editorColour("byte_invalid", d ? QColor(0x80, 0x20, 0x20) : QColor(0xff, 0xb0, 0xb0));
+        return StyleApplier::editorColor("byte_invalid", d ? QColor(0x80, 0x20, 0x20) : QColor(0xff, 0xb0, 0xb0));
     case Bytes::Kind::Bom:
-        return StyleApplier::editorColour("byte_bom", d ? QColor(0x5a, 0x30, 0x70) : QColor(0xe0, 0xc8, 0xf0));
+        return StyleApplier::editorColor("byte_bom", d ? QColor(0x5a, 0x30, 0x70) : QColor(0xe0, 0xc8, 0xf0));
     case Bytes::Kind::LineEnd:
     case Bytes::Kind::Tab:
-        return StyleApplier::editorColour("byte_eol", d ? QColor(0x24, 0x40, 0x58) : QColor(0xd8, 0xe8, 0xf8));
+        return StyleApplier::editorColor("byte_eol", d ? QColor(0x24, 0x40, 0x58) : QColor(0xd8, 0xe8, 0xf8));
     case Bytes::Kind::NoBreakSpace:
-        return StyleApplier::editorColour("byte_nbsp", d ? QColor(0x70, 0x58, 0x10) : QColor(0xff, 0xe0, 0x90));
+        return StyleApplier::editorColor("byte_nbsp", d ? QColor(0x70, 0x58, 0x10) : QColor(0xff, 0xe0, 0x90));
     case Bytes::Kind::Invisible:
     case Bytes::Kind::Control:
-        return StyleApplier::editorColour("byte_invisible", d ? QColor(0x80, 0x48, 0x10) : QColor(0xff, 0xc8, 0x88));
+        return StyleApplier::editorColor("byte_invisible", d ? QColor(0x80, 0x48, 0x10) : QColor(0xff, 0xc8, 0x88));
     case Bytes::Kind::MultiByte:
-        return StyleApplier::editorColour("byte_multibyte", d ? QColor(0x2a, 0x40, 0x30) : QColor(0xe4, 0xf4, 0xe4));
+        return StyleApplier::editorColor("byte_multibyte", d ? QColor(0x2a, 0x40, 0x30) : QColor(0xe4, 0xf4, 0xe4));
     case Bytes::Kind::Plain:
         break;
     }
@@ -522,8 +522,8 @@ void ByteView::paintEvent(QPaintEvent *)
     const QColor bg = sci ? fromBgr(sci->send(SCI_STYLEGETBACK, STYLE_DEFAULT)) : palette().base().color();
     const QColor fg = sci ? fromBgr(sci->send(SCI_STYLEGETFORE, STYLE_DEFAULT)) : palette().text().color();
     p.fillRect(viewport()->rect(), bg);
-    QColor dim = StyleApplier::editorColour("line_number_fg", QColor(0x80, 0x80, 0x80));
-    QColor selColour = StyleApplier::editorColour("selection_bg", palette().highlight().color());
+    QColor dim = StyleApplier::editorColor("line_number_fg", QColor(0x80, 0x80, 0x80));
+    QColor selColor = StyleApplier::editorColor("selection_bg", palette().highlight().color());
     QColor frame = fg;
     frame.setAlpha(90);
 
@@ -554,7 +554,7 @@ void ByteView::paintEvent(QPaintEvent *)
 
     for (const Bytes::Unit &u : units) {
         const qint64 a = std::max(u.offset, from), b = std::min(u.end(), to);
-        const QColor kc = kindColour(u.kind);
+        const QColor kc = kindColor(u.kind);
         for (qint64 off = a; off < b; ++off) {
             const int row = int((off - from) / m_rowBytes), col = int(off % m_rowBytes);
             const int y = row * m_lineH;
@@ -565,8 +565,8 @@ void ByteView::paintEvent(QPaintEvent *)
                 p.fillRect(charCell, kc);
             }
             if (off >= selFrom && off < selTo) {
-                p.fillRect(hexCell, selColour);
-                p.fillRect(charCell, selColour);
+                p.fillRect(hexCell, selColor);
+                p.fillRect(charCell, selColor);
             }
             p.setPen(fg);
             p.drawText(hexX(col) + dx, y + m_ascent,
@@ -618,7 +618,7 @@ void ByteView::paintEvent(QPaintEvent *)
         p.setPen(m_charSide ? strong : weak);
         p.drawRect(QRect(charX(col) + dx, row * m_lineH, m_charW, m_lineH - 1));
         if (m_nibble >= 0) {   // the first digit typed, waiting for the second
-            p.fillRect(hexBox.adjusted(1, 1, 0, 0), selColour);
+            p.fillRect(hexBox.adjusted(1, 1, 0, 0), selColor);
             p.setPen(fg);
             p.drawText(hexX(col) + dx, row * m_lineH + m_ascent, QString::number(m_nibble, 16).toUpper() + QLatin1Char('_'));
         }

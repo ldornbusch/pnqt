@@ -11,7 +11,7 @@ class QTableWidget;
 class ScintillaEditBase;
 
 // Highlight patterns for log files (docs/follow-mode.md, "Log display"):
-// lines of a document matching a regular expression get a coloured
+// lines of a document matching a regular expression get a colored
 // background, e.g. `error|exception` red, `user=alice` yellow. Saved per
 // file path. The Follow bar's Highlights... button edits them.
 namespace HighlightPatterns {
@@ -20,7 +20,7 @@ constexpr int kIndicator = SciNumbers::PatternIndicator;
 
 struct Pattern {
     QString regex;
-    QColor colour;
+    QColor color;
 };
 
 QList<Pattern> load(const QString &path);
@@ -28,16 +28,16 @@ void save(const QString &path, const QList<Pattern> &patterns);
 
 // Indicator style of a view (StyleApplier::apply).
 void setupView(ScintillaEditBase *sci);
-// Marks the matches in lines [firstLine, end) (whole lines get the colour
+// Marks the matches in lines [firstLine, end) (whole lines get the color
 // of the first pattern that matches); clears the marks there first.
 void apply(ScintillaEditBase *sci, const QList<Pattern> &patterns, int firstLine = 0);
 
-// The colours offered for new patterns (cycled).
+// The colors offered for new patterns (cycled).
 QList<QColor> palette();
 
 } // namespace HighlightPatterns
 
-// Edits the highlight patterns of one file: pattern | colour rows, Add,
+// Edits the highlight patterns of one file: pattern | color rows, Add,
 // Remove, OK / Cancel.
 class HighlightPatternsDialog : public QDialog {
     Q_OBJECT

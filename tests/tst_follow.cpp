@@ -247,7 +247,7 @@ private slots:
     }
 
     // The filter hides the lines that don't match (separators stay); the
-    // marker counts only matching new lines; highlight patterns colour lines
+    // marker counts only matching new lines; highlight patterns color lines
     // and are saved for the file.
     void filterAndPatterns()
     {
@@ -317,7 +317,7 @@ private slots:
         f->setFilter(QString());
         QVERIFY(visible(11));
 
-        // Highlight patterns: the first matching pattern colours the line.
+        // Highlight patterns: the first matching pattern colors the line.
         f->setPatterns({{"error", QColor(255, 0, 0)}, {"ok 1", QColor(0, 0, 255)}});
         auto mark = [sci](int line) {
             return int(sci->send(SCI_INDICATORVALUEAT, HighlightPatterns::kIndicator, sci->send(SCI_POSITIONFROMLINE, line)));

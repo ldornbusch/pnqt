@@ -77,7 +77,7 @@ jobs:
           $setup = Get-Item "pnqt-*-windows-x64-setup.exe"
           Start-Process -Wait $setup.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$PWD\installed"
           if (-not (Test-Path installed\pnqt.exe)) { throw "the installer did not install pnqt.exe" }
-          if (-not (Test-Path installed\THIRD-PARTY-NOTICES.txt)) { throw "the installer left out the licence notices" }
+          if (-not (Test-Path installed\THIRD-PARTY-NOTICES.txt)) { throw "the installer left out the license notices" }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
         with:
           name: pnqt-windows-x64
@@ -301,7 +301,7 @@ jobs:
       - name: Try the package
         run: |
           # tsflags= : the container image leaves out documentation, and the
-          # licence notices are documentation.
+          # license notices are documentation.
           dnf install -y --setopt=install_weak_deps=False --setopt=tsflags= ./build/pnqt-*.rpm
           PNQT_CONFIG_DIR=$(mktemp -d) QT_QPA_PLATFORM=offscreen pnqt --startup-time
           test -f /usr/share/doc/pnqt/THIRD-PARTY-NOTICES.txt

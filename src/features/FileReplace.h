@@ -54,7 +54,7 @@ struct Outcome {
     int files = 0;                // files written or changed
     int openDocuments = 0;        // of those: changed in the editor
     QStringList skipped;          // "file: reason"
-    bool cancelled = false;       // stopped by Options::progress
+    bool canceled = false;       // stopped by Options::progress
     Batch batch;
 };
 

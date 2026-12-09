@@ -18,7 +18,7 @@ class FindResultsModel : public QAbstractTableModel {
     Q_OBJECT
 public:
     enum Column { FileColumn, LineColumn, TextColumn, ColumnCount };
-    enum Role { RangesRole = Qt::UserRole + 1, PathRole, LineRole, MarkColourRole };
+    enum Role { RangesRole = Qt::UserRole + 1, PathRole, LineRole, MarkColorRole };
 
     using QAbstractTableModel::QAbstractTableModel;
     int rowCount(const QModelIndex &parent = {}) const override;

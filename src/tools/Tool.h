@@ -85,7 +85,7 @@ struct Context {
     QString projectName;
     QString groupFile;          // project group (.ppg), if saved
     QString groupName;
-    // %? : asks for parameters; false = cancelled (the tool is not run).
+    // %? : asks for parameters; false = canceled (the tool is not run).
     std::function<bool(QString *)> askParameters;
     // $(ProjectProp:g.c.n) / $(FileProp:g.c.n): project template settings
     // of the active project / of the current file in it. `known` false:
@@ -100,7 +100,7 @@ struct Context {
 //   $(ProjectPath) $(ProjectGroupPath) $(ProjectName) $(ProjectGroupName)
 //   $(PNPath) $(ProjectProp:group.category.name) $(FileProp:group.category.name)
 //   $$ dollar
-// Returns false if the user cancelled %?. Unknown $(...) names are left out
+// Returns false if the user canceled %?. Unknown $(...) names are left out
 // and listed in `unknown`.
 bool expand(const QString &text, const Context &ctx, bool reverseSlashes, QString *out,
             QStringList *unknown = nullptr);

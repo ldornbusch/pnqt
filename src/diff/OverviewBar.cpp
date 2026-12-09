@@ -55,7 +55,7 @@ void OverviewBar::paintEvent(QPaintEvent *)
     for (const Mark &m : m_marks) {
         const int y = yOf(m.first);
         const int h = std::max(3, yOf(m.first + m.count) - y);
-        p.fillRect(QRect(2, y, width() - 4, h), m.colour);
+        p.fillRect(QRect(2, y, width() - 4, h), m.color);
     }
     p.setPen(pal.color(QPalette::Mid));
     p.drawLine(0, 0, 0, height());

@@ -64,7 +64,7 @@ inline QString scalarToString(const toml::node &n)
     return {};
 }
 
-// A colour string ("#rrggbb", "red", ...); false if missing or not a colour.
+// A color string ("#rrggbb", "red", ...); false if missing or not a color.
 inline bool color(const toml::node &n, QColor *out)
 {
     auto s = n.value<std::string>();
@@ -78,7 +78,7 @@ inline bool color(const toml::node &n, QColor *out)
 }
 
 // One style table { fg, bg, bold, italic, underline, eol_filled, font,
-// size }: theme [roles] and the scheme's own [colours.light|night]. A colour
+// size }: theme [roles] and the scheme's own [colors.light|night]. A color
 // that is not one is an error (`*badField` names it); fields not given stay
 // unset and are inherited.
 inline bool roleStyle(const toml::table &def, RoleStyle *out, QString *badField)

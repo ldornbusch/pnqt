@@ -144,7 +144,7 @@ QByteArray toRtf(ScintillaEditBase *sci, qint64 start, qint64 end)
     const Style def = styleOf(sci, STYLE_DEFAULT);
     const QList<Run> rs = runs(sci, start, end);
     QStringList fonts{def.font};
-    QList<QColor> colours{def.fore, def.back};
+    QList<QColor> colors{def.fore, def.back};
     QMap<int, Style> styles;
     for (const Run &r : rs) {
         if (styles.contains(r.style))
@@ -154,8 +154,8 @@ QByteArray toRtf(ScintillaEditBase *sci, qint64 start, qint64 end)
         if (!fonts.contains(st.font))
             fonts << st.font;
         for (const QColor &c : {st.fore, st.back})
-            if (!colours.contains(c))
-                colours << c;
+            if (!colors.contains(c))
+                colors << c;
     }
     auto esc = [](const QString &s) {
         QByteArray out;
@@ -188,7 +188,7 @@ QByteArray toRtf(ScintillaEditBase *sci, qint64 start, qint64 end)
     for (int i = 0; i < fonts.size(); ++i)
         rtf += "{\\f" + QByteArray::number(i) + "\\fmodern " + esc(fonts[i]) + ";}";
     rtf += "}\n{\\colortbl;";
-    for (const QColor &c : colours)
+    for (const QColor &c : colors)
         rtf += "\\red" + QByteArray::number(c.red()) + "\\green" + QByteArray::number(c.green()) + "\\blue"
                + QByteArray::number(c.blue()) + ";";
     rtf += "}\n";
@@ -197,9 +197,9 @@ QByteArray toRtf(ScintillaEditBase *sci, qint64 start, qint64 end)
     for (const Run &r : rs) {
         const Style &st = styles[r.style];
         QByteArray fmt = "{\\f" + QByteArray::number(fonts.indexOf(st.font)) + "\\fs" + QByteArray::number(qRound(st.size * 2))
-                         + "\\cf" + QByteArray::number(colours.indexOf(st.fore) + 1);
+                         + "\\cf" + QByteArray::number(colors.indexOf(st.fore) + 1);
         if (st.back != def.back) {
-            const QByteArray b = QByteArray::number(colours.indexOf(st.back) + 1);
+            const QByteArray b = QByteArray::number(colors.indexOf(st.back) + 1);
             fmt += "\\cb" + b + "\\chcbpat" + b;   // \chcbpat for Word
         }
         if (st.bold)

@@ -49,7 +49,7 @@ struct Hunk {
 std::vector<Hunk> hunks(const std::vector<Row> &rows);
 
 // Changed parts within a pair of changed lines, by words: byte ranges
-// (start, length) in each line, neighbouring ranges merged.
+// (start, length) in each line, neighboring ranges merged.
 struct InlineChanges {
     QList<QPair<int, int>> a;
     QList<QPair<int, int>> b;

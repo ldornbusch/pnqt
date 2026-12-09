@@ -81,7 +81,7 @@ public:
     // File Browser / Projects: Open and Follow.
     void openAndFollow(const QStringList &files);
     // PN's "Save Modified Items" for `docs` (and the projects): false if
-    // cancelled. Afterwards those windows close without asking again.
+    // canceled. Afterwards those windows close without asking again.
     bool saveModified(const QList<EditorChild *> &docs, bool projects);
     // The standard toolbar as ids ("-" = separator); Tools > Customize Toolbar.
     static QStringList defaultToolbarItems();
@@ -190,7 +190,7 @@ public:
     bool openProjectFile(const QString &path);
     // New project file in `folder`; with a magic folder of that folder.
     Projects::Project *createProject(const QString &name, const QString &folder, bool magicFolder);
-    // Asks to save modified projects (and the group); false if cancelled.
+    // Asks to save modified projects (and the group); false if canceled.
     bool closeProjects();
     bool saveWorkspaceAs(const QString &file = QString());
     // Diff of two files (open documents as edited).
@@ -199,7 +199,7 @@ public:
     void setToolStore(const Tools::Store &store);   // saves and rebuilds the Tools menu
     QList<QAction *> toolActions() const { return m_toolActions; }
     // Runs a user tool for the active document. Returns the run (null if
-    // cancelled or not started).
+    // canceled or not started).
     ToolRun *runTool(const Tools::Tool &tool);
     int runningTools() const;
     // MCP server: started, stopped or changed after Options > MCP Server.
@@ -372,7 +372,7 @@ private:
     QTimer *m_diskChanged = nullptr;
     QSet<QString> m_changedPaths;
     QString m_mcpError;
-    MdiBackground::Cache m_background;     // Options > Fonts and Colours > Window Background
+    MdiBackground::Cache m_background;     // Options > Fonts and Colors > Window Background
     QTimer *m_backgroundTimer = nullptr;   // re-render after a resize (debounced)
     QSize m_backgroundSize;                // the area the picture was made for
     QString m_backgroundError;
@@ -406,7 +406,7 @@ private:
     void updateRecentProjectsMenu();
     // Fills a recent-files menu from `list` (File > Recent Files, Recent
     // Projects): numbered entries; one that no longer exists is removed
-    // with a message. Empty: greyed out with `emptyReason`, or hidden when
+    // with a message. Empty: grayed out with `emptyReason`, or hidden when
     // `mayHide` (classic.hideEmptyRecent).
     void fillRecentMenu(QMenu *menu, RecentFiles &list, const QString &iniKey, const QString &title,
                         const QString &emptyReason, bool mayHide, const std::function<void(const QString &)> &open,
@@ -444,7 +444,7 @@ private:
     QSlider *m_overlaySlider = nullptr;
     QLabel *m_overlayValue = nullptr;
     QLabel *m_overlayCount = nullptr;
-    QCheckBox *m_overlayColours = nullptr;
+    QCheckBox *m_overlayColors = nullptr;
     QPointer<OverlaySession> m_trackedOverlay;
     QComboBox *m_schemeCombo = nullptr;
     QComboBox *m_findCombo = nullptr;

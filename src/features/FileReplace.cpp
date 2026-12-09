@@ -70,7 +70,7 @@ Outcome apply(const FileSearch::Request &request, const QVector<Selection> &sele
     int done = 0;
     for (const Selection &sel : selections) {
         if (options.progress && !options.progress(done++, int(selections.size()))) {
-            out.cancelled = true;
+            out.canceled = true;
             break;
         }
         if (sel.changes.isEmpty())

@@ -1179,7 +1179,7 @@ void MainWindow::tile(Qt::Orientation orientation)
 
 void MainWindow::arrangeIcons()
 {
-    // Minimised windows in a row along the bottom edge, as in Windows MDI.
+    // Minimized windows in a row along the bottom edge, as in Windows MDI.
     const QRect area = m_mdi->viewport()->rect();
     int x = 0;
     int y = area.bottom();
@@ -1548,7 +1548,7 @@ void MainWindow::updateCommandStates()
         setCommandEnabled(QStringLiteral("window.closeView"), e->isSplit(),
                           tr("The window is not split (Window > Split Horizontal / Split Vertical)"));
         const bool overlaid = e->overlaySession() != nullptr;
-        for (const char *id : {"window.stopOverlay", "window.overlay.swap", "window.overlay.diffColours"})
+        for (const char *id : {"window.stopOverlay", "window.overlay.swap", "window.overlay.diffColors"})
             setCommandEnabled(QString::fromLatin1(id), overlaid,
                               tr("This window is not overlaid (Window > Overlay on)"));
         const Scheme *s = e->scheme();
@@ -1989,7 +1989,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
         projectsAsked = true;
     }
     m_mdi->closeAllSubWindows();
-    if (m_mdi->currentSubWindow()) {   // the user cancelled a save prompt
+    if (m_mdi->currentSubWindow()) {   // the user canceled a save prompt
         for (EditorChild *e : editors())
             e->setSkipSavePrompt(false);
         event->ignore();

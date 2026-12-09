@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- AppStream data: what software centres show about PN-Qt. -->
+<!-- AppStream data: what software centers show about PN-Qt. -->
 <component type="desktop-application">
   <id>io.github.ldornbusch.pnqt</id>
   <name>PN-Qt</name>
@@ -21,7 +21,7 @@
       cascaded, each with its own size and split. Maximize one and it is a tabbed editor.
     </p>
     <ul>
-      <li>54 languages, light and night colours, projects, text clips, tools with an Output pane</li>
+      <li>54 languages, light and night colors, projects, text clips, tools with an Output pane</li>
       <li>Find and Replace in Files with a preview and undo of the whole batch</li>
       <li>Compare two files side by side, or lay one window see-through over another</li>
       <li>Follow a growing log file, look at the bytes of a file, restore the session on start</li>
@@ -43,7 +43,7 @@
   </categories>
   <screenshots>
     <screenshot type="default">
-      <caption>Several documents side by side in light colours</caption>
+      <caption>Several documents side by side in light colors</caption>
       <image>https://raw.githubusercontent.com/ldornbusch/pnqt/main/docs/images/screenshot-light.png</image>
     </screenshot>
     <screenshot>

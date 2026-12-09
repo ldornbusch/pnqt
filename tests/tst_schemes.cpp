@@ -184,14 +184,14 @@ private slots:
         QVERIFY(err.contains(QLatin1String("line")));
         QVERIFY(!Scheme::parse("[styles]\nabc = \"keyword\"", QStringLiteral("x"), &s, &err));
         Theme t;
-        QVERIFY(!Theme::parse("[roles]\ndefault = { fg = \"not a colour\" }", QStringLiteral("x"), &t, &err));
+        QVERIFY(!Theme::parse("[roles]\ndefault = { fg = \"not a color\" }", QStringLiteral("x"), &t, &err));
         QVERIFY(err.contains(QLatin1String("default.fg")));
-        // A scheme's own colours are read the same way (a bad one was dropped silently).
-        QVERIFY(!Scheme::parse("[colours.night]\n5 = { bg = \"#12\" }", QStringLiteral("x"), &s, &err));
-        QVERIFY(err.contains(QLatin1String("[colours.night] 5.bg")));
-        QVERIFY(Scheme::parse("[colours.light]\n5 = { fg = \"#102030\", bold = true, size = 9.5 }", QStringLiteral("x"), &s, &err));
-        QCOMPARE(*s.colours[0].value(5).fg, QColor(0x10, 0x20, 0x30));
-        QCOMPARE(*s.colours[0].value(5).size, 9.5);
+        // A scheme's own colors are read the same way (a bad one was dropped silently).
+        QVERIFY(!Scheme::parse("[colors.night]\n5 = { bg = \"#12\" }", QStringLiteral("x"), &s, &err));
+        QVERIFY(err.contains(QLatin1String("[colors.night] 5.bg")));
+        QVERIFY(Scheme::parse("[colors.light]\n5 = { fg = \"#102030\", bold = true, size = 9.5 }", QStringLiteral("x"), &s, &err));
+        QCOMPARE(*s.colors[0].value(5).fg, QColor(0x10, 0x20, 0x30));
+        QCOMPARE(*s.colors[0].value(5).size, 9.5);
     }
 
     void nightThemeHasPalette()

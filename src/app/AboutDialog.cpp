@@ -86,7 +86,7 @@ void LegendScroll::applyTheme()
 
 void LegendScroll::layoutText()
 {
-    // Old-book look: a serif face, headings centred in red-brown ink,
+    // Old-book look: a serif face, headings centered in red-brown ink,
     // quotes in italics, the code line in a typewriter face.
     QFont body(QStringLiteral("Georgia"));
     body.setStyleHint(QFont::Serif);
@@ -304,8 +304,8 @@ void LegendScroll::paintTopRoll(QPainter &p, const QRectF &r) const
     const qreal rad = r.height() / 2;
     // The disc's topmost point sits on the sheet's edge (1.5 px in over
     // the roll, paintSheet); its right half lies in front of the paper.
-    const QPointF centre(r.left() + 1.5, r.center().y());
-    paintSpiral(p, centre, rad * 0.5, rad, 2.0, true);
+    const QPointF center(r.left() + 1.5, r.center().y());
+    paintSpiral(p, center, rad * 0.5, rad, 2.0, true);
     // Right: the edge itself (5.5 px in at the top, 1.5 at the axis)
     // bending down a little at the corner.
     QPainterPath tip;
@@ -337,10 +337,10 @@ void LegendScroll::paintBottomRoll(QPainter &p, const QRectF &r) const
     // Body and rounded right end are one shape, so every shading covers
     // both and there is no seam where they meet.
     const QRectF body = r.adjusted(0, 0, -rad * 0.5, 0);
-    const QPointF endCentre(body.right(), r.center().y());
+    const QPointF endCenter(body.right(), r.center().y());
     QPainterPath shape, end;
     shape.addRect(body);
-    end.addEllipse(endCentre, rad * 0.5, rad);
+    end.addEllipse(endCenter, rad * 0.5, rad);
     shape = shape.united(end);
     QLinearGradient g(r.topLeft(), r.bottomLeft());
     g.setColorAt(0, m_paper.lighter(110));
@@ -371,7 +371,7 @@ void LegendScroll::paintBottomRoll(QPainter &p, const QRectF &r) const
     seam.setAlpha(110);
     p.setPen(QPen(seam, 1.2));
     const qreal seamY = r.top() + rad * 0.35;
-    const qreal dy = (seamY - endCentre.y()) / rad;
+    const qreal dy = (seamY - endCenter.y()) / rad;
     const qreal seamEnd = body.right() + rad * 0.5 * std::sqrt(qMax<qreal>(0, 1 - dy * dy)) - 1;
     p.drawLine(QPointF(r.left() + rad, seamY), QPointF(seamEnd, seamY));
     // The sheet goes in at the back, then forward and under (no flap).
@@ -585,14 +585,14 @@ void LegendScroll::paintEvent(QPaintEvent *)
     p.drawPixmap(0, 0, m_front);
 }
 
-// The licence texts compiled into the program (:/licenses), one per tab.
-void AboutDialog::showLicences()
+// The license texts compiled into the program (:/licenses), one per tab.
+void AboutDialog::showLicenses()
 {
     QDialog dlg(this);
-    dlg.setObjectName(QStringLiteral("dialog.licences"));
-    dlg.setWindowTitle(tr("Licences"));
+    dlg.setObjectName(QStringLiteral("dialog.licenses"));
+    dlg.setWindowTitle(tr("Licenses"));
     auto *tabs = new QTabWidget(&dlg);
-    tabs->setObjectName(QStringLiteral("licences.tabs"));
+    tabs->setObjectName(QStringLiteral("licenses.tabs"));
     const std::pair<QString, QString> pages[] = {
         {tr("PN-Qt"), QStringLiteral(":/licenses/LICENSE")},
         {tr("Third-party notices"), QStringLiteral(":/licenses/THIRD-PARTY-NOTICES.txt")},
@@ -636,10 +636,10 @@ AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent), m_scroll(new Legend
     info->setTextInteractionFlags(Qt::TextSelectableByMouse);
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, this);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
-    auto *licences = buttons->addButton(tr("&Licences..."), QDialogButtonBox::ActionRole);
-    licences->setObjectName(QStringLiteral("about.licences"));
-    licences->setToolTip(tr("The licence of PN-Qt and of the parts it contains or is shipped with"));
-    connect(licences, &QPushButton::clicked, this, &AboutDialog::showLicences);
+    auto *licenses = buttons->addButton(tr("&Licenses..."), QDialogButtonBox::ActionRole);
+    licenses->setObjectName(QStringLiteral("about.licenses"));
+    licenses->setToolTip(tr("The license of PN-Qt and of the parts it contains or is shipped with"));
+    connect(licenses, &QPushButton::clicked, this, &AboutDialog::showLicenses);
     auto *layout = new QVBoxLayout(this);
     layout->addWidget(m_scroll, 1);
     layout->addWidget(info);

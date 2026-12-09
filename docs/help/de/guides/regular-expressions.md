@@ -10,7 +10,7 @@ PN-Qt verwendet die Perl-Syntax (PCRE), die auch die meisten Programmiersprachen
 | Muster | Findet | Beispiel |
 |---|---|---|
 | `.` | ein beliebiges Zeichen | `c.t` findet `cat`, `cut`, `c7t` |
-| `*` `+` `?` | das Element davor null- oder mehrmals, ein- oder mehrmals, höchstens einmal | `colou?r` findet `color` und `colour` |
+| `*` `+` `?` | das Element davor null- oder mehrmals, ein- oder mehrmals, höchstens einmal | `colou?r` findet `color` und `color` |
 | `{2,4}` | das Element davor 2- bis 4-mal | `\d{4}` findet eine vierstellige Jahreszahl |
 | `[abc]` `[^abc]` | ein Zeichen aus der Menge oder eines, das nicht darin ist | `[A-F0-9]+` findet Hexziffern |
 | `^` `$` | Anfang und Ende einer Zeile | `^#include` |

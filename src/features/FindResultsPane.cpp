@@ -234,7 +234,7 @@ QVariant ReplacePreviewModel::data(const QModelIndex &index, int role) const
         if (index.column() == AfterColumn)
             return QVariantList{QPoint(c.afterRange.first - indent(c), c.afterRange.second)};
         break;
-    case FindResultsModel::MarkColourRole:
+    case FindResultsModel::MarkColorRole:
         // Like the window overlay: red = goes away, green = comes in.
         if (index.column() == BeforeColumn)
             return QColor(235, 90, 90, 110);
@@ -497,8 +497,8 @@ public:
         }
         painter->save();
         painter->setClipRect(rect);
-        const QVariant colour = index.data(FindResultsModel::MarkColourRole);
-        const QColor mark = colour.isValid() ? colour.value<QColor>() : QColor(255, 190, 0, 110);
+        const QVariant color = index.data(FindResultsModel::MarkColorRole);
+        const QColor mark = color.isValid() ? color.value<QColor>() : QColor(255, 190, 0, 110);
         for (const QVariant &v : ranges) {
             const QPoint r = v.toPoint();
             if (r.x() < 0 || r.y() <= 0)
@@ -619,7 +619,7 @@ FindResultsPane::FindResultsPane(QWidget *parent) : QDockWidget(tr("Find Results
         else
             text = tr("Search complete: %1 matching lines found in %2 files, taking %3 milliseconds.")
                        .arg(s.lines).arg(s.files).arg(s.milliseconds);
-        if (s.cancelled)
+        if (s.canceled)
             text = tr("Stopped. ") + text;
         if (!s.skipped.isEmpty())
             text += QLatin1Char(' ') + tr("%n file(s) skipped (binary, too large or unreadable).", nullptr,

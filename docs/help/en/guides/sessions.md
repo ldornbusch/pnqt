@@ -19,7 +19,7 @@ Unsaved work is part of it. Quitting does not ask "Save changes?" for each file:
 
 If you had unsaved edits in a file and someone else (a `git pull`, another editor) changed the file on disk before you came back, PN-Qt does not silently pick one. The tab gets a warning sign and a bar above the text offers three choices. **Compare** shows your text and the file on disk side by side in a [Diff Result](../windows/diff-result.md) window. **Keep Mine** keeps your text, and the next save overwrites the file on disk. **Load Disk Version** replaces your text with the file on disk; Undo (Ctrl+Z) brings your text back if you change your mind.
 
-A file that no longer exists comes back as a greyed placeholder with **Locate...** (choose where it is now) and **Close**. If it had unsaved text, the text comes back and you can save it somewhere else. Files on a network drive that is not mounted yet load once the drive is back and you switch to the window.
+A file that no longer exists comes back as a grayed placeholder with **Locate...** (choose where it is now) and **Close**. If it had unsaved text, the text comes back and you can save it somewhere else. Files on a network drive that is not mounted yet load once the drive is back and you switch to the window.
 
 ## Named sessions
 

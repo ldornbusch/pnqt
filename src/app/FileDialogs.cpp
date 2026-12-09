@@ -17,7 +17,7 @@ namespace FileDialogs {
 
 namespace {
 
-// Qt's file dialog greys out some buttons without saying why: Open/Save
+// Qt's file dialog grays out some buttons without saying why: Open/Save
 // until there is a file name, Back/Forward until there is folder history.
 void explainAcceptButton(QFileDialog &dlg, const QString &why)
 {
@@ -27,9 +27,9 @@ void explainAcceptButton(QFileDialog &dlg, const QString &why)
                 b->setToolTip(why);
     // Back and Forward through the folders visited in this dialog.
     if (auto *back = dlg.findChild<QToolButton *>(QStringLiteral("backButton")))
-        back->setToolTip(QFileDialog::tr("Back to the previous folder (greyed out until you have changed folders)"));
+        back->setToolTip(QFileDialog::tr("Back to the previous folder (grayed out until you have changed folders)"));
     if (auto *forward = dlg.findChild<QToolButton *>(QStringLiteral("forwardButton")))
-        forward->setToolTip(QFileDialog::tr("Forward again (greyed out until you have gone back)"));
+        forward->setToolTip(QFileDialog::tr("Forward again (grayed out until you have gone back)"));
 }
 
 // Adds "label [combo]" below the file type row of Qt's file dialog.

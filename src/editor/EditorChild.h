@@ -81,7 +81,7 @@ public:
     // document belongs to path and is unmodified.
     bool saveTo(const QString &path, QString *error);
     // File > Save / Save As with dialogs and error messages.
-    // Return false if the user cancelled or saving failed.
+    // Return false if the user canceled or saving failed.
     bool save();
     bool saveAs();
 
@@ -207,7 +207,7 @@ public:
     // (undo brings the unsaved text back); the document is then unmodified.
     bool loadDiskVersion(QString *error);
     // A placeholder for a file that is missing or unreachable: no text,
-    // write-protected, greyed tab; the path is kept.
+    // write-protected, grayed tab; the path is kept.
     void setMissing(bool on);
     bool isMissing() const { return m_missing; }
 
@@ -254,7 +254,7 @@ public:
     // Edit > Autocomplete with the Options > Autocomplete settings.
     bool showAutocomplete(ScintillaEditBase *sci);
 
-    // Asks to save if modified. Returns false if the user cancelled.
+    // Asks to save if modified. Returns false if the user canceled.
     bool maybeSave();
 
 signals:

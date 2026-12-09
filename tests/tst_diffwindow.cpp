@@ -39,7 +39,7 @@ private slots:
         Settings::ini().remove("diff");   // view mode / transparency from an earlier run
     }
 
-    void coloursAndAlignment()
+    void colorsAndAlignment()
     {
         DiffWindow w(DiffWindow::fromText("old", "one\ntwo\nthree\nfour\n"),
                      DiffWindow::fromText("new", "one\n2\nthree\nfour\nfive\n"));

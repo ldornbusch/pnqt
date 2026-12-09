@@ -13,7 +13,7 @@
 #include "prefs/PreferencesDialog.h"
 #include "prefs/Registry.h"
 #include "prefs/StylesPage.h"
-#include "prefs/ColourPair.h"
+#include "prefs/ColorPair.h"
 #include <QToolButton>
 #include "schemes/Theme.h"
 #include "schemes/ThemeManager.h"
@@ -341,7 +341,7 @@ private slots:
         PreferencesDialog dlg;
         dlg.show();
         QVERIFY(QTest::qWaitForWindowExposed(&dlg));
-        // A synonym: "dark" finds night mode on Fonts and Colours.
+        // A synonym: "dark" finds night mode on Fonts and Colors.
         dlg.setSearchText(QStringLiteral("dark"));
         QVERIFY(!dlg.results().isEmpty());
         QCOMPARE(dlg.currentPage(), QStringLiteral("styles"));
@@ -421,13 +421,13 @@ private slots:
             QCOMPARE(page.themeName(StylesPage::Night), QStringLiteral("night"));
             const QString nightFile = StylesPage::userFile(QStringLiteral("night"));
             QFile::remove(nightFile);
-            page.copyColour(QStringLiteral("fg"), true, true);   // Shift+click: exact
+            page.copyColor(QStringLiteral("fg"), true, true);   // Shift+click: exact
             QCOMPARE(*SchemeRegistry::instance().theme("night")->resolve("keyword").fg, QColor(0x12, 0x34, 0x56));
-            page.copyColour(QStringLiteral("fg"), true, false);   // adjusted: readable on the dark background
+            page.copyColor(QStringLiteral("fg"), true, false);   // adjusted: readable on the dark background
             const Theme *nt = SchemeRegistry::instance().theme("night");
             const QColor adapted = *nt->resolve("keyword").fg;
             QVERIFY(adapted != QColor(0x12, 0x34, 0x56));
-            QVERIFY(ColourPair::contrast(adapted, *nt->resolve("default").bg) >= 4.5);
+            QVERIFY(ColorPair::contrast(adapted, *nt->resolve("default").bg) >= 4.5);
             QVERIFY(qAbs(adapted.toHsl().hslHue() - QColor(0x12, 0x34, 0x56).toHsl().hslHue()) <= 2);   // same hue
             QCOMPARE(page.current(), StylesPage::Night);
             QVERIFY(page.findChild<QToolButton *>("styles.copy.fg.toNight")->toolTip().contains("Shift+click"));
@@ -498,24 +498,24 @@ private slots:
             QCOMPARE(dlg.currentPage(), QStringLiteral("styles.edit"));
             QCOMPARE(page->selectedRole(), QStringLiteral("string.escape"));
             // A theme saved under a new name, one loaded from elsewhere.
-            QVERIFY(!page->saveThemeAs(QStringLiteral("Cancelled")).isEmpty());
+            QVERIFY(!page->saveThemeAs(QStringLiteral("Canceled")).isEmpty());
             QTemporaryDir dir;
             QVERIFY(TextFile::writeAtomic(dir.filePath("loaded.toml"),
                                           "[theme]\nname = \"loaded\"\n[roles]\ndefault = { fg = \"#000000\" }\n"));
             QCOMPARE(page->importTheme(dir.filePath("loaded.toml")), QStringLiteral("loaded"));
-            QVERIFY(QFile::exists(StylesPage::userFile("cancelled")));
+            QVERIFY(QFile::exists(StylesPage::userFile("canceled")));
             dlg.reject();
         }
         QVERIFY(!QFile::exists(file));
         QCOMPARE(SchemeRegistry::instance().theme("light")->fontSize, 10);
         // ... and the new themes are gone again.
-        QVERIFY(!QFile::exists(StylesPage::userFile("cancelled")));
+        QVERIFY(!QFile::exists(StylesPage::userFile("canceled")));
         QVERIFY(!QFile::exists(StylesPage::userFile("loaded")));
-        QVERIFY(!SchemeRegistry::instance().theme("cancelled"));
+        QVERIFY(!SchemeRegistry::instance().theme("canceled"));
         QVERIFY(!SchemeRegistry::instance().theme("loaded"));
     }
 
-    // A font or colour set on the Styles page shows in open editors at
+    // A font or color set on the Styles page shows in open editors at
     // once, not only after the next change of mode.
     void stylesReachEditors()
     {
@@ -530,7 +530,7 @@ private slots:
             e.editor()->send(SCI_STYLEGETFONT, STYLE_DEFAULT, reinterpret_cast<sptr_t>(name));
             return QString::fromUtf8(name);
         };
-        auto keywordColour = [&e] { return int(e.editor()->send(SCI_STYLEGETFORE, 5)); };   // SCE_C_WORD
+        auto keywordColor = [&e] { return int(e.editor()->send(SCI_STYLEGETFORE, 5)); };   // SCE_C_WORD
         e.setScheme(QStringLiteral("cpp"));
         QVERIFY(font() != QLatin1String("Serif"));
         QSignalSpy reloaded(&SchemeRegistry::instance(), &SchemeRegistry::reloaded);
@@ -543,7 +543,7 @@ private slots:
             QCOMPARE(int(e.editor()->send(SCI_STYLEGETSIZE, STYLE_DEFAULT)), 17);
             QVERIFY(page.selectRole(QStringLiteral("keyword")));
             page.setRoleValue(QStringLiteral("fg"), QColor(0x12, 0x34, 0x56));
-            QCOMPARE(keywordColour(), 0x563412);   // Scintilla: 0xBBGGRR
+            QCOMPARE(keywordColor(), 0x563412);   // Scintilla: 0xBBGGRR
             page.resetTheme();
             QVERIFY(font() != QLatin1String("Serif"));
         }
@@ -569,10 +569,10 @@ private slots:
         const QColor adapted(reg.value(QStringLiteral("colors.night.caret")).toString());
         QVERIFY(adapted.isValid());
         const Theme *night = SchemeRegistry::instance().theme(ThemeManager::instance().nightThemeName());
-        QVERIFY(ColourPair::contrast(adapted, *night->resolve("default").bg) >= 4.5);
+        QVERIFY(ColorPair::contrast(adapted, *night->resolve("default").bg) >= 4.5);
         QTest::mouseClick(toNight, Qt::LeftButton, Qt::ShiftModifier);
         QCOMPARE(reg.value(QStringLiteral("colors.night.caret")).toString(), QStringLiteral("#102030"));
-        // Empty (the theme's colour) copies as empty.
+        // Empty (the theme's color) copies as empty.
         reg.setValue(QStringLiteral("colors.night.selection_bg"), QStringLiteral("#333333"));
         dlg.findChild<QToolButton *>("colors.light.selection_bg.toNight")->click();
         QCOMPARE(reg.value(QStringLiteral("colors.night.selection_bg")).toString(), QString());
@@ -581,7 +581,7 @@ private slots:
         QVERIFY(dlg.findChild<QWidget *>("background.night.mode"));
         auto *bgArrow = dlg.findChild<QToolButton *>("background.light.color1.toNight");
         QVERIFY(bgArrow);
-        QVERIFY(!bgArrow->isEnabled());   // "Gradient from the theme": no own colours
+        QVERIFY(!bgArrow->isEnabled());   // "Gradient from the theme": no own colors
         QVERIFY(!bgArrow->toolTip().contains("Shift+click"));
         if (qEnvironmentVariableIsSet("PNQT_SHOTS")) {
             dlg.showPage(QStringLiteral("styles"));
@@ -596,7 +596,7 @@ private slots:
             reg.reset(QString::fromLatin1(id));
     }
 
-    // Fonts and Colours > Advanced: per-scheme keywords, style roles, indentation.
+    // Fonts and Colors > Advanced: per-scheme keywords, style roles, indentation.
     void schemeOptions()
     {
         const QString file = SchemeOptionsPage::userFile(QStringLiteral("cpp"));
@@ -633,27 +633,27 @@ private slots:
         page.setIndentation(QStringLiteral("none"), 2);
         QVERIFY(!SchemeRegistry::instance().scheme("cpp")->useTabs);
 
-        // Own colours for this language, light and night (PN: colours per scheme).
+        // Own colors for this language, light and night (PN: colors per scheme).
         ThemeManager::instance().init();
         // Fetched each time: saving the scheme reloads the registry.
         auto lightTheme = [] { return SchemeRegistry::instance().theme(ThemeManager::instance().lightThemeName()); };
         auto nightTheme = [] { return SchemeRegistry::instance().theme(ThemeManager::instance().nightThemeName()); };
         page.tabs()->setCurrentIndex(0);
-        auto *own = page.findChild<QCheckBox *>(QStringLiteral("advanced.ownColours"));
+        auto *own = page.findChild<QCheckBox *>(QStringLiteral("advanced.ownColors"));
         auto *styleTree = page.findChild<QTreeWidget *>(QStringLiteral("advanced.styles"));
         for (int i = 0; i < styleTree->topLevelItemCount(); ++i)
             if (styleTree->topLevelItem(i)->data(0, Qt::UserRole).toInt() == 5)
                 styleTree->setCurrentItem(styleTree->topLevelItem(i));
         QVERIFY(!own->isChecked());
         QVERIFY(!page.findChild<QPushButton *>(QStringLiteral("advanced.light.fg"))->isEnabled());
-        page.setOwnColours(5, true);   // starts from the role's colours
+        page.setOwnColors(5, true);   // starts from the role's colors
         const Scheme *cpp = SchemeRegistry::instance().scheme("cpp");
-        QCOMPARE(*cpp->colours[0].value(5).fg, *lightTheme()->resolve("string").fg);
-        QCOMPARE(*cpp->colours[1].value(5).fg, *nightTheme()->resolve("string").fg);
+        QCOMPARE(*cpp->colors[0].value(5).fg, *lightTheme()->resolve("string").fg);
+        QCOMPARE(*cpp->colors[1].value(5).fg, *nightTheme()->resolve("string").fg);
         QVERIFY(own->isChecked());
-        page.setStyleColour(5, false, QStringLiteral("fg"), QColor("#aa00aa"));
+        page.setStyleColor(5, false, QStringLiteral("fg"), QColor("#aa00aa"));
         cpp = SchemeRegistry::instance().scheme("cpp");
-        QCOMPARE(*cpp->colours[0].value(5).fg, QColor("#aa00aa"));
+        QCOMPARE(*cpp->colors[0].value(5).fg, QColor("#aa00aa"));
         {
             ScintillaEditBase sci;
             StyleApplier::apply(&sci, *cpp, *lightTheme());
@@ -663,21 +663,21 @@ private slots:
                                      int((sci.send(SCI_STYLEGETFORE, 5) >> 16) & 0xff)),
                      *nightTheme()->resolve("string").fg);
         }
-        page.copyStyleColour(5, QStringLiteral("fg"), true, false);
+        page.copyStyleColor(5, QStringLiteral("fg"), true, false);
         cpp = SchemeRegistry::instance().scheme("cpp");
-        QVERIFY(ColourPair::contrast(*cpp->colours[1].value(5).fg, *nightTheme()->resolve("default").bg) >= 4.5);
-        page.copyStyleColour(5, QStringLiteral("fg"), true, true);
-        QCOMPARE(*SchemeRegistry::instance().scheme("cpp")->colours[1].value(5).fg, QColor("#aa00aa"));
+        QVERIFY(ColorPair::contrast(*cpp->colors[1].value(5).fg, *nightTheme()->resolve("default").bg) >= 4.5);
+        page.copyStyleColor(5, QStringLiteral("fg"), true, true);
+        QCOMPARE(*SchemeRegistry::instance().scheme("cpp")->colors[1].value(5).fg, QColor("#aa00aa"));
         QVERIFY(page.findChild<QToolButton *>(QStringLiteral("advanced.copy.fg.toNight"))->isEnabled());
         if (qEnvironmentVariableIsSet("PNQT_SHOTS")) {
             page.resize(560, 520);
             page.show();
             QTest::qWait(30);
-            page.grab().save(qEnvironmentVariable("PNQT_SHOTS") + QStringLiteral("/prefs-advanced-colours.png"));
+            page.grab().save(qEnvironmentVariable("PNQT_SHOTS") + QStringLiteral("/prefs-advanced-colors.png"));
         }
-        page.setOwnColours(5, false);
-        QVERIFY(!SchemeRegistry::instance().scheme("cpp")->colours[0].contains(5));
-        QVERIFY(!SchemeRegistry::instance().scheme("cpp")->colours[1].contains(5));
+        page.setOwnColors(5, false);
+        QVERIFY(!SchemeRegistry::instance().scheme("cpp")->colors[0].contains(5));
+        QVERIFY(!SchemeRegistry::instance().scheme("cpp")->colors[1].contains(5));
         page.resetScheme();
         QVERIFY(!QFile::exists(file));
         QVERIFY(SchemeRegistry::instance().scheme("cpp")->keywords[0].contains(QStringLiteral("while")));

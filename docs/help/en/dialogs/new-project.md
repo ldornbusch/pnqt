@@ -11,4 +11,4 @@ Choose *Empty Project* or a project template. A template gives the project and i
 
 <!-- id: newProject.name, newProject.folder, newProject.magic -->
 ### Name, folder and files
-The project is saved as `name.pnproj` in the **Folder**, which starts as the current document's folder (the **...** button picks another); paths in the project are stored relative to it. **Show the folder's files (as a Magic Folder)** starts the project with a magic folder that always shows the files there, so you don't have to add them one by one. **OK** stays greyed out while the **Name** is empty, can't be a file name, or is already taken in that folder.
+The project is saved as `name.pnproj` in the **Folder**, which starts as the current document's folder (the **...** button picks another); paths in the project are stored relative to it. **Show the folder's files (as a Magic Folder)** starts the project with a magic folder that always shows the files there, so you don't have to add them one by one. **OK** stays grayed out while the **Name** is empty, can't be a file name, or is already taken in that folder.

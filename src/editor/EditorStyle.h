@@ -10,11 +10,11 @@ struct Theme;
 // StyleApplier itself knows nothing about those features.
 namespace EditorStyle {
 
-// Lexer, colours and the features' indicators; lexes the text again.
+// Lexer, colors and the features' indicators; lexes the text again.
 void apply(ScintillaEditBase *sci, const Scheme &scheme, const Theme &theme);
 
-// Only the editor's own colours and the features' indicators; the lexer
-// and the text's colours stay, nothing is lexed again.
-void applyEditorColours(ScintillaEditBase *sci, const Theme &theme);
+// Only the editor's own colors and the features' indicators; the lexer
+// and the text's colors stay, nothing is lexed again.
+void applyEditorColors(ScintillaEditBase *sci, const Theme &theme);
 
 }   // namespace EditorStyle

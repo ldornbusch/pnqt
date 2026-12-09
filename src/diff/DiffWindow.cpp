@@ -91,7 +91,7 @@ void replaceRange(ScintillaEditBase *sci, sptr_t start, sptr_t end, const QByteA
     sci->send(SCI_ENDUNDOACTION);
 }
 
-// Paints the spacer rows (annotations) in the filler colour: Scintilla fills
+// Paints the spacer rows (annotations) in the filler color: Scintilla fills
 // a standard annotation with the default background and the annotation
 // style only behind its text, which is empty here.
 class FillerOverlay : public QWidget {
@@ -104,9 +104,9 @@ public:
         setGeometry(sci->viewport()->rect());
         show();
     }
-    void setColour(const QColor &c)
+    void setColor(const QColor &c)
     {
-        m_colour = c;
+        m_color = c;
         update();
     }
 
@@ -137,7 +137,7 @@ protected:
                 break;
             const int n = int(m_sci->send(SCI_ANNOTATIONGETLINES, line));
             if (n > 0)
-                p.fillRect(QRect(x, y + lineHeight, width() - x, n * lineHeight), m_colour);
+                p.fillRect(QRect(x, y + lineHeight, width() - x, n * lineHeight), m_color);
             if (line - firstVisible > onScreen + 1000)
                 break;   // safety net
         }
@@ -145,7 +145,7 @@ protected:
 
 private:
     ScintillaEditBase *m_sci;
-    QColor m_colour;
+    QColor m_color;
 };
 
 } // namespace
@@ -487,7 +487,7 @@ void DiffWindow::applyStyles()
     const QColor inlineChange
         = theme.editorColor("diff_changed_text", theme.dark ? QColor(190, 150, 40) : QColor(240, 180, 60));
     const QColor sideFiller = theme.editorColor("diff_filler", theme.dark ? QColor(48, 48, 52) : QColor(236, 236, 236));
-    // Overlaid: the window overlay's stronger colours (they are blended),
+    // Overlaid: the window overlay's stronger colors (they are blended),
     // spacer rows in the editor background so the other side shows through.
     m_overlayAdded = theme.editorColor("overlay_added", theme.dark ? QColor(40, 110, 50) : QColor(120, 210, 120));
     m_overlayRemoved = theme.editorColor("overlay_removed", theme.dark ? QColor(125, 40, 40) : QColor(235, 110, 110));
@@ -500,11 +500,11 @@ void DiffWindow::applyStyles()
         const int back = int(sci->send(SCI_STYLEGETBACK, STYLE_DEFAULT));
         const QColor editorBack(back & 0xff, (back >> 8) & 0xff, (back >> 16) & 0xff);
         const QColor filler = overlay ? editorBack : sideFiller;
-        for (auto [marker, colour] : {std::pair{kAddedMarker, overlay ? m_overlayAdded : added},
+        for (auto [marker, color] : {std::pair{kAddedMarker, overlay ? m_overlayAdded : added},
                                       std::pair{kRemovedMarker, overlay ? m_overlayRemoved : removed},
                                       std::pair{kChangedMarker, changed}}) {
             sci->send(SCI_MARKERDEFINE, marker, SC_MARK_BACKGROUND);
-            sci->send(SCI_MARKERSETBACK, marker, bgr(colour));
+            sci->send(SCI_MARKERSETBACK, marker, bgr(color));
         }
         sci->send(SCI_INDICSETSTYLE, kInlineIndicator, INDIC_FULLBOX);
         sci->send(SCI_INDICSETFORE, kInlineIndicator, bgr(inlineChange));
@@ -513,12 +513,12 @@ void DiffWindow::applyStyles()
         sci->send(SCI_STYLESETBACK, kFillerStyle, bgr(filler));
         sci->send(SCI_STYLESETFORE, kFillerStyle, bgr(filler));
         sci->send(SCI_STYLESETEOLFILLED, kFillerStyle, 1);
-        // Band above line 1 (spacer rows there) in the filler colour too.
+        // Band above line 1 (spacer rows there) in the filler color too.
         QPalette pal = sci->palette();
         pal.setColor(QPalette::Window, filler);
         sci->setPalette(pal);
         sci->setAutoFillBackground(true);
-        static_cast<FillerOverlay *>(m_sides[i].filler)->setColour(overlay ? QColor(Qt::transparent) : filler);
+        static_cast<FillerOverlay *>(m_sides[i].filler)->setColor(overlay ? QColor(Qt::transparent) : filler);
     }
 }
 
@@ -536,7 +536,7 @@ void DiffWindow::updateLabels()
         const Side &s = m_sides[i];
         QString text = QStringLiteral("<b>%1</b>").arg(s.source.title.toHtmlEscaped());
         if (m_mode == ViewMode::Overlay) {
-            // Colour swatch of the side, and which one is on top.
+            // Color swatch of the side, and which one is on top.
             const QColor c = i == Left ? m_overlayRemoved : m_overlayAdded;
             text.prepend(QStringLiteral("<span style='background-color:%1'>&nbsp;&nbsp;&nbsp;</span>&nbsp;").arg(c.name()));
             if (i == m_top)
@@ -658,7 +658,7 @@ void DiffWindow::recompare()
             if (kind == LineDiff::Row::Same)
                 continue;
             const QColor &c = kind == LineDiff::Row::Added ? added : kind == LineDiff::Row::Removed ? removed : changed;
-            if (!marks.empty() && marks.back().first + marks.back().count == int(i) && marks.back().colour == c)
+            if (!marks.empty() && marks.back().first + marks.back().count == int(i) && marks.back().color == c)
                 ++marks.back().count;
             else
                 marks.push_back({int(i), 1, c});

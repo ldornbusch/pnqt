@@ -10,5 +10,5 @@ Type a command and press Enter; Up and Down bring back earlier ones, and Esc ret
 - part of a command's name, such as `duplicate` or `word wrap`, and pick it from the list, which includes your tools and scripts; if only one fits, Enter runs it straight away.
 - `:42` to go to line 42, or `:$` for the last line.
 - `/text` to find the next match and `?text` the previous one; `/` alone finds the same again. The text is a [regular expression](../guides/regular-expressions.md), and case matters.
-- `s/old/new/` to replace the next `old` after the caret. Add `g` to replace all of them in the selection, or in the whole document without one, and `i` to ignore case, as in `s/colour/color/gi`; start with `%` to always work on the whole document.
+- `s/old/new/` to replace the next `old` after the caret. Add `g` to replace all of them in the selection, or in the whole document without one, and `i` to ignore case, as in `s/color/color/gi`; start with `%` to always work on the whole document.
 - `w` to save, `q` to close, `wq` or `x` for both, and `e file` to open a file, looked for next to the current document if you give no folder.

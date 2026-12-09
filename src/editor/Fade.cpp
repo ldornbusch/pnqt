@@ -47,21 +47,21 @@ bool dark()
     return t && t->dark;
 }
 
-QColor highlightColour()
+QColor highlightColor()
 {
-    return StyleApplier::editorColour("change_new", dark() ? QColor(0x8a, 0x70, 0x10) : QColor(0xff, 0xd8, 0x40));
+    return StyleApplier::editorColor("change_new", dark() ? QColor(0x8a, 0x70, 0x10) : QColor(0xff, 0xd8, 0x40));
 }
 
-QColor removedColour()
+QColor removedColor()
 {
-    return StyleApplier::editorColour("change_removed", dark() ? QColor(0xff, 0x50, 0x50) : QColor(0xd0, 0x20, 0x20));
+    return StyleApplier::editorColor("change_removed", dark() ? QColor(0xff, 0x50, 0x50) : QColor(0xd0, 0x20, 0x20));
 }
 
 int toValue(const QColor &c) { return SciUtil::bgr(c) | SC_INDICVALUEBIT; }
 
-// The colour of a range `age` ms old: the highlight blended into the
+// The color of a range `age` ms old: the highlight blended into the
 // background, from the starting intensity down to nothing.
-int valueFor(ScintillaEditBase *sci, const QColor &colour, qint64 age, qint64 duration)
+int valueFor(ScintillaEditBase *sci, const QColor &color, qint64 age, qint64 duration)
 {
     const double intensity = std::clamp(Prefs::number(QStringLiteral("editor.fadeIntensity")), 5, 100) / 100.0;
     const bool smooth = Prefs::flag(QStringLiteral("editor.fadeSmooth"));
@@ -69,8 +69,8 @@ int valueFor(ScintillaEditBase *sci, const QColor &colour, qint64 age, qint64 du
     // Ease out: stays bright a moment, then fades faster.
     const double s = smooth ? intensity * (1.0 - t * t) : intensity;
     const QColor bg = SciUtil::fromBgr(sci->send(SCI_STYLEGETBACK, STYLE_DEFAULT));
-    return toValue(QColor(int(bg.red() + (colour.red() - bg.red()) * s), int(bg.green() + (colour.green() - bg.green()) * s),
-                          int(bg.blue() + (colour.blue() - bg.blue()) * s)));
+    return toValue(QColor(int(bg.red() + (color.red() - bg.red()) * s), int(bg.green() + (color.green() - bg.green()) * s),
+                          int(bg.blue() + (color.blue() - bg.blue()) * s)));
 }
 
 void fill(ScintillaEditBase *sci, int indicator, sptr_t start, sptr_t end, int value)
@@ -100,13 +100,13 @@ void ensureRunning(ScintillaEditBase *sci)
         e.timer->start();
 }
 
-// One frame: every range gets the colour of its age; old ones go.
+// One frame: every range gets the color of its age; old ones go.
 // Returns whether the document still has highlights.
 bool tickDocument(ScintillaEditBase *sci, qint64 now, qint64 duration)
 {
     Engine &e = engine();
-    const QColor line = highlightColour();
-    const QColor gone = removedColour();
+    const QColor line = highlightColor();
+    const QColor gone = removedColor();
     const sptr_t length = sci->send(SCI_GETLENGTH);
     bool alive = false;
     sptr_t pos = 0;
@@ -166,7 +166,7 @@ std::pair<sptr_t, sptr_t> lineRange(ScintillaEditBase *sci, int first, int last)
     return {start, end};
 }
 
-void mark(ScintillaEditBase *sci, sptr_t start, sptr_t end, int paintIndicator, const QColor &colour, int durationMs = 0)
+void mark(ScintillaEditBase *sci, sptr_t start, sptr_t end, int paintIndicator, const QColor &color, int durationMs = 0)
 {
     if (!enabled() || end <= start)
         return;
@@ -176,7 +176,7 @@ void mark(ScintillaEditBase *sci, sptr_t start, sptr_t end, int paintIndicator, 
         e.nextId = 1;
     e.started.insert(id, {QDateTime::currentMSecsSinceEpoch(), qint64(std::max(0, durationMs))});
     fill(sci, kIdIndicator, start, end, id);
-    fill(sci, paintIndicator, start, end, valueFor(sci, colour, 0, durationMs > 0 ? durationMs : optionDurationMs()));
+    fill(sci, paintIndicator, start, end, valueFor(sci, color, 0, durationMs > 0 ? durationMs : optionDurationMs()));
     ensureRunning(sci);
 }
 
@@ -187,7 +187,7 @@ void setupView(ScintillaEditBase *sci)
     sci->send(SCI_INDICSETSTYLE, kIdIndicator, INDIC_HIDDEN);
     sci->send(SCI_INDICSETSTYLE, kLineIndicator, INDIC_FULLBOX);
     sci->send(SCI_INDICSETFLAGS, kLineIndicator, SC_INDICFLAG_VALUEFORE);
-    sci->send(SCI_INDICSETALPHA, kLineIndicator, 255);   // the colour is already blended
+    sci->send(SCI_INDICSETALPHA, kLineIndicator, 255);   // the color is already blended
     sci->send(SCI_INDICSETOUTLINEALPHA, kLineIndicator, 0);
     sci->send(SCI_INDICSETUNDER, kLineIndicator, 1);
     sci->send(SCI_INDICSETSTYLE, kRemovedIndicator, INDIC_COMPOSITIONTHICK);
@@ -197,7 +197,7 @@ void setupView(ScintillaEditBase *sci)
 void lines(ScintillaEditBase *sci, int first, int last, int durationMs)
 {
     const auto [start, end] = lineRange(sci, first, last);
-    mark(sci, start, end, kLineIndicator, highlightColour(), durationMs);
+    mark(sci, start, end, kLineIndicator, highlightColor(), durationMs);
 }
 
 void range(ScintillaEditBase *sci, Sci_Position start, Sci_Position end)
@@ -216,7 +216,7 @@ void range(ScintillaEditBase *sci, Sci_Position start, Sci_Position end)
 void removed(ScintillaEditBase *sci, int line)
 {
     const auto [start, end] = lineRange(sci, line, line);
-    mark(sci, start, end, kRemovedIndicator, removedColour());
+    mark(sci, start, end, kRemovedIndicator, removedColor());
 }
 
 void clear(ScintillaEditBase *sci)

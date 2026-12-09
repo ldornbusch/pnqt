@@ -32,8 +32,8 @@ private slots:
         QVERIFY(!s->plainText().contains("##"));   // rendered, not raw Markdown
         QVERIFY(dlg.findChild<QLabel *>("about.info")->text().contains(PNQT_VERSION));
         QVERIFY(!s->toolTip().isEmpty());
-        // The licences are in the program: ours, and the notices others ask for.
-        QVERIFY(dlg.findChild<QAbstractButton *>("about.licences"));
+        // The licenses are in the program: ours, and the notices others ask for.
+        QVERIFY(dlg.findChild<QAbstractButton *>("about.licenses"));
         for (const char *name : {":/licenses/LICENSE", ":/licenses/licenses/LGPL-3.0.txt", ":/licenses/licenses/GPL-3.0.txt"})
             QVERIFY2(QFile(QString::fromLatin1(name)).size() > 1000, name);
         QFile notices(":/licenses/THIRD-PARTY-NOTICES.txt");

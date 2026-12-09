@@ -19,10 +19,10 @@ class QTreeWidget;
 
 namespace Prefs {
 
-// Options > Fonts and Colours > Advanced (PN's per-scheme settings): pick a
+// Options > Fonts and Colors > Advanced (PN's per-scheme settings): pick a
 // scheme, then
 //   Styles:       which style role each of the lexer's styles gets
-//                 (colours come from the theme's roles: Styles page),
+//                 (colors come from the theme's roles: Styles page),
 //   Keywords:     the keyword sets in an editor, with Sort and Reset,
 //   More Options: PN's "Override indentation" (tabs / spaces, tab width).
 // Changes go to the user's copy of the scheme, <config>/schemes/<name>.toml,
@@ -43,11 +43,11 @@ public:
     void sortKeywords();
     void setStyleRole(int style, const QString &role);  // "" = automatic
     void setIndentation(const QString &mode, int width);   // "none", "tabs", "spaces"
-    // The language's own colours for a style (PN: colours per scheme), light
-    // and night: on = starts from the themes' colours, off = the role's again.
-    void setOwnColours(int style, bool on);
-    void setStyleColour(int style, bool night, const QString &field, const QColor &colour);   // "fg", "bg"
-    void copyStyleColour(int style, const QString &field, bool toNight, bool exact);
+    // The language's own colors for a style (PN: colors per scheme), light
+    // and night: on = starts from the themes' colors, off = the role's again.
+    void setOwnColors(int style, bool on);
+    void setStyleColor(int style, bool night, const QString &field, const QColor &color);   // "fg", "bg"
+    void copyStyleColor(int style, const QString &field, bool toNight, bool exact);
     void resetScheme();
     QTabWidget *tabs() const { return m_tabs; }
 
@@ -56,7 +56,7 @@ private:
     void fillKeywords();
     void fillStyles();
     void saveKeywordsNow();
-    void updateColourControls();
+    void updateColorControls();
     bool write(const std::function<void(void *table)> &edit);   // toml::table*
 
     QString m_name;
@@ -64,9 +64,9 @@ private:
     QComboBox *m_scheme;
     QTabWidget *m_tabs;
     QTreeWidget *m_styles;
-    QCheckBox *m_ownColours;
-    QPushButton *m_colour[2][2];   // [night][bg]
-    QList<QWidget *> m_colourWidgets;
+    QCheckBox *m_ownColors;
+    QPushButton *m_color[2][2];   // [night][bg]
+    QList<QWidget *> m_colorWidgets;
     QComboBox *m_set;
     QPlainTextEdit *m_words;
     QPushButton *m_sort;

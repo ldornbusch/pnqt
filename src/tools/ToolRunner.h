@@ -36,7 +36,7 @@ public:
     bool isRunning() const { return m_process.state() != QProcess::NotRunning; }
     QByteArray standardOutput() const { return m_stdout; }   // text filters
 
-    // Builds the spec from a tool and the context; false if %? was cancelled.
+    // Builds the spec from a tool and the context; false if %? was canceled.
     static bool prepare(const Tools::Tool &tool, const Tools::Context &ctx, Spec *spec, QStringList *unknown);
 
 signals:

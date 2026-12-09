@@ -9,7 +9,7 @@ Effort = remaining work.
 |---|---|---|---|---|
 | #202 | Dark theme | Done (night mode) | – | Done |
 | #199, #196, #148, #127, #154, #161, #98 | Markdown, JSON, Go, JS template strings, CSS/JS in HTML/PHP, PowerShell comments | Done (Lexilla, 53 schemes) | very low | Check each with a test file |
-| #28, #177, #80 | Shared colours, custom syntax, style inheritance | Done (TOML schemes, themes, per-language colours) | – | Done |
+| #28, #177, #80 | Shared colors, custom syntax, style inheritance | Done (TOML schemes, themes, per-language colors) | – | Done |
 | #210 | Remove BOM | Done (Fix Characters) | – | Done |
 | #204 | Hex view of text | Done (Byte View) | – | Done |
 | #100, #147 | Recover unsaved work after a crash | Done (session restore, autosave) | – | Done |
@@ -20,8 +20,8 @@ Effort = remaining work.
 | #166, #171 | 64-bit | Done (win64 CI) | – | Done |
 | #165 | Case change in regex replace (\U, \L) | Done | – | Done |
 | #191 | Word completion from the document | Done (AutoComplete document words) | – | Done |
-| #190 | Print without dark background | Done (colour on white) | – | Done |
-| #8 | Goto Line centres the line | Done | – | Done |
+| #190 | Print without dark background | Done (color on white) | – | Done |
+| #8 | Goto Line centers the line | Done | – | Done |
 | #51 | Click margin to set bookmark | Done | – | Done |
 | #139 | Matching-bracket highlight | Done | – | Done |
 | #195 | Default font size | Done (Styles page) | – | Done |
@@ -32,10 +32,10 @@ Effort = remaining work.
 | #211 | Back/Forward navigation | Done (Edit > Navigate Backward / Forward, Go to Last Edit) | low | Done |
 | #131, #162, #164, #104 | Parameter hints, API files, D autocomplete | Task (LSP) | high | Do, after design/lsp.md |
 | #24 | Quick Open | Open | medium | Do |
-| #178 | Favourites menu | Open | low | Do |
+| #178 | Favorites menu | Open | low | Do |
 | #84 | Save files that need admin rights (pkexec) | Open | medium | Do |
 | #105, #134 | Large files | Open | high | Do: large-file mode |
-| #128 | Several marks in different colours | Open | low | Do |
+| #128 | Several marks in different colors | Open | low | Do |
 | #194 | Clearer current-match highlight | Open (check) | very low | Do |
 | #176 | Font ligatures | Done (Qt shapes text; no on/off switch on purpose: pick a font without ligatures) | – | Done |
 | #109 | Type input into a running tool | Open (stdin only) | medium | Do |

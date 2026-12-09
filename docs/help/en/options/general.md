@@ -5,7 +5,7 @@
 
 <!-- id: general.multipleInstances, general.newFileOnStart, general.mruSize, general.checkUpdates, general.testingReleases -->
 ### Starting PN-Qt
-With **Allow multiple instances of Programmer's Notepad to start** off, opening a file while PN-Qt is already running sends it to the running window; turn it on for a separate window each time, or start once with `pnqt --allowmulti`. **Start with a new, blank document** opens an empty document when there are no files to open and no session to restore, and **Recent files list length** sets how many files **File > Recent Files** remembers. **Check for updates** and **Look for testing releases** stay greyed out: PN-Qt does not look for updates itself, new versions are on its releases page on GitHub.
+With **Allow multiple instances of Programmer's Notepad to start** off, opening a file while PN-Qt is already running sends it to the running window; turn it on for a separate window each time, or start once with `pnqt --allowmulti`. **Start with a new, blank document** opens an empty document when there are no files to open and no session to restore, and **Recent files list length** sets how many files **File > Recent Files** remembers. **Check for updates** and **Look for testing releases** stay grayed out: PN-Qt does not look for updates itself, new versions are on its releases page on GitHub.
 
 <!-- id: general.maximizeNew, general.fullPath, general.tabOrderRecent -->
 ### Document windows

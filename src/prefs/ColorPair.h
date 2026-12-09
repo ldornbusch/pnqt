@@ -9,13 +9,13 @@ struct Theme;
 class QToolButton;
 class QWidget;
 
-// Light and night colours side by side (Options > Fonts and Colours): the
-// small copy buttons between them and the colour adaptation they use.
-namespace ColourPair {
+// Light and night colors side by side (Options > Fonts and Colors): the
+// small copy buttons between them and the color adaptation they use.
+namespace ColorPair {
 
 // `c` from a theme with background `fromBg` for one with background `toBg`.
 // Same kind of background (both light or both dark): unchanged. Otherwise
-// the lightness is mirrored and keeps the hue; text colours (`text`) are
+// the lightness is mirrored and keeps the hue; text colors (`text`) are
 // then pushed until they are readable on `toBg` (contrast 4.5:1).
 QColor adapt(const QColor &c, bool text, const QColor &fromBg, const QColor &toBg);
 
@@ -28,10 +28,10 @@ const Theme *modeTheme(bool night);
 QColor copyAcross(const QColor &c, bool text, bool toNight, bool exact, const Theme *from = nullptr,
                   const Theme *to = nullptr);
 
-// A colour sample for a button; an invalid colour gives an empty one.
+// A color sample for a button; an invalid color gives an empty one.
 QIcon swatch(const QColor &c, const QSize &size = QSize(28, 14));
 
-// WCAG contrast ratio of two colours (1 .. 21).
+// WCAG contrast ratio of two colors (1 .. 21).
 double contrast(const QColor &a, const QColor &b);
 
 // A small "→" (toNight) or "←" button with a tooltip naming what it copies.
@@ -39,4 +39,4 @@ double contrast(const QColor &a, const QColor &b);
 // click handler.
 QToolButton *copyButton(bool toNight, const QString &what, QWidget *parent);
 
-} // namespace ColourPair
+} // namespace ColorPair

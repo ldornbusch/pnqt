@@ -74,7 +74,7 @@ Keymap::Keys Keymap::shortcuts(const QString &id) const
     return a ? a->shortcuts() : Keys();
 }
 
-bool Keymap::isCustomised(const QString &id) const
+bool Keymap::isCustomized(const QString &id) const
 {
     return shortcuts(id) != defaults(id);
 }

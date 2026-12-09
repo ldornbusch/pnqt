@@ -1,6 +1,6 @@
 #include "prefs/StylesPage.h"
 
-#include "prefs/ColourPair.h"
+#include "prefs/ColorPair.h"
 
 #include "schemes/SchemeRegistry.h"
 #include "schemes/Theme.h"
@@ -94,15 +94,15 @@ QString roleTitle(const QString &role)
     return QStringLiteral("%1 (%2)").arg(head, parts.join(QStringLiteral(", ")).toLower());
 }
 
-QString colourName(const QColor &c)
+QString colorName(const QColor &c)
 {
     return c.alpha() < 255 ? c.name(QColor::HexArgb) : c.name(QColor::HexRgb);
 }
 
-void showColour(QPushButton *b, const std::optional<QColor> &own, const QColor &effective)
+void showColor(QPushButton *b, const std::optional<QColor> &own, const QColor &effective)
 {
-    b->setIcon(ColourPair::swatch(effective));
-    b->setText(own ? colourName(*own) : QObject::tr("inherited"));
+    b->setIcon(ColorPair::swatch(effective));
+    b->setText(own ? colorName(*own) : QObject::tr("inherited"));
 }
 
 QList<SearchEntry> entries()
@@ -174,8 +174,8 @@ void StylesPage::buildColumn(Mode m)
 
     c.theme = new QComboBox(this);
     c.theme->setObjectName(name("theme"));
-    c.theme->setToolTip(night ? tr("The night theme to edit (Fonts and Colours chooses which themes are used)")
-                              : tr("The light theme to edit (Fonts and Colours chooses which themes are used)"));
+    c.theme->setToolTip(night ? tr("The night theme to edit (Fonts and Colors chooses which themes are used)")
+                              : tr("The light theme to edit (Fonts and Colors chooses which themes are used)"));
     for (const QString &n : SchemeRegistry::instance().themeNames()) {
         const Theme *t = SchemeRegistry::instance().theme(n);
         c.theme->addItem(t && !t->title.isEmpty() ? t->title : n, n);
@@ -297,11 +297,11 @@ void StylesPage::buildColumn(Mode m)
                 return;
             m_cur = m;
             if (on)
-                pickColour(m, f);
+                pickColor(m, f);
             else
                 setRoleValue(f, QVariant());
         });
-        connect(button, &QPushButton::clicked, this, [this, m, f] { pickColour(m, f); });
+        connect(button, &QPushButton::clicked, this, [this, m, f] { pickColor(m, f); });
     }
     connect(c.ownFont, &QCheckBox::toggled, this, [this, m](bool on) {
         if (m_updating)
@@ -396,8 +396,8 @@ StylesPage::StylesPage(QWidget *parent) : QWidget(parent)
     pair(nullptr, [](StylesColumn &c, QHBoxLayout *box) { box->addWidget(c.systemFont); });
     grid->addWidget(m_roles, row++, 0, 1, 4);
 
-    // Colour rows with the copy arrows in the middle.
-    auto colourRow = [&](const QString &text, const char *field) {
+    // Color rows with the copy arrows in the middle.
+    auto colorRow = [&](const QString &text, const char *field) {
         const bool fg = qstrcmp(field, "fg") == 0;
         grid->addWidget(label(text, fg ? col(Light).fg : col(Light).bg), row, 0);
         for (Mode m : {Light, Night}) {
@@ -408,22 +408,22 @@ StylesPage::StylesPage(QWidget *parent) : QWidget(parent)
         }
         auto *arrows = new QHBoxLayout;
         arrows->setSpacing(0);
-        const QString what = fg ? tr("text colour") : tr("background colour");
+        const QString what = fg ? tr("text color") : tr("background color");
         for (bool toNight : {true, false}) {
-            QToolButton *b = ColourPair::copyButton(toNight, what, this);
+            QToolButton *b = ColorPair::copyButton(toNight, what, this);
             b->setObjectName(QStringLiteral("styles.copy.%1.%2").arg(QString::fromLatin1(field),
                                                                      toNight ? QStringLiteral("toNight")
                                                                              : QStringLiteral("toLight")));
             connect(b, &QToolButton::clicked, this, [this, toNight, f = QString::fromLatin1(field)] {
-                copyColour(f, toNight, QGuiApplication::keyboardModifiers() & Qt::ShiftModifier);
+                copyColor(f, toNight, QGuiApplication::keyboardModifiers() & Qt::ShiftModifier);
             });
             arrows->addWidget(b);
         }
         grid->addLayout(arrows, row, 2);
         ++row;
     };
-    colourRow(tr("&Text colour:"), "fg");
-    colourRow(tr("Bac&kground:"), "bg");
+    colorRow(tr("&Text color:"), "fg");
+    colorRow(tr("Bac&kground:"), "bg");
     pair(new QLabel(tr("Font style:"), this), [](StylesColumn &c, QHBoxLayout *box) {
         box->addWidget(c.bold);
         box->addWidget(c.italic);
@@ -608,7 +608,7 @@ void StylesPage::updateRoleControls(Mode m)
         return;
     m_updating = true;
     const toml::table *own = c.doc.role(role, false);
-    auto colour = [&](const char *key) -> std::optional<QColor> {
+    auto color = [&](const char *key) -> std::optional<QColor> {
         if (own)
             if (auto s = (*own)[key].value<std::string>())
                 return QColor(QString::fromStdString(*s));
@@ -621,13 +621,13 @@ void StylesPage::updateRoleControls(Mode m)
         return Qt::PartiallyChecked;
     };
     const RoleStyle rs = t->resolve(role);
-    const std::optional<QColor> fg = colour("fg"), bg = colour("bg");
+    const std::optional<QColor> fg = color("fg"), bg = color("bg");
     c.ownFg->setChecked(fg.has_value());
     c.ownBg->setChecked(bg.has_value());
-    showColour(c.fg, fg, *rs.fg);
-    showColour(c.bg, bg, *rs.bg);
-    c.fg->setToolTip(fg ? tr("Choose the text colour") : tr("Inherited; click to choose an own colour"));
-    c.bg->setToolTip(bg ? tr("Choose the background colour") : tr("Inherited; click to choose an own colour"));
+    showColor(c.fg, fg, *rs.fg);
+    showColor(c.bg, bg, *rs.bg);
+    c.fg->setToolTip(fg ? tr("Choose the text color") : tr("Inherited; click to choose an own color"));
+    c.bg->setToolTip(bg ? tr("Choose the background color") : tr("Inherited; click to choose an own color"));
     c.bold->setCheckState(flag("bold"));
     c.italic->setCheckState(flag("italic"));
     c.underline->setCheckState(flag("underline"));
@@ -651,12 +651,12 @@ void StylesPage::updateRoleControls(Mode m)
     pal.setColor(QPalette::Window, *rs.bg);
     pal.setColor(QPalette::WindowText, *rs.fg);
     c.preview->setPalette(pal);
-    // "default" has nothing to inherit from: its colours must stay set.
+    // "default" has nothing to inherit from: its colors must stay set.
     const bool isDefault = role == QLatin1String("default");
     c.ownFg->setEnabled(!isDefault);
     c.ownBg->setEnabled(!isDefault);
-    c.ownFg->setToolTip(isDefault ? tr("The default style always has its own colours")
-                                  : tr("Own text colour; off: inherited from the parent style"));
+    c.ownFg->setToolTip(isDefault ? tr("The default style always has its own colors")
+                                  : tr("Own text color; off: inherited from the parent style"));
     c.ownBg->setToolTip(isDefault ? c.ownFg->toolTip() : tr("Own background; off: inherited from the parent style"));
     // Reset: only when the theme has a built-in version of this role.
     const bool changed = [&] {
@@ -676,7 +676,7 @@ void StylesPage::updateRoleControls(Mode m)
     m_updating = false;
 }
 
-void StylesPage::pickColour(Mode m, const QString &field)
+void StylesPage::pickColor(Mode m, const QString &field)
 {
     m_cur = m;
     const QString role = selectedRole();
@@ -685,15 +685,15 @@ void StylesPage::pickColour(Mode m, const QString &field)
         return;
     const RoleStyle rs = t->resolve(role);
     const QColor start = field == QLatin1String("fg") ? *rs.fg : *rs.bg;
-    const QColor c = QColorDialog::getColor(start, this, field == QLatin1String("fg") ? tr("Text Colour")
-                                                                                       : tr("Background Colour"));
+    const QColor c = QColorDialog::getColor(start, this, field == QLatin1String("fg") ? tr("Text Color")
+                                                                                       : tr("Background Color"));
     if (c.isValid())
         setRoleValue(field, c);
     else
-        updateRoleControls(m);   // cancelled: the check box goes back
+        updateRoleControls(m);   // canceled: the check box goes back
 }
 
-void StylesPage::copyColour(const QString &field, bool toNight, bool exact)
+void StylesPage::copyColor(const QString &field, bool toNight, bool exact)
 {
     const Mode from = toNight ? Light : Night, to = toNight ? Night : Light;
     const QString role = selectedRole();
@@ -705,7 +705,7 @@ void StylesPage::copyColour(const QString &field, bool toNight, bool exact)
     if (const toml::table *own = col(from).doc.role(role, false))
         if (auto s = (*own)[field.toStdString()].value<std::string>()) {
             const QColor c(QString::fromStdString(*s));
-            value = ColourPair::copyAcross(c, field == QLatin1String("fg"), toNight, exact, src, dst);
+            value = ColorPair::copyAcross(c, field == QLatin1String("fg"), toNight, exact, src, dst);
         }
     if (role == QLatin1String("default") && !value.isValid())
         return;
@@ -724,7 +724,7 @@ void StylesPage::setRoleValue(const QString &field, const QVariant &value)
     if (!value.isValid())
         r->erase(key);
     else if (value.typeId() == QMetaType::QColor)
-        r->insert_or_assign(key, colourName(value.value<QColor>()).toStdString());
+        r->insert_or_assign(key, colorName(value.value<QColor>()).toStdString());
     else
         r->insert_or_assign(key, value.toBool());
     if (r->empty() && role != QLatin1String("default"))
@@ -771,7 +771,7 @@ QString StylesPage::saveThemeAs(const QString &title)
     th->insert_or_assign("title", title.toStdString());
     std::ostringstream out;
     out << "# Theme \"" << title.toStdString() << "\", saved from \"" << c.doc.name.toStdString()
-        << "\" (Tools > Options > Fonts and Colours > Styles).\n\n"
+        << "\" (Tools > Options > Fonts and Colors > Styles).\n\n"
         << root << '\n';
     const std::string text = out.str();
     QDir().mkpath(Settings::userThemesDir());
@@ -854,7 +854,7 @@ void StylesPage::save(Mode m)
     ThemeDoc &d = col(m).doc;
     std::ostringstream out;
     out << "# Your copy of the theme \"" << d.name.toStdString()
-        << "\" (Tools > Options > Fonts and Colours > Styles).\n"
+        << "\" (Tools > Options > Fonts and Colors > Styles).\n"
         << "# Delete this file (or Reset Theme) to use the built-in theme again.\n\n"
         << d.root << '\n';
     const std::string text = out.str();

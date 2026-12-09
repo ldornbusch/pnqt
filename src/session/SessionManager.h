@@ -47,7 +47,7 @@ public:
     bool close(QString *error = nullptr);
     // The last open() or close() failed because the user said Cancel (to
     // saving a project): nothing to report.
-    bool wasCancelled() const { return m_cancelled; }
+    bool wasCanceled() const { return m_canceled; }
     // Most recent first (pnqt.ini sessions/recent).
     static QStringList recent();
     // --new-session: no restore, but saves to `name` from now on.
@@ -113,7 +113,7 @@ private:
     void updateAutosaveInterval();
 
     MainWindow *m_window;
-    bool m_cancelled = false;
+    bool m_canceled = false;
     QString m_name;
     QTimer *m_autosaveTimer;
     QThread *m_writer = nullptr;

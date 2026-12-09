@@ -54,7 +54,7 @@ void save(const QString &path, const QList<Pattern> &patterns)
     QStringList list;
     for (const Pattern &p : patterns)
         if (!p.regex.isEmpty())
-            list << p.colour.name() + QLatin1Char('\t') + p.regex;
+            list << p.color.name() + QLatin1Char('\t') + p.regex;
     if (list.isEmpty())
         Settings::ini().remove(key(path));
     else
@@ -82,7 +82,7 @@ void apply(ScintillaEditBase *sci, const QList<Pattern> &patterns, int firstLine
     for (const Pattern &p : patterns) {
         QRegularExpression re(p.regex, QRegularExpression::CaseInsensitiveOption);
         if (!p.regex.isEmpty() && re.isValid())
-            res.append({re, toValue(p.colour)});
+            res.append({re, toValue(p.color)});
     }
     if (res.isEmpty())
         return;
@@ -113,7 +113,7 @@ HighlightPatternsDialog::HighlightPatternsDialog(const QString &fileName, const 
     setObjectName(QStringLiteral("dialog.highlightPatterns"));
     setWindowTitle(tr("Highlight Patterns"));
     auto *layout = new QVBoxLayout(this);
-    auto *intro = new QLabel(tr("Lines of %1 that match a pattern get its colour. Patterns are regular expressions "
+    auto *intro = new QLabel(tr("Lines of %1 that match a pattern get its color. Patterns are regular expressions "
                                 "and ignore case; the first matching one counts.")
                                  .arg(fileName),
                              this);
@@ -121,7 +121,7 @@ HighlightPatternsDialog::HighlightPatternsDialog(const QString &fileName, const 
     layout->addWidget(intro);
     m_table = new QTableWidget(0, 2, this);
     m_table->setObjectName(QStringLiteral("highlightPatterns.table"));
-    m_table->setHorizontalHeaderLabels({tr("Pattern"), tr("Colour")});
+    m_table->setHorizontalHeaderLabels({tr("Pattern"), tr("Color")});
     m_table->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
     m_table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
     m_table->verticalHeader()->hide();
@@ -143,8 +143,8 @@ HighlightPatternsDialog::HighlightPatternsDialog(const QString &fileName, const 
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
     connect(add, &QPushButton::clicked, this, [this] {
-        const QList<QColor> colours = HighlightPatterns::palette();
-        addRow({QString(), colours.at(m_table->rowCount() % colours.size())});
+        const QList<QColor> colors = HighlightPatterns::palette();
+        addRow({QString(), colors.at(m_table->rowCount() % colors.size())});
         m_table->setCurrentCell(m_table->rowCount() - 1, 0);
         m_table->editItem(m_table->item(m_table->rowCount() - 1, 0));
     });
@@ -169,17 +169,17 @@ void HighlightPatternsDialog::addRow(const Pattern &p)
     m_table->insertRow(r);
     m_table->setItem(r, 0, new QTableWidgetItem(p.regex));
     auto *swatch = new QToolButton(m_table);
-    swatch->setToolTip(tr("Choose the colour"));
-    swatch->setProperty("colour", p.colour);
+    swatch->setToolTip(tr("Choose the color"));
+    swatch->setProperty("color", p.color);
     auto paint = [swatch] {
         swatch->setStyleSheet(QStringLiteral("QToolButton { background: %1; border: 1px solid palette(mid); min-width: 40px; }")
-                                  .arg(swatch->property("colour").value<QColor>().name()));
+                                  .arg(swatch->property("color").value<QColor>().name()));
     };
     paint();
     connect(swatch, &QToolButton::clicked, this, [this, swatch, paint] {
-        const QColor c = QColorDialog::getColor(swatch->property("colour").value<QColor>(), this, tr("Pattern Colour"));
+        const QColor c = QColorDialog::getColor(swatch->property("color").value<QColor>(), this, tr("Pattern Color"));
         if (c.isValid()) {
-            swatch->setProperty("colour", c);
+            swatch->setProperty("color", c);
             paint();
         }
     });
@@ -192,7 +192,7 @@ QList<Pattern> HighlightPatternsDialog::patterns() const
     for (int r = 0; r < m_table->rowCount(); ++r) {
         const QString re = m_table->item(r, 0) ? m_table->item(r, 0)->text().trimmed() : QString();
         if (!re.isEmpty())
-            out.append({re, m_table->cellWidget(r, 1)->property("colour").value<QColor>()});
+            out.append({re, m_table->cellWidget(r, 1)->property("color").value<QColor>()});
     }
     return out;
 }

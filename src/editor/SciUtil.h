@@ -7,11 +7,11 @@
 
 #include <ScintillaEditBase.h>
 
-// Small helpers every user of a Scintilla view needs: colours, the text,
+// Small helpers every user of a Scintilla view needs: colors, the text,
 // line endings. One copy, used by the editor, the panes, diff and MCP.
 namespace SciUtil {
 
-// QColor <-> Scintilla's colour value (0xBBGGRR).
+// QColor <-> Scintilla's color value (0xBBGGRR).
 inline int bgr(const QColor &c)
 {
     return c.red() | (c.green() << 8) | (c.blue() << 16);

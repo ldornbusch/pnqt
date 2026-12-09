@@ -356,7 +356,7 @@ bool MainWindow::saveModified(const QList<EditorChild *> &docs, bool projects)
             if (i < modifiedDocs.size()) {
                 EditorChild *e = modifiedDocs.at(i);
                 e->ensureLoaded();
-                if (!e->save())   // Save As cancelled or an error (already shown)
+                if (!e->save())   // Save As canceled or an error (already shown)
                     return false;
             } else if (i < modifiedDocs.size() + modifiedProjects.size()) {
                 QString error;
@@ -468,7 +468,7 @@ void MainWindow::openSession(const QString &given)
     if (name == m_session->name())
         return;
     QString error;
-    if (!m_session->open(name, &error) && !m_session->wasCancelled())
+    if (!m_session->open(name, &error) && !m_session->wasCanceled())
         QMessageBox::warning(this, tr("Open Session"), error);
     updateStatus();
 }

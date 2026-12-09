@@ -1,4 +1,4 @@
-# Light theme: close to PN's classic default colours.
+# Light theme: close to PN's classic default colors.
 # Roles fall back from specific to general: "comment.doc" -> "comment" -> "default".
 
 [theme]

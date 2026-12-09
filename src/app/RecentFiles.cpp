@@ -6,7 +6,7 @@
 
 namespace {
 
-QString normalised(const QString &path)
+QString normalized(const QString &path)
 {
     return QDir::cleanPath(QFileInfo(path).absoluteFilePath());
 }
@@ -24,7 +24,7 @@ bool samePath(const QString &a, const QString &b)
 
 void RecentFiles::add(const QString &path)
 {
-    const QString p = normalised(path);
+    const QString p = normalized(path);
     remove(p);
     m_files.prepend(p);
     while (m_files.size() > m_max)
@@ -33,7 +33,7 @@ void RecentFiles::add(const QString &path)
 
 void RecentFiles::remove(const QString &path)
 {
-    const QString p = normalised(path);
+    const QString p = normalized(path);
     m_files.erase(std::remove_if(m_files.begin(), m_files.end(),
                                  [&](const QString &f) { return samePath(f, p); }),
                   m_files.end());

@@ -412,7 +412,7 @@ void Searcher::start(const Request &request)
     emit started(request.findText);
 
     // Results are posted to this object; ~Searcher waits for the thread,
-    // so `this` outlives it. Old generations (cancelled searches) are dropped.
+    // so `this` outlives it. Old generations (canceled searches) are dropped.
     m_thread = QThread::create([this, request, cancelFlag, gen] {
         QElapsedTimer timer;
         timer.start();
@@ -482,7 +482,7 @@ void Searcher::start(const Request &request)
                     emit matchesFound(found);
             }, Qt::QueuedConnection);
         }
-        summary.cancelled = *cancelFlag;
+        summary.canceled = *cancelFlag;
         summary.milliseconds = timer.elapsed();
         QMetaObject::invokeMethod(this, [this, gen, summary] {
             if (gen == m_generation)

@@ -451,7 +451,7 @@ Tool openSessionTool(const Context &c)
 Tool setWindowGeometryTool(const Context &c)
 {
     return {QStringLiteral("set_window_geometry"), tr("Set window geometry"),
-            tr("Moves or resizes a document window inside the window area, or maximises/minimises it. Sizes are "
+            tr("Moves or resizes a document window inside the window area, or maximizes/minimizes it. Sizes are "
                "pixels (400) or percent of the window area (\"30%\"); omitted values stay as they are."),
             schema({{QStringLiteral("document"), docProp()},
                     {QStringLiteral("x"), size(tr("Left edge: pixels or percent"))},
@@ -841,7 +841,7 @@ Tool runToolTool(const Context &c)
                 const int before = int(out->text().size());
                 ToolRun *run = w->runTool(*tool);
                 if (!run)
-                    return reply({}, tr("%1 was not started (cancelled, or saving first failed).").arg(name));
+                    return reply({}, tr("%1 was not started (canceled, or saving first failed).").arg(name));
                 QPointer<OutputView> outp(out);
                 const auto written = [outp, before] {
                     const QString text = outp ? outp->text() : QString();

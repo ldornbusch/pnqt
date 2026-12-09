@@ -161,7 +161,7 @@ FindResultsPane *MainWindow::findResultsPane()
         connect(m_findResults, &FindResultsPane::replaceSelectedRequested, this, [this] { replaceSelected(true); });
         connect(m_findResults->searcher(), &FileSearch::Searcher::finished, this, [this](const FileSearch::Summary &s) {
             // Replace All without preview: the preview is complete, apply all of it.
-            if (m_replaceWithoutPreview && m_findResults->isPreview() && !s.cancelled)
+            if (m_replaceWithoutPreview && m_findResults->isPreview() && !s.canceled)
                 replaceSelected(false);   // already confirmed in the dialog
             m_replaceWithoutPreview = false;
         });
@@ -334,7 +334,7 @@ void MainWindow::replaceSelected(bool confirm)
     progress.reset();
     if (!o.batch.isEmpty())
         m_lastReplace = o.batch;
-    QString text = (o.cancelled ? tr("Cancelled.") + QLatin1Char(' ') : QString()) + tr("Replaced %n match(es)", nullptr, o.replaced)
+    QString text = (o.canceled ? tr("Canceled.") + QLatin1Char(' ') : QString()) + tr("Replaced %n match(es)", nullptr, o.replaced)
                    + QLatin1Char(' ') + tr("in %n file(s).", nullptr, o.files);
     if (o.openDocuments > 0)
         text += QLatin1Char(' ')

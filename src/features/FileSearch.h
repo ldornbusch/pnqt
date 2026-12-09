@@ -93,7 +93,7 @@ struct Summary {
     int searched = 0;             // files searched
     QStringList skipped;          // binary, too large or unreadable
     qint64 milliseconds = 0;
-    bool cancelled = false;
+    bool canceled = false;
 };
 
 // True if the pattern can match across lines (contains \n or \r).

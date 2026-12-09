@@ -1,4 +1,4 @@
-#include "prefs/ColourPair.h"
+#include "prefs/ColorPair.h"
 
 #include "schemes/SchemeRegistry.h"
 #include "schemes/Theme.h"
@@ -10,7 +10,7 @@
 
 #include <cmath>
 
-namespace ColourPair {
+namespace ColorPair {
 
 namespace {
 
@@ -82,15 +82,15 @@ QToolButton *copyButton(bool toNight, const QString &what, QWidget *parent)
     auto *b = new QToolButton(parent);
     b->setText(toNight ? QStringLiteral("→") : QStringLiteral("←"));
     b->setAutoRaise(true);
-    b->setToolTip(toNight ? QCoreApplication::translate("ColourPair",
+    b->setToolTip(toNight ? QCoreApplication::translate("ColorPair",
                                                         "Copy the light %1 to night mode, adjusted for the dark "
                                                         "background (Shift+click: copy it exactly)")
                                 .arg(what)
-                          : QCoreApplication::translate("ColourPair",
+                          : QCoreApplication::translate("ColorPair",
                                                         "Copy the night %1 to light mode, adjusted for the light "
                                                         "background (Shift+click: copy it exactly)")
                                 .arg(what));
     return b;
 }
 
-} // namespace ColourPair
+} // namespace ColorPair

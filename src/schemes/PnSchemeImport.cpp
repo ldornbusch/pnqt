@@ -1,6 +1,6 @@
 #include "schemes/PnSchemeImport.h"
 
-#include "prefs/ColourPair.h"
+#include "prefs/ColorPair.h"
 
 #include "schemes/Scheme.h"
 #include "schemes/SchemeRegistry.h"
@@ -184,10 +184,10 @@ struct KeywordClasses {
 struct StyleDef {
     QString name;
     QString cls;
-    QHash<QString, QString> attrs;   // PN's own colours: fore, back, bold, italic, underline, eolfilled
+    QHash<QString, QString> attrs;   // PN's own colors: fore, back, bold, italic, underline, eolfilled
 };
 
-QColor pnColour(QString v)
+QColor pnColor(QString v)
 {
     v = v.trimmed();
     if (v.startsWith(QLatin1Char('#')))
@@ -199,17 +199,17 @@ QColor pnColour(QString v)
 }
 
 // "{ fg = "#..", bold = true }" of PN's explicit style attributes; `night`
-// adapts the colours for a dark background.
-QString colourLine(const QHash<QString, QString> &a, bool night)
+// adapts the colors for a dark background.
+QString colorLine(const QHash<QString, QString> &a, bool night)
 {
     QStringList parts;
     const QColor white(Qt::white), dark(0x1e, 0x1e, 0x1e);
     for (const auto &[attr, key, text] : {std::tuple{"fore", "fg", true}, std::tuple{"back", "bg", false}}) {
-        QColor c = pnColour(a.value(QLatin1String(attr)));
+        QColor c = pnColor(a.value(QLatin1String(attr)));
         if (!c.isValid())
             continue;
         if (night)
-            c = ColourPair::adapt(c, text, white, dark);
+            c = ColorPair::adapt(c, text, white, dark);
         parts << QStringLiteral("%1 = \"%2\"").arg(QLatin1String(key), c.name());
     }
     for (const auto &[attr, key] : {std::pair{"bold", "bold"}, std::pair{"italic", "italic"},
@@ -369,7 +369,7 @@ QList<Converted> convert(const QByteArray &xml, const QByteArray &master, const 
         QString t;
         QTextStream s(&t);
         s << "# Converted from Programmer's Notepad's \"" << conv.title << "\" scheme (pnqt --import-scheme).\n"
-          << "# Colours come from the theme; the [styles] below map PN's styles to roles,\n# [colours.*] keeps PN's own colours of this language.\n\n";
+          << "# Colors come from the theme; the [styles] below map PN's styles to roles,\n# [colors.*] keeps PN's own colors of this language.\n\n";
         s << "[scheme]\n";
         s << "name = " << tomlString(conv.name) << '\n';
         s << "title = " << tomlString(conv.title) << '\n';
@@ -449,24 +449,24 @@ QList<Converted> convert(const QByteArray &xml, const QByteArray &master, const 
             for (const QString &l2 : std::as_const(styleLines))
                 s << l2 << '\n';
         }
-        // PN's own colours of this language: light as PN had them, night
-        // adjusted for a dark background (Fonts and Colours > Advanced).
+        // PN's own colors of this language: light as PN had them, night
+        // adjusted for a dark background (Fonts and Colors > Advanced).
         QStringList light, night;
         for (const auto &[key, def] : lang.styles) {
             if (key >= 32 && key <= 39)
                 continue;
-            const QString l = colourLine(def.attrs, false);
+            const QString l = colorLine(def.attrs, false);
             if (l.isEmpty())
                 continue;
             light << QStringLiteral("%1 = %2   # %3").arg(key).arg(l, def.name);
-            night << QStringLiteral("%1 = %2").arg(key).arg(colourLine(def.attrs, true));
+            night << QStringLiteral("%1 = %2").arg(key).arg(colorLine(def.attrs, true));
         }
         if (!light.isEmpty()) {
-            s << "\n# PN's own colours for this language (night: adjusted from them). Delete to use the theme's.\n";
-            s << "[colours.light]\n";
+            s << "\n# PN's own colors for this language (night: adjusted from them). Delete to use the theme's.\n";
+            s << "[colors.light]\n";
             for (const QString &l2 : std::as_const(light))
                 s << l2 << '\n';
-            s << "\n[colours.night]\n";
+            s << "\n[colors.night]\n";
             for (const QString &l2 : std::as_const(night))
                 s << l2 << '\n';
         }

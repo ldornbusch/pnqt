@@ -9,4 +9,4 @@ Appears when you close several documents at once (**File > Close All**, **Window
 ### Item list
 Every document, project and project group with unsaved changes, with its path (or *New File* for one that was never saved) and when the file was last saved. Untick the items you don't want to save.
 
-**Yes** saves the ticked items and then closes; a new document asks for a name first, and cancelling that stops the closing. **No** closes without saving anything, so the changes are lost. **Cancel** closes nothing and takes you back to your documents.
+**Yes** saves the ticked items and then closes; a new document asks for a name first, and canceling that stops the closing. **No** closes without saving anything, so the changes are lost. **Cancel** closes nothing and takes you back to your documents.

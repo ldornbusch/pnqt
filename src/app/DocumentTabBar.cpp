@@ -85,7 +85,7 @@ void DocumentTabBar::updateEditor(QMdiSubWindow *e)
         setTabText(i, text);
     setTabToolTip(i, e->toolTip());
     // Session restore: a warning icon when the file changed on disk since
-    // the unsaved edits; greyed when the file is missing.
+    // the unsaved edits; grayed when the file is missing.
     const bool warning = e->property("pnqtDiskWarning").toBool();
     setTabIcon(i, warning    ? style()->standardIcon(QStyle::SP_MessageBoxWarning)
                   : readOnly ? MiniToolBar::lockIcon(palette())

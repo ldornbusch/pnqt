@@ -10,5 +10,5 @@ Tippen Sie einen Befehl und drücken Sie Enter; Hoch und Herunter holen frühere
 - einen Teil eines Befehlsnamens, etwa `duplicate` oder `word wrap`, und ihn aus der Liste wählen, die auch Ihre Werkzeuge und Skripte enthält; passt nur einer, führt Enter ihn sofort aus.
 - `:42`, um zu Zeile 42 zu gehen, oder `:$` für die letzte Zeile.
 - `/text`, um den nächsten Treffer zu finden, und `?text` für den vorherigen; `/` allein sucht dasselbe noch einmal. Der Text ist ein [regulärer Ausdruck](../guides/regular-expressions.md), und Groß-/Kleinschreibung zählt.
-- `s/old/new/`, um das nächste `old` nach dem Cursor zu ersetzen. Mit angehängtem `g` werden alle in der Auswahl ersetzt, oder im ganzen Dokument, wenn nichts ausgewählt ist, und mit `i` wird die Groß-/Kleinschreibung ignoriert, wie in `s/colour/color/gi`; ein vorangestelltes `%` wirkt immer auf das ganze Dokument.
+- `s/old/new/`, um das nächste `old` nach dem Cursor zu ersetzen. Mit angehängtem `g` werden alle in der Auswahl ersetzt, oder im ganzen Dokument, wenn nichts ausgewählt ist, und mit `i` wird die Groß-/Kleinschreibung ignoriert, wie in `s/color/color/gi`; ein vorangestelltes `%` wirkt immer auf das ganze Dokument.
 - `w` zum Speichern, `q` zum Schließen, `wq` oder `x` für beides und `e file`, um eine Datei zu öffnen, die ohne Ordnerangabe neben dem aktuellen Dokument gesucht wird.

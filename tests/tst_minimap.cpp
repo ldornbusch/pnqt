@@ -145,18 +145,18 @@ private slots:
         // At the right edge of the text area, as tall as it.
         QCOMPARE(m->geometry().left(), view->viewport()->geometry().right() + 1);
         QCOMPARE(m->height(), view->viewport()->height());
-        // A picture in the editor's colours (scheme + theme): its background,
-        // and blocks where the text is, "int" in the colour of its style
+        // A picture in the editor's colors (scheme + theme): its background,
+        // and blocks where the text is, "int" in the color of its style
         // (softened), nothing right of the lines.
-        auto colourOf = [view](int message, int style) { return SciUtil::fromBgr(view->send(message, style)); };
-        const QColor back = colourOf(SCI_STYLEGETBACK, STYLE_DEFAULT);
+        auto colorOf = [view](int message, int style) { return SciUtil::fromBgr(view->send(message, style)); };
+        const QColor back = colorOf(SCI_STYLEGETBACK, STYLE_DEFAULT);
         QImage picture = m->image();
         QCOMPARE(picture.size(), m->size());
         QCOMPARE(picture.pixelColor(picture.width() - 2, 1), back);
         QVERIFY(picture.pixelColor(0, 0) != back);                 // "l" of "line 0 ..."
         QCOMPARE(picture.pixelColor(4, 0), back);                  // the space after "line"
         QCOMPARE(picture.pixelColor(0, 2), back);                  // room between the lines
-        const QColor keyword = colourOf(SCI_STYLEGETFORE, int(view->send(SCI_GETSTYLEAT, 7)));
+        const QColor keyword = colorOf(SCI_STYLEGETFORE, int(view->send(SCI_GETSTYLEAT, 7)));
         const QColor block = picture.pixelColor(7, 0);             // "line 0 int": the "i"
         QVERIFY2(std::abs(block.hue() - keyword.hue()) <= 3 && block != back, qPrintable(block.name() + " " + keyword.name()));
         // Showing it again costs nothing: the picture is only made when
@@ -166,13 +166,13 @@ private slots:
         e->repaint();
         QCoreApplication::processEvents();
         QCOMPARE(m->renders(), renders);
-        // Mark All hits show as a stretch in the indicator's colour.
+        // Mark All hits show as a stretch in the indicator's color.
         view->send(SCI_SETINDICATORCURRENT, Search::kFindIndicator);
         view->send(SCI_INDICATORFILLRANGE, 0, 4);
         QTRY_VERIFY(m->renders() > renders);
         QVERIFY(m->image().pixelColor(1, 2) != back);              // the whole height of the line
         view->send(SCI_INDICATORCLEARRANGE, 0, 4);
-        // Highlight patterns: each in its own colour, as in the editor.
+        // Highlight patterns: each in its own color, as in the editor.
         HighlightPatterns::apply(view, {{"^line 0 ", QColor(255, 0, 0)}, {"^line 1 ", QColor(0, 0, 255)}});
         auto pixel = [m](int line) { return m->image().pixelColor(1, line * Minimap::kLineHeight + 2); };
         QTRY_VERIFY(pixel(1).blue() > pixel(1).red() + 50);
@@ -200,7 +200,7 @@ private slots:
         QTest::mouseDClick(m, Qt::LeftButton, {}, QPoint(10, 10));
         QCOMPARE(EditorCommands::text(view), text);
 
-        // Click near the top: the clicked line comes into view (centred).
+        // Click near the top: the clicked line comes into view (centered).
         const int clicked = m->firstLine();
         QTest::mouseClick(m, Qt::LeftButton, {}, QPoint(20, 2));
         m->sync();
@@ -238,8 +238,8 @@ private slots:
 
         // Theme change restyles it.
         ThemeManager::instance().setMode(ThemeManager::Mode::Night);
-        QCOMPARE(view->minimap()->image().pixelColor(view->minimap()->width() - 2, 1), colourOf(SCI_STYLEGETBACK, STYLE_DEFAULT));
-        QVERIFY(colourOf(SCI_STYLEGETBACK, STYLE_DEFAULT) != back);
+        QCOMPARE(view->minimap()->image().pixelColor(view->minimap()->width() - 2, 1), colorOf(SCI_STYLEGETBACK, STYLE_DEFAULT));
+        QVERIFY(colorOf(SCI_STYLEGETBACK, STYLE_DEFAULT) != back);
         ThemeManager::instance().setMode(ThemeManager::Mode::Light);
 
         // Destroyed with the window, minimaps still on.

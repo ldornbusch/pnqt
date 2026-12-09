@@ -17,7 +17,7 @@ New lines light up and fade back to normal, so a burst of messages stands out. A
 
 ## Finding your way in a log
 
-Log files get the **Log File** scheme, which colours timestamps, levels (INFO, WARN, ERROR, FATAL ...), IP addresses, URLs, paths and quoted strings in common formats: syslog, journal text, Apache and nginx access logs and JSON lines. The **Filter lines** field in the bar shows only the lines that contain its text (case is ignored; with **.\*** it is a regular expression); the other lines are hidden, not removed, and the bar shows how many are shown, for example **312 / 18 040 lines**. While a filter is set, the marker counts only matching new lines. **Highlights...** colours lines that match patterns of your own ([Highlight Patterns](../dialogs/highlight-patterns.md)).
+Log files get the **Log File** scheme, which colors timestamps, levels (INFO, WARN, ERROR, FATAL ...), IP addresses, URLs, paths and quoted strings in common formats: syslog, journal text, Apache and nginx access logs and JSON lines. The **Filter lines** field in the bar shows only the lines that contain its text (case is ignored; with **.\*** it is a regular expression); the other lines are hidden, not removed, and the bar shows how many are shown, for example **312 / 18 040 lines**. While a filter is set, the marker counts only matching new lines. **Highlights...** colors lines that match patterns of your own ([Highlight Patterns](../dialogs/highlight-patterns.md)).
 
 ## Rotation, truncation and deleted files
 

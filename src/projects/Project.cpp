@@ -517,7 +517,7 @@ Project *Workspace::openProject(const QString &file, QString *error)
             return p.get();
         }
     auto p = std::make_unique<Project>();
-    p->load(abs, error);   // a missing project is still listed (greyed out), as PN
+    p->load(abs, error);   // a missing project is still listed (grayed out), as PN
     return addProject(std::move(p));
 }
 
