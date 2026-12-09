@@ -1246,10 +1246,16 @@ bool EditorChild::load(const QString &path, QString *error, std::optional<TextFi
     for (ScintillaEditBase *v : m_views)
         v->send(SCI_SETEOLMODE, toSciEol(m_eol));
     sci->send(SCI_SETREADONLY, 0);
+    // Without undo collection (PN did the same): it would keep a second copy
+    // of the whole file only to be emptied below (about a quarter of the
+    // time for a large file).
+    const bool collecting = sci->send(SCI_GETUNDOCOLLECTION) != 0;
+    sci->send(SCI_SETUNDOCOLLECTION, 0);
     sci->send(SCI_CLEARALL);
     SciUtil::addText(sci, d.utf8);
     sci->send(SCI_SETREADONLY, ro);
     sci->send(SCI_EMPTYUNDOBUFFER);
+    sci->send(SCI_SETUNDOCOLLECTION, collecting);
     sci->send(SCI_SETSAVEPOINT);
     for (ScintillaEditBase *v : m_views)
         v->send(SCI_GOTOPOS, 0);
@@ -1329,9 +1335,12 @@ bool EditorChild::revert(QString *error)
     for (ScintillaEditBase *v : m_views)
         v->send(SCI_SETEOLMODE, toSciEol(m_eol));
     sci->send(SCI_SETREADONLY, 0);
+    const bool collecting = sci->send(SCI_GETUNDOCOLLECTION) != 0;
+    sci->send(SCI_SETUNDOCOLLECTION, 0);   // emptied below anyway (see load)
     SciUtil::setText(sci, d.utf8);   // by length: NUL bytes stay
     sci->send(SCI_SETREADONLY, ro);
     sci->send(SCI_EMPTYUNDOBUFFER);
+    sci->send(SCI_SETUNDOCOLLECTION, collecting);
     sci->send(SCI_SETSAVEPOINT);
     sci->send(SCI_GOTOPOS, std::min<sptr_t>(pos, sci->send(SCI_GETLENGTH)));
     sci->send(SCI_SETFIRSTVISIBLELINE, firstLine);

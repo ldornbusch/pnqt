@@ -629,6 +629,35 @@ private slots:
         QVERIFY(!e.isModified());
     }
 
+    // Loading and Revert put the text in without undo collection: nothing to
+    // undo afterwards, typing is undoable again, and a view that had
+    // collection off (Follow Mode) keeps it off.
+    void loadingLeavesNothingToUndo()
+    {
+        const QString p = file("undo.txt", "first line\nsecond line\n");
+        EditorChild e;
+        QString error;
+        QVERIFY(e.load(p, &error));
+        ScintillaEditBase *sci = e.editor();
+        QVERIFY(!sci->send(SCI_CANUNDO));
+        QVERIFY(sci->send(SCI_GETUNDOCOLLECTION));
+        sci->send(SCI_ADDTEXT, 1, reinterpret_cast<sptr_t>("x"));
+        QVERIFY(sci->send(SCI_CANUNDO));
+        sci->send(SCI_UNDO);
+        QVERIFY(!sci->send(SCI_CANUNDO));
+        QCOMPARE(EditorCommands::text(sci), QByteArray("first line\nsecond line\n"));
+        sci->send(SCI_ADDTEXT, 1, reinterpret_cast<sptr_t>("y"));
+        QVERIFY(e.revert(&error));
+        QVERIFY(!sci->send(SCI_CANUNDO));
+        QVERIFY(sci->send(SCI_GETUNDOCOLLECTION));
+        QVERIFY(!e.isModified());
+
+        sci->send(SCI_SETUNDOCOLLECTION, 0);
+        QVERIFY(e.load(p, &error));
+        QVERIFY(!sci->send(SCI_GETUNDOCOLLECTION));
+        sci->send(SCI_SETUNDOCOLLECTION, 1);
+    }
+
     // A file opened with a chosen encoding keeps it when it is read again
     // (Revert, a reload): it is not guessed anew.
     void revertKeepsTheChosenEncoding()
