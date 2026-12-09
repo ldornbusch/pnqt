@@ -105,10 +105,33 @@ Args parse(const QStringList &args, const QString &cwd)
             next.readOnly = true;
         else if (name == QLatin1String("follow"))
             next.follow = true;
+        else if (name == QLatin1String("mcp"))
+            out.mcp = true;
+        else if (name == QLatin1String("mcp-port"))
+            out.mcpPort = value().toInt();
+        else if (name == QLatin1String("import-scheme")) {
+            out.importScheme = true;
+            if (const QString f = value(); !f.isEmpty())
+                out.importSchemes << f;
+        } else if (name == QLatin1String("output-dir"))
+            out.outputDir = value();
+        else if (name == QLatin1String("force"))
+            out.force = true;
         else
             out.errors << tr("unknown option %1").arg(arg);
     }
     return out;
+}
+
+bool mayNeedNoWindow(int argc, char *argv[])
+{
+    for (int i = 1; i < argc; ++i) {
+        const QString name = switchName(QString::fromLocal8Bit(argv[i])).section(QLatin1Char('='), 0, 0);
+        for (const char *s : {"h", "?", "help", "v", "version", "mcp", "import-scheme"})
+            if (name == QLatin1String(s))
+                return true;
+    }
+    return false;
 }
 
 QString usage()
@@ -125,7 +148,10 @@ QString usage()
               "  --startup-time      print the time to first paint and quit\n"
               "  --checkassoc        check the file associations (Options > Integration) now\n"
               "  --mcp               MCP server on stdio for AI clients (connects to the running editor, starts it if needed)\n"
-              "  --import-scheme F   convert a Programmer's Notepad .scheme file (with --output-dir, --force)\n"
+              "  --mcp-port N        with --mcp: the editor's MCP port, if not the one in Options > MCP Server\n"
+              "  --import-scheme F   convert a Programmer's Notepad .scheme file; more files may follow\n"
+              "  --output-dir DIR    with --import-scheme: where the .toml files go (default: <config>/schemes)\n"
+              "  --force             with --import-scheme: overwrite existing files\n"
               "  -h, --help          this text\n"
               "  -v, --version       the version\n"
               "\n"

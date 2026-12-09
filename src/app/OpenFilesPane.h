@@ -27,7 +27,7 @@ signals:
 
 private:
     QListWidgetItem *itemFor(const QMdiSubWindow *w) const;
-    void update(QMdiSubWindow *w);
+    void updateRow(QMdiSubWindow *w);   // name, icon and tooltip of its row
     void activate(QListWidgetItem *item);
     void follow(QMdiSubWindow *w);
 

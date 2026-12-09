@@ -14,6 +14,10 @@
 //   --startup-time      print the time to first paint and quit (implies --allowmulti)
 //   --checkassoc        check the file associations (Options > Integration) now
 //   -h, --help / -v, --version
+//   --mcp [--mcp-port N]                 MCP stdio bridge (no window)
+//   --import-scheme F... [--output-dir D] [--force]
+//                       convert PN .scheme files (no window); further
+//                       files on the line are .scheme files too
 //   -z X                ignored with its argument (Windows "replace Notepad")
 //   per file, before it (PN):
 //   -l, --line N        go to line N
@@ -46,12 +50,24 @@ struct Args {
     QString session;          // --session <name>
     bool help = false;
     bool version = false;
+    bool mcp = false;         // --mcp: stdio bridge to the running editor
+    int mcpPort = 0;          // --mcp-port N; 0: the MCP Server page's port
+    bool importScheme = false;   // --import-scheme given (then no window)
+    QStringList importSchemes;   // its files (repeatable)
+    QString outputDir;        // --output-dir D (import)
+    bool force = false;       // --force (import: overwrite)
     QVector<Open> files;
     QStringList errors;    // unknown switches, missing values
 };
 
 // `args` without the program name; relative files are resolved against `cwd`.
 Args parse(const QStringList &args, const QString &cwd);
+
+// Whether the command line may ask for something that needs no window
+// (--help, --version, --mcp, --import-scheme): main() then parses it with
+// a QCoreApplication first, which works without a display. Only a look at
+// the switch names, before any application object exists; parse() decides.
+bool mayNeedNoWindow(int argc, char *argv[]);
 
 // Text for --help.
 QString usage();

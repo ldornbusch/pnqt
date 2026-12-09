@@ -65,14 +65,14 @@ void OpenFilesPane::addWindow(QMdiSubWindow *w)
     auto *item = new QListWidgetItem;
     item->setData(kWindowRole, QVariant::fromValue<QObject *>(w));
     m_list->insertItem(0, item);
-    update(w);
+    updateRow(w);
     if (auto *e = qobject_cast<EditorChild *>(w))
-        connect(e, &EditorChild::stateChanged, this, [this, w] { update(w); });
-    connect(w, &QWidget::windowTitleChanged, this, [this, w] { update(w); });
+        connect(e, &EditorChild::stateChanged, this, [this, w] { updateRow(w); });
+    connect(w, &QWidget::windowTitleChanged, this, [this, w] { updateRow(w); });
     connect(w, &QObject::destroyed, this, [this, w] { delete itemFor(w); });
 }
 
-void OpenFilesPane::update(QMdiSubWindow *w)
+void OpenFilesPane::updateRow(QMdiSubWindow *w)
 {
     QListWidgetItem *item = itemFor(w);
     if (!item)

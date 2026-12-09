@@ -69,6 +69,26 @@ private slots:
         QCOMPARE(a.errors.size(), 1);
         QVERIFY(parse({"--help"}, {}).help);
         QVERIFY(CommandLine::usage().contains("--allowmulti"));
+
+        // The switches without a window, in the same parser.
+        a = parse({"--import-scheme", "x.scheme", "--import-scheme=y.scheme", "a.txt", "--output-dir", "out", "--force"},
+                  dir.path());
+        QVERIFY(a.importScheme && a.force && a.errors.isEmpty());
+        QCOMPARE(a.importSchemes, QStringList({"x.scheme", "y.scheme"}));
+        QCOMPARE(a.outputDir, QStringLiteral("out"));
+        QCOMPARE(a.files.size(), 1);   // more .scheme files for the import
+        a = parse({"--mcp", "--mcp-port", "8123"}, {});
+        QVERIFY(a.mcp && a.errors.isEmpty());
+        QCOMPARE(a.mcpPort, 8123);
+        auto noWindow = [](QList<QByteArray> list) {
+            list.prepend("pnqt");
+            QVector<char *> argv;
+            for (QByteArray &s : list)
+                argv << s.data();
+            return CommandLine::mayNeedNoWindow(int(argv.size()), argv.data());
+        };
+        QVERIFY(noWindow({"--version"}) && noWindow({"-h"}) && noWindow({"--mcp"}) && noWindow({"--import-scheme=x"}));
+        QVERIFY(!noWindow({"a.txt", "--line", "3"}) && !noWindow({"--mcp-port", "1"}));
     }
 
     void singleInstance()

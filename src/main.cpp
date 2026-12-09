@@ -14,7 +14,6 @@
 
 #include <QApplication>
 #include <QIcon>
-#include <QCommandLineParser>
 #include <QDateTime>
 #include <QDir>
 #include <QElapsedTimer>
@@ -27,37 +26,6 @@
 #endif
 
 namespace {
-
-// pnqt --import-scheme FILE... [--output-dir DIR] [--force]: converts PN
-// .scheme files without starting the GUI (works without a display).
-bool isImport(int argc, char *argv[])
-{
-    for (int i = 1; i < argc; ++i)
-        if (qstrcmp(argv[i], "--import-scheme") == 0 || qstrncmp(argv[i], "--import-scheme=", 16) == 0)
-            return true;
-    return false;
-}
-
-int importSchemes(int argc, char *argv[])
-{
-    QCoreApplication app(argc, argv);
-    QCoreApplication::setApplicationName(QStringLiteral("pnqt"));
-    QCommandLineParser parser;
-    parser.setApplicationDescription(QStringLiteral("Converts Programmer's Notepad .scheme files to PN-Qt schemes."));
-    parser.addHelpOption();
-    QCommandLineOption import(QStringLiteral("import-scheme"),
-                              QStringLiteral("PN .scheme file to convert (repeatable)."), QStringLiteral("file"));
-    QCommandLineOption output(QStringLiteral("output-dir"),
-                              QStringLiteral("Where to write the .toml files (default: <config>/schemes)."),
-                              QStringLiteral("dir"));
-    QCommandLineOption force(QStringLiteral("force"), QStringLiteral("Overwrite existing files."));
-    parser.addOptions({import, output, force});
-    parser.addPositionalArgument(QStringLiteral("files"), QStringLiteral("More .scheme files."), QStringLiteral("[files...]"));
-    parser.process(app);
-    SchemeRegistry::instance().load();   // built-in extensions for languages extmap.dat lacks
-    return PnSchemeImport::run(parser.values(import) + parser.positionalArguments(), parser.value(output),
-                               parser.isSet(force));
-}
 
 // pnqt --reset: the settings folder is moved aside (not deleted), like
 // PN's "clear user settings" for broken schemes or settings.
@@ -78,52 +46,47 @@ int resetSettings()
 
 int main(int argc, char *argv[])
 {
-    if (isImport(argc, argv))
-        return importSchemes(argc, argv);
-    // pnqt --mcp [--mcp-port N]: stdio bridge for AI clients that start the
-    // MCP server as a program; it talks to the running editor (started if
-    // needed) over its localhost HTTP endpoint. No display needed.
-    for (int i = 1; i < argc; ++i) {
-        if (qstrcmp(argv[i], "--mcp") != 0)
-            continue;
-        QCoreApplication app(argc, argv);
-        QCoreApplication::setApplicationName(QStringLiteral("pnqt"));
-        QCoreApplication::setOrganizationName(QStringLiteral("pnqt"));
-        int port = Prefs::number(QStringLiteral("mcp.port"));
-        for (int j = 1; j + 1 < argc; ++j)
-            if (qstrcmp(argv[j], "--mcp-port") == 0)
-                port = QByteArray(argv[j + 1]).toInt();
-        return Mcp::runStdioBridge(quint16(port), QCoreApplication::applicationFilePath());
-    }
-
-    // --help and --version need no window system: answered before the
-    // application object that would connect to one (a server without a
-    // display, a build script).
-    for (int i = 1; i < argc; ++i) {
-        const QByteArray a(argv[i]);
-        if (a != "--help" && a != "-h" && a != "-?" && a != "--version" && a != "-v")
-            continue;
+    // What needs no window is answered before the application object that
+    // would connect to one (a server without a display, a build script):
+    // --import-scheme, --mcp, --help, --version.
+    if (CommandLine::mayNeedNoWindow(argc, argv)) {
         QCoreApplication app(argc, argv);
         QCoreApplication::setApplicationName(QStringLiteral("pnqt"));
         QCoreApplication::setOrganizationName(QStringLiteral("pnqt"));
         Translation::install(&app);
         const CommandLine::Args args = CommandLine::parse(app.arguments().mid(1), QDir::currentPath());
-        if (!args.help && !args.version)
-            break;   // it was the value of another option
-#ifdef Q_OS_WIN
-        // A program for the desktop has no console of its own: write to
-        // the one it was started from.
-        if (AttachConsole(ATTACH_PARENT_PROCESS)) {
-            freopen("CONOUT$", "w", stdout);
-            fputc('\n', stdout);
+        if (args.importScheme) {
+            // pnqt --import-scheme FILE... [--output-dir DIR] [--force]
+            QStringList files = args.importSchemes;
+            for (const CommandLine::Open &o : args.files)
+                files << o.file;
+            SchemeRegistry::instance().load();   // built-in extensions for languages extmap.dat lacks
+            return PnSchemeImport::run(files, args.outputDir, args.force);
         }
+        if (args.mcp) {
+            // Stdio bridge for AI clients that start the MCP server as a
+            // program; it talks to the running editor (started if needed)
+            // over its localhost HTTP endpoint.
+            const int port = args.mcpPort > 0 ? args.mcpPort : Prefs::number(QStringLiteral("mcp.port"));
+            return Mcp::runStdioBridge(quint16(port), QCoreApplication::applicationFilePath());
+        }
+        if (args.help || args.version) {
+#ifdef Q_OS_WIN
+            // A program for the desktop has no console of its own: write
+            // to the one it was started from.
+            if (AttachConsole(ATTACH_PARENT_PROCESS)) {
+                freopen("CONOUT$", "w", stdout);
+                fputc('\n', stdout);
+            }
 #endif
-        if (args.help)
-            fputs(qPrintable(CommandLine::usage()), stdout);
-        else
-            fprintf(stdout, "pnqt %s\n", PNQT_VERSION);
-        fflush(stdout);
-        return 0;
+            if (args.help)
+                fputs(qPrintable(CommandLine::usage()), stdout);
+            else
+                fprintf(stdout, "pnqt %s\n", PNQT_VERSION);
+            fflush(stdout);
+            return 0;
+        }
+        // "--help" was the value of another option: on to the window.
     }
 
     QElapsedTimer startup;

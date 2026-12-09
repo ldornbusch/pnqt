@@ -46,16 +46,16 @@ public:
 
     // The view with focus (or the last one that had it). Commands go here.
     // Both load the text first if it is still pending (session restore).
-    ScintillaEditBase *editor() const
+    ScintillaEditBase *editor()
     {
-        if (m_pendingLoad)
-            const_cast<EditorChild *>(this)->ensureLoaded();
+        if (m_pendingLoad)   // the check inline: editor() is called often
+            ensureLoaded();
         return m_active;
     }
-    const QList<ScintillaEditBase *> &views() const
+    const QList<ScintillaEditBase *> &views()
     {
-        if (m_pendingLoad)
-            const_cast<EditorChild *>(this)->ensureLoaded();
+        if (m_pendingLoad)   // the check inline: editor() is called often
+            ensureLoaded();
         return m_views;
     }
 
@@ -65,10 +65,10 @@ public:
     void setPendingLoad(std::function<void(EditorChild *)> load, bool modified);
     bool isPending() const { return bool(m_pendingLoad); }
     // State getters call this, so a pending document answers as loaded.
-    void loadIfPending() const
+    void loadIfPending()
     {
         if (m_pendingLoad)
-            const_cast<EditorChild *>(this)->ensureLoaded();
+            ensureLoaded();
     }
     void ensureLoaded();
 
@@ -101,23 +101,23 @@ public:
     void setEncoding(TextFile::Encoding enc);   // takes effect on next save
     TextFile::Eol eol() const { return m_eol; }
     void setEol(TextFile::Eol eol, bool convertExisting);
-    int tabWidth() const;
+    int tabWidth();
     void setTabWidth(int width);   // this document only (File > Properties)
 
-    bool isReadOnly() const;
+    bool isReadOnly();
     void setReadOnly(bool on);       // File > Write protect
 
-    bool useTabs() const;
+    bool useTabs();
     void setUseTabs(bool on);        // Tools > Use Tabs
 
-    ViewOptions viewOptions() const { loadIfPending(); return m_viewOptions; }
+    ViewOptions viewOptions() { loadIfPending(); return m_viewOptions; }
     void setViewOptions(const ViewOptions &opt);
 
     // Window > Split Horizontal (views above each other) / Split Vertical
     // (side by side). As in PN, splits nest: a split window splits its
     // active view again.
     void split(Qt::Orientation dividerOrientation);
-    bool isSplit() const { loadIfPending(); return m_views.size() > 1; }
+    bool isSplit() { loadIfPending(); return m_views.size() > 1; }
     void closeView();                // Window > Close View
 
     // Window overlay (PN-Qt addition, see OverlaySession): transparency of
@@ -134,12 +134,12 @@ public:
     // View > Individual Output (Shift+F8): this window's own tool output,
     // below the text. Created on first use.
     OutputView *individualOutput(bool create);
-    bool individualOutputVisible() const;
+    bool individualOutputVisible();
     void setIndividualOutputVisible(bool on);
 
     // View > Minimap (PN-Qt addition): a minimap beside every view of this
     // window. New windows follow the "view/minimap" setting.
-    bool minimapVisible() const { loadIfPending(); return m_minimap; }
+    bool minimapVisible() { loadIfPending(); return m_minimap; }
     void setMinimapVisible(bool on);
     // View > Byte View (docs/hex-view.md): the file's bytes below the text.
     bool byteViewVisible() const;

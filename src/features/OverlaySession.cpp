@@ -21,7 +21,7 @@ namespace {
 constexpr int kAddedMarker = SciNumbers::DiffAddedMarker;     // line only in the primary document (green)
 constexpr int kRemovedMarker = SciNumbers::DiffRemovedMarker;   // line only in the secondary document (red)
 
-EditorView *viewOf(const EditorChild *e)
+EditorView *viewOf(EditorChild *e)
 {
     return static_cast<EditorView *>(e->editor());
 }

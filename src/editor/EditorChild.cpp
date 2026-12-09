@@ -951,7 +951,7 @@ OutputView *EditorChild::individualOutput(bool create)
     return m_output;
 }
 
-bool EditorChild::individualOutputVisible() const
+bool EditorChild::individualOutputVisible()
 {
     loadIfPending();
     return m_output && m_output->isVisibleTo(this);
@@ -1042,7 +1042,7 @@ void EditorChild::setEol(TextFile::Eol eol, bool convertExisting)
     emit stateChanged();
 }
 
-bool EditorChild::isReadOnly() const
+bool EditorChild::isReadOnly()
 {
     loadIfPending();
     return m_active->send(SCI_GETREADONLY) != 0;
@@ -1056,7 +1056,7 @@ void EditorChild::setReadOnly(bool on)
     emit stateChanged();
 }
 
-bool EditorChild::useTabs() const
+bool EditorChild::useTabs()
 {
     loadIfPending();
     return m_active->send(SCI_GETUSETABS) != 0;
@@ -1542,7 +1542,7 @@ void EditorChild::setEncoding(TextFile::Encoding enc)
     emit stateChanged();
 }
 
-int EditorChild::tabWidth() const
+int EditorChild::tabWidth()
 {
     return int(editor()->send(SCI_GETTABWIDTH));
 }
@@ -1696,13 +1696,14 @@ void EditorChild::setUntitledNumber(int n)
 
 QJsonObject EditorChild::sessionState() const
 {
+    // Only for loaded documents (the session keeps a pending one's state).
     ScintillaEditBase *sci = m_views.first();
     QJsonObject j;
     j.insert(QStringLiteral("scheme"), m_schemeName);
     j.insert(QStringLiteral("encoding"), encodingKey(m_encoding));
     j.insert(QStringLiteral("eol"), eolKey(m_eol));
-    j.insert(QStringLiteral("readOnly"), isReadOnly());
-    j.insert(QStringLiteral("useTabs"), useTabs());
+    j.insert(QStringLiteral("readOnly"), m_active->send(SCI_GETREADONLY) != 0);
+    j.insert(QStringLiteral("useTabs"), m_active->send(SCI_GETUSETABS) != 0);
     j.insert(QStringLiteral("view"), QJsonObject{{QStringLiteral("lineNumbers"), m_viewOptions.lineNumbers},
                                                  {QStringLiteral("whitespace"), m_viewOptions.whitespace},
                                                  {QStringLiteral("eolMarkers"), m_viewOptions.eolMarkers},
@@ -1714,7 +1715,7 @@ QJsonObject EditorChild::sessionState() const
     j.insert(QStringLiteral("transparency"), m_transparency);
     if (m_follow)
         j.insert(QStringLiteral("follow"), true);
-    j.insert(QStringLiteral("individualOutput"), individualOutputVisible());
+    j.insert(QStringLiteral("individualOutput"), m_output && m_output->isVisibleTo(this));
     QJsonArray views;
     for (ScintillaEditBase *v : m_views)
         views.append(viewState(v));
