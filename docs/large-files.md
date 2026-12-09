@@ -37,10 +37,13 @@ What this says:
 - Files over 32 MB open without syntax highlighting; files over 1 GB are refused with a message.
 - Files that are not text and files over 32 MB open without the minimap (`3f8e89e`).
 - The scroll bar scan is 3 to 5 times faster with the same result: line ends found with `memchr`, characters counted eight bytes at a time. On 640 MB: log 1,188 → 353 ms, random bytes 2,719 → 575 ms. A test compares it with the old byte-by-byte count on thousands of random texts.
+- Ideas from PN 2.4's `CTextView::OpenFile`, measured: loading without undo collection (PN did the same; Scintilla kept a second copy of the whole file in its undo history), `f519086`. Reserving Scintilla's memory up front (`SCI_ALLOCATE`, as PN did) gained nothing measurable; reading in 1 MB blocks saves memory, not time.
+- An outside change with another size no longer reads the file for its checksum (`c5f62fe`).
+- The checksum of files from 4 MB on is computed in a background thread while Scintilla takes the text; it is waited for only when needed (an outside change with the same size, saving the session).
+- Result for 640 MB of random bytes: window shown after 2.0 s (was 4.3 s), usable after about 2.6 s (was 7 s), peak memory 2.07 GB (was 2.7 GB).
 
 ## Part 1: cheaper loading for the normal editor (*open*, to discuss with the timings)
 Candidates, each to be measured again:
-- **Checksum**: compute it in the background while Scintilla takes the text, use a faster hash, or compare it only when size and time on disk say the file changed.
 - **Scroll bar scan** (made faster before 0.1.0, see above). Next: after an edit, look only at the changed lines, unless the widest line itself was changed or deleted; today every deleted line or Enter in a large file starts a full scan 300 ms later. A background thread for the first scan after loading only if a freeze is still noticeable after that (decided 9 Dec: no thread for now). Leaving the scan out and relying on Scintilla's own width tracking was rejected: the horizontal scroll bar would be too short until the longest line has been seen.
 - **Text check and decode**: one pass instead of the UTF-8 check and the line-ending check separately.
 - **Read straight into Scintilla** where the file is valid UTF-8, without the extra copy.

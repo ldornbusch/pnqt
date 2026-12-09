@@ -9,6 +9,7 @@
 #include <QString>
 
 #include <functional>
+#include <future>
 #include <optional>
 
 struct ClipContext;
@@ -173,8 +174,18 @@ public:
         QByteArray sha1;    // hex
         bool isValid() const { return size >= 0; }
     };
-    DiskState diskState() const { return m_diskState; }
-    void setDiskState(const DiskState &state) { m_diskState = state; }
+    // The checksum of a large file is computed in the background after
+    // loading or saving; asking for the state waits for it if needed.
+    DiskState diskState() const
+    {
+        takeChecksum();
+        return m_diskState;
+    }
+    void setDiskState(const DiskState &state)
+    {
+        m_checksum = {};
+        m_diskState = state;
+    }
     static DiskState diskStateOf(const QString &path);   // the file as it is now
     // Whether the file's text differs from `base`: another size is another
     // text (no need to read it), the same size and time is the same text;
@@ -300,6 +311,9 @@ protected:
 
 private:
     static bool readWhole(const QString &path, QByteArray *raw, QString *error);
+    // The file is `bytes` now (just read or written): size, time and checksum.
+    void rememberDiskState(const QByteArray &bytes);
+    void takeChecksum() const;   // waits for a background checksum
     static qint64 s_largeFileBytes;
     static qint64 s_maxFileBytes;
     ScintillaEditBase *createView(QSplitter *into = nullptr);
@@ -354,7 +368,8 @@ private:
     MiniToolBar *m_miniBar = nullptr;
     CommandBar *m_commandBar = nullptr;
     quint64 m_contentVersion = 0;
-    DiskState m_diskState;
+    mutable DiskState m_diskState;
+    mutable std::shared_future<QByteArray> m_checksum;   // still being computed
     bool m_ignoreDiskChanges = false;   // "Do not check for updates to this file"
     bool m_missingNoticed = false;
     int m_diskWritable = -1;            // last seen; -1 = not yet

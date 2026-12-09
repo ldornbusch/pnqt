@@ -36,7 +36,9 @@
 #include <QCloseEvent>
 #include <QCryptographicHash>
 #include <QDateTime>
+#include <QThreadPool>
 #include <algorithm>
+#include <memory>
 #include <QKeyEvent>
 #include <QContextMenuEvent>
 #include <QDir>
@@ -1235,8 +1237,7 @@ bool EditorChild::load(const QString &path, QString *error, std::optional<TextFi
     const TextFile::Decoded d = encoding ? TextFile::decodeAs(raw, *encoding, defaultEol) : TextFile::decode(raw, defaultEol);
 
     m_path = QFileInfo(path).absoluteFilePath();
-    m_diskState = {raw.size(), QFileInfo(m_path).lastModified().toMSecsSinceEpoch(),
-                   QCryptographicHash::hash(raw, QCryptographicHash::Sha1).toHex()};
+    rememberDiskState(raw);
     m_encoding = d.encoding;
     m_chosenEncoding = encoding;
     m_oddByte = d.oddByte;
@@ -1323,8 +1324,7 @@ bool EditorChild::revert(QString *error)
     const TextFile::Eol defaultEol = TextFile::eolFromName(Prefs::text(QStringLiteral("editor.lineEndings")));
     const TextFile::Decoded d = m_chosenEncoding ? TextFile::decodeAs(raw, *m_chosenEncoding, defaultEol)
                                                  : TextFile::decode(raw, defaultEol);
-    m_diskState = {raw.size(), QFileInfo(m_path).lastModified().toMSecsSinceEpoch(),
-                   QCryptographicHash::hash(raw, QCryptographicHash::Sha1).toHex()};
+    rememberDiskState(raw);
     ScintillaEditBase *sci = m_active;
     const sptr_t firstLine = sci->send(SCI_GETFIRSTVISIBLELINE);
     const sptr_t pos = sci->send(SCI_GETCURRENTPOS);
@@ -1380,8 +1380,7 @@ bool EditorChild::saveTo(const QString &path, QString *error)
     m_oddByte = -1;   // written without it: the document is what is on disk now
     const bool wasPlain = isUntitled() || m_schemeName == SchemeRegistry::instance().plainText()->name;
     m_path = QFileInfo(path).absoluteFilePath();
-    m_diskState = {bytes.size(), QFileInfo(m_path).lastModified().toMSecsSinceEpoch(),
-                   QCryptographicHash::hash(bytes, QCryptographicHash::Sha1).toHex()};
+    rememberDiskState(bytes);
     m_active->send(SCI_SETSAVEPOINT);
     if (wasPlain)
         setScheme(SchemeRegistry::instance().schemeForFile(m_path)->name);
@@ -1870,6 +1869,37 @@ EditorChild::DiskState EditorChild::diskStateOf(const QString &path)
             QCryptographicHash::hash(raw, QCryptographicHash::Sha1).toHex()};
 }
 
+namespace {
+// From this size on, the checksum is computed in the background (SHA-1 does
+// about 350 MB/s): the window doesn't wait for it.
+constexpr qint64 kChecksumInBackground = 4 * 1024 * 1024;
+} // namespace
+
+void EditorChild::rememberDiskState(const QByteArray &bytes)
+{
+    m_checksum = {};   // an older one still running is not wanted any more
+    m_diskState = {bytes.size(), QFileInfo(m_path).lastModified().toMSecsSinceEpoch(), {}};
+    if (bytes.size() < kChecksumInBackground) {
+        m_diskState.sha1 = QCryptographicHash::hash(bytes, QCryptographicHash::Sha1).toHex();
+        return;
+    }
+    // The bytes are shared with the thread, not copied, and kept until it is
+    // done; nothing changes them.
+    auto promise = std::make_shared<std::promise<QByteArray>>();
+    m_checksum = promise->get_future().share();
+    QThreadPool::globalInstance()->start([promise, bytes] {
+        promise->set_value(QCryptographicHash::hash(bytes, QCryptographicHash::Sha1).toHex());
+    });
+}
+
+void EditorChild::takeChecksum() const
+{
+    if (!m_checksum.valid())
+        return;
+    m_diskState.sha1 = m_checksum.get();
+    m_checksum = {};
+}
+
 bool EditorChild::changedOnDisk(const QString &path, const DiskState &base)
 {
     const QFileInfo fi(path);
@@ -2026,13 +2056,17 @@ void EditorChild::checkDisk()
         return;
     // Another size is another text: the file is read for its checksum only
     // when the size stayed (a growing log would be read on every check).
-    const DiskState now = fi.size() != m_diskState.size
-                              ? DiskState{fi.size(), fi.lastModified().toMSecsSinceEpoch(), {}}
-                              : diskStateOf(m_path);
+    const bool sameSize = fi.size() == m_diskState.size;
+    if (sameSize)
+        takeChecksum();   // a large file's, if it is still being computed
+    const DiskState now = sameSize ? diskStateOf(m_path)
+                                   : DiskState{fi.size(), fi.lastModified().toMSecsSinceEpoch(), {}};
     if (!now.isValid())
         return;
     const bool sameText = !now.sha1.isEmpty() && now.sha1 == m_diskState.sha1;
     const DiskState before = m_diskState;
+    const std::shared_future<QByteArray> beforeChecksum = m_checksum;
+    m_checksum = {};
     m_diskState = now;   // asked once per change
     if (sameText)        // only touched
         return;
@@ -2061,6 +2095,7 @@ void EditorChild::checkDisk()
         if (box.clickedButton() == compare) {
             // Not answered yet: ask again the next time the window is checked.
             m_diskState = before;
+            m_checksum = beforeChecksum;
             emit compareWithDiskRequested();
             return;
         }
@@ -2097,6 +2132,7 @@ bool EditorChild::loadDiskVersion(QString *error)
     }
     const TextFile::Decoded d = m_chosenEncoding ? TextFile::decodeAs(raw, *m_chosenEncoding, m_eol)
                                                  : TextFile::decode(raw, m_eol);
+    rememberDiskState(raw);   // a large file's checksum runs while the lines are compared
     m_encoding = d.encoding;
     m_oddByte = d.oddByte;
     m_eol = d.eol;
@@ -2108,8 +2144,6 @@ bool EditorChild::loadDiskVersion(QString *error)
     m_active->send(SCI_SETSAVEPOINT);
     if (changes.hunks)
         emit reloaded(before, changes.hunks, changes.added, changes.removed);
-    m_diskState = {raw.size(), QFileInfo(m_path).lastModified().toMSecsSinceEpoch(),
-                   QCryptographicHash::hash(raw, QCryptographicHash::Sha1).toHex()};
     updateTitle();
     emit stateChanged();
     return true;

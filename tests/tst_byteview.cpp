@@ -19,6 +19,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QClipboard>
+#include <QCryptographicHash>
 #include <QDateTime>
 #include <QJsonObject>
 #include <QKeyEvent>
@@ -691,6 +692,48 @@ private slots:
         QVERIFY(EditorChild::changedOnDisk(p, noSum));   // can't tell: changed
         QVERIFY(QFile::remove(p));
         QVERIFY(EditorChild::changedOnDisk(p, base));
+    }
+
+    // A large file's checksum is computed in the background; whoever asks
+    // gets the right one, a window closed or reloaded meanwhile is fine.
+    void checksumInBackground()
+    {
+        QByteArray first = QByteArray("some text of a large file\n").repeated(220000);   // 5.7 MB
+        QByteArray second = first;
+        second[10] = 'X';
+        const QString p = file("large.txt", first);
+        const QByteArray sumFirst = QCryptographicHash::hash(first, QCryptographicHash::Sha1).toHex();
+        const QByteArray sumSecond = QCryptographicHash::hash(second, QCryptographicHash::Sha1).toHex();
+        {
+            EditorChild closed;   // closed while the checksum runs
+            QString error;
+            QVERIFY(closed.load(p, &error));
+        }
+        EditorChild e;
+        QString error;
+        QVERIFY(e.load(p, &error));
+        QCOMPARE(e.diskState().sha1, sumFirst);
+        QCOMPARE(e.diskState().size, first.size());
+        // Read again before the first checksum is done: the second one counts.
+        QVERIFY(e.load(p, &error));
+        {
+            QFile f(p);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(second);
+        }
+        QVERIFY(e.revert(&error));
+        QCOMPARE(e.diskState().sha1, sumSecond);
+        // Saving: the checksum of what was written.
+        ScintillaEditBase *sci = e.editor();
+        sci->send(SCI_SETTARGETRANGE, 10, 11);
+        sci->send(SCI_REPLACETARGET, 1, reinterpret_cast<sptr_t>(first.constData() + 10));   // back to the first text
+        QVERIFY(e.save());
+        QCOMPARE(e.diskState().sha1, sumFirst);
+        QVERIFY(!EditorChild::changedOnDisk(p, e.diskState()));
+        // Small files as before, at once.
+        const QString small = file("small.txt", "abc\n");
+        QVERIFY(e.load(small, &error));
+        QCOMPARE(e.diskState().sha1, QCryptographicHash::hash("abc\n", QCryptographicHash::Sha1).toHex());
     }
 
     // A file opened with a chosen encoding keeps it when it is read again
