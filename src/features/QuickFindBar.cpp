@@ -1,4 +1,5 @@
 #include "features/QuickFindBar.h"
+#include "schemes/StyleApplier.h"
 
 #include <QCheckBox>
 #include <QHBoxLayout>
@@ -71,7 +72,7 @@ bool QuickFindBar::wholeWord() const { return m_wholeWord->isChecked(); }
 void QuickFindBar::setNotFound(bool notFound)
 {
     m_edit->setStyleSheet(notFound && !m_edit->text().isEmpty()
-                              ? QStringLiteral("QLineEdit { background: #c84040; color: white; }")
+                              ? StyleApplier::messageStyle(StyleApplier::Message::ErrorBackground)
                               : QString());
 }
 

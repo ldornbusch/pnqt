@@ -1,4 +1,5 @@
 #include "features/Follow.h"
+#include "schemes/StyleApplier.h"
 
 #include "editor/SciUtil.h"
 #include "editor/EditorChild.h"
@@ -590,7 +591,7 @@ void FollowSession::setFilter(const QString &text, bool regex)
         m_filter.clear();   // while typing an unfinished pattern: show everything
     if (m_filterEdit) {
         m_filterEdit->setStyleSheet(regex && !text.isEmpty() && !m_filterRe.isValid()
-                                        ? QStringLiteral("QLineEdit { color: #d03030; }")
+                                        ? StyleApplier::messageStyle(StyleApplier::Message::Error)
                                         : QString());
         if (m_filterEdit->text() != text)
             m_filterEdit->setText(text);

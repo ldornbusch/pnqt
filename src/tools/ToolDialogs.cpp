@@ -1,4 +1,5 @@
 #include "tools/ToolDialogs.h"
+#include "schemes/StyleApplier.h"
 
 #include "schemes/Scheme.h"
 #include "schemes/SchemeRegistry.h"
@@ -101,7 +102,7 @@ ToolEditorDialog::ToolEditorDialog(const Tool &tool, bool isNew,
     shortcutRow->addWidget(m_shortcut, 1);
     shortcutRow->addWidget(clear);
     m_shortcutNote = new QLabel;
-    m_shortcutNote->setStyleSheet(QStringLiteral("color: #c07000;"));
+    m_shortcutNote->setStyleSheet(StyleApplier::messageStyle(StyleApplier::Message::Warning));
     connect(m_shortcut, &QKeySequenceEdit::keySequenceChanged, this, &ToolEditorDialog::enableButtons);
     m_isFilter = new QCheckBox(tr("This tool will modify the current file."));
     m_isFilter->setToolTip(tr("The file is reloaded when the tool has finished"));

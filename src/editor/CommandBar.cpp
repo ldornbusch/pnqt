@@ -1,4 +1,5 @@
 #include "editor/CommandBar.h"
+#include "schemes/StyleApplier.h"
 
 #include "settings/Settings.h"
 
@@ -83,7 +84,7 @@ void CommandBar::setMessage(const QString &text, bool error)
     m_message->setText(text);
     QPalette pal = m_message->palette();
     if (error)
-        pal.setColor(QPalette::WindowText, QColor(0xd0, 0x30, 0x30));
+        pal.setColor(QPalette::WindowText, StyleApplier::messageColour(StyleApplier::Message::Error));
     else
         pal.setColor(QPalette::WindowText, palette().color(QPalette::WindowText));
     m_message->setPalette(pal);

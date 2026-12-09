@@ -33,6 +33,16 @@ QColor editorColour(const Theme &theme, const char *key, const QColor &fallback)
 // The same for the current theme.
 QColor editorColour(const char *key, const QColor &fallback);
 
+// Colours of messages in the interface, not in the text (an error or a
+// warning in a dialog or the status bar, "not found" in Quick Find): the
+// theme's [editor] message_error, message_warning, message_error_bg. One
+// red for every error, readable on the window background in both modes.
+enum class Message { Error, Warning, ErrorBackground };
+QColor messageColour(Message m);
+// A style sheet for a label or line edit showing that message: text in the
+// colour, or white text on ErrorBackground.
+QString messageStyle(Message m);
+
 // The keys that can be overridden, with their labels (Options.cpp).
 struct ColourKey {
     const char *key;

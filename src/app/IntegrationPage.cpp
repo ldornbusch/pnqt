@@ -1,4 +1,5 @@
 #include "app/IntegrationPage.h"
+#include "schemes/StyleApplier.h"
 
 #include "app/FileAssociations.h"
 
@@ -110,7 +111,7 @@ Prefs::CustomPage customPage()
                     const bool ours = FileAssociations::isOurs(e);
                     item->setText(2, ours ? tr("yes") : tr("no (another program)"));
                     if (!ours)
-                        item->setForeground(2, QColor(0xc0, 0x30, 0x30));
+                        item->setForeground(2, StyleApplier::messageColour(StyleApplier::Message::Error));
                 }
             }
         };

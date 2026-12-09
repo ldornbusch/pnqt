@@ -251,4 +251,22 @@ QColor editorColour(const char *key, const QColor &fallback)
     return t ? editorColour(*t, key, fallback) : fallback;
 }
 
+QColor messageColour(Message m)
+{
+    const bool night = ThemeManager::instance().isNight();
+    switch (m) {
+    case Message::Error: return editorColour("message_error", night ? QColor(0xff, 0x6b, 0x6b) : QColor(0xc6, 0x28, 0x28));
+    case Message::Warning: return editorColour("message_warning", night ? QColor(0xe8, 0xa0, 0x40) : QColor(0xb0, 0x60, 0x00));
+    case Message::ErrorBackground: break;
+    }
+    return editorColour("message_error_bg", night ? QColor(0xa0, 0x30, 0x30) : QColor(0xc8, 0x40, 0x40));
+}
+
+QString messageStyle(Message m)
+{
+    if (m == Message::ErrorBackground)
+        return QStringLiteral("color: white; background: %1;").arg(messageColour(m).name());
+    return QStringLiteral("color: %1;").arg(messageColour(m).name());
+}
+
 } // namespace StyleApplier

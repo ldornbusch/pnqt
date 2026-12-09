@@ -24,6 +24,10 @@ indent_guide = "#3a3a3a"
 edge = "#3a3a3a"
 change_new = "#8a7010"
 change_removed = "#ff5050"
+# Messages in the interface: errors, warnings, "not found" in Quick Find
+message_error = "#ff6b6b"
+message_warning = "#e8a040"
+message_error_bg = "#a03030"
 # View > Byte View
 byte_invalid = "#802020"
 byte_bom = "#5a3070"

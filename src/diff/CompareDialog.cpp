@@ -1,4 +1,5 @@
 #include "diff/CompareDialog.h"
+#include "schemes/StyleApplier.h"
 
 #include "editor/EditorChild.h"
 
@@ -74,7 +75,7 @@ CompareDialog::CompareDialog(const QList<EditorChild *> &open, EditorChild *curr
     grid->addWidget(swap, 0, 3, 2, 1);
 
     m_error = new QLabel(this);
-    m_error->setStyleSheet(QStringLiteral("color: #d03030;"));
+    m_error->setStyleSheet(StyleApplier::messageStyle(StyleApplier::Message::Error));
     auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
     m_ok = buttons->button(QDialogButtonBox::Ok);
     m_ok->setText(tr("&Compare"));

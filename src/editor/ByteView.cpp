@@ -647,7 +647,7 @@ void ByteView::updateInfo()
         text += QStringLiteral("   \u26A0 ") + warn;
     if (m_info->text() != text)
         m_info->setText(text);
-    m_info->setStyleSheet(warn.isEmpty() ? QString() : QStringLiteral("color: #d07000"));
+    m_info->setStyleSheet(warn.isEmpty() ? QString() : StyleApplier::messageStyle(StyleApplier::Message::Warning));
 }
 
 void ByteView::resizeEvent(QResizeEvent *event)

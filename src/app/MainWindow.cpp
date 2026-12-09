@@ -1,4 +1,5 @@
 #include "app/MainWindow.h"
+#include "schemes/StyleApplier.h"
 #include "app/MainWindowParts.h"
 
 #include "app/FileDialogs.h"
@@ -241,7 +242,6 @@ MainWindow::MainWindow(QWidget *parent)
     statusBar()->addWidget(m_selLabel, 1);
     m_recLabel = new QLabel(tr("● REC"), this);
     m_recLabel->setObjectName(QStringLiteral("status.recording"));
-    m_recLabel->setStyleSheet(QStringLiteral("color: #d03030; font-weight: bold"));
     m_recLabel->setToolTip(tr("Recording a macro: Tools > Stop Recording saves it"));
     m_recLabel->hide();
     statusBar()->addPermanentWidget(m_recLabel);
@@ -406,8 +406,10 @@ MainWindow::MainWindow(QWidget *parent)
     connect(&ThemeManager::instance(), &ThemeManager::themeChanged, this, [this] {
         updateNightModeActions();
         updateMdiBackground();
+        m_recLabel->setStyleSheet(StyleApplier::messageStyle(StyleApplier::Message::Error) + QStringLiteral(" font-weight: bold"));
     });
     updateMdiBackground();
+    m_recLabel->setStyleSheet(StyleApplier::messageStyle(StyleApplier::Message::Error) + QStringLiteral(" font-weight: bold"));
     connect(&SchemeRegistry::instance(), &SchemeRegistry::reloaded, this, [this] {
         updateSchemeCombo();
         updateStatus();
@@ -1849,7 +1851,7 @@ void MainWindow::updateStatus()
         if (!ci.warning.isEmpty())
             text += QStringLiteral(" \u26A0");
         m_charLabel->setText(text);
-        m_charLabel->setStyleSheet(ci.warning.isEmpty() ? QString() : QStringLiteral("color: #d07000"));
+        m_charLabel->setStyleSheet(ci.warning.isEmpty() ? QString() : StyleApplier::messageStyle(StyleApplier::Message::Warning));
     }
     // PN: the selection length in the message pane.
     QString sel;
@@ -2071,7 +2073,7 @@ void MainWindow::updateMcp()
         connect(m_mcp, &Mcp::Server::toolCalled, this, [this, flash](const QString &name, bool ok) {
             // A short highlight on every tool call, so the user sees the AI at work.
             m_mcpLabel->setStyleSheet(ok ? QStringLiteral("color: palette(highlighted-text); background: palette(highlight);")
-                                         : QStringLiteral("color: white; background: #b03030;"));
+                                         : StyleApplier::messageStyle(StyleApplier::Message::ErrorBackground));
             m_mcpLabel->setProperty("lastTool", name);
             flash->start();
         });

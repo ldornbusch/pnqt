@@ -1,4 +1,5 @@
 #include "features/FindDialog.h"
+#include "schemes/StyleApplier.h"
 #include "prefs/Registry.h"
 
 #include "help/HelpContext.h"
@@ -389,7 +390,7 @@ bool FindDialog::backups() const
 void FindDialog::setStatus(const QString &text, bool error)
 {
     m_status->setText(text);
-    m_status->setStyleSheet(error ? QStringLiteral("color: #d03030;") : QString());
+    m_status->setStyleSheet(error ? StyleApplier::messageStyle(StyleApplier::Message::Error) : QString());
 }
 
 void FindDialog::rememberHistory()
