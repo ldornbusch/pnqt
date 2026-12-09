@@ -11,6 +11,7 @@
 #include "schemes/PnSchemeImport.h"
 #include "schemes/SchemeRegistry.h"
 #include "schemes/ThemeManager.h"
+#include "pnqt_version.h"
 
 #include <QApplication>
 #include <QIcon>

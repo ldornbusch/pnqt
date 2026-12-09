@@ -157,7 +157,10 @@ qt_add_resources(pnqt_core pnqt_help PREFIX /help BASE ${CMAKE_CURRENT_SOURCE_DI
 target_include_directories(pnqt_core PUBLIC src)
 # Our own lexers (src/schemes/lexers) use Lexilla's lexlib.
 target_include_directories(pnqt_core PRIVATE third_party/lexilla/lexlib)
-target_compile_definitions(pnqt_core PUBLIC PNQT_VERSION="${PROJECT_VERSION}")
+# PNQT_VERSION in a generated header (rewritten only when the version
+# changes), not a compile definition that would rebuild everything.
+configure_file(src/app/pnqt_version.h.in ${CMAKE_CURRENT_BINARY_DIR}/generated/pnqt_version.h @ONLY)
+target_include_directories(pnqt_core PUBLIC ${CMAKE_CURRENT_BINARY_DIR}/generated)
 target_link_libraries(pnqt_core PUBLIC Qt6::Widgets Qt6::Network Qt6::PrintSupport scintilla lexilla PRIVATE tomlplusplus)
 if(PNQT_LINUX)
     target_link_libraries(pnqt_core PRIVATE Qt6::DBus)

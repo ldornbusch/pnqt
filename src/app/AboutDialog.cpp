@@ -1,6 +1,7 @@
 #include "app/AboutDialog.h"
 
 #include "schemes/ThemeManager.h"
+#include "pnqt_version.h"
 
 #include <QAbstractTextDocumentLayout>
 #include <QDateTime>

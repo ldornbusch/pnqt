@@ -3,6 +3,7 @@
 #include "app/AboutDialog.h"
 #include "schemes/SchemeRegistry.h"
 #include "schemes/ThemeManager.h"
+#include "pnqt_version.h"
 
 #include <QAbstractButton>
 #include <QFile>
