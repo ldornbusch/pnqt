@@ -1,6 +1,7 @@
 #include "schemes/ThemeManager.h"
 
 #include "app/WindowFrame.h"
+#include "prefs/Registry.h"
 
 #include "schemes/SchemeRegistry.h"
 #include "schemes/Theme.h"
@@ -24,10 +25,6 @@
 #endif
 
 namespace {
-
-const char kModeKey[] = "view/night_mode";
-const char kLightKey[] = "view/light_theme";
-const char kNightKey[] = "view/night_theme";
 
 QString modeToString(ThemeManager::Mode m)
 {
@@ -107,10 +104,9 @@ ThemeManager &ThemeManager::instance()
 
 void ThemeManager::init()
 {
-    QSettings &ini = Settings::ini();
-    m_mode = modeFromString(ini.value(kModeKey).toString());
-    m_lightTheme = ini.value(kLightKey, QStringLiteral("light")).toString();
-    m_nightTheme = ini.value(kNightKey, QStringLiteral("night")).toString();
+    m_mode = modeFromString(Prefs::text(QStringLiteral("view.nightMode")));
+    m_lightTheme = Prefs::text(QStringLiteral("view.lightTheme"));
+    m_nightTheme = Prefs::text(QStringLiteral("view.nightTheme"));
     m_originalStyle = QApplication::style()->name();
     m_originalPalette = QApplication::palette();
     m_systemDark = detectSystemDark();
@@ -148,7 +144,7 @@ void ThemeManager::setThemeNames(const QString &light, const QString &night)
 void ThemeManager::setMode(Mode mode)
 {
     m_mode = mode;
-    Settings::ini().setValue(kModeKey, modeToString(mode));
+    Prefs::Registry::instance().setValue(QStringLiteral("view.nightMode"), modeToString(mode));
     if (isNight() != m_lastNight) {
         m_lastNight = isNight();
         applyChrome();

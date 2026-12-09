@@ -32,6 +32,9 @@ bool hasTranslation(const QString &lang)
 
 QString language()
 {
+    // Read before the options registry exists, on purpose: the registry
+    // translates its labels when it is built, so it must come after the
+    // translation is installed. Key and default as interface.language.
     const QString chosen = Settings::ini().value(QStringLiteral("interface/language"), QStringLiteral("auto")).toString();
     if (chosen != QLatin1String("auto") && hasTranslation(chosen))
         return chosen;
