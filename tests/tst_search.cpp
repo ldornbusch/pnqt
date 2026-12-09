@@ -250,6 +250,17 @@ private slots:
         o.replaceText = QStringLiteral("$2$1");
         QCOMPARE(Search::replaceAll(&sci, o), 2);
         QCOMPARE(EditorCommands::text(&sci), QByteArray("\xFF\xC3 1a \xC3\xA9 2b"));
+
+        // A U+FEFF inside the text counts as a character (Qt's fromUcs4
+        // would drop it and shift every match behind it).
+        setText("\xFF a=1 \xEF\xBB\xBF b=2");
+        QCOMPARE(Search::replaceAll(&sci, o), 2);
+        QCOMPARE(EditorCommands::text(&sci), QByteArray("\xFF 1a \xEF\xBB\xBF 2b"));
+        // \x{FEFF} in a pattern finds it.
+        o.findText = QStringLiteral("\\x{FEFF}");
+        o.replaceText = QStringLiteral("|");
+        QCOMPARE(Search::replaceAll(&sci, o), 1);
+        QCOMPARE(EditorCommands::text(&sci), QByteArray("\xFF 1a | 2b"));
     }
 };
 

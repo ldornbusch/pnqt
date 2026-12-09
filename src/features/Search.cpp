@@ -5,6 +5,7 @@
 #include <Scintilla.h>
 
 #include "editor/ByteView.h"
+#include "editor/CharInfo.h"
 #include "editor/TextFile.h"
 #include "features/Regex.h"
 
@@ -76,8 +77,7 @@ struct DocText {
                 invalid.push_back(text.size());
                 text += QChar(QChar::ReplacementCharacter);
             } else {
-                const char32_t c = char32_t(cp);
-                text += QString::fromUcs4(&c, 1);
+                text += CharInfo::text(cp);
             }
             i += n;
         }

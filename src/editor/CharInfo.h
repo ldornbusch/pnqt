@@ -44,6 +44,10 @@ Info at(EditorChild *e, Sci_Position pos);
 // "U+00E9 LATIN SMALL LETTER E WITH ACUTE · C3 A9"
 QString summary(const Info &info);
 QString codePointText(int codePoint);   // "U+00E9"
+// One code point as text (one or two UTF-16 units); empty if it is no
+// code point. Unlike QString::fromUcs4 it keeps U+FEFF, which Qt drops as a
+// byte order mark.
+QString text(int codePoint);
 
 // Options > Visual Help > Mark characters: an indicator on suspicious (or
 // all non-ASCII) characters in the visible lines, and invisible characters

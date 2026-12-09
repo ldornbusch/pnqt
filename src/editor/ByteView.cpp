@@ -142,7 +142,7 @@ void Map::ensure()
         else if (singleByte)
             offset += 1;
         else   // a multi-byte code page: encode the character on its own
-            offset += TextFile::encode(cp < 0 ? QByteArray("?") : QString::fromUcs4(reinterpret_cast<const char32_t *>(&cp), 1).toUtf8(),
+            offset += TextFile::encode(cp < 0 ? QByteArray("?") : CharInfo::text(cp).toUtf8(),
                                        m_encoding)
                           .size();
     }
@@ -346,7 +346,7 @@ QString glyph(const Bytes::Unit &u)
         break;
     }
     const char32_t cp = char32_t(u.codePoint);
-    QString s = QString::fromUcs4(&cp, 1);
+    QString s = CharInfo::text(u.codePoint);
     const QChar::Category cat = QChar::category(cp);
     if (cat == QChar::Mark_NonSpacing || cat == QChar::Mark_SpacingCombining || cat == QChar::Mark_Enclosing)
         s.prepend(QChar(0x25CC));   // a combining mark on a dotted circle

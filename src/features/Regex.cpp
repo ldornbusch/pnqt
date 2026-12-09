@@ -1,4 +1,5 @@
 #include "features/Regex.h"
+#include "editor/CharInfo.h"
 
 #include <QCoreApplication>
 
@@ -102,7 +103,7 @@ QString expand(const QRegularExpressionMatch &m, const QString &t, const QString
                 bool ok = false;
                 const uint code = hex.toUInt(&ok, 16);
                 if (ok && (braced || hex.size() == 2) && code <= 0x10FFFF) {
-                    put(QString::fromUcs4(reinterpret_cast<const char32_t *>(&code), 1));
+                    put(CharInfo::text(int(code)));
                     i = braced ? close : i + 2;
                 } else {
                     put(QStringLiteral("x"));

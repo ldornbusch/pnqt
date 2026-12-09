@@ -180,6 +180,17 @@ QString codePointText(int cp)
     return QStringLiteral("U+%1").arg(cp, 4, 16, QLatin1Char('0')).toUpper();
 }
 
+QString text(int cp)
+{
+    if (cp < 0 || cp > 0x10FFFF)
+        return {};
+    const char32_t c = char32_t(cp);
+    if (!QChar::requiresSurrogates(c))
+        return QString(QChar(char16_t(c)));
+    const QChar pair[2] = {QChar(QChar::highSurrogate(c)), QChar(QChar::lowSurrogate(c))};
+    return QString(pair, 2);
+}
+
 Info at(EditorChild *e, Sci_Position pos)
 {
     Info info;
@@ -257,8 +268,7 @@ constexpr Label kLabels[] = {
 
 QByteArray utf8Of(int cp)
 {
-    const char32_t c = char32_t(cp);
-    return QString::fromUcs4(&c, 1).toUtf8();
+    return text(cp).toUtf8();
 }
 
 } // namespace
@@ -289,6 +299,11 @@ void setupView(ScintillaEditBase *sci)
     sci->send(SCI_INDICSETUNDER, kIndicator, 1);
     for (const Label &l : kLabels) {
         const QByteArray bytes = utf8Of(l.cp);
+        // Empty bytes would mean NUL to Scintilla: its label would go, and
+        // laying out a line over 2,000 characters would crash.
+        Q_ASSERT(!bytes.isEmpty());
+        if (bytes.isEmpty())
+            continue;
         if (on)
             sci->send(SCI_SETREPRESENTATION, reinterpret_cast<uptr_t>(bytes.constData()), reinterpret_cast<sptr_t>(l.text));
         else

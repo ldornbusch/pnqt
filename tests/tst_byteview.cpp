@@ -310,6 +310,65 @@ private slots:
         sci->send(SCI_SETSAVEPOINT);
     }
 
+    // One code point as text: Qt's fromUcs4 drops U+FEFF as a byte order
+    // mark, CharInfo::text keeps it.
+    void codePointText()
+    {
+        QCOMPARE(CharInfo::text(0xFEFF), QString(QChar(0xFEFF)));
+        QCOMPARE(CharInfo::text(0xFEFF).toUtf8(), QByteArray("\xEF\xBB\xBF"));
+        QCOMPARE(CharInfo::text(0x41), QString("A"));
+        QCOMPARE(CharInfo::text(0x1F600), QString::fromUtf8("\xF0\x9F\x98\x80"));
+        QCOMPARE(CharInfo::text(0), QString(QChar(0)));
+        QVERIFY(CharInfo::text(-1).isEmpty());
+        QVERIFY(CharInfo::text(0x110000).isEmpty());
+    }
+
+    // Lines longer than 2,000 characters are laid out by Scintilla with the
+    // widths of the control characters' labels (NUL, SOH, ...). Setting up
+    // the character marks once removed the label of NUL, and every such line
+    // crashed: a minified file, a log, a movie dropped by accident.
+    void longLines()
+    {
+        QByteArray text = "start\n";
+        for (int i = 0; text.size() < 6 + 65537; ++i)
+            text += char('a' + i % 26);
+        text += "\nend\n";
+        QByteArray binary = "start\n";
+        for (int i = 0; binary.size() < 6 + 65537; ++i) {
+            const char c = char(i * 7 % 256);
+            binary += c == '\n' || c == '\r' ? '\0' : c;
+        }
+        binary += "\nend\n";
+        for (const char *mode : {"off", "suspicious", "nonAscii"}) {
+            Prefs::Registry::instance().setValue("editor.markCharacters", QString::fromLatin1(mode));
+            MainWindow w;
+            w.resize(800, 400);
+            w.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&w));
+            w.openFiles({file(QStringLiteral("long-%1.txt").arg(mode), text),
+                         file(QStringLiteral("long-%1.bin").arg(mode), binary)});
+            for (EditorChild *e : w.editors()) {
+                ScintillaEditBase *sci = e->editor();
+                QCOMPARE(sci->send(SCI_LINELENGTH, 1), 65538);
+                // Laid out (the scroll width and the end of the long line).
+                sci->send(SCI_GOTOLINE, 1);
+                sci->send(SCI_LINEEND);
+                QTest::qWait(50);
+                QVERIFY(sci->send(SCI_POINTXFROMPOSITION, 0, sci->send(SCI_GETLINEENDPOSITION, 1)) != 0);
+                QTRY_VERIFY(sci->send(SCI_GETSCROLLWIDTH) > 65537);
+                // NUL keeps its label whatever the marks do.
+                char label[16] = {};
+                QCOMPARE(sci->send(SCI_GETREPRESENTATION, reinterpret_cast<uptr_t>(""), reinterpret_cast<sptr_t>(label)), 3);
+                QCOMPARE(QByteArray(label), QByteArray("NUL"));
+                const QByteArray bom = "\xEF\xBB\xBF";
+                const sptr_t n = sci->send(SCI_GETREPRESENTATION, reinterpret_cast<uptr_t>(bom.constData()), 0);
+                QCOMPARE(n, qstrcmp(mode, "off") == 0 ? 0 : 6);   // ZWNBSP
+                sci->send(SCI_SETSAVEPOINT);
+            }
+        }
+        Prefs::Registry::instance().setValue("editor.markCharacters", "off");
+    }
+
     // Overwrite mode: hex digits and characters replace bytes, as one undo
     // step each; the length never changes.
     void overwrite()
