@@ -213,8 +213,11 @@ public:
     // outside -> "File Changed" (reload? / do not check this file again);
     // gone -> status message, the text counts as modified; its read-only
     // attribute changed -> write protection follows (unless Options >
-    // General allows editing read-only files).
-    void checkDisk();
+    // General allows editing read-only files). With `mayAsk` false (a
+    // window in the background) a change that needs the question is left
+    // for when the window is activated; a reload without asking (option)
+    // still happens.
+    void checkDisk(bool mayAsk = true);
     // Esc in the text when nothing in the editor wants it (after hiding
     // the individual output): returns true if it did something.
     void setEscapeHandler(std::function<bool()> handler) { m_escapeHandler = std::move(handler); }

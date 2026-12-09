@@ -592,9 +592,10 @@ void MainWindow::checkDiskChanges(EditorChild *only)
         return;
     m_checkingDisk = true;
     const QList<EditorChild *> list = only ? QList<EditorChild *>{only} : editors();
+    EditorChild *const active = activeEditor();
     for (const QPointer<EditorChild> e : list)
         if (e)
-            e->checkDisk();
+            e->checkDisk(e == only || e == active);
     m_checkingDisk = false;
 }
 

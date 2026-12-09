@@ -73,7 +73,8 @@ public:
     // Another instance was started (single-instance mode): open its files, come to the front.
     void handleOtherInstance(const QStringList &args, const QString &cwd);
     // Asks about files changed outside (PN: when the app or a window is
-    // activated and after tools); `only` limits it to one window.
+    // activated and after tools); `only` limits it to one window. Only the
+    // active window asks; the others when they are activated (as PN).
     void checkDiskChanges(EditorChild *only = nullptr);
     void syncDiskWatch();
     // View > Follow File for a window (asks before dropping unsaved changes).

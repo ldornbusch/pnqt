@@ -1089,6 +1089,66 @@ private slots:
         r->close();
     }
 
+    // Changed outside while PN-Qt was in the background: only the active
+    // window asks; another one asks when it is activated (PN). A reload
+    // without asking (option) happens in every window.
+    void onlyTheActiveWindowAsks()
+    {
+        const QString pa = writeFile("bg-a.txt", "a\n");
+        const QString pb = writeFile("bg-b.txt", "b\n");
+        w->openFiles({pa, pb});
+        EditorChild *a = w->findEditor(pa);
+        EditorChild *b = w->findEditor(pb);
+        QVERIFY(a && b && w->activeEditor() == b);
+        auto change = [](const QString &path, const QByteArray &text, int secs) {
+            QFile f(path);
+            QVERIFY(f.open(QIODevice::WriteOnly));
+            f.write(text);
+            f.flush();
+            f.setFileTime(QDateTime::currentDateTime().addSecs(secs), QFileDevice::FileModificationTime);
+        };
+        QStringList asked;
+        // Answers the next question as soon as it is shown.
+        auto answerYes = [this, &asked] {
+            auto *poll = new QTimer(w);
+            poll->setInterval(10);
+            connect(poll, &QTimer::timeout, poll, [poll, &asked] {
+                auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+                if (!box)
+                    return;
+                poll->deleteLater();
+                poll->stop();
+                asked << box->text();
+                box->button(QMessageBox::Yes)->click();
+            });
+            poll->start();
+        };
+        change(pa, "a changed\n", 10);
+        change(pb, "b changed\n", 10);
+        answerYes();
+        w->checkDiskChanges();
+        QCOMPARE(asked.size(), 1);
+        QVERIFY(asked.first().contains("bg-b.txt"));
+        QCOMPARE(EditorCommands::text(b->editor()), QByteArray("b changed\n"));
+        QCOMPARE(EditorCommands::text(a->editor()), QByteArray("a\n"));   // not yet
+        // Still waiting for a: asked when it is activated.
+        answerYes();
+        w->findChild<QMdiArea *>()->setActiveSubWindow(a);
+        QTRY_COMPARE(asked.size(), 2);
+        QVERIFY(asked.last().contains("bg-a.txt"));
+        QTRY_COMPARE(EditorCommands::text(a->editor()), QByteArray("a changed\n"));
+
+        // Reload without asking: the background window too.
+        Prefs::Registry::instance().setValue("general.autoReload", true);
+        change(pb, "b again\n", 20);
+        w->checkDiskChanges();
+        QCOMPARE(EditorCommands::text(b->editor()), QByteArray("b again\n"));
+        QCOMPARE(asked.size(), 2);
+        Prefs::Registry::instance().setValue("general.autoReload", false);
+        a->close();
+        b->close();
+    }
+
     // PN's status bar: [line:col] : lines, Modified, INS/OVR, selection length;
     // double-click the position for Go To, INS/OVR to switch.
     void statusBarPanes()

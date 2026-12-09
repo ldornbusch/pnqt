@@ -2030,7 +2030,7 @@ QString EditorChild::infoBarText() const
     return label ? label->text() : QString();
 }
 
-void EditorChild::checkDisk()
+void EditorChild::checkDisk(bool mayAsk)
 {
     if (m_follow || m_checkingDisk || m_pendingLoad || isUntitled() || m_missing || m_ignoreDiskChanges
         || !m_diskState.isValid() || infoBarVisible())
@@ -2072,6 +2072,12 @@ void EditorChild::checkDisk()
         return;
     // Option: documents without unsaved changes reload without asking.
     bool reload = !isModified() && Prefs::flag(QStringLiteral("general.autoReload"));
+    if (!reload && !mayAsk) {
+        // In the background: asked when the window is activated.
+        m_diskState = before;
+        m_checksum = beforeChecksum;
+        return;
+    }
     if (!reload) {
         m_checkingDisk = true;
         // Only warn about losing changes when there are unsaved ones.
