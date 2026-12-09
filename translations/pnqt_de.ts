@@ -252,7 +252,7 @@
 <context>
     <name>ClipEditorDialog</name>
     <message>
-        <location filename="../src/clips/ClipsPane.cpp" line="+49"/>
+        <location filename="../src/clips/ClipsPane.cpp" line="+50"/>
         <source>Text Clip Editor</source>
         <translation type="unfinished">Textbaustein-Editor</translation>
     </message>
@@ -296,7 +296,7 @@
     <name>ClipsPane</name>
     <message>
         <location line="+14"/>
-        <location line="+207"/>
+        <location line="+204"/>
         <location line="+54"/>
         <location line="+29"/>
         <location line="+7"/>
@@ -304,12 +304,12 @@
         <translation type="unfinished">Textbausteine</translation>
     </message>
     <message>
-        <location line="-291"/>
+        <location line="-288"/>
         <source>The scheme whose clips are shown (follows the active window)</source>
         <translation type="unfinished">Das Schema, dessen Clips angezeigt werden (folgt dem aktiven Fenster)</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+13"/>
         <source>Add Clip</source>
         <translation>Clip hinzufügen</translation>
     </message>
@@ -600,7 +600,7 @@ Eine Datei namens &quot;portable&quot; neben dem Programm legt die Einstellungen
 <context>
     <name>DiffWindow</name>
     <message>
-        <location filename="../src/diff/DiffWindow.cpp" line="+166"/>
+        <location filename="../src/diff/DiffWindow.cpp" line="+167"/>
         <source>This file is not text: it is compared as it is and cannot be changed here</source>
         <translation type="unfinished">Diese Datei ist kein Text: Sie wird so verglichen, wie sie ist, und kann hier nicht geändert werden</translation>
     </message>
@@ -739,7 +739,7 @@ Alle Registerkarten sind sichtbar oder die letzte wird angezeigt</translation>
         <translation type="unfinished">SmartStart hat das Schema gewählt: %1</translation>
     </message>
     <message>
-        <location line="+528"/>
+        <location line="+527"/>
         <source>Transparency:</source>
         <translation type="unfinished">Transparenz:</translation>
     </message>
@@ -971,12 +971,12 @@ Die Datei wurde von einem anderen Programm geändert. Neu laden?</translation>
 <context>
     <name>EncodingFixes</name>
     <message>
-        <location filename="../src/features/EncodingFixes.cpp" line="+118"/>
+        <location filename="../src/features/EncodingFixes.cpp" line="+113"/>
         <source>%1 is write-protected (File &gt; Write Protect)</source>
         <translation type="unfinished">%1 ist schreibgeschützt (Datei &gt; Schreibschutz)</translation>
     </message>
     <message>
-        <location line="+63"/>
+        <location line="+62"/>
         <source>unusual spaces</source>
         <translation type="unfinished">ungewöhnlichen Leerzeichen</translation>
     </message>
@@ -1048,7 +1048,7 @@ Die Datei wurde von einem anderen Programm geändert. Neu laden?</translation>
 <context>
     <name>FileBrowserPane</name>
     <message>
-        <location filename="../src/app/FileBrowserPane.cpp" line="+23"/>
+        <location filename="../src/app/FileBrowserPane.cpp" line="+24"/>
         <source>File Browser</source>
         <translation type="unfinished">Dateibrowser</translation>
     </message>
@@ -1373,7 +1373,7 @@ Ersetzen durch: \1 oder $1, ${name}, $&amp; (ganzer Treffer), \n \t, \U...\E / \
 <context>
     <name>FindResultsModel</name>
     <message>
-        <location filename="../src/features/FindResultsPane.cpp" line="+84"/>
+        <location filename="../src/features/FindResultsPane.cpp" line="+85"/>
         <source>File</source>
         <translation type="unfinished">Datei</translation>
     </message>
@@ -1640,7 +1640,7 @@ Es gibt keine Ergebnisse</translation>
         </translation>
     </message>
     <message numerus="yes">
-        <location line="+209"/>
+        <location line="+208"/>
         <source>— older lines removed (Follow File keeps at most %n line(s)) —</source>
         <translation type="unfinished">
             <numerusform>— ältere Zeilen entfernt (Datei verfolgen behält höchstens %n Zeile) —</numerusform>
@@ -1668,7 +1668,7 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">Datei gekürzt</translation>
     </message>
     <message>
-        <location line="+84"/>
+        <location line="+83"/>
         <source>%1 / %2 lines</source>
         <translation type="unfinished">%1 / %2 Zeilen</translation>
     </message>
@@ -1730,7 +1730,7 @@ Es gibt keine Ergebnisse</translation>
 <context>
     <name>Guidance::Callout</name>
     <message>
-        <location filename="../src/guidance/Guidance.cpp" line="+157"/>
+        <location filename="../src/guidance/Guidance.cpp" line="+151"/>
         <source>Shown by the AI assistant:</source>
         <translation type="unfinished">Vom KI-Assistenten gezeigt:</translation>
     </message>
@@ -2013,7 +2013,7 @@ Es gibt keine Ergebnisse</translation>
 <context>
     <name>HighlightPatternsDialog</name>
     <message>
-        <location filename="../src/features/HighlightPatterns.cpp" line="+115"/>
+        <location filename="../src/features/HighlightPatterns.cpp" line="+114"/>
         <source>Highlight Patterns</source>
         <translation type="unfinished">Hervorhebungsmuster</translation>
     </message>
@@ -2119,7 +2119,7 @@ Es gibt keine Ergebnisse</translation>
     <name>MainWindow</name>
     <message>
         <location filename="../src/app/MainWindow.cpp" line="+166"/>
-        <location line="+696"/>
+        <location line="+683"/>
         <location line="+8"/>
         <location line="+968"/>
         <location line="+141"/>
@@ -2128,13 +2128,13 @@ Es gibt keine Ergebnisse</translation>
         <translation>Cute Programmer&apos;s Notepad</translation>
     </message>
     <message>
-        <location line="-1770"/>
-        <location line="+1680"/>
+        <location line="-1757"/>
+        <location line="+1667"/>
         <source>The character at the caret. Double-click: Byte View</source>
         <translation type="unfinished">Das Zeichen am Cursor. Doppelklick: Byte-Ansicht</translation>
     </message>
     <message>
-        <location line="-1670"/>
+        <location line="-1657"/>
         <source>[line:column] : lines. Double-click: Go to Line</source>
         <translation>[line:column] : Zeilen. Doppelklick: springe zur Zeile</translation>
     </message>
@@ -2170,12 +2170,12 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+1"/>
-        <location line="+1617"/>
+        <location line="+1604"/>
         <source>Modified</source>
         <translation type="unfinished">Geändert</translation>
     </message>
     <message>
-        <location line="-1612"/>
+        <location line="-1599"/>
         <source>● REC</source>
         <translation type="unfinished">● REC</translation>
     </message>
@@ -2216,7 +2216,7 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">Fehler im Schema: %1</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowCommands.cpp" line="+242"/>
+        <location filename="../src/app/MainWindowCommands.cpp" line="+233"/>
         <source>&amp;Default</source>
         <translation type="unfinished">&amp;Standard</translation>
     </message>
@@ -2694,7 +2694,7 @@ Es gibt keine Ergebnisse</translation>
     </message>
     <message>
         <location line="+4"/>
-        <location filename="../src/app/MainWindowPanes.cpp" line="+466"/>
+        <location filename="../src/app/MainWindowPanes.cpp" line="+500"/>
         <location line="+5"/>
         <source>Use As Script</source>
         <translation type="unfinished">Als Skript verwenden</translation>
@@ -2715,7 +2715,7 @@ Es gibt keine Ergebnisse</translation>
         <translation type="unfinished">URL im Standardbrowser öffnen</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindow.cpp" line="+1152"/>
+        <location filename="../src/app/MainWindow.cpp" line="+1139"/>
         <location filename="../src/app/MainWindowCommands.cpp" line="+3"/>
         <source>There is no URL at the caret</source>
         <translation type="unfinished">Am Cursor steht keine URL</translation>
@@ -3932,19 +3932,23 @@ Geänderte Zeilen sind auf beiden Seiten gefärbt und gehen in Gelb/Orange über
         <translation type="unfinished">Es gibt kein anderes Fenster</translation>
     </message>
     <message>
-        <location filename="../src/app/MainWindowCommands.cpp" line="+25"/>
+        <location filename="../src/app/MainWindowCommands.cpp" line="+15"/>
         <source>Recent Files</source>
         <translation type="unfinished">Zuletzt geöffnete Dateien</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <location filename="../src/app/MainWindowProjects.cpp" line="+340"/>
+        <location line="+0"/>
+        <source>No files opened yet</source>
+        <translation type="unfinished">Noch keine Dateien geöffnet</translation>
+    </message>
+    <message>
+        <location line="+21"/>
         <source>%1 no longer exists and was removed from the list.</source>
         <translation type="unfinished">%1 existiert nicht mehr und wurde aus der Liste entfernt.</translation>
     </message>
     <message>
         <location filename="../src/app/MainWindow.cpp" line="-898"/>
-        <location filename="../src/app/MainWindowCommands.cpp" line="-977"/>
+        <location filename="../src/app/MainWindowCommands.cpp" line="-987"/>
         <source>Follow File</source>
         <translation type="unfinished">Datei verfolgen</translation>
     </message>
@@ -4005,7 +4009,7 @@ Von der Festplatte neu öffnen?</translation>
     </message>
     <message>
         <location line="+30"/>
-        <location filename="../src/app/MainWindowProjects.cpp" line="-303"/>
+        <location filename="../src/app/MainWindowProjects.cpp" line="+37"/>
         <location line="+7"/>
         <source>Could not open %1:
 %2</source>
@@ -5185,13 +5189,13 @@ Möchten Sie diese Endungen jetzt mit PN-Qt verknüpfen?</translation>
         <translation type="unfinished">Sitzung:</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+24"/>
         <source>No projects opened yet</source>
         <translation type="unfinished">Noch keine Projekte geöffnet</translation>
     </message>
     <message>
         <location filename="../src/app/MainWindowCommands.cpp" line="+360"/>
-        <location filename="../src/app/MainWindowProjects.cpp" line="+8"/>
+        <location filename="../src/app/MainWindowProjects.cpp" line="-1"/>
         <source>Recent Projects</source>
         <translation type="unfinished">Zuletzt geöffnete Pr&amp;ojekte</translation>
     </message>
@@ -5549,7 +5553,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
     </message>
     <message>
         <location line="-209"/>
-        <location filename="../src/mcp/McpWriteTools.cpp" line="+340"/>
+        <location filename="../src/mcp/McpWriteTools.cpp" line="+341"/>
         <source>Offset %1 is outside the file (0..%2).</source>
         <translation type="unfinished">Offset %1 liegt außerhalb der Datei (0..%2).</translation>
     </message>
@@ -6929,7 +6933,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
 <context>
     <name>NewProjectDialog</name>
     <message>
-        <location filename="../src/projects/ProjectsPane.cpp" line="+58"/>
+        <location filename="../src/projects/ProjectsPane.cpp" line="+59"/>
         <source>New Project...</source>
         <translation type="unfinished">Neues Projekt...</translation>
     </message>
@@ -7181,7 +7185,7 @@ KI-Clients, die ein Programm starten: pnqt --mcp
 <context>
     <name>OpenFilesPane</name>
     <message>
-        <location filename="../src/app/OpenFilesPane.cpp" line="+23"/>
+        <location filename="../src/app/OpenFilesPane.cpp" line="+19"/>
         <source>Open Files</source>
         <translation type="unfinished">Geöffnete Dateien</translation>
     </message>
@@ -7208,7 +7212,7 @@ Geändert</translation>
 <context>
     <name>OutputPane</name>
     <message>
-        <location filename="../src/tools/Output.cpp" line="+268"/>
+        <location filename="../src/tools/Output.cpp" line="+267"/>
         <source>Output</source>
         <translation type="unfinished">Ausgabe</translation>
     </message>
@@ -12053,7 +12057,7 @@ Nachher: %2</translation>
 <context>
     <name>ScriptsPane</name>
     <message>
-        <location filename="../src/tools/ScriptsPane.cpp" line="+17"/>
+        <location filename="../src/tools/ScriptsPane.cpp" line="+18"/>
         <location line="+51"/>
         <source>Scripts</source>
         <translation type="unfinished">Skripte</translation>

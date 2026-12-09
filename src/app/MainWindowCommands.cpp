@@ -1525,25 +1525,34 @@ void MainWindow::updateWindowList()
 
 void MainWindow::updateRecentMenu()
 {
-    m_recentMenu->clear();
-    const QStringList files = m_recent.files();
-    m_recentMenu->setEnabled(!files.isEmpty());
+    fillRecentMenu(m_recentMenu, m_recent, QStringLiteral("files/recent"), tr("Recent Files"), tr("No files opened yet"),
+                   false, [this](const QString &path) { openFiles({path}); }, [this] { updateRecentMenu(); });
+}
+
+void MainWindow::fillRecentMenu(QMenu *menu, RecentFiles &list, const QString &iniKey, const QString &title,
+                                const QString &emptyReason, bool mayHide, const std::function<void(const QString &)> &open,
+                                const std::function<void()> &refresh)
+{
+    menu->clear();
+    const QStringList files = list.files();
+    menu->setEnabled(!files.isEmpty());
+    menu->menuAction()->setVisible(!files.isEmpty() || !mayHide || !Prefs::flag(QStringLiteral("classic.hideEmptyRecent")));
+    menu->menuAction()->setToolTip(files.isEmpty() ? emptyReason : QString());
     for (int i = 0; i < files.size(); ++i) {
         const QString path = files[i];
         QString label = QDir::toNativeSeparators(path);
         label.replace(QLatin1Char('&'), QStringLiteral("&&"));
-        QAction *a = m_recentMenu->addAction(i < 9 ? QStringLiteral("&%1 %2").arg(i + 1).arg(label) : label);
-        connect(a, &QAction::triggered, this, [this, path] {
+        QAction *a = menu->addAction(i < 9 ? QStringLiteral("&%1 %2").arg(i + 1).arg(label) : label);
+        connect(a, &QAction::triggered, this, [this, &list, iniKey, title, open, refresh, path] {
             if (!QFileInfo::exists(path)) {
-                QMessageBox::warning(this, tr("Recent Files"),
-                                     tr("%1 no longer exists and was removed from the list.")
-                                         .arg(QDir::toNativeSeparators(path)));
-                m_recent.remove(path);
-                m_recent.save(Settings::ini(), QStringLiteral("files/recent"));
-                updateRecentMenu();
+                QMessageBox::warning(this, title,
+                                     tr("%1 no longer exists and was removed from the list.").arg(QDir::toNativeSeparators(path)));
+                list.remove(path);
+                list.save(Settings::ini(), iniKey);
+                refresh();
                 return;
             }
-            openFiles({path});
+            open(path);
         });
     }
 }

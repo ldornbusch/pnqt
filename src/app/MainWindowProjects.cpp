@@ -483,29 +483,9 @@ int MainWindow::restoreSession()
 
 void MainWindow::updateRecentProjectsMenu()
 {
-    m_recentProjectsMenu->clear();
-    const QStringList files = m_recentProjects.files();
-    m_recentProjectsMenu->setEnabled(!files.isEmpty());
-    m_recentProjectsMenu->menuAction()->setVisible(!files.isEmpty() || !Prefs::flag(QStringLiteral("classic.hideEmptyRecent")));
-    m_recentProjectsMenu->menuAction()->setToolTip(files.isEmpty() ? tr("No projects opened yet") : QString());
-    for (int i = 0; i < files.size(); ++i) {
-        const QString path = files[i];
-        QString label = QDir::toNativeSeparators(path);
-        label.replace(QLatin1Char('&'), QStringLiteral("&&"));
-        QAction *a = m_recentProjectsMenu->addAction(i < 9 ? QStringLiteral("&%1 %2").arg(i + 1).arg(label) : label);
-        connect(a, &QAction::triggered, this, [this, path] {
-            if (!QFileInfo::exists(path)) {
-                QMessageBox::warning(this, tr("Recent Projects"),
-                                     tr("%1 no longer exists and was removed from the list.")
-                                         .arg(QDir::toNativeSeparators(path)));
-                m_recentProjects.remove(path);
-                m_recentProjects.save(Settings::ini(), QStringLiteral("files/recent_projects"));
-                updateRecentProjectsMenu();
-                return;
-            }
-            openProjectFile(path);
-        });
-    }
+    fillRecentMenu(m_recentProjectsMenu, m_recentProjects, QStringLiteral("files/recent_projects"), tr("Recent Projects"),
+                   tr("No projects opened yet"), true, [this](const QString &path) { openProjectFile(path); },
+                   [this] { updateRecentProjectsMenu(); });
 }
 
 void MainWindow::addRecentProject(const QString &path)

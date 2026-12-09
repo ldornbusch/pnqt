@@ -391,6 +391,13 @@ private:
     QMenu *m_recentProjectsMenu = nullptr;
     QMenu *m_sessionsMenu = nullptr;
     void updateRecentProjectsMenu();
+    // Fills a recent-files menu from `list` (File > Recent Files, Recent
+    // Projects): numbered entries; one that no longer exists is removed
+    // with a message. Empty: greyed out with `emptyReason`, or hidden when
+    // `mayHide` (classic.hideEmptyRecent).
+    void fillRecentMenu(QMenu *menu, RecentFiles &list, const QString &iniKey, const QString &title,
+                        const QString &emptyReason, bool mayHide, const std::function<void(const QString &)> &open,
+                        const std::function<void()> &refresh);
     void addRecentProject(const QString &path);
     void newProjectDialog();
     void newProjectGroup();
