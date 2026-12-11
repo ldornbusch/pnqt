@@ -18,7 +18,7 @@ Programmer's Notepad 2.4 is a fast Windows-only editor built on Win32/WTL. It ha
 
 ## Install
 
-Take the file for your system from the [releases page](https://github.com/ldornbusch/pnqt/releases). `SHA256SUMS.txt` there holds the checksums of all files.
+Take the file for your system from the [releases page](https://github.com/ldornbusch/pnqt/releases). `SHA256SUMS.txt` there holds the checksums of all files. Each file also has a build attestation from GitHub: `gh attestation verify <file> --repo ldornbusch/pnqt` shows that it was built by this repository's workflow and from which commit.
 
 | System | File | How |
 |---|---|---|
