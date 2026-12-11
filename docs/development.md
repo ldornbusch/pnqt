@@ -60,6 +60,16 @@ On Windows the program is built with MSVC and the Qt from the Qt installer (see 
 
 The packages (.deb, .rpm, Arch package, AppImage, Windows zip) are made by that workflow; `packaging/arch/PKGBUILD` is the Arch recipe.
 
+## Making a release
+
+1. **Freeze.** Only crashes, data loss and problems found while testing go in from here.
+2. **Build.** Start the workflow by hand (`gh workflow run build.yml --ref main`) and wait until every job is green.
+3. **Test the packages** from that run (the artifacts at the bottom of the run's page): the Windows installer and zip on Windows, the AppImage on Wayland and X11, the .deb, .rpm and Arch package. Check that the version in `CMakeLists.txt` and `packaging/arch/PKGBUILD` is the one to release.
+4. **Tag** the tested commit (`git tag v0.1.0 && git push origin v0.1.0`; `-rc1` and similar make a pre-release). The workflow builds everything again, adds build attestations and puts the files with `SHA256SUMS.txt` into a draft release. Nothing is public yet.
+5. **Scan the Windows files.** Download the zip and the installer from the draft, upload both on [virustotal.com](https://www.virustotal.com), and add the two report links to the release notes. One or two warnings from lesser-known scanners are common for new unsigned programs; a warning from Microsoft Defender itself is sent to Microsoft as a false positive before publishing.
+6. **Check the draft**: all files there, the release notes readable, an attestation checks out (`gh attestation verify <file> --repo ldornbusch/pnqt`).
+7. **Publish** the draft.
+
 ## Roadmap
 
 1. ✅ **Skeleton.** CMake, main window, MDI, open/save, Scintilla + Lexilla, TOML schemes, night mode.
