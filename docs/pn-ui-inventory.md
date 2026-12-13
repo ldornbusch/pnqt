@@ -47,6 +47,10 @@ About · Input box · Options · Tool editor (+ console I/O page) · SmartStart 
 ## Command line
 `--reset` · `--cleancschemes` · `--checkassoc` · `--allowmulti` · `--exit` · `--safemode` · `--findexts` · `--upgrade` · per file `-l/--line`, `-c/--col`, `-s/--scheme`, `--readonly` · `.pnproj`/`.ppg` open as projects
 
+## Scheme files
+- `schemes/*.scheme` (XML): one per language on top of a Scintilla lexer; PN-Qt imports them with `pnqt --import-scheme <file>` (into TOML).
+- `schemes/user/*.schemedef` (XML), **user-defined languages**: a language Scintilla has no lexer for, described without code (up to 5 keyword lists, 2 string types, a line comment and 3 block comment types, identifier and number character classes, a preprocessor prefix, case sensitivity, braces for folding) and colored by PN's generic lexer (`customscheme/schemelexer.cpp`). Examples shipped: PowerShell, LSL. Not in PN-Qt (see `docs/missing-features.md`, "Not counted").
+
 ## Options dialog — tree and settings
 **General**
 - *General*: allow multiple instances · maximize new windows · show full path · start with blank document · tab order by recent use · remember open files/projects · check for updates · testing releases · backup files on save · allow editing read-only · MRU size (1–50) · tabs: show, only when maximized, at bottom

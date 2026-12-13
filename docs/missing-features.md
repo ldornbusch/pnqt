@@ -231,3 +231,12 @@ placeholder), **partial** / **different** (exists but differs from PN).
 Extensions/plugins and PyPN (replaced by the script hook and MCP); Windows
 registry settings (files instead); File Browser uses our own tree instead of
 the Windows shell tree.
+
+User-defined languages (PN: `schemes/user/*.schemedef` and the generic lexer
+`customscheme/schemelexer.cpp`, added to this list on 2026-12-13): most
+probably not built, and `.schemedef` files are not imported. Lexilla has
+lexers for far more languages than Scintilla had then (PowerShell, one of
+PN's two examples, has its own lexer now). For a language without one, a
+TOML scheme takes the lexer of a similar language with its own keywords,
+comments and colors; an AI assistant can write that file from an existing
+scheme.
