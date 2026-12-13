@@ -225,6 +225,27 @@ placeholder), **partial** / **different** (exists but differs from PN).
     the diff window offers Reload / Keep Mine. Small: the diff exists, the
     session restore already asks Compare / Keep Mine / Load Disk Version.
 
+60. **New languages through an AI assistant: MCP tools for schemes.** Instead
+    of PN's user-defined languages (see "Not counted"), an assistant writes a
+    TOML scheme on top of the Lexilla lexer of a similar language. Possible
+    today with full control (`get_editor_info` gives the config folder,
+    `new_document` + `set_text` + `save_document` put the file into
+    `<config>/schemes`, where it is loaded at once; `open_file` with the new
+    language shows the result), but the assistant works half blind. Add
+    (about half a day, small):
+    - `get_scheme` (read only): the TOML of any scheme, built-in ones
+      included (they are compiled into the program, so an assistant
+      connected only through MCP cannot read them as a starting point).
+    - `list_lexers` (read only): Lexilla's own description of each lexer:
+      style numbers and names, keyword lists, properties (`NameOfStyle`,
+      `DescribeWordListSets`, `PropertyNames`), so no style number is
+      guessed.
+    - Scheme errors reported back (unknown lexer, style number, keyword
+      list or property, as `tst_schemes` checks for the built-in ones), in
+      the reply of a check tool or of `list_languages`; check what the user
+      sees today.
+    - A short help entry: "a new language with an AI assistant".
+
 ---
 
 ## Not counted (intentional, documented in CLAUDE.md)
